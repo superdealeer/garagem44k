@@ -1,5 +1,11 @@
-# Garagem 44K — Black Edition 2.1 — Showroom
+# Garagem 44K — Black Edition 2.2 — Cards 3D
 Projeto didático independente, mantendo os IDs da versão inicial e o motor original em módulos.
+## Cartões 2.2
+- Mercado, estoque, CarPass, VIP, fragmentos, lançamentos e leilão usam cartões interativos de duas faces. Clique, toque ou teclado gira a ficha; X retorna à frente. Ficha completa expande e tem rolagem própria.
+- Favoritos por modelo são gravados opcionalmente no save existente (favoriteCars), com filtro no mercado e leilão. Saves antigos funcionam sem migração destrutiva.
+- A opção de compra, resgate, benefício ou lance utiliza os mesmos fluxos existentes. Atualizações automáticas preservam a face aberta. Arte WebP reutilizada, sem dependências novas.
+- A ficha detalhada utiliza os dados já catalogados; campos sem informação ficam explicitamente não catalogados. O Panamera v29 contém dados complementares da referência fornecida.
+- src/vehicle-cards.js: componentes, dados técnicos complementares e favoritos; src/card-interactions.js: rotação, foco, expansão e atualizações de lotes.
 ## Showroom 2.1
 - Todos os 142 veículos agora têm ilustrações realistas de showroom, incluindo os 46 modelos originais.
 - As pranchas de imagens são WebP locais, compartilhadas pelos cartões e usadas sem serviços externos. O motor, os IDs dos carros, os preços, o progresso e a persistência não foram alterados.

@@ -2651,3 +2651,123 @@ body{background:radial-gradient(ellipse at 80% 0%,#182b48 0,transparent 45%),lin
 @media(max-width:900px){.car-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.car-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.car-body{padding:10px}.car-body h3{font-size:14px}.car-body .btn{font-size:11px}.car-price strong{font-size:15px}.photo-btn{aspect-ratio:1.12}.connect-address{font-size:10px}.connect-address .muted{display:none}.contact-profile>.car-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Black Edition 2.2 — cards reversíveis. A arte WebP já existente é reutilizada,
+   sem bibliotecas, imagens adicionais ou alteração na economia do jogo. */
+.vehicle-flip-grid { align-items: start; }
+.car-card.vehicle-flip-card {
+  display:block; height:clamp(400px,32vw,478px); min-width:0;
+  perspective:1450px; border:0; border-radius:16px; background:none;
+  box-shadow:none; overflow:visible; transition:none;
+}
+.car-card.vehicle-flip-card:hover { transform:none; box-shadow:none; border:0; }
+.vehicle-flip-inner { position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform .58s cubic-bezier(.2,.75,.25,1); }
+.vehicle-flip-card.is-flipped .vehicle-flip-inner { transform:rotateY(180deg); }
+.vehicle-flip-card.restoring .vehicle-flip-inner { transition:none; }
+.vehicle-face {
+  position:absolute; inset:0; width:100%; height:100%; overflow:hidden;
+  border:1px solid #3a4b61; border-radius:16px;
+  backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  box-shadow:0 16px 34px #0005; min-width:0;
+}
+.vehicle-front {
+  position:absolute; display:flex; flex-direction:column; justify-content:space-between;
+  padding:15px; text-align:left; color:#f1f4fa; cursor:pointer; isolation:isolate;
+  background:radial-gradient(ellipse at 50% 33%,#495058,#242b32 45%,#10161e 78%,#090e14);
+  touch-action:manipulation;
+}
+.vehicle-front:hover,.vehicle-front:focus-visible { border-color:#e0b36d; outline:none; }
+.vehicle-front-art { position:absolute; inset:0; z-index:-2; overflow:hidden; }
+.vehicle-front-art .car-render {
+  position:absolute; width:100%; height:auto; aspect-ratio:1; left:0; top:42%;
+  transform:translateY(-50%); background:transparent!important;
+}
+.vehicle-front-art::after {
+  content:""; position:absolute; inset:0; background:linear-gradient(180deg,#0a101976 0%,transparent 26%,transparent 44%,#10151c16 53%,#0a1019e6 74%,#090e15 100%);
+  pointer-events:none;
+}
+.vehicle-front-top { display:flex; align-items:center; justify-content:space-between; gap:6px; z-index:1; }
+.vehicle-category {
+  background:#111720e6; border:1px solid #e8bc7859; border-radius:6px;
+  color:#ffdc9c; font-size:12px; font-weight:700; padding:5px 8px; max-width:calc(100% - 44px);
+}
+.vehicle-info, .vehicle-round {
+  display:grid; place-items:center; flex:none; width:36px; height:36px;
+  border:1px solid #a0adbd4d; background:#222b36cc; border-radius:50%;
+  color:#f3f4f7; font-size:20px; line-height:1;
+}
+.vehicle-info { font-family:Georgia,serif; font-size:20px; font-weight:bold; background:#e9edf6; color:#111a26; box-shadow:0 3px 12px #0006; }
+.vehicle-front-content { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.vehicle-brand { font-size:11px; font-weight:750; color:#e7bd80; letter-spacing:1px; text-transform:uppercase; display:block; }
+.vehicle-name { font-size:clamp(18px,1.55vw,24px); font-weight:800; letter-spacing:-.03em; line-height:1.12; overflow-wrap:anywhere; }
+.vehicle-front-meta { font-size:13px; color:#c5cdd8; }
+.vehicle-front-price { display:flex; justify-content:space-between; align-items:end; gap:6px; flex-wrap:wrap; margin-top:4px; }
+.vehicle-front-price small,.vehicle-back-price small { color:#aebdcd; font-size:11px; font-weight:650; text-transform:uppercase; letter-spacing:.5px; }
+.vehicle-front-price b { color:#ffdc9d; font-size:clamp(17px,1.55vw,23px); line-height:1; }
+.vehicle-status { color:#aebdcd; font-size:12px; }
+.vehicle-front-hint { display:flex; justify-content:space-between; align-items:center; padding-top:9px; margin-top:5px; border-top:1px solid #8399b335; color:#dfe5ee; font-size:13px; font-weight:600; }
+.vehicle-front-hint span { font-size:20px; color:#e7b86b; line-height:1; }
+.vehicle-back {
+  transform:rotateY(180deg); display:flex; flex-direction:column; padding:0;
+  background:linear-gradient(155deg,#192636,#0b121d 72%); text-align:left;
+}
+.vehicle-back-head { padding:14px 12px 11px; display:flex; justify-content:space-between; gap:7px; border-bottom:1px solid #324257; align-items:flex-start; }
+.vehicle-back-head>div:first-child { min-width:0; }
+.vehicle-back-head h3 { color:#f4f6fb; font-size:16px; font-weight:780; line-height:1.2; margin:4px 0 0; overflow-wrap:anywhere; }
+.vehicle-back-controls { display:flex; gap:5px; }
+.vehicle-round { cursor:pointer; width:31px; height:31px; font-size:21px; }
+.vehicle-round:hover,.vehicle-round:focus-visible { border-color:#e0b36d; color:#ffe2a7; }
+.vehicle-favorite[aria-pressed="true"] { color:#f4bd75; background:#483820; }
+.vehicle-back-price { padding:12px; border-bottom:1px solid #324257; background:#0b141eb0; }
+.vehicle-back-price>div { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:5px; margin-bottom:10px; }
+.vehicle-back-price strong { color:#ffdc9d; font-size:19px; letter-spacing:-.03em; }
+.vehicle-back-price .btn { width:100%; min-height:43px; white-space:normal; padding:9px 8px; font-size:13px; }
+.vehicle-back-scroll { min-height:0; flex:1; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#56697f transparent; padding:10px 12px 12px; -webkit-overflow-scrolling:touch; }
+.vehicle-spec-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.vehicle-spec-grid[hidden],.vehicle-full-spec[hidden] { display:none!important; }
+.vehicle-spec { padding:7px 8px; background:#1a2532; border:1px solid #34465b; border-radius:9px; overflow-wrap:anywhere; min-width:0; }
+.vehicle-spec.wide { grid-column:1 / -1; }
+.vehicle-spec small { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.4px; color:#a8b8c9; }
+.vehicle-spec b { display:block; margin-top:3px; color:#eef3f9; font-size:12px; font-weight:650; line-height:1.25; }
+.vehicle-expand { display:flex; gap:8px; justify-content:center; align-items:center; background:none; border:none; color:#e6edf4; font-size:13px; font-weight:600; width:100%; min-height:42px; cursor:pointer; margin-top:3px; }
+.vehicle-expand:hover,.vehicle-expand:focus-visible { color:#ffdc9d; }
+.vehicle-spec-note,.vehicle-source { color:#aebdcd; display:block; font-size:12px; line-height:1.4; margin:10px 0 5px; }
+.vehicle-source { color:#e7bd80; text-decoration:underline; }
+.vehicle-auction-info { display:grid; gap:6px; margin-bottom:10px; }
+.vehicle-auction-info>div { display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; border-bottom:1px solid #34465b88; padding-bottom:5px; }
+.vehicle-auction-info span,.vehicle-stock-info small { color:#aebdcd; font-size:12px; }
+.vehicle-auction-info b { text-align:right; overflow-wrap:anywhere; min-width:0; }
+.vehicle-stock-info { margin-bottom:9px; }
+.vehicle-stock-info .progress { margin-bottom:5px; }
+.vehicle-extra-actions { display:grid; gap:6px; margin-bottom:10px; }
+.vehicle-extra-actions .btn { min-height:38px; white-space:normal; font-size:12px; }
+.vehicle-list-tools { display:flex; justify-content:flex-end; margin:0 0 12px; }
+.favorite-filter { white-space:nowrap; }
+.favorite-filter.active { color:#ffd79d; border-color:#b98a4e; background:#372c21; }
+@media(max-width:1240px) { .car-card.vehicle-flip-card { height:440px; } }
+@media(max-width:900px) { .car-card.vehicle-flip-card { height:460px; } }
+@media(max-width:600px) {
+  .car-grid.vehicle-flip-grid { grid-template-columns:1fr; gap:16px; }
+  .car-card.vehicle-flip-card { height: min(560px, 142vw); min-height:430px; }
+  .vehicle-front { padding:18px; }
+  .vehicle-name { font-size:26px; }
+  .vehicle-front-price b { font-size:24px; }
+  .vehicle-back-head { padding:16px; }
+  .vehicle-back-head h3 { font-size:19px; }
+  .vehicle-round { width:40px; height:40px; }
+  .vehicle-back-price { padding:14px 16px; }
+  .vehicle-back-price strong { font-size:23px; }
+  .vehicle-back-price .btn { font-size:15px; min-height:46px; }
+  .vehicle-back-scroll { padding:12px 16px; }
+  .vehicle-spec { padding:9px 10px; }
+  .vehicle-spec small { font-size:11px; }
+  .vehicle-spec b { font-size:14px; }
+}
+@media(prefers-reduced-motion:reduce) { .vehicle-flip-inner { transition:none; } }
+
+/* Suaviza a união entre a célula quadrada do showroom e o cartão vertical. */
+.vehicle-front-art .car-render { mask-image:linear-gradient(180deg,transparent,#000 12%,#000 83%,transparent); }
+.vehicle-back { isolation:isolate; }
+.vehicle-back-art { position:absolute; z-index:-1; inset:auto 0 0; height:65%; opacity:.13; filter:blur(6px); pointer-events:none; mask-image:linear-gradient(transparent,#000 35%,transparent); }
+.vehicle-back-art .car-render { width:100%; height:100%; }
+.vehicle-back-scroll { scrollbar-gutter:stable; }

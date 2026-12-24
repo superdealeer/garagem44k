@@ -39,6 +39,7 @@ import {
   imageCredit,
   itemLine,
 } from "./ui.js";
+import { marketVehicleCard, stockVehicleCard, auctionVehicleCard, favoriteFilter, isFavorite } from "./vehicle-cards.js";
 export const nav = [
   ["sales", "↗", "Vendas"],
   ["chat", "◉", "Connect"],
@@ -390,7 +391,7 @@ export function chats(s, selected, tab = "messages") {
         ))
   );
 }
-export function market(s, tab, filter, query, page) {
+export function market(s, tab, filter, query, page, favoritesOnly=false) {
   const tabs = [
     ["all", "Mercado"],
     ["stock", "Estoque (" + s.inventory.length + ")"],
@@ -418,52 +419,17 @@ export function market(s, tab, filter, query, page) {
       .join("") +
     "</div>";
   if (tab === "stock") {
-    return (
-      top +
+    const inventory = s.inventory.filter(u=>!favoritesOnly || isFavorite(s,u.modelId));
+    return top +
       '<div class="panel summary-strip"><div><small>Capacidade</small><h2>' +
-      (s.inventory.length + reservedSlots(s)) +
-      " / " +
-      s.capacity +
-      "</h2><small>" +
-      reservedSlots(s) +
-      " em leilão / reserva</small></div>" +
+      (s.inventory.length + reservedSlots(s)) + " / " + s.capacity +
+      '</h2><small>'+reservedSlots(s)+' em leilão / reserva</small></div>' +
       progress(s.inventory.length + reservedSlots(s), s.capacity) +
-      btn("Expandir loja", "upgrade", "", "outline") +
-      "</div>" +
-      (s.inventory.length
-        ? '<div class="car-grid">' +
-          s.inventory
-            .map((u) => {
-              const c = getItem(u.modelId);
-              return carCard(
-                c,
-                '<div class="condition">' +
-                  progress(u.condition, 100) +
-                  "<small>" +
-                  u.condition +
-                  "% · Custo " +
-                  compact(u.cost) +
-                  "</small></div>",
-                '<div class="button-stack">' +
-                  btn(
-                    c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar para leilão",
-                    c.category==="Supercoleção"?"advertise":"list-auction",
-                    'data-id="' + u.id + '"',
-                    "outline",
-                  ) + (c.category==="Supercoleção" ? "" : btn("Anunciar no Connect","advertise",'data-id="'+u.id+'"',"primary small")) +
-                  btn(
-                    "Preparar veículo",
-                    "repair",
-                    'data-id="' + u.id + '"',
-                    "ghost",
-                  ) +
-                  "</div>",
-              );
-            })
-            .join("") +
-          "</div>"
-        : empty("Estoque vazio", "Compre um veículo no mercado."))
-    );
+      btn("Expandir loja","upgrade","","outline")+"</div>"+
+      '<div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"market-favorites")+'</div>'+
+      (inventory.length ? '<div class="car-grid vehicle-flip-grid">'+
+        inventory.map(u=>stockVehicleCard(getItem(u.modelId),s,u)).join("")+'</div>' :
+        empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."));
   }
   let data = cars.filter((c) =>
     tab === "all"
@@ -493,6 +459,7 @@ export function market(s, tab, filter, query, page) {
         .toLowerCase()
         .includes(query.toLowerCase()),
     );
+  if (favoritesOnly) data=data.filter(c=>isFavorite(s,c.id));
   if(tab==="pass" || tab==="fragments") data.sort((a,b)=>Number(!!b.media.render)-Number(!!a.media.render));
   const count = data.length,
     pages = Math.max(1, Math.ceil(count / 12));
@@ -533,40 +500,9 @@ export function market(s, tab, filter, query, page) {
           "<option " + (filter === o ? "selected" : "") + ">" + o + "</option>",
       )
       .join("") +
-    '</select><span class="muted">' +
-    count +
-    ' veículos</span></div><div class="car-grid">' +
-    visible
-      .map((c) =>
-        carCard(
-          c,
-          '<div class="car-spec"><span>' +
-            c.seats +
-            " lugares</span><span>" +
-            esc(c.transmission) +
-            "</span></div>",
-          btn(
-            tab === "upcoming"
-              ? "Em breve"
-              : tab === "pass" && !s.pass
-                ? "Desbloquear CarPass"
-                : tab === "vip" && !s.vip ? "Ativar VIP"
-                : tab === "fragments"
-                  ? "Resgatar · " + c.fragments + " ◆"
-                  : tab==="pass" && s.passGrants.includes(c.id) ? "Comprar outra unidade" : "Comprar veículo",
-            tab === "upcoming"
-              ? "detail"
-              : tab === "pass" && !s.pass
-                ? "pack"
-                : tab === "vip" && !s.vip ? "pack"
-                : "buy",
-            'data-id="' + (tab === "pass" && !s.pass ? "pass" : tab === "vip" && !s.vip ? "vip" : c.id) + '"',
-            tab === "upcoming" ? "outline" : "primary",
-          ),
-          tab === "fragments" ? tag(c.fragments + " ◆", "orange-tag") : tab==="pass" && s.passGrants.includes(c.id) ? tag("Presente entregue","good") : "",
-        ),
-      )
-      .join("") +
+    '</select>'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">' +
+    count + ' veículos</span></div><div class="car-grid vehicle-flip-grid">' +
+    visible.map(c=>marketVehicleCard(c,s)).join("") +
     "</div>" +
     (count
       ? '<div class="pagination">' +
@@ -594,7 +530,7 @@ export function market(s, tab, filter, query, page) {
         ))
   );
 }
-export function auctions(s, tab) {
+export function auctions(s, tab, favoritesOnly=false) {
   let list = s.auctions.filter((a) =>
     tab === "ended"
       ? a.settled
@@ -602,6 +538,7 @@ export function auctions(s, tab) {
         ? a.seller === "player" || a.leader === "player"
         : tab === "super" ? !a.settled && getItem(a.modelId).category==="Supercoleção" : tab === "vip" ? !a.settled && getItem(a.modelId).category==="VIP" : !a.settled,
   );
+  if (favoritesOnly) list=list.filter(a=>isFavorite(s,a.modelId));
   return (
     head(
       "Leilão ao vivo",
@@ -630,58 +567,8 @@ export function auctions(s, tab) {
         ),
       )
       .join("") +
-    '</div><div class="car-grid auction-grid">' +
-    list
-      .map((a) => {
-        const c = getItem(a.modelId);
-        return (
-          '<article class="car-card auction-card"><button class="photo-btn" data-action="detail" data-id="' +
-          c.id +
-          '">' +
-          img(c) +
-          tag(
-            c.category === "Leilão" ? "Edição exclusiva" : c.category,
-            "orange-tag",
-          ) +
-          '</button><div class="car-body"><div class="eyebrow">' +
-          esc(c.brand) +
-          " · " +
-          c.year +
-          "</div><h3>" +
-          esc(c.model) +
-          '</h3><div class="auction-meta"><span class="live-label"><i class="live-dot"></i> ' +
-          (a.settled
-            ? "Encerrado"
-            : '<span data-countdown="' +
-              a.ends +
-              '">' +
-              clock(a.ends - Date.now()) +
-              "</span>") +
-          "</span><span>" +
-          a.bids.length +
-          " lances</span></div><small>Vendedor: " +
-          esc(a.seller === "player" ? s.name : a.seller) +
-          '</small><div class="car-price"><div><small>Lance atual</small><strong>' +
-          compact(a.bid) +
-          "</strong></div>" +
-          tag(Math.round((a.bid / a.base) * 100) + "% base", "orange-tag") +
-          '</div><small class="muted">Líder: ' +
-          esc(a.leader === "player" ? s.name : a.leader || "Sem lances") +
-          "</small>" +
-          btn(
-            a.settled
-              ? "Ver resultado"
-              : a.seller === "player"
-                ? "Acompanhar"
-                : "Ver lote e dar lance",
-            "auction-detail",
-            'data-id="' + a.id + '"',
-            a.settled || a.seller === "player" ? "outline" : "primary",
-          ) +
-          "</div></article>"
-        );
-      })
-      .join("") +
+    '</div><div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"auction-favorites")+'</div><div class="car-grid auction-grid vehicle-flip-grid">' +
+    list.map(a=>auctionVehicleCard(getItem(a.modelId),s,a)).join("") +
     "</div>" +
     (list.length
       ? ""

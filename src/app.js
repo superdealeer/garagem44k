@@ -4,7 +4,9 @@ import * as E from "./engine.js";
 import { getItem, cars, collectibles, packs } from "./catalog.js";
 import { storage, localGuest, saveGuest, removeGuest } from "./storage.js";
 import * as V from "./views.js";
-import { esc, BRL, compact, btn, clock, tag, img } from "./ui.js";
+import { toggleFavorite } from "./vehicle-cards.js";
+import { setFlipped, setExpanded, captureCards, restoreCards, syncAuctionCards } from "./card-interactions.js";
+import { esc, BRL, compact, btn, clock, tag, img, num } from "./ui.js";
 
 const app = document.querySelector("#app"),
   modalRoot = document.querySelector("#modal-root"),
@@ -19,6 +21,8 @@ let s = null,
   marketFilter = "Todas",
   marketQuery = "",
   marketPage = 1,
+  marketFavorites = false,
+  auctionFavorites = false,
   auctionTab = "active",
   storeTab = "summary",
   rankDivision = "all",
@@ -30,7 +34,8 @@ let s = null,
   modalKind = null,
   modalData = null,
   toastTimer,
-  busy = false;
+  busy = false,
+  pendingCardRefresh = false;
 const $ = (sel) => document.querySelector(sel);
 const tutorial = [
   [
@@ -249,6 +254,8 @@ function render() {
     return;
   }
   if (!s) return;
+  pendingCardRefresh=false;
+  const cardStates = captureCards(app);
   E.migrate(s);
   let body =
     page === "sales"
@@ -256,9 +263,9 @@ function render() {
       : page === "chat"
         ? V.chats(s, selectedChat, connectTab)
         : page === "market"
-          ? V.market(s, marketTab, marketFilter, marketQuery, marketPage)
+          ? V.market(s, marketTab, marketFilter, marketQuery, marketPage, marketFavorites)
           : page === "auctions"
-            ? V.auctions(s, auctionTab)
+            ? V.auctions(s, auctionTab, auctionFavorites)
             : page === "store"
               ? V.store(s, storeTab)
               : page === "rank"
@@ -276,6 +283,7 @@ function render() {
                           collectionCategory,
                         );
   app.innerHTML = V.shell(s, page, body, storage.mode, storage.user, guide());
+  restoreCards(app,cardStates);
   bindSwipe();
   bindInputs();
   if (page === "chat") {
@@ -400,6 +408,7 @@ function action(name, d) {
       if (d.page === "market") {
         marketTab = "all";
         marketPage = 1;
+        marketFavorites = false;
       }
       go(d.page);
       break;
@@ -509,9 +518,14 @@ function action(name, d) {
     case "close-chat":
       doMutation(() => E.closeChat(s, d.id), "Conversa encerrada.");
       break;
+    case "market-favorites":
+      marketFavorites=!marketFavorites; marketPage=1; render(); break;
+    case "auction-favorites":
+      auctionFavorites=!auctionFavorites; render(); break;
     case "market-tab":
       marketTab = d.tab;
       marketPage = 1;
+      marketFavorites = false;
       marketQuery = "";
       marketFilter = "Todas";
       render();
@@ -519,6 +533,7 @@ function action(name, d) {
     case "market-tab-go":
       marketTab = d.tab;
       marketPage = 1;
+      marketFavorites = false;
       go("market");
       break;
     case "market-page":
@@ -572,6 +587,7 @@ function action(name, d) {
       break;
     case "auction-tab":
       auctionTab = d.tab;
+      auctionFavorites=false;
       render();
       break;
     case "auction-detail": {
@@ -923,6 +939,36 @@ function bindInputs() {
   }
 }
 document.addEventListener("click", (e) => {
+  const flip=e.target.closest("[data-flip-control]");
+  if(flip) {
+    const card=flip.closest(".vehicle-flip-card");
+    if(!card) return;
+    switch(flip.dataset.flipControl) {
+      case "open": setFlipped(card,true,true); break;
+      case "close":
+        setFlipped(card,false,true);
+        card.classList.add("is-turning");
+        setTimeout(()=>card.classList.remove("is-turning"),600);
+        break;
+      case "expand": setExpanded(card,flip.getAttribute("aria-expanded")!=="true"); break;
+      case "favorite": {
+        const id=card.dataset.modelId;
+        const selected=toggleFavorite(s,id);
+        save();
+        // Todos os exemplares do mesmo modelo refletem a preferência.
+        for(const other of app.querySelectorAll(".vehicle-flip-card")) {
+          if(other.dataset.modelId!==id) continue;
+          const heart=other.querySelector('[data-flip-control="favorite"]');
+          heart.setAttribute("aria-pressed",String(selected));
+          heart.setAttribute("aria-label",selected?"Remover dos favoritos":"Adicionar aos favoritos");
+          heart.textContent=selected?"♥":"♡";
+        }
+        if(!selected && ((page==="market"&&marketFavorites)||(page==="auctions"&&auctionFavorites))) render();
+        break;
+      }
+    }
+    return;
+  }
   const target = e.target.closest("[data-action]");
   if (!target) return;
   if (target.dataset.action === "backdrop") {
@@ -937,7 +983,12 @@ document.addEventListener("click", (e) => {
   }
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && modalKind !== null) closeModal();
+  if (e.key !== "Escape") return;
+  if (modalRoot.firstChild) closeModal();
+  else {
+    const active=document.activeElement?.closest(".vehicle-flip-card.is-flipped");
+    if (active) setFlipped(active,false,true);
+  }
 });
 document.addEventListener(
   "error",
@@ -1057,10 +1108,23 @@ setInterval(() => {
     );
   if (!s || stage !== "game" || !s.tutorialComplete) return;
   // Não substitui formulários enquanto o jogador digita ou arrasta.
-  if (E.tick(s)) {
-    save();
+  const changed=E.tick(s);
+  if(changed) save();
+  if (changed || pendingCardRefresh) {
     const active = document.activeElement;
-    if (
+    if (!modalRoot.firstChild && (page==="market" || page==="auctions") &&
+        document.querySelector(".vehicle-flip-card.is-flipped, .vehicle-flip-card.is-turning, .vehicle-flip-card:active")) {
+      pendingCardRefresh=true;
+      if (changed) {
+        if(page==="auctions") syncAuctionCards(app,s);
+        const balances=app.querySelectorAll(".top-balances strong");
+        if(balances.length===3) {
+          balances[0].textContent=BRL(s.cash);
+          balances[1].textContent="◉ "+num(s.pistons);
+          balances[2].textContent="◆ "+num(s.fragments);
+        }
+      }
+    } else if (
       !modalRoot.firstChild &&
       !["INPUT", "TEXTAREA", "SELECT"].includes(active?.tagName) &&
       !document.querySelector("#swipe-card:active") &&
