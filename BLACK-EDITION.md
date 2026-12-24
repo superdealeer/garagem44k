@@ -1,5 +1,9 @@
-# Garagem 44K — Black Edition 2.0
+# Garagem 44K — Black Edition 2.1 — Showroom
 Projeto didático independente, mantendo os IDs da versão inicial e o motor original em módulos.
+## Showroom 2.1
+- Todos os 142 veículos agora têm ilustrações realistas de showroom, incluindo os 46 modelos originais.
+- As pranchas de imagens são WebP locais, compartilhadas pelos cartões e usadas sem serviços externos. O motor, os IDs dos carros, os preços, o progresso e a persistência não foram alterados.
+- Fotos dos colecionáveis não automotivos e referências originais permanecem documentadas nos créditos.
 ## Expansão
 - Catálogo: 142 veículos, modelos atuais 2020–2026, clássicos de destaque, 36 CarPass, 13 por fragmentos (dez customizações), seis VIP e três supercolecionáveis.
 - CarPass: concede um exemplar por ID, inclusive futuros lançamentos em novas versões do catálogo; salva passGrants para impedir duplicidade após venda. Amplia as vagas para acomodar os presentes. Não concede dinheiro diretamente.

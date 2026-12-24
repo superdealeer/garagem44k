@@ -1,7 +1,13 @@
 /* Cada célula é uma imagem conceitual gerada para o jogo (não uma fotografia oficial).
    CSS exibe apenas a célula correspondente, sem deformar suas proporções. */
-const sheet=(name, keys, rows=4, cols=4) => Object.fromEntries(keys.map((key,index)=>[key,{file:"assets/"+name+".png",index,rows,cols}]));
+const sheet=(name, keys, rows=4, cols=4) => Object.fromEntries(keys.map((key,index)=>[key,{file:"assets/"+name+".webp",index,rows,cols}]));
+// Os IDs abaixo pertencem à versão 1; a associação por ID diferencia
+// gerações e acabamentos que compartilham a mesma página de referência.
+const legacyKeys = (first, count) => Array.from({length:count}, (_,i) => "legacy:v"+(first+i));
 export const renderAtlas={
+  ...sheet("heritage-popular-showroom",legacyKeys(1,16)),
+  ...sheet("heritage-premium-showroom",legacyKeys(17,16)),
+  ...sheet("heritage-exotics-showroom",legacyKeys(33,14)),
   ...sheet("legends-showroom",["Ford_Fiesta","Volkswagen_Fox","Fiat_Siena","Chevrolet_Classic","Chevrolet_Opala","Chevrolet_Chevette","Chevrolet_Monza","Volkswagen_Santana","Volkswagen_Voyage","Ford_Escort","Honda_Fit","Peugeot_206","Corsa_Sedan","Fiat_Mobi","Chevrolet_Montana","Hyundai_HB20"]),
   ...sheet("vip-showroom",["Range_Rover_(L460)","Audi_Q8","Porsche_911_(992)","BMW_M5"],2,2),
   ...sheet("custom-showroom",["tune0","tune1","tune2","tune3","tune4","tune5","tune6","tune7","tune8","tune9","Volkswagen_Beetle","Volkswagen_Gol"],3),

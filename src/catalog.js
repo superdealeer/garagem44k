@@ -1,5 +1,5 @@
 /* Catálogo de dados: preços e fichas são parâmetros de jogo ilustrativos, não cotações.
-   As imagens apontam para a Wikipedia/Wikimedia com cache local e créditos. */
+   Cada veículo usa um render conceitual de showroom; referências da Wikimedia permanecem no catálogo. */
 import { media } from "./media.js";
 import { expansionMedia } from "./expansion-media.js";
 import { expansion } from "./expansion.js";
@@ -424,7 +424,7 @@ export const cars = rows.map((r, i) => ({
   category: r[4],
   power: r[5],
   fuel: r[6],
-  media: { ...(media[r[7]] || expansionMedia[r[7]] || {}), ...(i >= oldCount ? { render: renderAtlas[r[8] != null ? "tune"+r[8] : r[7]] } : {}), illustrative: i >= oldCount, wiki: "https://en.wikipedia.org/wiki/"+encodeURIComponent(r[7]) },
+  media: { ...(media[r[7]] || expansionMedia[r[7]] || {}), render: renderAtlas[i < oldCount ? "legacy:v"+(i+1) : r[8] != null ? "tune"+r[8] : r[7]], illustrative: true, wiki: "https://en.wikipedia.org/wiki/"+encodeURIComponent(r[7]) },
   custom: r[8] != null,
   fragments: r[4] === "Fragmentos" ? (i < oldCount ? 3 + i - 33 : 8 + (r[8] || 0)) : 0,
   transmission: i < 6 ? "Manual / automática" : "Automática / esportiva",

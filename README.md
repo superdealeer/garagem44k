@@ -35,13 +35,13 @@ Não é necessário instalar bibliotecas para jogar no modo local.
 | `src/ui.js` | Componentes reutilizáveis, formatação monetária e escape de HTML. |
 | `src/engine.js` | Estado, validações, estoque, negociação, economia, leilões, NPCs e evolução. |
 | `src/catalog.js` | 46 modelos de automóvel, seis itens colecionáveis, faixas, pacotes e equipes. |
-| `src/media.js` | URLs externas, caminhos locais, autores e licenças das 52 fotografias. |
+| `src/media.js` | URLs externas, caminhos locais, autores e licenças das fotografias de referência. |
 | `src/storage.js` | Adaptadores de persistência local e Firebase. |
 | `src/firebase-config.js` | Configuração pública do Firebase Web; desativada por padrão. |
 | `firestore.rules` | Regras de isolamento por UID e validação básica do ranking. |
 | `tests/engine.test.js` | Testes unitários de regras e transações. |
 | `.github/workflows/test.yml` | CI no GitHub: executa testes a cada push e pull request. |
-| `assets/` | Cache local das fotos, logotipo original e capa. |
+| `assets/` | Pranchas WebP do showroom, fotos de referência, logotipo original e capa. |
 | `CREDITOS-IMAGENS.md` | Fontes e licenças dos materiais. |
 
 **Fluxo:** `index → app → views/ui` e `app → engine → storage`. As funções do motor recebem um estado, validam e aplicam alterações; a interface chama essas funções e salva o resultado. Use os testes como exemplos executáveis.
@@ -51,7 +51,7 @@ Não é necessário instalar bibliotecas para jogar no modo local.
 - Introdução de três telas, tutorial de 14 etapas (gesto real por mouse/touch, também botões/setas), visitante e cadastro posterior.
 - R$ 125 mil iniciais, dois carros, 8 vagas; compra, reparo, negociação, troca com entrada, extrato, caixa, patrimônio, expansão e equipe.
 - Clientes com perfis, preços de reserva, chance de fechamento, contrapropostas e resposta contextual baseada em regras; não é uma integração com IA generativa.
-- Mercado paginado (12 por página), categorias, busca, detalhe, CarPass, fragmentos e próximos modelos. O preço é parâmetro de simulação; a foto pode mostrar outra versão do modelo.
+- Mercado paginado (12 por página), categorias, busca, detalhe, CarPass, fragmentos e próximos modelos. O preço é parâmetro de simulação; a ilustração 3D é conceitual e pode representar outra versão do modelo.
 - Leilões de NPCs e do jogador, inclusive edições fictícias de pista/preparação, com 80–1500% do preço-base, limite de lance, reserva de saldo, devolução ao ser superado, reserva de vaga e liquidação única. A relação lucro sobre custo é diferente da relação lance/preço-base. Resultado depende da disputa; não há garantia de lucro.
 - 20 concessionárias NPC com estoque próprio, caixa, compras, vendas, expansão, pontuação, lances e feed de atividade. Ranking em 6 divisões, e contas locais distintas podem disputar pontos.
 - Contas diárias, funcionários, eventos/recompensas e exposições, 77 páginas de progressão (5 marcos por página, 385 marcos), trilha free e premium.
@@ -108,7 +108,7 @@ A conta GitHub e o repositório ainda não foram vinculados pelo agente. Nenhum 
 
 ## 6. Parâmetros, imagens e referências
 
-As imagens de referência e suas licenças estão em `CREDITOS-IMAGENS.md`. Os cartões usam cópia local de baixa resolução para carregamento confiável; a URL original está embutida no catálogo e serve como fallback. A abertura da ficha e a área Créditos expõem o autor, a licença e a página-fonte. As fotos representam a família/modelo e podem não ser da versão ou do ano indicado. Edições modificadas do leilão são construções fictícias de gameplay, com fotos do modelo-base.
+Todos os 142 veículos usam ilustrações conceituais 3D em pranchas WebP locais, com iluminação de showroom. Os cartões e fichas compartilham essas pranchas mapeadas em `src/render-atlas.js`, sem baixar imagens externas dos carros durante o jogo. As imagens de referência e suas licenças estão em `CREDITOS-IMAGENS.md`; os colecionáveis não automotivos continuam usando fotos. As ilustrações representam a família/modelo e podem não reproduzir precisamente a versão ou o ano indicado. Edições modificadas do leilão são construções fictícias de gameplay.
 
 Preços foram escolhidos para equilibrar a economia do jogo, não consultados em tempo real por ano/versão. Exemplos de referências online para inicialização:
 - BMW 320i 2014: [Webmotors, faixa de preços](https://www.webmotors.com.br/tabela-fipe/carros/bmw/320i)
