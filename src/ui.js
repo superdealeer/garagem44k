@@ -1,0 +1,136 @@
+/* Funções de apresentação: HTML do painel, cartões e modais.
+   Dados inseridos pelo jogador são escapados antes de entrar no DOM. */
+import { getItem, getDivision } from "./catalog.js";
+export const esc = (t) =>
+  String(t ?? "").replace(
+    /[&<>"']/g,
+    (s) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        s
+      ],
+  );
+export const BRL = (n) =>
+  Number(n || 0).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    maximumFractionDigits: 0,
+  });
+export const num = (n) => Number(n || 0).toLocaleString("pt-BR");
+export const compact = (n) =>
+  n >= 1000000
+    ? "R$ " +
+      (n / 1000000).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) +
+      " mi"
+    : n >= 1000
+      ? "R$ " +
+        (n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) +
+        " mil"
+      : BRL(n);
+export const clock = (ms) => {
+  let n = Math.max(0, Math.ceil(ms / 1000));
+  return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+};
+export const btn = (text, action, attrs = "", tone = "") =>
+  '<button class="btn ' +
+  tone +
+  '" data-action="' +
+  action +
+  '" ' +
+  attrs +
+  ">" +
+  text +
+  "</button>";
+export const img = (item, cls = "") => {
+  const m=item.media||{}, r=m.render;
+  if(r) return '<span class="car-photo car-render '+cls+'" role="img" aria-label="'+esc(item.brand+" "+item.model+' • ilustração 3D')+'"><span style="--atlas: url('+esc(r.file)+');--cols:'+r.cols+';--rows:'+r.rows+';--x:'+(r.index%r.cols)/(r.cols-1)*100+'%;--y:'+Math.floor(r.index/r.cols)/(r.rows-1)*100+'%"></span></span>';
+  if(m.local || m.image) return '<img class="car-photo '+cls+'" src="'+esc(m.local||m.image)+'" data-remote="'+esc(m.image||"")+'" alt="'+esc(item.brand+" "+item.model)+'" loading="lazy">';
+  return '<div class="no-image '+cls+'"><span>◈</span><small>'+esc(item.brand+" · "+item.model)+'</small><a target="_blank" rel="noopener" href="'+esc(m.wiki||"#")+'">Consultar referência ↗</a></div>';
+};
+export const imageCredit = (item) => item.media?.render
+  ? '<span class="credit">Render conceitual 3D gerado para Garagem 44K · não é foto oficial</span>'
+  : item.media?.file
+    ? '<a class="credit" href="'+esc(item.media.file)+'" target="_blank" rel="noopener noreferrer">Foto: '+esc(item.media.author||"Wikimedia Commons")+' · '+esc(item.media.license||"ver licença")+' ↗</a>'
+    : '<span class="credit">Imagem de referência indisponível</span>';
+export const tag = (text, type = "") =>
+  '<span class="tag ' + type + '">' + esc(text) + "</span>";
+export const stat = (label, value, sub = "", theme = "") =>
+  '<div class="stat ' +
+  theme +
+  '"><div class="muted label">' +
+  label +
+  "</div><strong>" +
+  value +
+  "</strong><small>" +
+  sub +
+  "</small></div>";
+export const head = (title, subtitle = "", right = "") =>
+  '<div class="page-heading"><div><h1>' +
+  title +
+  "</h1>" +
+  (subtitle ? "<p>" + subtitle + "</p>" : "") +
+  "</div>" +
+  right +
+  "</div>";
+export const empty = (headline, desc, action = "") =>
+  '<div class="empty"><span>◇</span><h3>' +
+  headline +
+  "</h3><p>" +
+  desc +
+  "</p>" +
+  action +
+  "</div>";
+export const progress = (v, total) =>
+  '<div class="progress"><i style="width:' +
+  Math.max(0, Math.min(100, (v / Math.max(1, total)) * 100)) +
+  '%"></i></div>';
+export const carCard = (car, description, action, extra = "") =>
+  '<article class="car-card"><button class="photo-btn" data-action="detail" data-id="' +
+  car.id +
+  '">' +
+  img(car) +
+  '<span class="photo-label">' +
+  esc(car.category) +
+  '</span><span class="photo-icon">↗</span></button><div class="car-body"><div class="eyebrow">' +
+  esc(car.brand) +
+  " <span>·</span> " +
+  (car.year || "Coleção") +
+  "</div><h3>" +
+  esc(car.model) +
+  '</h3><div class="car-spec">' +
+  (car.power
+    ? "<span>" + car.power + " cv</span><span>" + esc(car.fuel) + "</span>"
+    : "<span>" + esc(car.category) + "</span>") +
+  "</div>" +
+  description +
+  '<div class="car-price"><strong>' +
+  compact(car.price) +
+  "</strong>" +
+  extra +
+  "</div>" +
+  action +
+  "</div></article>";
+export const rankBadge = (s) => tag(getDivision(s).name, "rank");
+export const initials = (n) =>
+  esc(
+    n
+      .split(" ")
+      .slice(0, 2)
+      .map((x) => x[0])
+      .join("")
+      .toUpperCase(),
+  );
+export const avatar = (n) => '<span class="avatar">' + initials(n) + "</span>";
+export const itemLine = (u) => {
+  const c = getItem(u.modelId);
+  return (
+    '<div class="item-line">' +
+    img(c) +
+    "<div><strong>" +
+    esc(c.brand + " " + c.model) +
+    "</strong><small>" +
+    u.condition +
+    "% de condição</small></div><b>" +
+    compact(c.price) +
+    "</b></div>"
+  );
+};
