@@ -21,7 +21,7 @@ test("mercado preserva compra, passe, VIP, fragmentos e bloqueio de modelos futu
   const s=newGame();
   assert.match(marketVehicleCard(getItem("v1"),s),/data-action="buy" data-id="v1"/);
   assert.match(marketVehicleCard(getItem("v29"),s),/data-action="pack" data-id="pass"/);
-  assert.match(marketVehicleCard(cars.find(c=>c.category==="VIP"),s),/data-action="pack" data-id="vip"/);
+  assert.match(marketVehicleCard(cars.find(c=>c.category==="VIP"),s),/data-action="vip-info"/);
   assert.match(marketVehicleCard(cars.find(c=>c.category==="Fragmentos"),s),/Resgatar/);
   assert.match(marketVehicleCard(cars.find(c=>c.category==="Em breve"),s),/disabled/);
   simPurchase(s,"pass");

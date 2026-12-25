@@ -247,3 +247,46 @@ test('estúdio 3.7: categoria, dupla de versões, recorte de colecionável e cen
  await b.command('sync');assert.equal(b.world.announcements[0].background,'museum');
  applyCatalog(now,{});assert(!segmentNames().includes('JDM'));assert(!cars.some(c=>c.id===primary.id));assert.deepEqual(getItem('c1').media.render,original);
 });
+
+test('3.8: prêmios oficiais, evento e missão editáveis, claim único por conta e autoridade administrativa',async()=>{
+ const f=fake(),admin=f.client('admin'),p=f.client('p'),second=f.client('p');
+ await admin.command('init');await p.command('init');f.data.set('roles/admin',{role:'admin'});
+ await assert.rejects(p.admin({operation:'announcement',title:'x'}),/restrito/i);
+ const now=Date.now(),event=(await import('../src/beta.js')).eventTemplates[0];
+ await admin.admin({operation:'event',template:event.id,title:'Clube de Natal',start:now-1000,end:now+DAY,goal:1,cash:1,pistons:2});
+ const eventId=f.data.get('world/current').events[0].id;
+ await admin.admin({operation:'editEventReward',id:eventId,cash:400,pistons:5,carId:'v1',carQuantity:2,tuningParts:1});
+ await admin.admin({operation:'announcement',title:'Presente de Natal',message:'Evento!',type:'Novidade',modelId:'v1',eventId,cash:100,pistons:8,tuningParts:2,fragments:3,fragmentModelId:'v34',collectibleId:'c1',collectibleQuantity:1});
+ const id=f.data.get('world/current').announcements[0].id;
+ await p.command('sync');const before=p.state;await p.command('claimNotice',{id});
+ assert.equal(p.state.pistons,before.pistons+8);assert.equal(p.state.tuningParts,2);assert.equal(p.state.modelFragments.v34,3);assert(p.state.collection.some(x=>x.modelId==='c1'));
+ await assert.rejects(second.command('claimNotice',{id}),/já resgatada/);
+ const save=f.data.get('players/p');save.state[event.metric]=(save.state[event.metric]||0)+100000;save.state.xp=1000;f.data.set('players/p',save);
+ await p.command('event',{id:eventId});assert.equal(p.state.inventory.filter(u=>u.modelId==='v1').length,2);assert.equal(p.state.tuningParts,3);
+ await admin.admin({operation:'editMissionReward',id:'f1',cash:100,pistons:9,tuningParts:2});await p.command('sync');
+ const balance=p.state.pistons;await p.command('reward',{level:1,premium:false});assert.equal(p.state.pistons,balance+9);assert.equal(p.state.tuningParts,5);
+ await assert.rejects(p.command('reward',{level:1,premium:false}),/já resgatada/);
+ await admin.admin({operation:'endAnnouncement',id});await assert.rejects(p.command('claimNotice',{id}),/recompensa disponível/);
+});
+test('3.8: VIP diário sem duplicação, níveis, expiração e leilão VIP até 3.000%',async(t)=>{
+ const now=Date.parse('2026-12-25T23:59:00-03:00');t.mock.timers.enable({apis:['Date'],now});
+ const f=fake(),a=f.client('a');await a.command('init');const p=f.data.get('players/a');p.state.level=50;p.state.cash=1e10;p.state.vipPoints=10150;f.data.set('players/a',p);
+ t.mock.timers.setTime(now+120000);await a.command('sync');assert.equal(a.state.vipPoints,10500);
+ await a.command('sync');assert.equal(a.state.vipPoints,10500);
+ await a.command('activateVIP',{level:1});assert.equal(a.state.vipPoints,0);assert.equal(a.state.vipLevel,1);
+ await a.command('buy',{id:'v113',color:'blue'});assert.equal(a.state.inventory.at(-1).color,'blue');
+ await assert.rejects(a.command('buy',{id:'v111'}),/VIP nível 3/);
+ const unit=a.state.inventory.at(-1),s=structuredClone(a.state);E.listAuction(s,unit.id);const auction=s.auctions.at(-1);assert.equal(auction.bid,Math.round(auction.base*1.1));assert.equal(E.auctionCeiling(auction),auction.base*30);
+ t.mock.timers.setTime(now+31*DAY);await a.command('sync');assert.equal(a.state.vip,false);assert(a.state.inventory.some(u=>u.id===unit.id));
+});
+test('3.8: envelhecimento, oficina com prazo, limpeza, tuning e fragmentos independentes',async()=>{
+ const f=fake(),a=f.client('a');await a.command('init');const save=f.data.get('players/a');
+ save.state.level=50;save.state.fragments=8;save.state.tuningParts=1;save.state.cash=1e8;save.state.inventory[0].wearAt=Date.now()-3*DAY;f.data.set('players/a',save);
+ await a.command('sync');const u=a.state.inventory[0];assert(u.condition<87&&u.cleanliness<100);
+ await a.command('repair',{id:u.id});assert(a.state.inventory[0].service.end>Date.now());await assert.rejects(a.command('auction',{id:u.id}),/atendimento/);
+ const a1=f.data.get('players/a');a1.state.inventory[0].service.end=Date.now()-1;f.data.set('players/a',a1);await a.command('sync');assert.equal(a.state.inventory[0].condition,100);
+ await a.command('tune',{id:u.id,kit:'engine',pay:false});assert.equal(a.state.tuningParts,0);assert(a.state.inventory[0].tuning.includes('engine'));
+ await a.command('clean',{id:u.id});assert.equal(a.state.inventory[0].service.type,'detail');
+ await a.command('convertFragments',{id:'v34',amount:3});assert.equal(a.state.fragments,5);await assert.rejects(a.command('buy',{id:'v35'}),/Fragmentos/);
+ await a.command('buy',{id:'v34',color:'copper'});assert.equal(a.state.modelFragments.v34,0);assert.equal(a.state.inventory.at(-1).color,'copper');
+});

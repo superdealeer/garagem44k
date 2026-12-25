@@ -100,7 +100,7 @@ export function matchesRequest(p,u){
 }
 export function compatibleUnits(s,p) {
   if(p.type!=="sell")return [];
-  return s.inventory.filter(u=>matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
+  return s.inventory.filter(u=>!u.service&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
 }
 export function selectedStock(s,p){
   return p.type==="sell"?compatibleUnits(s,p).find(u=>u.id===p.unitId&&u.modelId===p.modelId):null;

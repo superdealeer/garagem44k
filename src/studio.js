@@ -7,7 +7,7 @@ export const BACKGROUNDS=[
  {id:"heritage",label:"Oficina clássica",categories:["Clássicos","Coleção"]},
  {id:"museum",label:"Galeria de luxo",categories:["Relógios","Colecionáveis","Aeronaves","Iates","Imóveis","Supercoleção","Luxo","Coleção"]},
  {id:"electric",label:"Estúdio futurista",categories:["CarPass","VIP","Esportivos","Sedãs e hatches"]}
-].map(b=>({...b,file:"assets/studio-"+b.id+".webp"}));
+].map(b=>({...b,file:"assets/studio-"+b.id+".webp"})).concat([["sales","Concessionária noturna"],["market","Showroom de supercarros"],["auction","Leilão de clássicos"],["club","Clube executivo"],["events","Circuito noturno"],["rank","Galeria de campeões"]].map(([id,label])=>({id:"hero-"+id,label,categories:[],file:"assets/hero-"+id+".webp"})));
 export const BUILTIN_SEGMENTS=["Populares","Clássicos","Sedãs e hatches","SUVs e picapes","Esportivos","Luxo"];
 const reserved=["Mercado","VIP","CarPass","Fragmentos","Leilão","Supercoleção","Coleção","Em breve","Todos"];
 export const customSegments=[];

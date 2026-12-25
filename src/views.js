@@ -1,3 +1,5 @@
+import {VIP_TIERS,vipTier,COLORS} from "./garage-evolution.js";
+import {rewardChips} from "./campaign-ui.js";
 import {launchVisible,launchActive} from "./launches.js";
 import {launchBanner} from "./launch-ui.js";
 import {packPrice,packageActive} from "./catalog.js";
@@ -63,7 +65,7 @@ export const nav = [
   ["rank", "▥", "Ranking"],
   ["events", "◈", "Eventos"],
   ["club", "✦", "Clube 44K"],
-  ["rewards", "♜", "Prêmios"],
+  ["rewards", "♜", "Missões"],
   ["garage","▣","Showroom VIP"],
   ["profile", "◎", "Perfil"],
 ];
@@ -168,15 +170,15 @@ export function shell(s, page, body, mode, user, guide, role=null) {
     esc(s.name) +
     "</strong><small>" +
     (user ? "Conta registrada" : "Sessão visitante") +
-    '</small></span><span>›</span></button></div></aside><button type="button" class="menu-scrim" data-action="toggle-menu" aria-label="Fechar menu"></button><section class="workspace"><header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu" aria-expanded="false">☰</button><div class="breadcrumb">Minha garagem <span>/</span> ' +
+    '</small></span><span>›</span></button></div></aside><button type="button" class="menu-scrim" data-action="toggle-menu" aria-label="Fechar menu"></button><section class="workspace" data-screen="' + esc(page) + '"><header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu" aria-expanded="false">☰</button><div class="breadcrumb">Minha garagem <span>/</span> ' +
     (nav.find((n) => n[0] === page)?.[2]||({favorites:"Favoritos",admin:"Administração"}[page])||"") +
     '</div><div class="top-balances"><div><small>DINHEIRO</small><strong id="top-cash">' +
     compact(s.cash) +
     "</strong></div><div><small>PATRIMÔNIO ATUAL</small><strong>"+compact(worth(s))+"</strong></div><div><small>PISTÕES</small><strong>◉ " +
     num(s.pistons) +
-    "</strong></div><div><small>FRAGMENTOS</small><strong>◆ " +
+    "</strong></div><div><small>FRAG. LIVRES</small><strong><img class=\"resource-inline-icon\" src=\"assets/reward-fragment.webp\" alt=\"\"> " +
     num(s.fragments) +
-    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Ativo":"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div>'+careerBadge(s)+'<button class="btn outline small desktop-only" data-action="nav" data-page="store">Minha loja</button><button class="btn outline small desktop-only" data-action="nav" data-page="club">✦ Clube</button></header><main class="content">'+
+    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div>'+careerBadge(s)+'<button class="btn outline small desktop-only" data-action="nav" data-page="store">Minha loja</button><button class="btn outline small desktop-only" data-action="nav" data-page="club">✦ Clube</button></header><main class="content">'+
     body +
     "</main></section>" +
     guide +
@@ -322,7 +324,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
   let visible = data.slice((page - 1) * 12, page * 12);
   if (tab === "pass")
     top +=
-      '<div class="promo-banner"><div><div class="eyebrow orange">TEMPORADA 01 · ACESSO ESPECIAL</div><h2>CarPass 44K</h2><p>Receba uma unidade de cada CarPass atual e de futuros lançamentos elegíveis. Cada benefício concede uma unidade por modelo.</p>' +
+      '<div class="promo-banner pass-banner"><div><div class="eyebrow orange">TEMPORADA 01 · ACESSO ESPECIAL</div><h2>CarPass 44K</h2><p>Receba uma unidade de cada CarPass atual e de futuros lançamentos elegíveis. Cada benefício concede uma unidade por modelo.</p>' +
       btn(
         s.pass ? "CarPass ativo" : "Resgatar CarPass · pistões",
         "pack",
@@ -332,10 +334,10 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
       "</div>" +
       img(cars.find(c=>c.category==="CarPass"&&c.media.render) || getItem("v31")) +
       "</div>";
-  if (tab === "vip") top += '<div class="promo-banner vip-banner"><div><div class="eyebrow orange">PASSE VIP</div><h2>Seleção de acesso restrito</h2><p>Compra direta exclusiva: não-VIP pode encontrar esses carros no leilão de jogadores.</p>' + btn(s.vip?"VIP ativo":"Resgatar Passe VIP · pistões","pack",'data-id="vip"',"primary") + '</div>' + img(cars.find(c=>c.category==="VIP")) + "</div>";
+  if (tab === "vip") top += vipProgress(s)+ '<div class="promo-banner vip-banner"><div><div class="eyebrow orange">PASSE VIP</div><h2>Seleção de acesso restrito</h2><p>Compra direta exclusiva: não-VIP pode encontrar esses carros no leilão de jogadores.</p>' + btn(s.vip?"VIP ativo":"Resgatar Passe VIP · pistões","pack",'data-id="vip"',"primary") + '</div>' + img(cars.find(c=>c.category==="VIP")) + "</div>";
   if (tab === "fragments")
     top +=
-      '<div class="promo-banner"><div><div class="eyebrow orange">COLEÇÃO RARA</div><h2>Supercarros por fragmentos</h2><p>Seu saldo: ' +
+      '<div class="promo-banner fragment-banner"><div><div class="eyebrow orange">COLEÇÃO RARA</div><h2><img class="reward-icon" src="assets/reward-fragment.webp" alt=""> Supercarros por fragmentos</h2><p>Seu saldo: ' +
       s.fragments +
       " fragmentos. Troque por veículos exclusivos.</p>" +
       btn("Obter fragmentos", "nav", 'data-page="club"', "primary") +
@@ -576,6 +578,10 @@ function ledger(s, limit = 100) {
 }
 export function ranking(s,other,division,user){return rankingBeta(s,other,division,user);}
 export function events(s,world){return eventsBeta(s,world);}
+export function vipProgress(s){
+ const current=vipTier(s),points=s.vipPoints||0;
+ return '<section class="panel vip-progress"><h2>Passe VIP · '+(current?"Nível "+current:"Ganhe seu acesso")+'</h2><p>350 pontos por dia de atividade, creditados na próxima virada de meia-noite (BRT). Ativação válida por 30 dias. Acumule antes de resgatar.</p><strong>'+num(points)+' pontos VIP</strong><div class="vip-tier-grid">'+VIP_TIERS.map(t=>'<article><span class="eyebrow orange">NÍVEL '+t.level+'</span><h3>'+num(t.points)+' pontos</h3>'+progress(Math.min(points,t.points),t.points)+btn(current>=t.level?"Ativo":points>=t.points?"Ativar por 30 dias":"Acumular pontos","activate-vip",'data-level="'+t.level+'" '+(current>=t.level||points<t.points?"disabled":""),"primary")+'</article>').join("")+'</div></section>';
+}
 export function club(s, tab, role=null) {
   const tabs = [
     ["benefits", "Benefícios"],
@@ -603,6 +609,7 @@ export function club(s, tab, role=null) {
       )
       .join("") +
     "</div>";
+  if(tab==="benefits")top+=vipProgress(s);
   if (tab === "history")
     return (
       top +
@@ -641,11 +648,7 @@ export function club(s, tab, role=null) {
       names
         .map(
           (n, i) =>
-            '<article class="panel"><div class="swatch swatch-' +
-            i +
-            '"></div><h2>' +
-            n +
-            "</h2>" +
+            '<article class="panel cosmetic-card"><div class="swatch swatch-' + i + (tab==='decor'?' decor-swatch':'') + '"><h2>'+esc(n)+'</h2></div>' +
             btn(
               (tab === "skins" ? s.skins : s.decor).includes(n)
                 ? (tab === "skins" ? s.activeSkin : s.activeDecor) === n
@@ -681,7 +684,7 @@ export function club(s, tab, role=null) {
   else ps.sort((a,b)=>(a.pistons||a.fragments)-(b.pistons||b.fragments));
   if (tab === "benefits")
     top +=
-      '<div class="promo-banner"><div><div class="eyebrow orange">BENEFÍCIOS 44K</div><h2>O próximo nível da sua coleção.</h2><p>Obtenha pistões, acesso de temporada e veículos exclusivos para sua concessionária.</p></div>' +
+      '<div class="promo-banner benefit-banner"><div><div class="eyebrow orange">BENEFÍCIOS 44K</div><h2>O próximo nível da sua coleção.</h2><p>Obtenha pistões, acesso de temporada e veículos exclusivos para sua concessionária.</p></div>' +
       img(getItem("v30")) +
       "</div>";
   if (tab === "pistons")
@@ -697,11 +700,9 @@ export function club(s, tab, role=null) {
     ps
       .map(
         (p) =>
-          '<article class="panel pack"><span class="pack-symbol">' +
-          (p.fragments ? "◆" : p.pass ? "✦" : p.vip ? "♛" : p.club ? "♜" : "◉") +
-          "</span><h2>" +
-          p.name +
-          "</h2><p>" +
+           '<article class="panel pack"><div class="pack-visual '+(p.pass||p.vip||p.club||p.collector?'pack-benefit':'pack-resource')+'" style="--pack-art:url(assets/hero-'+(p.pass&&p.vip?'rank':p.pass?'market':p.vip?'club':p.collector?'auction':p.club?'sales':'events')+'.webp)"><span class="pack-symbol">' +
+          (p.fragments ? '<img class="resource-inline-icon" src="assets/reward-fragment.webp" alt="Fragmentos">' : p.pass ? "✦" : p.vip ? "♛" : p.club ? "♜" : "◉") +
+          '</span><h2>' + esc(p.name) + '</h2></div><p>' +
           esc(packDescription(p,s))+
           '</p>'+(p.vip&&activeVIP(s)?'<p>Válido até '+new Date(s.vipUntil).toLocaleString("pt-BR")+'</p>':"")+
           '<div class="pack-price">'+(p.pistonCost?num(p.pistonCost)+" ◉ pistões":'R$ '+(packPrice(p,s)||0).toFixed(2).replace(".",","))+'</div>'+
@@ -720,7 +721,7 @@ export function rewards(s, page) {
   );
   return (
     head(
-      "Trilha de prêmios",
+      "Missões",
       "77 páginas de evolução · recompensas gratuitas e premium.",
       btn(
         s.pass ? "Premium ativo" : "Ativar CarPass",
@@ -748,23 +749,13 @@ export function rewards(s, page) {
                 done = s.claimed.includes((pr ? "p" : "f") + l),
                 ready = s.xp >= r.required && (!pr || s.pass);
               return (
-                '<div class="reward-cell ' +
-                (pr ? "premium" : "") +
-                '"><span>' +
-                (pr ? "✦" : "♜") +
-                "</span><div><b>" +
-                BRL(r.cash) +
-                "</b><small>+" +
-                r.pistons +
-                " pistões" +
-                (r.fragments ? " · " + r.fragments + " ◆" : "") + (r.ipvaTokens?" · IPVA":"")+(r.superTokens?" · Super Venda":"")+(r.megaphones?" · Megafone":"")+(r.carId?" · "+esc(getItem(r.carId).model):"")+(r.collectibleId?" · "+esc(getItem(r.collectibleId).model):"")+
-                "</small></div>" +
-                btn(
+                '<div class="reward-cell '+(pr?"premium":"")+'"><div class="mission-reward-art">'+(r.carId?img(getItem(r.carId)):r.collectibleId?img(getItem(r.collectibleId)):'<img loading="lazy" src="assets/reward-'+(r.tuningParts?"tuning":r.fragments?"fragment":r.superTokens?"super":r.ipvaTokens?"ipva":r.pistons?"pistons":"cash")+'.webp" alt="Recompensa virtual">')+'</div><div class="mission-reward-copy"><b>'+esc(r.carId?getItem(r.carId).model:r.collectibleId?getItem(r.collectibleId).model:BRL(r.cash))+'</b>'+rewardChips(r)+'</div>'+
+                                btn(
                   done ? "Resgatado" : ready ? "Resgatar" : "Bloqueado",
                   "claim-reward",
                   'data-level="' + l + '" data-premium="' + pr + '" '+(!ready || done?'disabled':''),
                   ready && !done ? "primary" : "outline",
-                ) +
+                ) +(s.uiRole==="admin"?btn("Editar prêmio","admin-mission-reward",'data-id="'+(pr?"p":"f")+l+'"',"outline small"):"")+
                 "</div>"
               );
             })
@@ -943,9 +934,9 @@ export function profile(s, user, tab, category) {
           cat +
           '">' +
           img(getItem(id)) +
-          "<strong>" +
+          "<span class=\"collection-copy\"><strong>" +
           cat +
-          "</strong><small>Abrir mercado ↗</small></button>",
+          "</strong><small>Abrir mercado ↗</small></span></button>",
       )
       .join("") +
     '</div></div><div class="panel"><h2>Conta e preferências</h2><p class="muted">' +

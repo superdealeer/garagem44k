@@ -3325,3 +3325,128 @@ body{font-size:15px}
 .variant-create fieldset{border:0;padding:10px 0;margin:0;min-width:0}.variant-create fieldset:disabled{display:none}
 @media(max-width:600px){.studio-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-controls{padding:10px}.studio-mask .split{flex-wrap:wrap}.studio-controls .split{flex-wrap:wrap}.studio-gallery article{padding:7px}.detail-image>.studio-scene{height:230px}}
 .studio-scene .studio-subject{transform:scale(var(--photo-zoom,1));transform-origin:var(--photo-x,50%) var(--photo-y,50%)}
+
+/* Spark 3.8 — cabeçalhos cinematográficos e arte integral.
+   As imagens de cenário são decorativas; a informação continua em HTML. */
+.workspace[data-screen="sales"],.workspace[data-screen="store"],.workspace[data-screen="chat"]{--screen-hero:url(assets/hero-sales.webp)}
+.workspace[data-screen="market"],.workspace[data-screen="stock"],.workspace[data-screen="favorites"]{--screen-hero:url(assets/hero-market.webp)}
+.workspace[data-screen="auctions"]{--screen-hero:url(assets/hero-auction.webp)}
+.workspace[data-screen="club"],.workspace[data-screen="showroom"]{--screen-hero:url(assets/hero-club.webp)}
+.workspace[data-screen="events"],.workspace[data-screen="progression"],.workspace[data-screen="rewards"]{--screen-hero:url(assets/hero-events.webp)}
+.workspace[data-screen="rank"],.workspace[data-screen="admin"]{--screen-hero:url(assets/hero-rank.webp)}
+.workspace:not([data-screen="profile"]) .content>.page-heading{min-height:158px;padding:clamp(16px,2.5vw,34px);margin-bottom:18px;border:1px solid #8398b040;border-radius:18px;background-color:#111923;background-image:linear-gradient(90deg,#101721eb 0%,#10172185 48%,#10172112 100%),var(--screen-hero,none);background-size:cover;background-position:center;box-shadow:0 10px 28px #0004}
+.workspace .content>.page-heading h1{max-width:650px;text-shadow:0 2px 12px #000}
+.workspace .content>.page-heading p{max-width:470px;color:#d2dbe6;line-height:1.5;text-shadow:0 1px 8px #000}
+.workspace[data-screen="sales"] .content>.page-heading{min-height:112px}
+.promo-banner{position:relative;isolation:isolate;display:flex;align-items:center;min-height:210px;padding:clamp(22px,3.2vw,42px);overflow:hidden;background:linear-gradient(90deg,#101720ef 0%,#101720a0 45%,#10172015 100%),url(assets/hero-club.webp) center/cover;border:1px solid #bd965c78}
+.promo-banner.pass-banner{background-image:linear-gradient(90deg,#101720ef,#1017209c 48%,#10172012),url(assets/hero-market.webp)}
+.promo-banner.fragment-banner{background-image:linear-gradient(90deg,#101720ef,#101720a0 48%,#10172015),url(assets/hero-auction.webp)}
+.promo-banner.marketing-banner{background-image:linear-gradient(90deg,#101720ef,#101720a0 48%,#10172015),url(assets/hero-sales.webp)}
+.promo-banner>div:first-child{position:relative;z-index:2;width:min(65%,590px);padding:0}
+.promo-banner> .car-photo,.promo-banner> .vehicle-photo-frame,.promo-banner> .studio-scene,.promo-banner> .no-image{display:none}
+.promo-banner h2{font-size:clamp(24px,3vw,40px);line-height:1.1;text-shadow:0 2px 10px #000}
+.promo-banner p{color:#e1e6ec;line-height:1.55}
+.collection-tile,.event-visual{position:relative;display:block;aspect-ratio:5/4;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#343d45,#1b2129 72%);border-radius:13px}
+.collection-tile{transition:transform .18s,border-color .18s}
+.collection-tile:hover{transform:translateY(-2px);border-color:#e3b876}
+.collection-copy,.event-overlay{position:absolute;inset:auto 0 0;z-index:3;padding:clamp(12px,1.6vw,22px);background:linear-gradient(0deg,#0b111a 0%,#0b111ae8 35%,#0b111a88 68%,transparent 100%);padding-top:34px}
+.collection-tile strong,.collection-tile small{display:block;padding:0;text-shadow:0 2px 6px #000}
+.collection-tile strong,.event-overlay h2{font-size:clamp(16px,1.6vw,24px);margin:0 0 3px;color:#fff;line-height:1.15;overflow-wrap:anywhere}
+.collection-tile small{color:#d5dce6;font-size:12px}
+.collection-tile>.car-photo,.collection-tile>.vehicle-photo-frame,.collection-tile>.studio-scene,.collection-tile>.no-image,.event-visual .event-art{position:absolute;inset:0;width:100%;height:100%;min-height:0;aspect-ratio:auto;margin:0;object-fit:contain}
+.event-card .event-visual{margin:-16px -16px 0;border-radius:13px 13px 0 0}
+.event-card .event-art,.event-art{margin-top:0;aspect-ratio:5/4}
+.event-visual .event-art{aspect-ratio:auto}
+.collection-tile .car-render,.event-art .car-render,.march-art .car-render,.launch-banner-image .car-render,.announcement-art .car-render{container-type:size;width:100%;height:100%;background:transparent!important}
+.collection-tile .car-render>span,.event-art .car-render>span,.march-art .car-render>span,.launch-banner-image .car-render>span,.announcement-art .car-render>span{width:min(100%,100cqh);transform:translate(-50%,-50%);mask-image:none}
+.collection-tile .car-photo,.event-art .car-photo,.march-art .car-photo,.launch-banner-image .car-photo,.announcement-art .car-photo{min-height:0;width:100%;height:100%;object-fit:contain!important;mask-image:none}
+.collection-tile .vehicle-photo-frame,.event-art .vehicle-photo-frame,.march-art .vehicle-photo-frame,.announcement-art .vehicle-photo-frame,.launch-banner-image .vehicle-photo-frame{height:100%;width:100%}
+.event-overlay h2{font-size:clamp(17px,1.65vw,24px)}
+.event-card .event-visual~p{line-height:1.45}
+.march-hero{display:grid;min-height:310px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:radial-gradient(ellipse at 84% 40%,#454a50,#182332 49%,#0e1622 85%)}
+.march-copy{padding:clamp(18px,2.5vw,36px)}
+.march-art{align-self:stretch;min-height:300px;overflow:hidden;position:relative;mask-image:linear-gradient(90deg,transparent,#000 12%)}
+.march-art>.car-photo,.march-art>.vehicle-photo-frame,.march-art>.studio-scene{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;mask-image:none}
+.launch-banner{overflow:hidden;background:linear-gradient(105deg,#12222d,#242b33)}
+.launch-banner-image{height:clamp(150px,24vw,250px);width:min(45%,310px);border-radius:10px}
+.announcement-banner{grid-template-columns:minmax(0,1fr) minmax(0,38%);min-height:205px;background:linear-gradient(100deg,#14232d,#2d3034);gap:20px}
+.announcement-art{height:clamp(160px,24vw,280px);border-radius:10px;overflow:hidden}
+.announcement-copy{min-width:0}.announcement-copy .btn{white-space:normal}
+.pack{overflow:hidden;min-width:0}
+.pack-visual{position:relative;min-height:148px;margin:-16px -16px 0;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:25px;border-radius:13px 13px 0 0;background-image:linear-gradient(0deg,#111a25 0%,#111a25aa 32%,#111a2520 80%),var(--pack-art);background-size:cover;background-position:center right}
+.pack-visual .pack-symbol{background:#101720b8;backdrop-filter:blur(5px);width:42px;height:42px;display:grid;place-items:center;margin:0}
+.pack-visual h2{margin:0;text-shadow:0 2px 8px #000;color:#fff;overflow-wrap:anywhere}
+.pack-resource{background-image:linear-gradient(90deg,#121b28dd,#121b2877),var(--pack-art)}
+.cosmetic-card .swatch{height:clamp(110px,18vw,190px);display:flex;align-items:end;padding:16px;overflow:hidden;background-image:linear-gradient(0deg,#0a101adc,transparent),url(assets/hero-market.webp);background-position:right center;background-size:cover}
+.cosmetic-card .swatch-1{background-image:linear-gradient(0deg,#0a101adc,transparent),url(assets/hero-rank.webp)}
+.cosmetic-card .swatch-2{background-image:linear-gradient(0deg,#0a101adc,transparent),url(assets/hero-events.webp)}
+.cosmetic-card .swatch-3{background-image:linear-gradient(0deg,#0a101adc,transparent),url(assets/hero-sales.webp)}
+.cosmetic-card .decor-swatch{background-image:linear-gradient(0deg,#0a101adc,transparent),url(assets/studio-street.webp)}
+.cosmetic-card .decor-swatch.swatch-1{background-image:linear-gradient(0deg,#0a101adc,transparent),url(assets/studio-track.webp)}
+.cosmetic-card .decor-swatch.swatch-2{background-image:linear-gradient(0deg,#0a101adc,transparent),url(assets/studio-premium.webp)}
+.cosmetic-card .decor-swatch.swatch-3{background-image:linear-gradient(0deg,#0a101adc,transparent),url(assets/studio-heritage.webp)}
+.cosmetic-card h2{margin:0;color:#fff;text-shadow:0 2px 9px #000}
+.campaign-reward-fields{padding:13px;border:1px solid #a6b5c83d;border-radius:11px;background:#0b1422}
+.campaign-reward-fields summary{cursor:pointer;font-weight:700;color:#f2c988}
+.campaign-reward-fields[open] summary{margin-bottom:8px}
+.campaign-prizes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.campaign-prizes .tag{white-space:normal;overflow-wrap:anywhere}
+.campaign-cash{color:#f5c984;font-size:21px;margin-right:auto}
+.announcement-copy .campaign-prizes{margin:13px 0 8px}
+/* Sem recorte ou máscaras de simulação nos menus: arquivo original inteiro. */
+.compact-car.automatic-cutout .car-render,.compact-car.automatic-cutout .vehicle-photo-frame{overflow:hidden;mask-image:none;isolation:isolate;width:100%;height:100%;aspect-ratio:auto}
+.compact-car.automatic-cutout .car-render>span{width:min(100%,100cqh);mask-image:none;transform:translate(-50%,-50%)}
+.compact-car.automatic-cutout .vehicle-photo-frame .car-photo,.compact-car.automatic-cutout>img{width:100%;height:100%;object-fit:contain!important;mask-image:none}
+@media(max-width:760px){
+ .workspace:not([data-screen="profile"]) .content>.page-heading{min-height:135px;padding:18px;background-position:65% center;background-image:linear-gradient(90deg,#101721f0,#1017218f 75%,#10172130),var(--screen-hero,none)}
+ .workspace .content>.page-heading p{max-width:95%;font-size:12px}
+ .collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .promo-banner{min-height:215px;background-position:65% center}
+ .promo-banner>div:first-child{width:100%;max-width:100%;padding:0}
+ .march-hero{display:flex;flex-direction:column-reverse;min-height:0;gap:0}
+ .march-art{min-height:0;height:clamp(205px,55vw,300px);mask-image:linear-gradient(180deg,#000 86%,transparent)}
+ .march-copy{padding:15px 18px 22px;width:100%;min-width:0}
+ .announcement-banner{display:flex;flex-direction:column-reverse;align-items:stretch;gap:10px;padding:13px}
+ .announcement-art{height:clamp(180px,55vw,260px)}
+ .launch-banner-image{height:clamp(105px,30vw,170px)}
+ .event-overlay h2{font-size:18px}
+ .pack-visual{min-height:125px}
+}
+@media(max-width:380px){.collection-grid{grid-template-columns:1fr}.collection-tile{aspect-ratio:5/3}.collection-copy{padding-top:28px}.workspace:not([data-screen="profile"]) .content>.page-heading{padding:13px}.launch-banner>.split:first-child{flex-direction:column-reverse;align-items:stretch}.launch-banner-image{width:100%;height:180px}.campaign-reward-fields .create-model-fields{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.collection-tile{transition:none}.event-ready .btn.primary{animation:none}}
+
+/* Missões, peças e garagem em camadas. As pinturas são visualizações estilizadas. */
+.vip-progress{background:linear-gradient(110deg,#101a25e8,#1119259c),url(assets/hero-club.webp) center right/cover;position:relative;border-color:#c69a5870}
+.vip-progress>strong{font-size:clamp(21px,3vw,32px);color:#f2c580;display:block;margin:12px 0}
+.vip-tier-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.vip-tier-grid article{display:grid;gap:10px;padding:14px;border:1px solid #c7a17555;border-radius:13px;background:#0b1522da;min-width:0}
+.vip-tier-grid h3{margin:0}.vip-tier-grid .btn{white-space:normal}
+.paint-picker{border:1px solid #45546a;border-radius:10px;padding:12px;display:flex;gap:9px;flex-wrap:wrap}
+.paint-picker label{display:flex;align-items:center;gap:6px;cursor:pointer;min-width:0;margin:0}
+.paint-picker label span{width:20px;height:20px;border-radius:50%;border:1px solid #fff5;background:var(--paint-color);box-shadow:inset 0 3px 5px #ffffff44}
+[data-paint="blue"] .vehicle-front-art .car-photo,[data-paint="blue"] .vehicle-back-art .car-photo,[data-paint="blue"].color-preview .car-photo{filter:sepia(.65) saturate(1.55) hue-rotate(170deg)}
+[data-paint="copper"] .vehicle-front-art .car-photo,[data-paint="copper"] .vehicle-back-art .car-photo,[data-paint="copper"].color-preview .car-photo{filter:sepia(.75) saturate(1.25) hue-rotate(338deg)}
+.service-timer{color:#f7c171;white-space:normal;line-height:1.4}
+.fragment-exchange{display:grid;grid-template-columns:minmax(90px,30%) 1fr;gap:14px;align-items:center}
+.fragment-exchange img{width:100%;border-radius:10px}
+.reward-cell{display:grid;grid-template-columns:minmax(70px,27%) minmax(0,1fr);align-items:start;gap:10px;min-width:0}
+.reward-cell .btn{grid-column:1/-1;margin-top:3px;white-space:normal}
+.mission-reward-art{width:100%;aspect-ratio:1;min-width:0;overflow:hidden;border-radius:10px;background:#101820}
+.mission-reward-art .car-photo,.mission-reward-art img,.mission-reward-art .vehicle-photo-frame{height:100%;width:100%;object-fit:contain!important;min-height:0}
+.mission-reward-art .car-render{container-type:size}.mission-reward-art .car-render>span{width:100%;mask-image:none}
+.mission-reward-copy{min-width:0;overflow-wrap:anywhere}.mission-reward-copy>b{display:block;margin-bottom:7px;font-size:16px}
+.mission-reward-copy .campaign-prizes{gap:4px}.mission-reward-copy .campaign-cash{font-size:14px}
+.campaign-prizes .reward-icon{height:24px;width:24px;border-radius:5px;object-fit:contain;vertical-align:middle;margin-right:5px}
+.fragment-hero .reward-icon,.fragment-banner .reward-icon{height:54px;width:54px;vertical-align:middle;border:1px solid #be8e4477;border-radius:9px}
+@media(max-width:700px){.vip-tier-grid{grid-template-columns:1fr}.reward-cell{grid-template-columns:1fr;gap:6px}.mission-reward-art{max-height:125px;aspect-ratio:1}.mission-reward-copy>b{font-size:14px}.reward-cell .btn{grid-column:auto}.fragment-exchange{grid-template-columns:1fr}.fragment-exchange img{max-width:130px}.reward-row{grid-template-columns:48px minmax(0,1fr) minmax(0,1fr);gap:6px}.reward-header{grid-template-columns:48px minmax(0,1fr) minmax(0,1fr);gap:6px;font-size:9px}}
+.launch-event .event-visual{margin:-16px -16px 0;border-radius:13px 13px 0 0}
+.launch-event .event-overlay .eyebrow{display:block;margin-bottom:5px}
+.studio-gallery article img{object-fit:contain!important;background:#0f1620}
+.modal-car.color-preview [data-color-art]{width:100%}
+
+/* Quando só existe arte original, exiba-a inteira sobre o cenário escolhido. */
+.studio-scene-original .studio-background{filter:brightness(.62)}
+.studio-scene-original .studio-scene-subject{inset:5%;mask-image:none;overflow:hidden}
+.studio-scene-original .compact-car{border-radius:10px}
+
+.resource-inline-icon{width:20px;height:20px;vertical-align:middle;object-fit:contain;border-radius:4px}.pack-symbol .resource-inline-icon{width:38px;height:38px}

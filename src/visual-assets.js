@@ -16,6 +16,7 @@ export function imageReference(value,max=60000){
 export function visualPatch(a){
  const patch={};
  if(a.image)patch.image=imageReference(a.image);
+ for(const color of ["blue","copper"])if(a["paint_"+color]){patch.paintImages??={};patch.paintImages[color]=imageReference(a["paint_"+color]);}
  if(a.compactImage)patch.compactImage=imageReference(a.compactImage,28000);
  if(a.clearCompact===true||a.clearCompact==="on")patch.compactImage=null;
  if(a.resetImage===true||a.resetImage==="on")patch.image=null;
@@ -33,6 +34,7 @@ export function materializeMedia(base={},patch={}){
  if(Object.hasOwn(patch,"background"))media.background=patch.background;
  if(Object.hasOwn(patch,"layered"))media.layered=patch.layered;
  if(patch.frame)media.frame=normalizeFrame(patch.frame);
+ if(patch.paintImages)media.paintImages={...(base.paintImages||{}),...patch.paintImages};
  return media;
 }
 // Um arquivo legado exportado no 3.5 já tinha barras laterais embutidas.

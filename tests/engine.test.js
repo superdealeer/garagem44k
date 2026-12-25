@@ -1,6 +1,7 @@
 /** Testes de propriedades e fluxos do domínio, sem navegador nem dependências. */
 import test from "node:test";
 import assert from "node:assert/strict";
+import {advanceGarage} from "../src/garage-evolution.js";
 import * as E from "../src/engine.js";
 import { cars, getItem, collectibles } from "../src/catalog.js";
 const game = () => E.newGame("Teste");
@@ -38,6 +39,7 @@ test("compra exclusiva exige passe ou fragmentos, leilão não é compra direta"
   assert.throws(() => E.simPurchase(s, "pass"), /ativo/);
   assert.throws(() => E.buyCar(s, "v34"), /Fragmentos/);
   E.simPurchase(s, "fragment6");
+  E.convertFragments(s,"v34",3);
   E.buyCar(s, "v34");
   assert(s.inventory.some((u) => u.modelId === "v34"));
   assert.throws(() => E.buyCar(s, "v37"), /leilão/);
@@ -149,6 +151,9 @@ test("funcionário, reparo, expansão e contas têm efeito financeiro real", () 
   assert.equal(s.cash, cash - 18000);
   assert(s.staff.includes("seller"));
   E.repair(s, s.inventory[0].id);
+  assert(s.inventory[0].service.end>Date.now());
+  assert(s.inventory[0].condition<100);
+  advanceGarage(s,s.inventory[0].service.end);
   assert.equal(s.inventory[0].condition, 100);
   const bills = s.bills;
   const pre = s.cash;

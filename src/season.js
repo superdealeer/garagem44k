@@ -1,3 +1,4 @@
+import {vipTier} from "./garage-evolution.js";
 import { MARCH_RELEASE,MARCH_PASS,MARCH_VIP } from "./march.js";
 import { careerLevel } from "./progression.js";
 /* Calendário da temporada 2 (horário de Brasília). Datas e preços são do jogo.
@@ -29,13 +30,25 @@ export const playerReleaseAt=(c,s,now=Date.now())=>c.season===3?(s.pass?MARCH_PA
 export const availableAt = (c,s,now=Date.now()) => now>=playerReleaseAt(c,s,now);
 export const auctionNPCAllowed = (c,now=Date.now()) => c.season===3 ? now>=MARCH_RELEASE : c.season===2 ? now>=SEASON_RELEASE+15*DAY : !c.releaseAt||now>=c.releaseAt;
 export const requiredLevel = c => c.levelRequired || ((c.basePrice??c.price)<85000 ? 1 : Math.min(30,Math.max(2,Math.ceil(Math.log2((c.basePrice??c.price)/85000)*2.3))));
+// Seis VIP clássicos: dois por nível, ordenados pelo valor-base. Novas
+// estreias usam a faixa de preço, sem alterar o nível dos modelos existentes.
+export function vipRequired(c){
+ if(c.category!=="VIP")return 0;
+ const original=["v113","v112","v110","v108","v109","v111"];
+ const i=original.indexOf(c.id);return i>=0?Math.floor(i/2)+1:(c.basePrice??c.price)<=1500000?1:(c.basePrice??c.price)<=2500000?2:3;
+}
+export function fragmentLevel(c){
+ if(c.category!=="Fragmentos")return requiredLevel(c);
+ const ids=["v114","v115","v116","v117","v118","v119","v120","v121","v122","v123","v34","v36","v35","v158","v154"];
+ const i=ids.indexOf(c.id);return c.dynamic?requiredLevel(c):i>=0?7+i:requiredLevel(c);
+}
 export function purchaseBlock(c,s,now=Date.now()){
   if(!availableAt(c,s,now)) return "Em breve";
   if(c.season===3&&now<MARCH_RELEASE&&(s.pass||activeVIP(s,now)))return "";
   if(c.category==="CarPass"&&!s.pass) return "CarPass necessário";
-  if(c.category==="VIP"&&!activeVIP(s,now)) return "VIP necessário";
+  if(c.category==="VIP"&&vipTier(s,now)<vipRequired(c)) return "VIP nível "+vipRequired(c)+" necessário";
   if(["Leilão","Supercoleção","Coleção","Em breve"].includes(c.category)) return "Disponível por outra categoria";
-  if(!(s.pass&&c.category==="CarPass")&&!(activeVIP(s,now)&&c.category==="VIP")&&careerLevel(s)<requiredLevel(c)) return "Nível "+requiredLevel(c)+" necessário";
+  if(!(s.pass&&c.category==="CarPass")&&careerLevel(s)<fragmentLevel(c)) return "Nível "+fragmentLevel(c)+" necessário";
   return "";
 }
 export const marketBucket = now => Math.floor(now/SLOT);

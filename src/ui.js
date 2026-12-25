@@ -58,11 +58,10 @@ export function sceneArt(item,background="",cls=""){
  if(!item)return img(item,cls);
  const bg=getBackground(background),m=item.media||{},f=imageFrame(m);
  if(!bg)return compactImg(item,cls);
- if(!m.compactImage){return '<span class="studio-scene studio-scene-legacy '+cls+'"><img class="studio-background" src="'+bg.file+'" alt="" loading="lazy"><span class="studio-scene-subject">'+compactImg({...item,media:{...m,layered:false}})+'</span></span>';}
+ if(!m.compactImage)return '<span class="studio-scene studio-scene-original '+cls+'"><img class="studio-background" src="'+bg.file+'" alt="" loading="lazy"><span class="studio-scene-subject">'+compactImg(item)+'</span></span>';
  return '<span class="studio-scene '+cls+'"><img class="studio-background" src="'+bg.file+'" alt="" loading="lazy"><span class="studio-scene-subject" style="--photo-zoom:'+(f.zoom/100)+';--photo-x:'+f.x+'%;--photo-y:'+f.y+'%"><img class="car-photo studio-subject" data-model-image="'+esc(item.id)+'" src="'+esc(m.compactImage)+'" alt="'+esc(item.brand+" "+item.model)+'" loading="lazy" decoding="async"></span></span>';
 }
-// O render compacto reutiliza a arte existente, com enquadramento e bordas
-// suaves. Um recorte transparente fornecido no painel tem prioridade.
+// Sem render transparente fornecido pela administração, a arte inteira é reutilizada.
 export function compactImg(item,cls=""){
  if(!item)return img(item,cls);
  const m=item.media||{};
