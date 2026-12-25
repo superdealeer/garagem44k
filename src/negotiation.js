@@ -21,7 +21,8 @@ export const profileFor = c=>profiles[c.style] || profiles["flexível"];
 export function chance(c,amount,boost=false) {
   if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(c.target)||c.target<=0) return 0;
   const p=profileFor(c), adverse=(amount/c.target-1)*100*(c.type==="sell"?1:-1);
-  const pressure=Math.min(12, Math.max(0,Number(c.attempts||0))*2);
+  if(c.type==="sell"&&amount>c.ceiling||c.type==="buy"&&amount<c.floor)return 0;
+  const pressure=Math.min(8, Math.max(0,Number(c.attempts||0))*2);
   return round(clamp(p.base - p.slope*adverse - pressure + (boost?IPVA_BONUS:0),1,99));
 }
 
@@ -32,6 +33,7 @@ export function requestFor(p,scope="model") {
     scope:p.lockedUnit?"unit":scope,
     modelId:c.id, brand:c.brand, category:c.category,
     minYear:scope==="model"?c.year:Math.max(c.year>=2010?2010:1900,c.year-5),
+    minPower:scope==="power"?Math.max(50,Math.floor(c.power*.8)):0, fuel:scope==="fuel"?c.fuel:null,
     minAmount:round(p.target*.8),
     maxAmount:Math.max(round(p.ceiling*1.12),round(p.target*1.15)),
   };
@@ -56,10 +58,10 @@ export function compatibleUnits(s,p) {
     const c=getItem(u.modelId);
     if(!c || s.chat.some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id)) return false;
     if(req.scope==="unit") return u.id===p.unitId;
-    if(req.scope==="model"&&c.id!==req.modelId) return false;
+    if(req.scope==="model"&&c.id!==req.modelId&&(!req.allowAlternatives||c.category!==req.category)) return false;
     if(req.scope==="brand"&&c.brand!==req.brand) return false;
     if(req.scope==="category"&&c.category!==req.category) return false;
-    if(c.year<req.minYear) return false;
+    if(c.year<req.minYear || req.minPower&&c.power<req.minPower || req.fuel&&c.fuel!==req.fuel) return false;
     // A unidade original é sempre compatível, se ainda disponível.
     if(u.id===quoteBasis(p).unitId) return true;
     const q=quoteFor(p,u);
@@ -86,9 +88,10 @@ export function negotiationMetrics(s,c,amount,boost=false,trade=false) {
   const car=getItem(c.modelId), u=s.inventory.find(x=>x.id===c.unitId);
   const reference=round(car.price*(c.condition||100)/100);
   const cost=c.type==="sell"?(u?.cost??reference):reference;
-  const margin=c.type==="sell"?amount-cost:reference-amount;
+  const bonus=c.type==="sell"?round(amount*(c.modelId===(c.request?.modelId||c.modelId)?(c.exactBonus||0):0)/100):0;
+  const margin=c.type==="sell"?amount+bonus-cost:reference-amount;
   const delta=c.target>0?round((amount/c.target-1)*100):0;
   const exchange=trade&&c.type==="sell"&&c.tradeId?c.tradeValue:0;
-  return {probability:chance(c,amount,boost),delta,margin,reference,cost,cash:amount-exchange,exchange,
+  return {probability:chance(c,amount,boost),delta,margin,reference,cost,cash:amount+bonus-exchange,exchange,bonus,
     label:c.type==="sell"?"Lucro potencial":"Diferença para referência"};
 }

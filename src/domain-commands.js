@@ -1,0 +1,67 @@
+/* API de domínio simulada no cliente. Regras Firestore protegem UID e papel, não a economia. */
+import * as E from "./engine.js";
+import { getItem,cars,packs } from "./catalog.js";
+import { toggleFavorite } from "./vehicle-cards.js";
+import { ensureQuota,noteBuy,noteSale,refreshLimits,updateEventBaselines } from "./beta.js";
+const id=v=>{if(typeof v!=="string"||!v||v.length>100||v.includes("/"))throw Error("Identificador inválido.");return v;};
+const name=v=>{const t=String(v||"").trim().slice(0,50);if(!t)throw Error("Informe o nome.");return t;};
+const amount=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<0||n>1e12)throw Error("Valor inválido.");return n;};
+export const privileged=role=>["admin","gm","mod"].includes(role);
+export const staffRole=role=>["admin","gm"].includes(role);
+export const sanitizeName=name;
+const cosmetics={skin:["Vermelho Competição","Preto Fosco","Azul Oceano","Branco Pérola"],decor:["Iluminação industrial","Piso oficina","Lounge executivo","Painel clássico"]};
+export function execute(s,command,args={},role=null){
+  refreshLimits(s);updateEventBaselines(s);
+  switch(command){
+   case "refresh":s.proposals=[];E.fillProposals(s);return true;
+   case "reject":return E.discard(s,id(args.id));
+   case "accept":return E.acceptProposal(s,id(args.id)).id;
+   case "selectUnit":return E.selectNegotiationUnit(s,id(args.id),id(args.unit)).id;
+   case "negotiate":return E.negotiate(s,id(args.id),amount(args.amount),args.trade===true,false,{acceptCurrent:args.acceptCurrent===true,boost:args.boost===true,superSale:args.superSale===true});
+   case "closeChat":return E.closeChat(s,id(args.id));
+   case "chat":return E.chatMessage(s,id(args.id),String(args.text||"").slice(0,300));
+   case "contact":return E.contactListing(s,id(args.rival),id(args.id)).id;
+   case "ad":return E.publishAd(s,id(args.id),id(args.plan),amount(args.asking)).id;
+   case "buy":return E.buyCar(s,id(args.id));
+   case "repair":return E.repair(s,id(args.id));
+   case "auction":return E.listAuction(s,id(args.id));
+   case "bid":return E.bidAuction(s,id(args.id),amount(args.amount));
+   case "upgrade":return E.upgrade(s);
+   case "staff":return s.staff.includes(args.id)?E.fire(s,id(args.id)):E.hire(s,id(args.id));
+   case "bills":return E.payBills(s);
+   case "event":return E.claimEvent(s,id(args.id));
+   case "pack":if(!privileged(role))throw Error("Solicite o pacote pelo WhatsApp.");return E.simPurchase(s,id(args.id));
+   case "redeem":return E.redeemPistons(s,amount(args.amount));
+   case "cosmetic":case "equip":{
+    const opts=cosmetics[args.type];if(!opts||!opts.includes(args.id))throw Error("Item inválido.");
+    return command==="equip"?E.equipCosmetic(s,args.type,args.id):E.cosmetic(s,args.type,args.id,(opts.indexOf(args.id)+1)*2000);
+   }
+   case "reward":return E.claimReward(s,amount(args.level),args.premium===true);
+   case "collectible":return E.buyCollectible(s,id(args.id));
+   case "sellCollectible":return E.sellCollectible(s,id(args.id));
+   case "rename":s.name=name(args.name);return s.name;
+   case "favorite":if(!cars.some(c=>c.id===args.id))throw Error("Veículo inválido.");return toggleFavorite(s,args.id);
+   default:throw Error("Comando não autorizado.");
+  }
+}
+export function adminEdit(s,args,role){
+ if(!staffRole(role))throw Error("Permissão insuficiente.");
+ switch(args.operation){
+  case "pack":return E.simPurchase(s,id(args.pack));
+  case "resources":for(const k of ["cash","pistons","fragments","level","capacity","xp","score","megaphones","ipvaTokens","superTokens"])if(args[k]!==""&&args[k]!=null)s[k]=amount(args[k]);s.capacity=Math.max(s.capacity,s.inventory.length+E.reservedSlots(s));return;
+  case "addCar":{const c=getItem(id(args.model));if(!cars.includes(c))throw Error("Modelo inválido.");const n=amount(args.quantity);if(n<1||n>50)throw Error("Quantidade entre 1 e 50.");for(let i=0;i<n;i++)s.inventory.push({id:E.uid(),modelId:c.id,cost:0,condition:100,acquired:Date.now()});s.capacity=Math.max(s.capacity,s.inventory.length+E.reservedSlots(s));return;}
+  case "removeCar":{const idx=s.inventory.findIndex(u=>u.id===args.unit);if(idx<0)throw Error("Unidade indisponível.");s.inventory.splice(idx,1);E.fillProposals(s);return;}
+  case "rename":s.name=name(args.name);return;
+  case "vip":s.vipStartedAt=Date.now();s.vipUntil=s.vipStartedAt+30*86400000;s.vipHistory??=[];s.vipHistory.push({start:s.vipStartedAt,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);s.vip=true;E.grantPassCars(s);return;
+  case "revokeVip":if(s.vipHistory?.length)s.vipHistory.at(-1).end=Math.min(s.vipHistory.at(-1).end,Date.now());s.vipUntil=0;s.vip=false;return;
+  default:throw Error("Operação inválida.");
+ }
+}
+export function transferVehicle(seller,buyer,unitId,price){
+ ensureQuota(seller,"sale");ensureQuota(buyer,"purchase");price=amount(price);if(price===0)throw Error("Preço precisa ser positivo.");
+ const i=seller.inventory.findIndex(u=>u.id===unitId);if(i<0)throw Error("Veículo indisponível.");const u=seller.inventory[i];
+ if(buyer.cash<price||buyer.inventory.length+E.reservedSlots(buyer)>=buyer.capacity)throw Error("Comprador sem saldo ou vagas.");
+ seller.inventory.splice(i,1);buyer.inventory.push({...u,cost:price,acquired:Date.now()});
+ buyer.cash-=price;seller.cash+=price;seller.sales++;seller.dailySales++;seller.weekSales++;buyer.purchases++;buyer.xp+=20;seller.xp+=75;
+ seller.revenue+=price;seller.profit+=price-u.cost;noteSale(seller,price,u.cost);noteBuy(buyer);E.fillProposals(seller);E.fillProposals(buyer);return u;
+}

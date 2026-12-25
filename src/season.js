@@ -1,0 +1,51 @@
+/* Calendário da temporada 2 (horário de Brasília). Datas e preços são do jogo.
+ * Divo 2027 é edição conceitual fictícia, não anúncio de fabricação. */
+export const EARLY_RELEASE = Date.parse("2026-12-31T23:59:00-03:00");
+export const SEASON_RELEASE = Date.parse("2027-01-01T00:00:00-03:00");
+export const DAY = 86400000, SLOT = 600000;
+export const seasonRows = [
+  ["Bugatti","Divo • Edição 2027",2027,125000000,"Leilão",1500,"Gasolina"],
+  ["BMW","i7 60 xDrive",2027,1150000,"CarPass",544,"Elétrico"],
+  ["BMW","740 xDrive",2027,890000,"Luxo",375,"Gasolina"],
+  ["BMW","750e xDrive",2027,1050000,"VIP",490,"Híbrido"],
+  ["Mercedes-Benz","C 400 4MATIC Electric",2027,540000,"Sedãs e hatches",480,"Elétrico"],
+  ["Mercedes-Benz","EQS 580 4MATIC",2027,1250000,"CarPass",536,"Elétrico"],
+  ["Mercedes-Benz","GLB 350 4MATIC Electric",2027,510000,"SUVs e picapes",349,"Elétrico"],
+  ["Mercedes-Benz","GLC 400 4MATIC Electric",2027,660000,"SUVs e picapes",489,"Elétrico"],
+  ["Mercedes-Benz","GLE 500e 4MATIC",2027,780000,"VIP",450,"Híbrido"],
+  ["Audi","Nuvolari",2027,12000000,"Leilão",0,"Híbrido"],
+  ["Ferrari","Luce",2027,7100000,"CarPass",0,"Elétrico"],
+  ["Lamborghini","Revuelto SV",2027,16500000,"Fragmentos",0,"Híbrido"],
+  ["Porsche","718 Boxster Electric",2027,890000,"Esportivos",0,"Elétrico"],
+  ["BMW","i3 Touring",2027,470000,"Sedãs e hatches",0,"Elétrico"],
+  ["Audi","RS6",2027,1450000,"VIP",0,"Híbrido"],
+  ["Alpine","A110 Nova Geração",2027,930000,"Fragmentos",0,"Elétrico"],
+];
+export const releaseAt = c => c.season===2 ? SEASON_RELEASE : c.releaseAt || 0;
+export const activeVIP = (s,now=Date.now()) => Number(s.vipUntil||0)>now;
+export const availableAt = (c,s,now=Date.now()) => now >= (c.season===2 && activeVIP(s,now)?EARLY_RELEASE:releaseAt(c));
+export const auctionNPCAllowed = (c,now=Date.now()) => c.season!==2 || now>=SEASON_RELEASE+15*DAY;
+export const requiredLevel = c => c.levelRequired || ((c.basePrice??c.price)<85000 ? 1 : Math.min(30,Math.max(2,Math.ceil(Math.log2((c.basePrice??c.price)/85000)*2.3))));
+export function purchaseBlock(c,s,now=Date.now()){
+  if(!availableAt(c,s,now)) return "Em breve";
+  if(c.category==="CarPass"&&!s.pass) return "CarPass necessário";
+  if(c.category==="VIP"&&!activeVIP(s,now)) return "VIP necessário";
+  if(["Leilão","Supercoleção","Coleção","Em breve"].includes(c.category)) return "Disponível por outra categoria";
+  if(!(s.pass&&c.category==="CarPass")&&!(activeVIP(s,now)&&c.category==="VIP")&&s.level<requiredLevel(c)) return "Nível "+requiredLevel(c)+" necessário";
+  return "";
+}
+export const marketBucket = now => Math.floor(now/SLOT);
+function hash(s){let x=2166136261; for(const c of String(s)){x=Math.imul(x^c.charCodeAt(0),16777619);}return x>>>0;}
+export function marketPrice(c,now=Date.now(),base=c.basePrice??c.price){
+  // Variação determinística compartilhada, nunca acumulativa (evita inflação exponencial).
+  const variation=((hash(c.id+":"+marketBucket(now))%1601)-800)/10000;
+  return Math.max(1,Math.round(base*(1+variation)));
+}
+export function sortVehicles(rows,sort="year-price",get=x=>x){
+ const cmp=(a,b)=>{a=get(a);b=get(b);return sort==="price-asc"?a.price-b.price||a.year-b.year:sort==="price-desc"?b.price-a.price||b.year-a.year:sort==="year-desc"?b.year-a.year||b.price-a.price:a.year-b.year||a.price-b.price||a.model.localeCompare(b.model);};
+ return [...rows].sort(cmp);
+}
+export function filtersMatch(c,f={}) {
+ const q=String(f.query||"").toLowerCase();
+ return (!q||(c.brand+" "+c.model+" "+c.year).toLowerCase().includes(q))&&(!f.brand||c.brand===f.brand)&&(!f.category||c.category===f.category)&&(!f.fuel||c.fuel===f.fuel)&&(!f.minYear||c.year>=Number(f.minYear))&&(!f.maxYear||c.year<=Number(f.maxYear))&&(!f.minPrice||c.price>=Number(f.minPrice))&&(!f.maxPrice||c.price<=Number(f.maxPrice));
+}

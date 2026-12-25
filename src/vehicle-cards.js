@@ -1,3 +1,4 @@
+import { purchaseBlock, availableAt, requiredLevel, releaseAt } from "./season.js";
 /* Cartões de duas faces. Não executam compras nem lances: as ações continuam
    passando pelo controlador e pelo motor existentes. A chave distingue unidades
    de estoque e lotes diferentes do mesmo modelo. */
@@ -27,7 +28,7 @@ export const favoriteFilter = (active, action) =>
   '<button type="button" class="btn outline favorite-filter'+(active?' active':'')+'" data-action="'+esc(action)+'" aria-pressed="'+active+'">'+(active?'♥':'♡')+' Favoritos</button>';
 
 function specifications(c) {
-  const t = technicalExtras[c.id] || {};
+  const t = {...(technicalExtras[c.id] || {}),...(c.specs||{})};
   const quick = spec("Potência", c.power ? c.power+" cv" : null) +
     (t.speed ? spec("Velocidade máxima", t.speed) : spec("Combustível", c.fuel));
   const all = [
@@ -54,7 +55,7 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
     '<div class="vehicle-flip-inner">'+
       '<button type="button" class="vehicle-face vehicle-front" data-flip-control="open" aria-expanded="false" aria-label="Girar cartão: '+esc(name)+'">'+
         '<span class="vehicle-front-art">'+img(c)+'</span>'+
-        '<span class="vehicle-front-top"><span class="vehicle-category">'+esc(badge)+'</span><span class="vehicle-info" aria-hidden="true">i</span></span>'+
+        '<span class="vehicle-front-top"><span class="vehicle-category">'+(favorite?'♥ ':'')+esc(badge)+'</span><span class="vehicle-info" aria-hidden="true">i</span></span>'+
         '<span class="vehicle-front-content"><span class="vehicle-brand">'+esc(c.brand)+' · '+esc(c.year)+'</span><strong class="vehicle-name">'+esc(c.model)+'</strong>'+
         frontMeta+'<span class="vehicle-front-price"><small>'+esc(priceLabel)+'</small><b>'+compact(price)+'</b></span>'+
         (status?'<span class="vehicle-status">'+esc(status)+'</span>':'')+
@@ -66,16 +67,17 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
           '<div class="vehicle-back-controls"><button type="button" class="vehicle-round vehicle-favorite" data-flip-control="favorite" aria-pressed="'+favorite+'" aria-label="'+(favorite?'Remover dos favoritos':'Adicionar aos favoritos')+'">'+(favorite?'♥':'♡')+'</button>'+
           '<button type="button" class="vehicle-round" data-flip-control="close" aria-label="Voltar à frente do cartão">×</button></div></header>'+
         '<div class="vehicle-back-price"><div><small>'+esc(priceLabel)+'</small><strong>'+compact(price)+'</strong></div>'+action+'</div>'+
-        '<div class="vehicle-back-scroll" data-flip-scroll>'+backMeta+extraActions+specifications(c)+'</div>'+
+        '<div class="vehicle-back-scroll" data-flip-scroll>'+backMeta+extraActions+(s.uiRole&&["admin","gm"].includes(s.uiRole)?btn("Editar ficha","admin-catalog",'data-id="'+esc(c.id)+'"',"outline"):"")+specifications(c)+'</div>'+
       '</section>'+
     '</div></article>';
 }
 
 export function marketVehicleCard(c,s) {
   let label="Comprar veículo", action="buy", id=c.id, status="";
-  if(c.category==="Em breve") { label="Em breve · indisponível"; action=""; }
-  else if(c.category==="CarPass" && !s.pass) { label="Desbloquear CarPass"; action="pack"; id="pass"; }
-  else if(c.category==="VIP" && !s.vip) { label="Ativar VIP"; action="pack"; id="vip"; }
+  if(!availableAt(c,s)||c.category==="Em breve") { label="Em breve · indisponível"; action="";status=c.season===2? "Temporada 2 · 01/01/2027 (BRT)":"Lançamento futuro"; }
+  else if(c.category==="CarPass" && !s.pass) { label="Chamar no WhatsApp · CarPass"; action="pack"; id="pass"; }
+  else if(c.category==="VIP" && !s.vip) { label="Chamar no WhatsApp · VIP"; action="pack"; id="vip"; }
+  else if(purchaseBlock(c,s)&&s.tutorialComplete) {label=purchaseBlock(c,s);action="";}
   else if(c.category==="Fragmentos") { label="Resgatar · "+c.fragments+" ◆"; status=c.fragments+" fragmentos"; }
   else if(c.category==="CarPass" && s.passGrants.includes(c.id)) { label="Comprar outra unidade"; status="Presente entregue"; }
   return vehicleCard(c,s,{key:"market:"+c.id,status,
@@ -88,7 +90,7 @@ export function stockVehicleCard(c,s,u) {
   return vehicleCard(c,s,{key:"stock:"+u.id,priceLabel:"Valor de mercado",status:u.condition+"% de condição",
     action:btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Connect","advertise",attrs,"primary"),
     backMeta:'<div class="vehicle-stock-info">'+progress(u.condition,100)+'<small>'+u.condition+'% de condição · Custo '+compact(u.cost)+'</small></div>',
-    extraActions:'<div class="vehicle-extra-actions">'+(c.category==="Supercoleção"?"":btn("Anunciar para leilão","list-auction",attrs,"outline"))+btn("Preparar veículo","repair",attrs,"outline")+'</div>'});
+    extraActions:'<div class="vehicle-extra-actions">'+btn("Oferecer a jogadores","real-sell",attrs,"outline")+(c.category==="Supercoleção"?"":btn("Anunciar para leilão","list-auction",attrs,"outline"))+(c.category==="Supercoleção"?"":btn("Leilão de jogadores","real-auction",attrs,"outline"))+btn("Preparar veículo","repair",attrs,"outline")+'</div>'});
 }
 
 export function auctionVehicleCard(c,s,a) {

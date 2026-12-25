@@ -1,3 +1,5 @@
+import { filtersPanel, rankingBeta, eventsBeta, whatsappURL, privileged } from "./beta-ui.js";
+import { availableAt, requiredLevel, purchaseBlock, sortVehicles, filtersMatch, activeVIP, releaseAt } from "./season.js";
 /* Telas sem regras de negócio: recebem estado já validado pelo motor. */
 import {
   cars,
@@ -59,7 +61,7 @@ export function landing() {
     '<main class="landing"><header class="landing-header"><a class="brand" href="./"><span class="logo">44</span><span>GARAGEM <b>44K</b><small>SIMULADOR AUTOMOTIVO</small></span></a><button class="btn outline" data-action="login">Entrar na minha conta ↗</button></header><section class="landing-hero"><div class="landing-text"><div class="eyebrow orange"><i class="live-dot"></i> SEU PRÓXIMO NEGÓCIO COMEÇA AQUI</div><h1>De uma vaga<br>ao seu <em>império.</em></h1><p>Compre, negocie e venda carros reais em uma economia simulada. Monte sua concessionária, encontre oportunidades e conquiste seu lugar entre os maiores.</p><div class="landing-actions">' +
     btn("Começar minha garagem  →", "start", "", "primary large") +
     btn("Já tenho uma conta", "login", "", "outline large") +
-    '</div><div class="landing-metrics"><div><strong>' + cars.length + '</strong><small>modelos reais</small></div><div><strong>20</strong><small>lojas rivais NPC</small></div><div><strong>R$ 125 mil</strong><small>capital inicial</small></div></div></div><div class="landing-image"><div class="image-note"><span class="live-dot"></span> SEÇÃO DE TESTES · SEM DINHEIRO REAL</div></div></section><section class="landing-footer"><div><h3>Laboratório de negociação</h3><p>Aceite e dispense propostas com um gesto.</p></div><div><h3>Mercado dinâmico</h3><p>Veículos, troca, leilão e peças de coleção.</p></div><div><h3>Seu próprio ritmo</h3><p>Jogue contra NPCs e evolua em 6 divisões.</p></div></section><footer class="landing-end">GARAGEM 44K <span>Projeto independente de estudo • todos os valores e compras são simulados.</span><span>Arte conceitual 3D · Garagem 44K</span></footer></main>'
+    '</div><div class="landing-metrics"><div><strong>' + cars.length + '</strong><small>modelos do catálogo</small></div><div><strong>105</strong><small>lojas rivais virtuais</small></div><div><strong>R$ 125 mil</strong><small>capital inicial</small></div></div></div><div class="landing-image"><div class="image-note"><span class="live-dot"></span> SHOWROOM 44K · ECONOMIA VIRTUAL</div></div></section><section class="landing-footer"><div><h3>Negociação de veículos</h3><p>Aceite e dispense propostas com um gesto.</p></div><div><h3>Mercado dinâmico</h3><p>Veículos, troca, leilão e peças de coleção.</p></div><div><h3>Seu próprio ritmo</h3><p>Dispute sete divisões com lojas virtuais e outros jogadores.</p></div></section><footer class="landing-end">GARAGEM 44K <span>Economia virtual · concorrentes virtuais identificados · pacotes por atendimento manual.</span><span>Arte conceitual 3D · Garagem 44K</span></footer></main>'
   );
 }
 const intro = [
@@ -118,16 +120,16 @@ export function onboarding(step) {
     "</strong></div></div></div></main>"
   );
 }
-export function shell(s, page, body, mode, user, guide) {
+export function shell(s, page, body, mode, user, guide, role=null) {
   const chatCount = s.chat.filter((c) => c.status === "open").length;
   return (
-    '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44</span><span>GARAGEM <b>44K</b><small>CONCESSIONÁRIA SIMULADA</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button><div class="side-section">GERENCIAMENTO</div><nav>' +
-    nav
+    '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44</span><span>GARAGEM <b>44K</b><small>CONCESSIONÁRIA 44K</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button><div class="side-section">GERENCIAMENTO</div><nav>' +
+    [...nav.map(n=>n[0]==="store"?[...n,"mobile-only"]:n),["favorites","♥","Favoritos"],...(privileged(role)?[["admin","⚙","Administração"]]:[])]
       .map(
-        ([key, icon, label], i) =>
+        ([key, icon, label, extra], i) =>
           (i === 5 ? '<div class="side-section">PROGRESSÃO</div>' : "") +
           '<button class="nav-item ' +
-          (page === key ? "active" : "") +
+          (page === key ? "active" : "") + (extra?" "+extra:"") +
           '" data-action="nav" data-page="' +
           key +
           '"><span class="nav-icon">' +
@@ -141,7 +143,7 @@ export function shell(s, page, body, mode, user, guide) {
       )
       .join("") +
     '</nav><div class="side-bottom"><div class="side-division">' +
-    rankBadge(s.score) +
+    tag(divisions[s.league||0]?.name||"Bronze","rank") +
     "<b>" +
     num(s.score) +
     " pts</b>" +
@@ -153,16 +155,14 @@ export function shell(s, page, body, mode, user, guide) {
     "</strong><small>" +
     (user ? "Conta registrada" : "Sessão visitante") +
     '</small></span><span>›</span></button></div></aside><button type="button" class="menu-scrim" data-action="toggle-menu" aria-label="Fechar menu"></button><section class="workspace"><header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu" aria-expanded="false">☰</button><div class="breadcrumb">Minha garagem <span>/</span> ' +
-    nav.find((n) => n[0] === page)?.[2] +
-    '</div><div class="top-balances"><div><small>CAIXA DISPONÍVEL</small><strong id="top-cash">' +
-    BRL(s.cash) +
-    "</strong></div><div><small>PISTÕES</small><strong>◉ " +
+    (nav.find((n) => n[0] === page)?.[2]||({favorites:"Favoritos",admin:"Administração"}[page])||"") +
+    '</div><div class="top-balances"><div><small>DINHEIRO</small><strong id="top-cash">' +
+    compact(s.cash) +
+    "</strong></div><div><small>PATRIMÔNIO ATUAL</small><strong>"+compact(worth(s))+"</strong></div><div><small>PISTÕES</small><strong>◉ " +
     num(s.pistons) +
     "</strong></div><div><small>FRAGMENTOS</small><strong>◆ " +
     num(s.fragments) +
-    '</strong></div></div><button class="btn outline small desktop-only" data-action="nav" data-page="club">✦ Benefícios</button><span class="mode-pill"><i class="live-dot"></i> ' +
-    (mode === "firebase" ? "Nuvem" : "Estudo local") +
-    '</span></header><main class="content">' +
+    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Ativo":"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="btn outline small desktop-only" data-action="nav" data-page="store">Minha loja</button><button class="btn outline small desktop-only" data-action="nav" data-page="club">✦ Clube</button></header><main class="content">'+
     body +
     "</main></section>" +
     guide +
@@ -257,7 +257,7 @@ export function chats(s, selected, tab = "messages") {
         ))
   );
 }
-export function market(s, tab, filter, query, page, favoritesOnly=false) {
+export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
   const tabs = [
     ["all", "Mercado"],
     ["stock", "Estoque (" + s.inventory.length + ")"],
@@ -265,6 +265,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false) {
     ["vip", "VIP Platinum"],
     ["fragments", "Fragmentos"],
     ["upcoming", "Em breve"],
+    ["favorites","♥ Favoritos"],
   ];
   let top =
     head(
@@ -285,57 +286,30 @@ export function market(s, tab, filter, query, page, favoritesOnly=false) {
       .join("") +
     "</div>";
   if (tab === "stock") {
-    const inventory = s.inventory.filter(u=>!favoritesOnly || isFavorite(s,u.modelId));
+    const inventory = sortVehicles(s.inventory.filter(u=>(!favoritesOnly || isFavorite(s,u.modelId))&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId));
     return top +
       '<div class="panel summary-strip"><div><small>Capacidade</small><h2>' +
       (s.inventory.length + reservedSlots(s)) + " / " + s.capacity +
       '</h2><small>'+reservedSlots(s)+' em leilão / reserva</small></div>' +
       progress(s.inventory.length + reservedSlots(s), s.capacity) +
       btn("Expandir loja","upgrade","","outline")+"</div>"+
-      '<div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"market-favorites")+'</div>'+
+      filtersPanel("market",f)+'<div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"market-favorites")+'</div>'+
       (inventory.length ? '<div class="car-grid vehicle-flip-grid">'+
         inventory.map(u=>stockVehicleCard(getItem(u.modelId),s,u)).join("")+'</div>' :
         empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."));
   }
-  let data = cars.filter((c) =>
-    tab === "all"
-      ? !["CarPass", "Fragmentos", "Leilão", "Coleção", "Em breve", "VIP", "Supercoleção"].includes(
-          c.category,
-        )
-      : tab === "pass"
-        ? c.category === "CarPass"
-        : tab === "fragments"
-          ? c.category === "Fragmentos"
-          : tab === "vip" ? c.category === "VIP" : c.category === "Em breve",
-  );
-  let options = [
-    "Todas",
-    "Populares",
-    "Clássicos",
-    "Sedãs e hatches",
-    "SUVs e picapes",
-    "Luxo",
-    "Esportivos",
-  ];
-  if (tab === "all" && filter !== "Todas")
-    data = data.filter((c) => c.category === filter);
-  if (query)
-    data = data.filter((c) =>
-      (c.brand + " " + c.model + " " + c.year)
-        .toLowerCase()
-        .includes(query.toLowerCase()),
-    );
-  if (favoritesOnly) data=data.filter(c=>isFavorite(s,c.id));
-  if(tab==="pass" || tab==="fragments") data.sort((a,b)=>Number(!!b.media.render)-Number(!!a.media.render));
+  let data=cars.filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
+  if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
+  data=sortVehicles(data.filter(c=>filtersMatch(c,f)),f.sort);
   const count = data.length,
     pages = Math.max(1, Math.ceil(count / 12));
   page = Math.min(page, pages);
   let visible = data.slice((page - 1) * 12, page * 12);
   if (tab === "pass")
     top +=
-      '<div class="promo-banner"><div><div class="eyebrow orange">TEMPORADA 01 · ACESSO ESPECIAL</div><h2>CarPass 44K</h2><p>Receba gratuitamente uma unidade de cada veículo CarPass atual e futuro. Os bônus são únicos por modelo.</p>' +
+      '<div class="promo-banner"><div><div class="eyebrow orange">TEMPORADA 01 · ACESSO ESPECIAL</div><h2>CarPass 44K</h2><p>Receba uma unidade de cada CarPass atual e de todos os lançamentos da Temporada 2. Cada benefício concede uma unidade por modelo.</p>' +
       btn(
-        s.pass ? "CarPass ativo" : "Ativar passe simulado",
+        s.pass ? "CarPass ativo" : "Chamar no WhatsApp",
         "pack",
         'data-id="pass"',
         "primary",
@@ -343,7 +317,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false) {
       "</div>" +
       img(cars.find(c=>c.category==="CarPass"&&c.media.render) || getItem("v31")) +
       "</div>";
-  if (tab === "vip") top += '<div class="promo-banner vip-banner"><div><div class="eyebrow orange">VIP PLATINUM</div><h2>Seleção de acesso restrito</h2><p>Compra direta exclusiva: não-VIP pode encontrar esses carros no leilão.</p>' + btn(s.vip?"VIP ativo":"Ativar VIP simulado","pack",'data-id="vip"',"primary") + '</div>' + img(cars.find(c=>c.category==="VIP")) + "</div>";
+  if (tab === "vip") top += '<div class="promo-banner vip-banner"><div><div class="eyebrow orange">VIP PLATINUM</div><h2>Seleção de acesso restrito</h2><p>Compra direta exclusiva: não-VIP pode encontrar esses carros no leilão.</p>' + btn(s.vip?"VIP ativo":"Chamar no WhatsApp","pack",'data-id="vip"',"primary") + '</div>' + img(cars.find(c=>c.category==="VIP")) + "</div>";
   if (tab === "fragments")
     top +=
       '<div class="promo-banner"><div><div class="eyebrow orange">COLEÇÃO RARA</div><h2>Supercarros por fragmentos</h2><p>Seu saldo: ' +
@@ -355,18 +329,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false) {
       "</div>";
   return (
     top +
-    '<div class="market-controls"><input class="search" id="market-search" placeholder="Buscar por marca, modelo, ano..." value="' +
-    esc(query) +
-    '"><select id="market-filter" ' +
-    (tab !== "all" ? "disabled" : "") +
-    ">" +
-    options
-      .map(
-        (o) =>
-          "<option " + (filter === o ? "selected" : "") + ">" + o + "</option>",
-      )
-      .join("") +
-    '</select>'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">' +
+    filtersPanel("market",f)+'<div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
     count + ' veículos</span></div><div class="car-grid vehicle-flip-grid">' +
     visible.map(c=>marketVehicleCard(c,s)).join("") +
     "</div>" +
@@ -396,7 +359,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false) {
         ))
   );
 }
-export function auctions(s, tab, favoritesOnly=false) {
+export function auctions(s, tab, favoritesOnly=false, f={}) {
   let list = s.auctions.filter((a) =>
     tab === "ended"
       ? a.settled
@@ -405,6 +368,7 @@ export function auctions(s, tab, favoritesOnly=false) {
         : tab === "super" ? !a.settled && getItem(a.modelId).category==="Supercoleção" : tab === "vip" ? !a.settled && getItem(a.modelId).category==="VIP" : !a.settled,
   );
   if (favoritesOnly) list=list.filter(a=>isFavorite(s,a.modelId));
+  list=sortVehicles(list.filter(a=>filtersMatch({...getItem(a.modelId),price:a.bid},f)),f.sort,a=>({...getItem(a.modelId),price:a.bid}));
   return (
     head(
       "Leilão ao vivo",
@@ -433,7 +397,7 @@ export function auctions(s, tab, favoritesOnly=false) {
         ),
       )
       .join("") +
-    '</div><div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"auction-favorites")+'</div><div class="car-grid auction-grid vehicle-flip-grid">' +
+    '</div>'+filtersPanel("auction",f)+'<div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"auction-favorites")+'</div><div class="car-grid auction-grid vehicle-flip-grid">' +
     list.map(a=>auctionVehicleCard(getItem(a.modelId),s,a)).join("") +
     "</div>" +
     (list.length
@@ -595,164 +559,22 @@ function ledger(s, limit = 100) {
         "As transações aparecerão aqui depois do primeiro negócio.",
       );
 }
-export function ranking(s, other, division, user) {
-  let players = [
-    {
-      id: "me",
-      name: s.name,
-      score: s.score,
-      sales: s.sales,
-      wealth: worth(s),
-      kind: "Você",
-    },
-    ...s.rivals.map((n) => ({
-      ...n,
-      wealth:
-        n.cash +
-        (n.garage || []).reduce(
-          (sum, u) => sum + (getItem(u.modelId)?.price || 0),
-          0,
-        ),
-      kind: "NPC",
-    })),
-    ...other
-      .filter((p) => p.uid !== user?.uid)
-      .map((p) => ({ ...p, id: p.uid, kind: "Jogador" })),
-  ].sort((a, b) => b.score - a.score);
-  const current = getDivision(s.score),
-    next = divisions.find((d) => d.min > s.score);
-  return (
-    head(
-      "Ranking de concessionárias",
-      "Lojas rivais negociam, compram e vendem durante sua sessão.",
-    ) +
-    '<div class="panel rank-hero"><div><span class="eyebrow orange">SUA DIVISÃO ATUAL</span><h1>' +
-    current.name +
-    "</h1><p>" +
-    num(s.score) +
-    " pontos " +
-    (next
-      ? "· Próxima promoção: " + next.name + " (" + num(next.min) + " pts)"
-      : "· Divisão máxima") +
-    "</p></div><div>" +
-    progress(s.score, next?.min || s.score) +
-    tag(
-      next
-        ? num(Math.max(0, next.min - s.score)) + " pts para subir"
-        : "Elite 44K",
-      "orange-tag",
-    ) +
-    '</div></div><div class="tabs rank-tabs">' +
-    [["all", "Geral"], ...divisions.map((d) => [d.name, d.name])]
-      .map(([i, l]) =>
-        btn(
-          l,
-          "rank-division",
-          'data-id="' + i + '"',
-          division === i ? "active" : "ghost",
-        ),
-      )
-      .join("") +
-    '</div><div class="panel table-wrap"><table><thead><tr><th>Posição / Loja</th><th>Divisão</th><th>Vendas</th><th>Patrimônio est.</th><th>Pontos</th></tr></thead><tbody>' +
-    players
-      .map((p, i) =>
-        division === "all" || getDivision(p.score).name === division
-          ? '<tr class="' +
-            (p.id === "me" ? "me" : "") +
-            '"><td><div class="rank-person"><span class="rank-no">' +
-            (i + 1) +
-            "</span>" +
-            avatar(p.name) +
-            '<button class="text-button" data-action="rival-profile" data-id="' +
-            esc(p.id) +
-            '" data-name="' +
-            esc(p.name) +
-            '" data-score="' +
-            p.score +
-            '" data-sales="' +
-            p.sales +
-            '" data-wealth="' +
-            p.wealth +
-            '"><strong>' +
-            esc(p.name) +
-            "</strong><small>" +
-            p.kind +
-            "</small></button></div></td><td>" +
-            rankBadge(p.score) +
-            "</td><td>" +
-            num(p.sales) +
-            "</td><td>" +
-            compact(p.wealth) +
-            "</td><td><b>" +
-            num(p.score) +
-            "</b></td></tr>"
-          : "",
-      )
-      .join("") +
-    "</tbody></table></div>"
-  );
-}
-export function events(s) {
-  return (
-    head(
-      "Eventos & exposições",
-      "Participe de desafios recorrentes e resgate recompensas.",
-    ) +
-    '<div class="promo-banner"><div><div class="eyebrow orange">EXPOSIÇÃO DO DIA</div><h2>Salão Grand Turismo</h2><p>Tenha um automóvel esportivo, de luxo ou CarPass no estoque e ganhe bônus.</p></div>' +
-    img(getItem("v24")) +
-    '</div><div class="feature-grid">' +
-    eventList(s)
-      .map(
-        (e) =>
-          '<article class="panel event-card"><div class="event-icon">◈</div><h2>' +
-          e.title +
-          "</h2><p>Conclua " +
-          e.goal +
-          " " +
-          (e.id.startsWith("expo")
-            ? "veículo em estoque"
-            : "vendas elegíveis") +
-          '.</p><div class="split"><small>Progresso</small><b>' +
-          Math.min(e.progress, e.goal) +
-          " / " +
-          e.goal +
-          "</b></div>" +
-          progress(e.progress, e.goal) +
-          '<div class="car-price"><strong>' +
-          BRL(e.cash) +
-          "</strong>" +
-          tag("+500 pistões", "good") +
-          "</div>" +
-          btn(
-            s.eventClaims.includes(e.id)
-              ? "Resgatado"
-              : e.progress >= e.goal
-                ? "Resgatar recompensa"
-                : "Ver progresso",
-            "claim-event",
-            'data-id="' + e.id + '"',
-            e.progress >= e.goal ? "primary" : "outline",
-          ) +
-          "</article>",
-      )
-      .join("") +
-    "</div>"
-  );
-}
-export function club(s, tab) {
+export function ranking(s,other,division,user){return rankingBeta(s,other,division,user);}
+export function events(s,world){return eventsBeta(s,world);}
+export function club(s, tab, role=null) {
   const tabs = [
     ["benefits", "Benefícios"],
     ["pistons", "Pistões"],
     ["fragments", "Fragmentos"],
     ["skins", "Pinturas"],
     ["decor", "Decoração"],
+    ["boosters","Bônus e megafones"],
     ["history", "Histórico"],
   ];
   let top =
     head(
       "Clube 44K",
-      "Laboratório de benefícios. Nenhuma operação cobra dinheiro de verdade.",
-      tag("SANDBOX", "orange-tag"),
+      "Solicite pacotes pelo atendimento. A entrega é manual após confirmação.",
     ) +
     '<div class="tabs">' +
     tabs
@@ -769,7 +591,7 @@ export function club(s, tab) {
   if (tab === "history")
     return (
       top +
-      '<div class="panel"><h2>Compras simuladas</h2>' +
+      '<div class="panel"><h2>Histórico de entregas</h2>' +
       (s.purchasesSim.length
         ? s.purchasesSim
             .map(
@@ -779,13 +601,13 @@ export function club(s, tab) {
                 "</strong><small>" +
                 new Date(p.at).toLocaleString("pt-BR") +
                 "</small></div><b>" +
-                BRL(p.price) +
+                "Entrega manual" +
                 "</b>" +
-                tag("SIMULADO", "good") +
+                tag("Entregue", "good") +
                 "</div>",
             )
             .join("")
-        : empty("Nenhuma compra", "Teste qualquer pacote premium.")) +
+        : empty("Nenhuma compra", "Os pacotes entregues aparecem aqui.")) +
       "</div>"
     );
   if (tab === "skins" || tab === "decor") {
@@ -838,13 +660,13 @@ export function club(s, tab) {
       ? p.pass || p.club || p.vip
       : tab === "pistons"
         ? p.id.startsWith("pistons")
-        : p.id.startsWith("fragment"),
+        : tab==="boosters"?["ipva","super-sale","megaphone"].includes(p.id):p.id.startsWith("fragment"),
   );
   if (tab === "benefits") ps.sort((a,b)=>(a.pass?0:a.vip?1:2)-(b.pass?0:b.vip?1:2));
   else ps.sort((a,b)=>(a.pistons||a.fragments)-(b.pistons||b.fragments));
   if (tab === "benefits")
     top +=
-      '<div class="promo-banner"><div><div class="eyebrow orange">GARAGEM GOLD</div><h2>O próximo nível da sua coleção.</h2><p>Obtenha moedas virtuais, acesso de temporada e veículos exclusivos para testar todos os sistemas.</p></div>' +
+      '<div class="promo-banner"><div><div class="eyebrow orange">GARAGEM GOLD</div><h2>O próximo nível da sua coleção.</h2><p>Obtenha pistões, acesso de temporada e veículos exclusivos para sua concessionária.</p></div>' +
       img(getItem("v30")) +
       "</div>";
   if (tab === "pistons")
@@ -866,29 +688,16 @@ export function club(s, tab) {
           p.name +
           "</h2><p>" +
           (p.pass
-            ? "Uma unidade de todos os carros atuais e futuros + trilha premium"
-            : p.vip ? "Mercado VIP exclusivo + 300.000 pistões + 10 fragmentos"
+            ? "Uma unidade dos CarPass atuais e de todos os lançamentos futuros + trilha premium"
+            : p.vip ? "VIP por 30 dias · mercado exclusivo · 100 compras e vendas por dia"
             : p.club
               ? "Membro Gold + bônus de pistões e 10% de XP"
               : p.fragments
                 ? p.fragments + " fragmento(s) para trocar por hiper carros"
-                : num(p.pistons) + " moedas virtuais") +
-          '</p><div class="car-price"><strong>' +
-          p.price.toLocaleString("pt-BR", {
-            style: "currency",
-            currency: "BRL",
-          }) +
-          "</strong>" +
-          tag("SIMULADO", "orange-tag") +
-          "</div>" +
-          btn(
-            (p.pass && s.pass) || (p.club && s.club) || (p.vip && s.vip)
-              ? "Ativado"
-              : "Simular compra",
-            "pack",
-            'data-id="' + p.id + '"',
-            "primary",
-          ) +
+                : p.ipvaTokens?num(p.ipvaTokens)+" bônus IPVA":p.superTokens?num(p.superTokens)+" Super Vendas":p.megaphones?num(p.megaphones)+" megafones":num(p.pistons) + " pistões virtuais") +
+          '</p>'+(p.vip&&activeVIP(s)?'<p>Válido até '+new Date(s.vipUntil).toLocaleString("pt-BR")+'</p>':"")+
+          '<a class="btn primary" href="'+esc(whatsappURL)+'" target="_blank" rel="noopener noreferrer">Chamar no WhatsApp</a>'+
+          (privileged(role)?btn("Entrega de teste","pack",'data-id="'+p.id+'"',"outline"):"")+
           "</article>",
       )
       .join("") +
@@ -1022,7 +831,7 @@ export function profile(s, user, tab, category) {
         .map((c) =>
           carCard(
             c,
-            '<small class="muted">Preço de simulação</small>',
+            '<small class="muted">Valor de mercado</small>',
             btn(
               "Adquirir item",
               "buy-collectible",
@@ -1085,7 +894,7 @@ export function profile(s, user, tab, category) {
     "<h1>" +
     esc(s.name) +
     "</h1><p>" +
-    rankBadge(s.score) +
+    tag(divisions[s.league||0]?.name||"Bronze","rank") +
     " " +
     num(s.score) +
     " pontos • nível " +
@@ -1133,9 +942,9 @@ export function profile(s, user, tab, category) {
     '</div></div><div class="panel"><h2>Conta e preferências</h2><p class="muted">' +
     (user
       ? "Sessão conectada: " + esc(user.email)
-      : "Seu progresso de visitante é salvo neste navegador.") +
+      : "Apenas o tutorial fica neste navegador.") +
     "</p>" +
-    btn("Rever tutorial", "replay-tutorial", "", "outline") +
+    btn("Como jogar", "replay-tutorial", "", "outline") +
     " " +
     btn("Créditos das imagens", "credits", "", "outline") +
     "</div>"
@@ -1227,18 +1036,19 @@ export function auctionDetail(s, a) {
 }
 
 // 44K Connect funciona como uma rede interna. Todo anúncio e lead pertence à simulação.
-const connectTabs=(tab)=>'<div class="connect-address"><span class="connect-lock">◈</span><span>connect.garagem44k.local / '+({messages:"mensagens",browse:"classificados",people:"perfis",ads:"publicidade"}[tab]||"feed")+'</span><span class="muted">REDE NPC</span></div><div class="tabs">'+[["messages","Mensagens"],["browse","Classificados"],["people","Perfis"],["ads","Meus anúncios & marketing"]].map(([id,label])=>btn(label,"connect-tab",'data-tab="'+id+'"',tab===id?"active":"ghost")).join("")+'</div>';
+const connectTabs=(tab)=>'<div class="connect-address"><span class="connect-lock">◈</span><span>connect.garagem44k.local / '+({messages:"mensagens",browse:"classificados",people:"perfis",ads:"publicidade",real:"jogadores"}[tab]||"feed")+'</span><span class="muted">REDE 44K</span></div><div class="tabs">'+[["messages","Mensagens"],["browse","Classificados"],["people","Perfis"],["ads","Meus anúncios & marketing"],["real","Jogadores reais"]].map(([id,label])=>btn(label,"connect-tab",'data-tab="'+id+'"',tab===id?"active":"ghost")).join("")+'</div>';
 export function socialBrowser(s,tab) {
   const top=head("44K Connect","Explore perfis de lojistas, envie propostas e promova seu estoque.")+connectTabs(tab);
+  if(tab==="real")return top;
   if(tab==="browse"){
     const listings=s.rivals.flatMap(r=>[...new Set(r.garage.map(u=>u.modelId))].slice(0,2).map(id=>({r,c:getItem(id)}))).filter(x=>x.c&&!["VIP","Supercoleção"].includes(x.c.category)).slice(0,36);
-    return top+'<div class="car-grid">'+listings.map(({r,c})=>carCard(c,'<div class="seller-line">'+avatar(r.owner)+'<div><b>'+esc(r.name)+'</b><small>Vendedor NPC · '+esc(r.style)+'</small></div>'+btn("Perfil","connect-profile",'data-id="'+r.id+'"',"outline small")+'</div>',btn("Fazer oferta","contact-listing",'data-rival="'+r.id+'" data-id="'+c.id+'"',"primary"))).join("")+'</div>';
+    return top+'<div class="car-grid">'+listings.map(({r,c})=>carCard(c,'<div class="seller-line">'+avatar(r.owner)+'<div><b>'+esc(r.name)+'</b><small>Loja virtual · '+esc(r.style)+'</small></div>'+btn("Perfil","connect-profile",'data-id="'+r.id+'"',"outline small")+'</div>',btn("Fazer oferta","contact-listing",'data-rival="'+r.id+'" data-id="'+c.id+'"',"primary"))).join("")+'</div>';
   }
   if(tab==="people")return top+'<div class="feature-grid">'+s.rivals.map(r=>'<article class="panel contact-card">'+avatar(r.owner)+'<h3>'+esc(r.name)+'</h3><p>'+esc(r.owner)+'</p>'+tag(r.style,"orange-tag")+'<div class="spec-grid"><div><small>Vendas</small><b>'+r.sales+'</b></div><div><small>Estoque</small><b>'+r.stock+'</b></div></div>'+btn("Abrir perfil","connect-profile",'data-id="'+r.id+'"',"primary")+'</article>').join("")+'</div>';
-  return top+'<div class="promo-banner marketing-banner"><div><div class="eyebrow orange">44K MEDIA</div><h2>Transforme alcance em negócios.</h2><p>Escolha uma campanha, defina seu preço e converse com compradores interessados. Todo lead é simulado.</p>'+btn("Selecionar veículo","market-tab-go",'data-tab="stock"',"primary")+'</div>'+img(getItem("v24"))+'</div><div class="feature-grid">'+adPlans.map(p=>'<article class="panel"><h2>'+p.name+'</h2><p>'+num(p.reach)+' de alcance potencial</p><h3>'+BRL(p.cost)+'</h3><small>'+Math.round(p.duration/60000*10)/10+' min de duração</small></article>').join("")+'</div><div class="panel"><h2>Meus anúncios</h2>'+(s.ads.length?s.ads.map(a=>'<div class="transaction split"><div><strong>'+esc(getItem(a.modelId).model)+'</strong><small>'+BRL(a.asking)+' · '+num(a.views)+' visualizações · '+a.leads+' leads</small></div>'+tag(a.closed?"Encerrado":"Ativo",a.closed?"":"good")+'</div>').join(""):empty("Sem anúncios","Escolha um veículo do estoque e publique uma campanha."))+'</div>';
+  return top+'<div class="promo-banner marketing-banner"><div><div class="eyebrow orange">44K MEDIA</div><h2>Transforme alcance em negócios.</h2><p>Escolha uma campanha, defina seu preço e converse com compradores interessados. Negocie com compradores do mundo virtual.</p>'+btn("Selecionar veículo","market-tab-go",'data-tab="stock"',"primary")+'</div>'+img(getItem("v24"))+'</div><div class="feature-grid">'+adPlans.map(p=>'<article class="panel"><h2>'+p.name+'</h2><p>'+num(p.reach)+' de alcance potencial</p><h3>'+BRL(p.cost)+'</h3><small>'+Math.round(p.duration/60000*10)/10+' min de duração</small></article>').join("")+'</div><div class="panel"><h2>Meus anúncios</h2>'+(s.ads.length?s.ads.map(a=>'<div class="transaction split"><div><strong>'+esc(getItem(a.modelId).model)+'</strong><small>'+BRL(a.asking)+' · '+num(a.views)+' visualizações · '+a.leads+' leads</small></div>'+tag(a.closed?"Encerrado":"Ativo",a.closed?"":"good")+'</div>').join(""):empty("Sem anúncios","Escolha um veículo do estoque e publique uma campanha."))+'</div>';
 }
 export function connectProfile(s,id){
  const r=s.rivals.find(r=>r.id===id);
  if(!r)return empty("Perfil indisponível","O vendedor não está mais na rede.");
- return '<div class="contact-profile">'+avatar(r.owner)+'<h1>'+esc(r.name)+'</h1><p>'+esc(r.owner)+' · '+esc(r.style)+' · '+tag("NPC","good")+'</p><div class="spec-grid"><div><small>Vendas</small><b>'+r.sales+'</b></div><div><small>Reputação</small><b>'+r.score+'</b></div><div><small>Nível</small><b>'+r.level+'</b></div></div><h2>Anúncios ativos</h2><div class="car-grid">'+[...new Set(r.garage.map(u=>u.modelId))].filter(id=>!["VIP","Supercoleção"].includes(getItem(id).category)).map(id=>carCard(getItem(id),"",btn("Fazer oferta","contact-listing",'data-rival="'+r.id+'" data-id="'+id+'"',"primary"))).join("")+'</div></div>';
+ return '<div class="contact-profile">'+avatar(r.owner)+'<h1>'+esc(r.name)+'</h1><p>'+esc(r.owner)+' · '+esc(r.style)+' · '+tag("Loja virtual","good")+'</p><div class="spec-grid"><div><small>Vendas</small><b>'+r.sales+'</b></div><div><small>Reputação</small><b>'+r.score+'</b></div><div><small>Nível</small><b>'+r.level+'</b></div></div><h2>Anúncios ativos</h2><div class="car-grid">'+[...new Set(r.garage.map(u=>u.modelId))].filter(id=>!["VIP","Supercoleção"].includes(getItem(id).category)).map(id=>carCard(getItem(id),"",btn("Fazer oferta","contact-listing",'data-rival="'+r.id+'" data-id="'+id+'"',"primary"))).join("")+'</div></div>';
 }

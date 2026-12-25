@@ -1,3 +1,6 @@
+import { availableAt } from "./season.js";
+import * as B from "./beta-ui.js";
+import { applyCatalog } from "./catalog.js";
 /* Controlador do aplicativo: eventos, roteamento, tutorial, persistência.
    Todas as mutações de negócio são realizadas no módulo engine.js. */
 import * as E from "./engine.js";
@@ -114,40 +117,28 @@ function notify(text, error = false) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (toastEl.className = ""), 4000);
 }
+let marketFilters={}, auctionFilters={}, shared={listings:[],offers:[],broadcasts:[]}, admin={players:[]}, serverBusy=false, lastSync=0;
 let persistTimer,
   savePending = Promise.resolve();
-function save() {
-  if (!s) return;
-  const snapshot = JSON.parse(JSON.stringify(s));
-  if (!storage.user) {
-    try {
-      saveGuest(snapshot);
-    } catch (e) {
-      notify("Não foi possível salvar localmente.", true);
-    }
-    return;
-  }
-  // local grava sincronamente na função assíncrona; Firebase agrupa rajadas curtas.
-  if (storage.mode === "local") {
-    savePending = storage
-      .save(snapshot)
-      .catch((e) => notify("Falha ao salvar: " + e.message, true));
-    return;
-  }
-  clearTimeout(persistTimer);
-  persistTimer = setTimeout(() => {
-    savePending = storage
-      .save(snapshot)
-      .catch((e) => notify("Falha ao sincronizar: " + e.message, true));
-  }, 300);
+function save() {if(s&&!storage.user&&!s.tutorialComplete)saveGuest(s);else if(s&&!storage.user&&s.tutorialComplete)saveGuest({tutorialComplete:true});}
+async function flush(){if(storage.user)await storage.queue.catch(()=>{});}
+function authGate(){
+ app.innerHTML='<main class="auth-gate"><div class="panel"><span class="logo">44</span><h1>Sua concessionária começa agora</h1><p>O tutorial terminou. Crie uma conta ou entre para continuar; estoque, dinheiro e progresso são sincronizados na nuvem.</p>'+btn("Criar conta","register","","primary")+btn("Entrar","login","","outline")+btn("Voltar ao início","back-landing","","ghost")+'</div></main>';
 }
-async function flush() {
-  clearTimeout(persistTimer);
-  if (s && storage.user) {
-    await storage.save(s);
-  } else if (s) saveGuest(s);
-  await savePending;
+function acceptServer(r){if(!r?.state)return;s=r.state;s.uiRole=storage.role;applyCatalog(r.now||Date.now(),r.world?.catalog||{});}
+function startWatch(){
+ storage.watch((kind,data)=>{
+  if(kind==="error"){notify("Sincronização: "+data,true);return;}
+  if(kind==="role"){if(data.banned){storage.logout();s=null;stage="landing";closeModal();render();notify("Conta suspensa.",true);return;}storage.role=data.role||null;if(s)s.uiRole=storage.role;}
+  else if(kind==="state"){if(data&&!serverBusy){s=data;s.uiRole=storage.role;}}
+  else if(kind==="world"){storage.world=data;applyCatalog(Date.now(),data.catalog||{});}
+  else shared[kind]=data;
+  if(!serverBusy&&!modalRoot.firstChild&&!document.querySelector(".menu-open")&& !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)&&stage==="game"&&s)render();
+ });
 }
+async function serverCommand(cmd,args){if(serverBusy)throw Error("Aguarde a operação anterior.");serverBusy=true;try{const r=await storage.command(cmd,args);acceptServer(r);return r.result;}finally{serverBusy=false;}}
+async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const r=await storage.admin(a);if(a.operation==="list")admin.players=r.players;else if(a.operation==="inspect"){admin={...admin,target:a.uid,...r};}else{if(r.state)s=r.state;if(admin.target){const x=await storage.admin({operation:"inspect",uid:admin.target});Object.assign(admin,x);}if(a.operation==="catalog"||a.operation==="event"||a.operation==="endEvent")await serverCommand("sync",{});notify("Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
+async function runExchange(a){if(!storage.user)throw Error("Entre para negociar com jogadores.");await storage.exchange(a);await serverCommand("sync",{});closeModal();render();notify("Operação registrada.");}
 function forceExample(s) {
   const u0 = s.inventory[0],
     u1 = s.inventory[1];
@@ -176,6 +167,7 @@ function go(p) {
   page = p;
   stage = "game";
   if (p === "rank") loadRanks();
+  if(p==="admin"&&B.privileged(storage.role))runAdmin({operation:"list"}).catch(e=>notify(e.message,true));
   render();
   window.scrollTo(0, 0);
 }
@@ -210,12 +202,7 @@ function advance() {
     page = "sales";
     save();
     render();
-    showModal(
-      "Tutorial concluído",
-      '<div class="success-mark">✓</div><h2>Sua concessionária está pronta!</h2><p>Você já pode continuar como visitante ou registrar uma conta para preservar seu progresso e competir no ranking.</p>' +
-        btn("Criar minha conta", "register", "", "primary") +
-        btn("Continuar como visitante", "modal-close", "", "outline"),
-    );
+    authGate();
     return;
   }
   applyGuidePage();
@@ -254,35 +241,36 @@ function render() {
     return;
   }
   if (!s) return;
+  if(!storage.user&&s.tutorialComplete){authGate();return;}
   pendingCardRefresh=false;
   const cardStates = captureCards(app);
-  E.migrate(s);
+  if(!storage.user)E.migrate(s);
   let body =
     page === "sales"
-      ? V.sales(s)
+      ? V.sales(s)+(storage.user?B.broadcastPanel(shared,s):"")
       : page === "chat"
-        ? V.chats(s, selectedChat, connectTab)
+        ? (V.chats(s,selectedChat,connectTab)+(connectTab==="real"&&storage.user?B.socialReal(s,shared,storage.user):""))
         : page === "market"
-          ? V.market(s, marketTab, marketFilter, marketQuery, marketPage, marketFavorites)
+          ? V.market(s, marketTab, marketFilter, marketQuery, marketPage, marketFavorites,marketFilters)
           : page === "auctions"
-            ? V.auctions(s, auctionTab, auctionFavorites)
+            ? V.auctions(s, auctionTab, auctionFavorites,auctionFilters)+(storage.user?B.sharedAuctions(s,shared,storage.user,auctionFilters):"")
             : page === "store"
               ? V.store(s, storeTab)
               : page === "rank"
                 ? V.ranking(s, others, rankDivision, storage.user)
                 : page === "events"
-                  ? V.events(s)
+                  ? V.events(s,storage.world)
                   : page === "club"
-                    ? V.club(s, clubTab)
+                    ? V.club(s, clubTab,storage.role)
                     : page === "rewards"
                       ? V.rewards(s, rewardPage)
-                      : V.profile(
+                      : page==="admin"?B.adminPage(s,storage.role,admin,storage.world):page==="favorites"?B.favoritesPage(s):V.profile(
                           s,
                           storage.user,
                           profileTab,
                           collectionCategory,
                         );
-  app.innerHTML = V.shell(s, page, body, storage.mode, storage.user, guide());
+  app.innerHTML = V.shell(s, page, body, storage.mode, storage.user, guide(),storage.role);
   restoreCards(app,cardStates);
   bindSwipe();
   bindInputs();
@@ -331,6 +319,7 @@ function syncDeal(desk) {
   const trade=desk.querySelector("[data-deal-trade]");
   const amount=Number(input.value);
   const m=E.negotiationMetrics(s,c,amount,!!boost?.checked,!!trade?.checked);
+  if(desk.querySelector("[data-deal-super]")?.checked){m.margin=m.margin+m.cash;m.cash*=2;}
   const put=(sel,txt)=>{const el=desk.querySelector(sel); if(el)el.textContent=txt;};
   put("[data-deal-delta]",(m.delta>0?"+":"")+m.delta+"%");
   put("[data-deal-chance]",m.probability+"%");
@@ -360,7 +349,7 @@ function bindDealInputs(root) {
     const input=desk.querySelector("[data-deal-input]"),slider=desk.querySelector("[data-deal-slider]");
     input.addEventListener("input",()=>{slider.value=input.value;syncDeal(desk);});
     slider.addEventListener("input",()=>{input.value=slider.value;syncDeal(desk);});
-    for(const toggle of desk.querySelectorAll("[data-deal-boost],[data-deal-trade]"))toggle.addEventListener("change",()=>syncDeal(desk));
+    for(const toggle of desk.querySelectorAll("[data-deal-boost],[data-deal-trade],[data-deal-super]"))toggle.addEventListener("change",()=>syncDeal(desk));
     syncDeal(desk);
   }
 }
@@ -379,9 +368,7 @@ function authModal(type) {
   showModal(
     register ? "Criar conta" : "Entrar na conta",
     '<p class="muted">' +
-      (storage.mode === "local"
-        ? "Modo de estudo local: a conta funciona neste navegador. Não use sua senha real."
-        : "Firebase Authentication e Firestore configurados.") +
+      (storage.configured?"Conta Firebase · progresso na nuvem.":"Firebase não configurado. Somente a introdução está disponível.") +
       '</p><form id="auth-form" data-type="' +
       type +
       '">' +
@@ -416,13 +403,58 @@ function doMutation(fn, msg, { next = false, close = true } = {}) {
   if (msg) notify(typeof msg === "function" ? msg(result) : msg);
   return result;
 }
-function action(name, d) {
+const remoteCommands={
+ "refresh-proposals":["refresh"],reject:["reject"],accept:["accept"],"deal-unit":["selectUnit"],"close-chat":["closeChat"],"contact-listing":["contact"],"execute-buy":["buy"],repair:["repair"],"execute-auction":["auction"],bid:["bid"],"execute-upgrade":["upgrade"],"execute-staff":["staff"],"execute-bills":["bills"],"claim-event":["event"],"execute-pack":["pack"],redeem:["redeem"],cosmetic:["cosmetic"],"equip-cosmetic":["equip"],"claim-reward":["reward"],"execute-collectible":["collectible"],"execute-sellcollectible":["sellCollectible"],negotiate:["negotiate"],"accept-price":["negotiate"]
+};
+function action(name,d={}){
+ if(name==="back-landing"){stage="landing";closeModal();render();return;}
+ if(name==="clear-filters"){if(d.scope==="auction")auctionFilters={};else{marketFilters={};marketPage=1;}render();return;}
+ if(name==="find-car"){const c=getItem(d.id);if(!c)return;marketTab=!c.season||availableAt(c,s)?(c.category==="CarPass"?"pass":c.category==="VIP"?"vip":c.category==="Fragmentos"?"fragments":c.category==="Leilão"||c.category==="Supercoleção"?"favorites":"all"):"upcoming";if(c.category==="Leilão"||c.category==="Supercoleção"){auctionFilters={query:c.model};closeModal();go("auctions");return;}marketFilters={query:c.model};marketPage=1;closeModal();go("market");return;}
+ if(name==="pack"&&!B.privileged(storage.role)){if(d.id==="pass"&&s?.pass){notify("CarPass já ativo.");return;}window.open(B.whatsappURL,"_blank","noopener,noreferrer");return;}
+ if(!storage.user&&s?.tutorialComplete&&!["register","login","modal-close","start","intro-next"].includes(name)){authGate();return;}
+ if(name==="replay-tutorial"&&storage.user){showModal("Como jogar",'<p>Arraste as propostas, compre o veículo solicitado no mercado e negocie. O seu progresso real fica preservado; o tutorial de demonstração não altera sua conta.</p>');return;}
+ if(name==="nav"&&!storage.user&&s&&!s.tutorialComplete&&d.page!==tutorial[s.tutorial]?.[2]){notify("Conclua a etapa do tutorial primeiro.");return;}
+ if(name==="nav"&&d.page==="admin"&&!B.privileged(storage.role))return;
+ if(name==="nav"&&d.page==="market"){marketFilters={};}
+ if(name==="market-tab"){marketFilters={};}
+ if(name.startsWith("admin-")){
+  if(!B.privileged(storage.role)){notify("Acesso restrito.",true);return;}
+  const map={"admin-refresh":{operation:"list"},"admin-inspect":{operation:"inspect",uid:d.uid},"admin-ban":{operation:"ban",uid:d.uid},"admin-unban":{operation:"unban",uid:d.uid},"admin-end-event":{operation:"endEvent",id:d.id}};
+  if(name==="admin-catalog"){const c=getItem(d.id);closeModal();go("admin");showModal("Editar ficha · "+c.model,'<form class="admin-form" data-admin-operation="catalog"><input type="hidden" name="model" value="'+esc(c.id)+'">'+["price","power","year","fuel","transmission","engine","displacement","cylinders","torque","gearbox","drive","weight","acceleration","speed","body"].map(k=>'<label>'+k+'<input name="'+k+'" value="'+esc(c.specs?.[k]??c[k]??"")+'"></label>').join("")+'<button class="btn primary">Salvar ficha</button></form>');return;}
+  if(map[name])runAdmin(map[name]).catch(e=>notify(e.message,true));return;
+ }
+ if(["want-car","real-sell","real-auction","offer-listing","megaphone"].includes(name)){
+  if(!storage.user){authModal("register");return;}
+  if(name==="megaphone"){showModal("Enviar megafone",'<form class="exchange-form" data-operation="megaphone"><label>Mensagem pública<textarea name="text" maxlength="160" required></textarea></label><button class="btn primary">Enviar · 1 megafone</button></form>');return;}
+  const l=shared.listings.find(x=>x.id===d.id);const u=s.inventory.find(x=>x.id===d.id);const c=getItem(name==="want-car"?d.id:l?.modelId||u?.modelId);
+  if(!c){notify("Veículo indisponível.",true);return;}
+  const op=name==="want-car"?"want":name==="real-sell"?"offerCar":name==="real-auction"?"auctionCar":"makeOffer";
+  const units=l?.kind==="want"?'<label>Seu veículo<select name="unit" required>'+s.inventory.filter(u=>u.modelId===c.id).map(u=>'<option value="'+esc(u.id)+'">'+esc(c.model)+' · '+u.condition+'%</option>').join("")+'</select></label>':'<input type="hidden" name="unit" value="'+esc(u?.id||"")+'">';
+  showModal("Negociação entre jogadores",'<form class="exchange-form" data-operation="'+op+'"><input type="hidden" name="model" value="'+esc(c.id)+'"><input type="hidden" name="id" value="'+esc(l?.id||"")+'">'+units+'<h2>'+esc(c.model)+'</h2><label>Valor (R$)<input type="number" name="price" min="1" required value="'+(l?.price?Math.round(l.price*(l.kind==="auction"?1.04:1)):Math.round(c.price))+'"></label><button class="btn primary">Confirmar</button></form>');return;
+ }
+ if(name==="cancel-listing"||name==="accept-offer"){runExchange({operation:name==="cancel-listing"?"cancel":"acceptOffer",id:d.id,offer:d.offer}).catch(e=>notify(e.message,true));return;}
+ if(storage.user&&remoteCommands[name]){
+  (async()=>{try{
+   const args={...d};if(name==="bid")args.amount=Number($("#bid-input")?.value);if(name==="redeem")args.amount=1000;if(name==="claim-reward"){args.level=Number(d.level);args.premium=d.premium==="true";}
+   const wasModal=modalKind==="negotiation";
+   if(name==="negotiate"||name==="accept-price"){const c=s.chat.find(x=>x.id===d.id),desk=activeDeal(d.id);if(!c)throw Error("Conversa indisponível.");args.acceptCurrent=name==="accept-price";args.amount=args.acceptCurrent?c.offer:Number(desk?.querySelector("[data-deal-input]")?.value);args.trade=!!desk?.querySelector("[data-deal-trade]")?.checked;args.boost=!args.acceptCurrent&&!!desk?.querySelector("[data-deal-boost]")?.checked;args.superSale=!!desk?.querySelector("[data-deal-super]")?.checked;}
+   const result=await serverCommand(remoteCommands[name][0],args);
+   if(name==="accept"){selectedChat=result;render();openDeal(result);}
+   else if(name==="contact-listing"){selectedChat=result;connectTab="messages";closeModal();go("chat");}
+   else if(name==="deal-unit"){render();if(wasModal)openDeal(d.id);}
+   else if(name==="negotiate"||name==="accept-price"){const c=s.chat.find(x=>x.id===d.id);closeModal();render();if(!result&&c?.status==="open"&&wasModal)openDeal(d.id);notify(result?(c.defaultLoss?"Venda concluída com pagamento parcial.":"Negócio concluído!"):c?.status==="closed"?"Cliente encerrou a negociação.":"Cliente fez contraproposta.");}
+   else {closeModal();render();notify("Operação concluída e sincronizada.");}
+  }catch(e){notify(e.message,true);}})();return;
+ }
+ return actionLocal(name,d);
+}
+function actionLocal(name,d) {
   switch (name) {
     case "start":
       if (localGuest()) {
         s = localGuest();
         stage = "game";
-        applyGuidePage();
+        if(!s.tutorialComplete)applyGuidePage();
         render();
       } else {
         stage = "intro";
@@ -540,7 +572,7 @@ function action(name, d) {
       if(!c)break;
       const rival=s.rivals.find(r=>r.id===c.rivalId||r.owner===c.name);
       if(rival)showModal("Perfil no Connect",V.connectProfile(s,rival.id));
-      else showModal("Perfil do cliente",'<h1>'+esc(c.name)+'</h1><p>Conta NPC · '+esc(c.style)+'</p><h3>'+ (c.type==="sell"?"Interesse em comprar":"Interesse em vender")+'</h3>'+img(getItem(c.modelId))+'<p>'+esc(getItem(c.modelId).model)+'</p>');
+      else showModal("Perfil do cliente",'<h1>'+esc(c.name)+'</h1><p>Loja virtual · '+esc(c.style)+'</p><h3>'+ (c.type==="sell"?"Interesse em comprar":"Interesse em vender")+'</h3>'+img(getItem(c.modelId))+'<p>'+esc(getItem(c.modelId).model)+'</p>');
       break;
     }
     case "contact-listing": {
@@ -1003,6 +1035,8 @@ function bindSwipe() {
   });
 }
 function bindInputs() {
+  for(const el of document.querySelectorAll("[data-filter-key]"))el.addEventListener("change",()=>{const scope=el.closest("[data-filter-scope]").dataset.filterScope;const f=scope==="auction"?auctionFilters:marketFilters;f[el.dataset.filterKey]=el.value;marketPage=1;render();});
+
   const search = $("#market-search");
   if (search)
     search.addEventListener("input", () => {
@@ -1036,6 +1070,7 @@ document.addEventListener("click", (e) => {
       case "expand": setExpanded(card,flip.getAttribute("aria-expanded")!=="true"); break;
       case "favorite": {
         const id=card.dataset.modelId;
+        if(storage.user){serverCommand("favorite",{id}).then(()=>render()).catch(e=>notify(e.message,true));break;}
         const selected=toggleFavorite(s,id);
         save();
         // Todos os exemplares do mesmo modelo refletem a preferência.
@@ -1052,6 +1087,7 @@ document.addEventListener("click", (e) => {
     }
     return;
   }
+  if(e.target.closest(".vehicle-back")&&!e.target.closest("button,a,input,select,textarea,label,.vehicle-back-scroll")){const card=e.target.closest(".vehicle-flip-card");if(card){setFlipped(card,false,true);return;}}
   const target = e.target.closest("[data-action]");
   if (!target) return;
   if (target.dataset.action === "backdrop") {
@@ -1099,31 +1135,11 @@ document.addEventListener("submit", async (e) => {
     const submit = form.querySelector("[type=submit]");
     submit.disabled = true;
     try {
-      if (form.dataset.type === "register") {
-        const state = s || localGuest() || E.newGame();
-        if (!s && !localGuest()) forceExample(state);
-        state.name =
-          String(data.get("name")).trim().slice(0, 50) ||
-          "Minha concessionária";
-        await storage.register(
-          String(data.get("email")),
-          String(data.get("password")),
-          state,
-        );
-        s = state;
-        removeGuest();
-      } else {
-        await storage.login(
-          String(data.get("email")),
-          String(data.get("password")),
-        );
-        s = (await storage.load()) || E.newGame();
-      }
+      const result=form.dataset.type==="register"?await storage.register(String(data.get("email")),String(data.get("password")),String(data.get("name"))):await storage.login(String(data.get("email")),String(data.get("password")));
+      acceptServer(result);removeGuest();startWatch();
       stage = "game";
       page = "sales";
-      if (!s.tutorialComplete) applyGuidePage();
       closeModal();
-      save();
       render();
       notify("Conta conectada.");
     } catch (err) {
@@ -1135,6 +1151,15 @@ document.addEventListener("submit", async (e) => {
       submit.disabled = false;
     }
     return;
+  }
+  if(form.matches(".admin-form")){try{let a=Object.fromEntries(data);a.operation=form.dataset.adminOperation;if(a.operation==="event"){a.start=new Date(a.start).getTime();a.end=new Date(a.end).getTime();}if(a.operation==="setRole")a.role=a.role||null;await runAdmin(a);closeModal();}catch(err){notify(err.message,true);}return;}
+  if(form.matches(".exchange-form")){try{const a=Object.fromEntries(data);a.operation=form.dataset.operation;a.price=a.price?Number(a.price):0;await runExchange(a);}catch(err){notify(err.message,true);}return;}
+  if(storage.user&&["ad-form","redeem-form","chat-form","rename-form"].includes(form.id)){
+   try{if(form.id==="ad-form"){selectedChat=await serverCommand("ad",{id:form.dataset.id,plan:data.get("plan"),asking:Number(data.get("asking"))});connectTab="messages";closeModal();go("chat");}
+   else if(form.id==="redeem-form"){await serverCommand("redeem",{amount:Number(data.get("amount"))});closeModal();render();}
+   else if(form.id==="chat-form"){await serverCommand("chat",{id:selectedChat||s.chat[0]?.id,text:data.get("message")});render();}
+   else {await serverCommand("rename",{name:data.get("name")});closeModal();render();}
+   notify("Sincronizado.");}catch(err){notify(err.message,true);}return;
   }
   if(form.id==="ad-form"){
     try { const c=E.publishAd(s,form.dataset.id,data.get("plan"),Number(data.get("asking")));selectedChat=c.id;connectTab="messages";save();closeModal();go("chat");notify("Campanha publicada. Primeiro comprador disponível."); } catch(err){notify(err.message,true);} return;
@@ -1161,69 +1186,14 @@ document.addEventListener("submit", async (e) => {
   }
 });
 window.addEventListener("pagehide", () => {
-  if (s && !storage.user) saveGuest(s);
+  if (s && !storage.user) save();
 });
-async function boot() {
-  try {
-    await storage.init();
-    if (storage.user) {
-      s = (await storage.load()) || E.newGame();
-      stage = "game";
-      if (!s.tutorialComplete) applyGuidePage();
-    } else if (localGuest()) {
-      s = localGuest();
-      stage = "game";
-      if (!s.tutorialComplete) applyGuidePage();
-    }
-    if(s) { E.migrate(s); save(); }
-    render();
-  } catch (e) {
-    stage = "landing";
-    render();
-    notify("Falha na inicialização " + storage.mode + ": " + e.message, true);
-  }
+async function boot(){
+ try{await storage.init();if(storage.user){acceptServer(await storage.command("init"));stage="game";startWatch();}else if(localGuest()){s=localGuest();stage="game";if(!s.tutorialComplete)applyGuidePage();}render();}
+ catch(e){s=null;stage="landing";render();notify("Falha na conexão: "+e.message,true);}
 }
 boot();
-setInterval(() => {
-  document
-    .querySelectorAll("[data-countdown]")
-    .forEach(
-      (x) => (x.textContent = clock(Number(x.dataset.countdown) - Date.now())),
-    );
-  if (!s || stage !== "game" || !s.tutorialComplete) return;
-  // Não substitui formulários enquanto o jogador digita ou arrasta.
-  const changed=E.tick(s);
-  if(changed) save();
-  if (changed || pendingCardRefresh) {
-    const active = document.activeElement;
-    if (!modalRoot.firstChild && (page==="market" || page==="auctions") &&
-        document.querySelector(".vehicle-flip-card.is-flipped, .vehicle-flip-card.is-turning, .vehicle-flip-card:active")) {
-      pendingCardRefresh=true;
-      if (changed) {
-        if(page==="auctions") syncAuctionCards(app,s);
-        const balances=app.querySelectorAll(".top-balances strong");
-        if(balances.length===3) {
-          balances[0].textContent=BRL(s.cash);
-          balances[1].textContent="◉ "+num(s.pistons);
-          balances[2].textContent="◆ "+num(s.fragments);
-        }
-      }
-    } else if (
-      !modalRoot.firstChild &&
-      !["INPUT", "TEXTAREA", "SELECT"].includes(active?.tagName) &&
-      !document.querySelector("#swipe-card:active, #swipe-card.dragging") &&
-      !document.querySelector(".menu-open")
-    )
-      render();
-    else if(modalKind==="negotiation") {
-      const c=s.chat.find(x=>x.id===modalData);
-      if(!c||c.status!=="open"||(c.type==="sell"&&!s.inventory.some(u=>u.id===c.unitId))) {closeModal();render();notify("Este veículo não está mais disponível.",true);}
-    }
-    else if (modalKind === "auction") {
-      const a = s.auctions.find((x) => x.id === modalData);
-      const input = $("#bid-input");
-      if (a?.settled && !input?.matches(":focus"))
-        showModal("Lote encerrado", V.auctionDetail(s, a), "auction", a.id);
-    }
-  }
-}, 1000);
+setInterval(()=>{
+ document.querySelectorAll("[data-countdown]").forEach(x=>x.textContent=clock(Number(x.dataset.countdown)-Date.now()));
+ if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&Date.now()-lastSync>60000){lastSync=Date.now();serverCommand("sync",{}).then(()=>{if(!modalRoot.firstChild&&!document.querySelector(".menu-open")&&!["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))render();}).catch(e=>notify("Sincronização indisponível: "+e.message,true));}
+},1000);

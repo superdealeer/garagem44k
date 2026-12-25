@@ -1,193 +1,234 @@
-/* Persistência por adaptadores: modo local de estudo ou Firebase real.
-   A API de domínio não depende de nenhuma destas duas implementações. */
+/* Edição Spark: Authentication + Firestore diretamente, sem Cloud Functions.
+   Cliente é responsável pelo motor; Firestore protege UID, papéis e custódia,
+   mas não consegue provar que um jogador não modificou seu próprio JS/save. */
 import { firebaseConfig } from "./firebase-config.js";
-import { worth } from "./engine.js";
-const KEY = "garagem44k-v1-";
-const read = (key, def) => {
-  try {
-    return JSON.parse(localStorage.getItem(KEY + key)) ?? def;
-  } catch {
-    return def;
-  }
-};
-const write = (key, data) =>
-  localStorage.setItem(KEY + key, JSON.stringify(data));
-export const localGuest = () => read("guest", null);
-export const saveGuest = (s) => write("guest", s);
-export const removeGuest = () => localStorage.removeItem(KEY + "guest");
-const summary = (s, id) => ({
-  uid: id,
-  name: s.name,
-  score: s.score,
-  sales: s.sales,
-  wealth: worth(s),
-  updated: Date.now(),
-});
-async function hash(password, salt) {
-  if (!crypto.subtle)
-    throw Error("Use localhost ou HTTPS para cadastrar contas de teste.");
-  const data = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"],
-  );
-  return Array.from(
-    new Uint8Array(
-      await crypto.subtle.deriveBits(
-        {
-          name: "PBKDF2",
-          salt: new TextEncoder().encode(salt),
-          iterations: 120000,
-          hash: "SHA-256",
-        },
-        data,
-        256,
-      ),
-    ),
-  )
-    .map((x) => x.toString(16).padStart(2, "0"))
-    .join("");
-}
-class LocalStore {
-  mode = "local";
-  user = null;
-  async init() {
-    const id = read("session", null);
-    const users = read("accounts", {});
-    this.user = id && users[id] ? { uid: id, email: users[id].email } : null;
-    return this.user;
-  }
-  async register(email, password, s) {
-    email = email.trim().toLowerCase();
-    const users = read("accounts", {});
-    if (Object.values(users).some((u) => u.email === email))
-      throw Error("Já existe conta com este e-mail neste navegador.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6)
-      throw Error("Informe e-mail válido e senha de pelo menos 6 caracteres.");
-    const id = crypto.randomUUID(),
-      salt = crypto.randomUUID();
-    users[id] = { email, salt, digest: await hash(password, salt) };
-    write("accounts", users);
-    this.user = { uid: id, email };
-    write("session", id);
-    await this.save(s);
-    return this.user;
-  }
-  async login(email, password) {
-    const users = read("accounts", {});
-    const entry = Object.entries(users).find(
-      ([, a]) => a.email === email.trim().toLowerCase(),
-    );
-    if (!entry || (await hash(password, entry[1].salt)) !== entry[1].digest)
-      throw Error("E-mail ou senha incorretos.");
-    this.user = { uid: entry[0], email: entry[1].email };
-    write("session", entry[0]);
-    return this.user;
-  }
-  async load() {
-    return this.user ? read("state-" + this.user.uid, null) : null;
-  }
-  async save(s) {
-    if (!this.user) return;
-    write("state-" + this.user.uid, s);
-    const ranks = read("rank", {});
-    ranks[this.user.uid] = summary(s, this.user.uid);
-    write("rank", ranks);
-  }
-  async rank() {
-    return Object.values(read("rank", {}));
-  }
-  async logout() {
-    this.user = null;
-    write("session", null);
-  }
+import { applyCatalog,getItem,cars } from "./catalog.js";
+import * as E from "./engine.js";
+import { dayKey,publicSummary,leagueCuts,leagueRivals,eventTemplates,updateEventBaselines,ensureQuota } from "./beta.js";
+import { execute,adminEdit,privileged,staffRole,sanitizeName } from "./domain-commands.js";
+import { lotteryWindow,chooseLottery } from "./lottery.js";
+import { reserve,reservations,finalListing,settleReservation,acceptWant } from "./shared-trade.js";
+const KEY="garagem44k-v3-tutorial";
+export const localGuest=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}};
+export const saveGuest=s=>localStorage.setItem(KEY,JSON.stringify(s));
+export const removeGuest=()=>localStorage.removeItem(KEY);
+const plain=x=>JSON.parse(JSON.stringify(x??null));
+const ID=x=>{if(typeof x!=="string"||!x||x.length>128||x.includes("/"))throw Error("Identificador inválido.");return x;};
+const int=(x,max=1e12)=>{const n=Number(x);if(!Number.isSafeInteger(n)||n<0||n>max)throw Error("Valor inválido.");return n;};
+const notBanned=r=>{if(r?.banned)throw Error("Conta suspensa.");};
+function prepare(s,w,now){
+  applyCatalog(now,w.catalog||{});s.adminEvents=w.events||[];E.migrate(s);updateEventBaselines(s,now);reservations(s);return s;
 }
 class FirebaseStore {
-  mode = "firebase";
-  user = null;
-  queue = Promise.resolve();
-  async init() {
-    const base = "https://www.gstatic.com/firebasejs/12.6.0/";
-    const [app, auth, db] = await Promise.all([
-      import(base + "firebase-app.js"),
-      import(base + "firebase-auth.js"),
-      import(base + "firebase-firestore.js"),
-    ]);
-    this.a = auth;
-    this.d = db;
-    const { enabled, ...config } = firebaseConfig;
-    this.app = app.initializeApp(config);
-    this.auth = auth.getAuth(this.app);
-    this.db = db.getFirestore(this.app);
-    return new Promise((resolve, reject) => {
-      const unsub = auth.onAuthStateChanged(
-        this.auth,
-        (user) => {
-          unsub();
-          this.user = user;
-          resolve(user);
-        },
-        reject,
-      );
-    });
+ mode="firebase-spark";user=null;role=null;world={};state=null;online=false;configured=false;
+ queue=Promise.resolve();unsubs=[];lastClock=0;
+ async init(){
+  const {enabled,emulator,...config}=firebaseConfig;
+  if(!enabled||!config.apiKey||!config.projectId)return null;
+  const base="https://www.gstatic.com/firebasejs/12.6.0/";
+  const [app,auth,db]=await Promise.all(["app","auth","firestore"].map(x=>import(base+"firebase-"+x+".js")));
+  this.a=auth;this.d=db;this.app=app.initializeApp(config);this.auth=auth.getAuth(this.app);this.db=db.getFirestore(this.app);
+  if(emulator){auth.connectAuthEmulator(this.auth,"http://127.0.0.1:9099");db.connectFirestoreEmulator(this.db,"127.0.0.1",8081);}
+  this.configured=true;
+  await new Promise((resolve,reject)=>{const un=auth.onAuthStateChanged(this.auth,u=>{un();this.user=u;resolve();},reject);});return this.user;
+ }
+ check(){if(!this.configured)throw Error("Firebase ainda não configurado.");if(!this.user)throw Error("Entre na sua conta.");}
+ doc(c,i){return this.d.doc(this.db,c,ID(i));}
+ col(c){return this.d.collection(this.db,c);}
+ auto(c){return this.d.doc(this.col(c));}
+ async get(c,i){return this.d.getDoc(this.doc(c,i));}
+ tx(fn){return this.d.runTransaction(this.db,fn);}
+ async register(email,password,name){
+  if(!this.configured)throw Error("Configure o Firebase antes de criar contas.");
+  this.user=(await this.a.createUserWithEmailAndPassword(this.auth,email.trim(),password)).user;
+  try{return await this.command("init",{name:typeof name==="string"?name:name?.name});}
+  catch(e){await this.a.signOut(this.auth);this.user=null;throw e;}
+ }
+ async login(email,password){
+  if(!this.configured)throw Error("Configure o Firebase antes de entrar.");
+  this.user=(await this.a.signInWithEmailAndPassword(this.auth,email.trim(),password)).user;
+  try{return await this.command("init",{});}catch(e){await this.a.signOut(this.auth);this.user=null;throw e;}
+ }
+ enqueue(fn){const p=this.queue.catch(()=>{}).then(fn);this.queue=p;return p;}
+ writePlayer(tx,uid,s,now){const safe=plain(s);delete safe.uiRole;tx.set(this.doc("players",uid),{state:safe,updated:now});tx.set(this.doc("leaderboard",uid),publicSummary(safe,uid,now));}
+ async rank(){if(!this.user)return [];const d=this.d;const s=await d.getDocs(d.query(this.col("leaderboard"),d.limit(200)));return s.docs.map(x=>x.data());}
+ // Relógio compartilhado: só um cliente vence a transação de cada rodada.
+ // Sem jogadores conectados, a próxima abertura recupera a rodada pendente.
+ async worldPulse(now){
+  if(now-this.lastClock<60000)return;this.lastClock=now;
+  const worldRef=this.doc("world","current"),old=(await this.d.getDoc(worldRef)).data()||{};
+  const day=dayKey(now),draw=lotteryWindow(now),slot=Math.floor(now/300000);
+  const needsCut=old.leagueDay!==day,needsDraw=old.lastDraw!==draw,needsBroadcast=old.broadcastSlot!==slot;
+  if(!needsCut&&!needsDraw&&!needsBroadcast)return;
+  const players=needsCut||needsDraw?await this.rank():[];
+  const winnerRef=this.doc("lotteryDraws","draw-"+draw),virtualRef=this.doc("broadcasts","virtual-"+slot);
+  await this.tx(async tx=>{
+    const w=(await tx.get(worldRef)).data()||{},patch={};
+    // O relógio de corte é calculado com o último período de cada resumo.
+    if(w.leagueDay!==day&&needsCut){
+      const previousTime=Date.parse(day+"T00:00:00-03:00")-1,previousDay=dayKey(previousTime);
+      const prior=players.map(p=>({...p,league:p.roundDay===previousDay?p.league:p.previousRound?.league??p.league,roundScore:p.roundDay===previousDay?p.roundScore:p.previousRound?.day===previousDay?p.previousRound.score:0}));
+      patch.leagueDay=day;patch.leagueCuts=leagueCuts([...prior,...leagueRivals(previousTime)]);
+    }
+    let prize=null;
+    if(w.lastDraw!==draw&&needsDraw){
+      patch.lastDraw=draw;const pick=chooseLottery(players,w.lotteryPot||0);
+      if(pick?.prize){const winner=players.find(p=>p.uid===pick.uid);prize={...pick,draw,claimed:false,name:winner.name,at:now};patch.lotteryPot=Math.max(0,(w.lotteryPot||0)-pick.prize);patch.lastWinner={name:winner.name,prize:pick.prize,percentage:pick.percentage,at:now};}
+    }
+    let broadcast=null;
+    if(w.broadcastSlot!==slot&&needsBroadcast){const rivals=leagueRivals(now),r=rivals[slot%rivals.length];patch.broadcastSlot=slot;broadcast={name:r.name,text:["Busco bons populares com documentação em dia.","Tenho interesse em veículos de luxo em condições impecáveis.","Aceito propostas para ampliar meu showroom."][slot%3],virtual:true,at:now};}
+    if(Object.keys(patch).length)tx.set(worldRef,patch,{merge:true});
+    if(prize)tx.set(winnerRef,prize);
+    if(broadcast)tx.set(virtualRef,broadcast);
+  });
+ }
+ async pendingPrizes(uid){const d=this.d;const list=await d.getDocs(d.query(this.col("lotteryDraws"),d.where("uid","==",uid),d.where("claimed","==",false),d.limit(20)));return list.docs.map(x=>x.ref);}
+ command(command,args={}){
+  this.check();const uid=this.user.uid;
+  return this.enqueue(async()=>{
+   const now=Date.now();
+   let prizes=[];
+   if(command==="init"||command==="sync"){
+    try{await this.worldPulse(now);}catch(e){this.lastClock=0;console.warn("Relógio compartilhado:",e.message);}
+    if(command==="init"||now-(this.lastPrizeCheck||0)>60000){try{prizes=await this.pendingPrizes(uid);this.lastPrizeCheck=now;}catch(e){console.warn("Sorteio:",e.message);}}
+   }
+   const r=await this.tx(async tx=>{
+    const [p,roleSnap,w]=await Promise.all([tx.get(this.doc("players",uid)),tx.get(this.doc("roles",uid)),tx.get(this.doc("world","current"))]);
+    notBanned(roleSnap.data());const role=roleSnap.data()?.role||null,world=w.data()||{};
+    let s=p.data()?.state;
+    if(!s){if(command!=="init")throw Error("Crie sua concessionária primeiro.");s=E.newGame(sanitizeName(args.name||"Minha concessionária"));s.tutorialComplete=true;s.tutorial=14;}
+    s=prepare(s,world,now);
+    // Todas as leituras precedem as gravações, inclusive custódias.
+    const ids=[...new Set(reservations(s).map(r=>r.listingId))];
+    const [lots,rewards]=await Promise.all([Promise.all(ids.map(id=>tx.get(this.doc("listings",id)))),Promise.all(prizes.map(ref=>tx.get(ref)))]);
+    const map=new Map(lots.map((snap,i)=>[ids[i],snap.data()]));
+    const closed=[];
+    for(const [id,l] of map){const f=finalListing(l,now);if(l&&f.status!==l.status){closed.push([id,f.status]);map.set(id,f);}}
+    for(const reserve of [...reservations(s)])settleReservation(s,reserve,map.get(reserve.listingId),now);
+    let claimed=[];
+    for(const prize of rewards){const v=prize.data();if(v&&v.uid===uid&&!v.claimed&&Number.isSafeInteger(v.prize)&&v.prize>0){s.cash+=v.prize;claimed.push(prize.ref);}}
+    if(world.leagueDay&&world.leagueDay!==s.lastLeagueCut){
+      if(Number.isInteger(world.leagueCuts?.[uid]))s.league=world.leagueCuts[uid];
+      s.lastLeagueCut=world.leagueDay;
+    }
+    const beforeHouse=s.houseSpent||0;E.tick(s,now);
+    let result=null;if(command!=="init"&&command!=="sync")result=execute(s,command,args,role);
+    for(const [id,status] of closed)tx.update(this.doc("listings",id),{status});
+    for(const ref of claimed)tx.update(ref,{claimed:true,claimedAt:now});
+    if((s.houseSpent||0)>beforeHouse){const pot=Math.round((world.lotteryPot||0)+s.houseSpent-beforeHouse);tx.set(this.doc("world","current"),{lotteryPot:pot},{merge:true});world.lotteryPot=pot;}
+    this.writePlayer(tx,uid,s,now);
+    return {state:plain(s),result:plain(result),role,world,now};
+   });
+   this.state=r.state;this.world=r.world;this.role=r.role;this.now=r.now;this.online=true;applyCatalog(r.now,r.world.catalog||{});return r;
+  });
+ }
+ async load(){return (await this.command("init")).state;}
+ admin(args){this.check();return this.enqueue(()=>this.adminOperation(args));}
+ async adminOperation(a){
+  const uid=this.user.uid,op=a.operation,now=Date.now(),caller=(await this.get("roles",uid)).data()||{},role=caller.role;
+  notBanned(caller);if(!privileged(role))throw Error("Acesso administrativo restrito.");
+  if(op==="list")return {players:await this.rank()};
+  if(op==="inspect"){const target=ID(a.uid);const [p,r]=await Promise.all([this.get("players",target),this.get("roles",target)]);if(!p.exists())throw Error("Jogador inexistente.");return {state:p.data().state,role:r.data()?.role||null,banned:!!r.data()?.banned};}
+  if(["ban","unban","setRole"].includes(op)){
+   const target=ID(a.uid);if(target===uid)throw Error("Não altere a própria permissão.");
+   if(op==="setRole"&&(role!=="admin"||![null,"admin","gm","mod"].includes(a.role)))throw Error("Somente administrador pode atribuir papéis.");
+   return this.tx(async tx=>{
+    const [c,t]=await Promise.all([tx.get(this.doc("roles",uid)),tx.get(this.doc("roles",target))]);notBanned(c.data());if(c.data()?.role!==role)throw Error("Permissão alterada.");
+    if(t.data()?.role==="admin"&&role!=="admin")throw Error("Administrador protegido.");
+    tx.set(this.doc("roles",target),op==="setRole"?{role:a.role}:{banned:op==="ban"},{merge:true});tx.set(this.auto("audit"),{actor:uid,target,op,at:now});return {ok:true};
+   });
   }
-  async register(email, password, s) {
-    let r = await this.a.createUserWithEmailAndPassword(
-      this.auth,
-      email,
-      password,
-    );
-    this.user = r.user;
-    await this.save(s);
-    return this.user;
+  if(!staffRole(role))throw Error("Permissão insuficiente.");
+  const worldRef=this.doc("world","current");
+  if(["catalog","event","endEvent"].includes(op)){
+   return this.tx(async tx=>{
+    const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
+    const world=w.data()||{};
+    if(op==="catalog"){
+     const c=getItem(ID(a.model));if(!cars.includes(c))throw Error("Modelo inválido.");
+     const patch={};if(a.price!==""&&a.price!=null)patch.price=Math.max(1,int(a.price));if(a.power!==""&&a.power!=null)patch.power=int(a.power,10000);if(a.year!==""&&a.year!=null)patch.year=int(a.year,2100);
+     for(const k of ["fuel","transmission"])if(a[k])patch[k]=String(a[k]).slice(0,80);
+     patch.specs={...(world.catalog?.[c.id]?.specs||{}),...Object.fromEntries(["engine","displacement","cylinders","torque","gearbox","drive","weight","acceleration","speed","body"].filter(k=>a[k]).map(k=>[k,String(a[k]).slice(0,80)]))};
+     tx.set(worldRef,{catalog:{...(world.catalog||{}),[c.id]:{...(world.catalog?.[c.id]||{}),...patch}}},{merge:true});
+    }else{
+     let events=(world.events||[]).filter(e=>e.end>now);
+     if(op==="endEvent")events=events.filter(e=>e.id!==a.id);
+     else{const t=eventTemplates.find(x=>x.id===a.template);if(!t)throw Error("Evento inválido.");const start=int(a.start,9e12),end=int(a.end,9e12);if(end<=start||end<=now)throw Error("Período inválido.");
+      const carId=a.carId?ID(a.carId):null;if(carId&&!cars.some(c=>c.id===carId))throw Error("Veículo inválido.");events.push({id:"admin-"+E.uid(),title:String(a.title||t.title).slice(0,100),metric:t.metric,goal:Math.max(1,int(a.goal)),cash:int(a.cash),pistons:int(a.pistons),fragments:int(a.fragments),carId,start,end});}
+     tx.set(worldRef,{events:events.slice(-30)},{merge:true});
+    }
+    tx.set(this.auto("audit"),{actor:uid,op,at:now});return {ok:true};
+   });
   }
-  async login(email, password) {
-    this.user = (
-      await this.a.signInWithEmailAndPassword(this.auth, email, password)
-    ).user;
-    return this.user;
-  }
-  async load() {
-    if (!this.user) return null;
-    const doc = await this.d.getDoc(
-      this.d.doc(this.db, "players", this.user.uid),
-    );
-    return doc.exists() ? doc.data().state : null;
-  }
-  async save(s) {
-    if (!this.user) return;
-    const id = this.user.uid,
-      copy = JSON.parse(JSON.stringify(s)),
-      pub = summary(copy, id);
-    // Serializa writes no mesmo cliente; o batch evita estado e ranking divergentes.
-    const run = async () => {
-      const b = this.d.writeBatch(this.db);
-      b.set(this.d.doc(this.db, "players", id), { state: copy });
-      b.set(this.d.doc(this.db, "leaderboard", id), pub);
-      await b.commit();
-    };
-    const next = this.queue.catch(() => {}).then(run);
-    this.queue = next;
-    return next;
-  }
-  async rank() {
-    const snap = await this.d.getDocs(
-      this.d.query(
-        this.d.collection(this.db, "leaderboard"),
-        this.d.orderBy("score", "desc"),
-        this.d.limit(100),
-      ),
-    );
-    return snap.docs.map((x) => x.data());
-  }
-  async logout() {
-    await this.queue.catch(() => {});
-    await this.a.signOut(this.auth);
-    this.user = null;
-  }
+  const target=ID(a.uid);
+  return this.tx(async tx=>{
+   const [p,w,r,c]=await Promise.all([tx.get(this.doc("players",target)),tx.get(worldRef),tx.get(this.doc("roles",target)),tx.get(this.doc("roles",uid))]);
+   notBanned(c.data());if(!staffRole(c.data()?.role))throw Error("Permissão alterada.");if(r.data()?.role==="admin"&&role!=="admin")throw Error("Administrador protegido.");
+   if(!p.exists())throw Error("Jogador inexistente.");const s=prepare(p.data().state,w.data()||{},now);adminEdit(s,a,role);this.writePlayer(tx,target,s,now);tx.set(this.auto("audit"),{actor:uid,target,op,at:now});return {ok:true,state:target===uid?plain(s):null};
+  });
+ }
+ exchange(a){this.check();return this.enqueue(()=>this.exchangeOperation(a));}
+ async exchangeOperation(a){
+  const uid=this.user.uid,now=Date.now(),op=a.operation;
+  return this.tx(async tx=>{
+   const [p,r,w]=await Promise.all([tx.get(this.doc("players",uid)),tx.get(this.doc("roles",uid)),tx.get(this.doc("world","current"))]);notBanned(r.data());
+   if(!p.exists())throw Error("Crie sua conta.");const s=prepare(p.data().state,w.data()||{},now);
+   if(op==="megaphone"){
+    const text=String(a.text||"").trim().slice(0,160);if(!text||s.megaphones<1)throw Error("Megafone indisponível.");if(now-(s.lastMegaphone||0)<30000)throw Error("Aguarde 30 segundos.");
+    s.megaphones--;s.lastMegaphone=now;tx.set(this.auto("broadcasts"),{uid,name:s.name,text,at:now});this.writePlayer(tx,uid,s,now);return {ok:true};
+   }
+   if(["want","offerCar","auctionCar"].includes(op)){
+    const model=ID(a.model),c=getItem(model),price=int(a.price);if(!cars.includes(c)||price<1||price>c.price*15)throw Error("Modelo ou preço inválido.");
+    const lot=this.auto("listings"),kind=op==="want"?"want":op==="auctionCar"?"auction":"sell";let vehicle=null,unitId=null;
+    if(kind!=="want"){
+     if(kind==="auction"&&c.category==="Supercoleção")throw Error("Supercoleção somente em negociação direta.");
+     unitId=ID(a.unit);vehicle=reserve(s,{kind:"listing",id:lot.id,listingId:lot.id,unitId,modelId:model}).vehicle;
+    }
+    tx.set(lot,{uid,name:s.name,modelId:model,unitId,vehicle,price,kind,status:"open",at:now,end:now+(kind==="auction"?120000:7*86400000),bidCount:0});
+    this.writePlayer(tx,uid,s,now);return {id:lot.id};
+   }
+   const listing=this.doc("listings",ID(a.id)),snap=await tx.get(listing),l=snap.data();
+   if(!l||l.status!=="open"||l.end<=now)throw Error("Anúncio encerrado.");
+   if(op==="cancel"){if(l.uid!==uid||l.leader)throw Error("Não é possível cancelar este lote.");tx.update(listing,{status:"closed"});return {ok:true};}
+   if(op==="makeOffer"){
+    if(l.uid===uid)throw Error("Seu próprio anúncio.");const price=int(a.price);if(price<1||price>getItem(l.modelId).price*15)throw Error("Valor inválido.");
+    if(l.kind==="auction"){
+     if(l.leader===uid)throw Error("Você já lidera.");if(price<(l.leader?l.price+Math.max(100,Math.round(l.price*.035)):l.price))throw Error("Lance abaixo do mínimo.");
+     const id=E.uid();reserve(s,{kind:"bid",id,listingId:listing.id,price,modelId:l.modelId});
+     tx.update(listing,{leader:uid,leaderName:s.name,price,bidId:id,bidCount:(l.bidCount||0)+1});
+    }else{
+     const ref=this.auto("offers");let vehicle=null,unitId=null;
+     if(l.kind==="want"){unitId=ID(a.unit);vehicle=reserve(s,{kind:"offerVehicle",id:ref.id,listingId:listing.id,unitId,modelId:l.modelId,price}).vehicle;}
+     else reserve(s,{kind:"offerCash",id:ref.id,listingId:listing.id,price,modelId:l.modelId});
+     tx.set(ref,{listingId:listing.id,from:uid,to:l.uid,modelId:l.modelId,unitId,vehicle,price,name:s.name,status:"open",at:now});
+    }
+    this.writePlayer(tx,uid,s,now);return {ok:true};
+   }
+   if(op==="acceptOffer"){
+    if(l.uid!==uid||l.kind==="auction")throw Error("Oferta indisponível.");
+    const ref=this.doc("offers",ID(a.offer)),o=(await tx.get(ref)).data();
+    if(!o||o.listingId!==listing.id||o.to!==uid||o.status!=="open")throw Error("Oferta indisponível.");
+    if(l.kind==="want")acceptWant(s,o.vehicle,o.price);else{
+     const escrow=reservations(s).find(x=>x.kind==="listing"&&x.listingId===listing.id);if(!escrow)throw Error("Veículo não está reservado.");settleReservation(s,escrow,{...l,status:"sold",price:o.price,acceptedOffer:ref.id},now);
+    }
+    tx.update(ref,{status:"accepted"});tx.update(listing,{status:"sold",price:o.price,acceptedOffer:ref.id});this.writePlayer(tx,uid,s,now);return {ok:true};
+   }
+   throw Error("Operação desconhecida.");
+  });
+ }
+ watch(handler){
+  this.stopWatch();if(!this.user)return;const d=this.d,uid=this.user.uid;
+  const subscribe=(ref,key,transform=x=>x.data())=>this.unsubs.push(d.onSnapshot(ref,s=>handler(key,transform(s)),e=>handler("error",e.message)));
+  subscribe(this.doc("players",uid),"state",s=>s.data()?.state);
+  subscribe(this.doc("roles",uid),"role",s=>s.data()||{});
+  subscribe(this.doc("world","current"),"world",s=>s.data()||{});
+  const query=(key,opts)=>d.query(this.col(key),...opts),rows=s=>s.docs.map(x=>({id:x.id,...x.data()}));
+  subscribe(query("broadcasts",[d.orderBy("at","desc"),d.limit(25)]),"broadcasts",rows);
+  subscribe(query("listings",[d.orderBy("at","desc"),d.limit(100)]),"listings",rows);
+  subscribe(query("offers",[d.where("to","==",uid),d.limit(100)]),"offers",rows);
+ }
+ stopWatch(){for(const f of this.unsubs)f();this.unsubs=[];}
+ async logout(){this.stopWatch();await this.queue.catch(()=>{});if(this.configured)await this.a.signOut(this.auth);this.user=null;this.role=null;this.state=null;this.lastClock=0;this.lastPrizeCheck=0;}
 }
-export const storage = firebaseConfig.enabled
-  ? new FirebaseStore()
-  : new LocalStore();
+export { FirebaseStore };
+export const storage=new FirebaseStore();

@@ -1,7 +1,8 @@
 /* Central de vendas e mesa de negociação. Toda regra é importada do motor:
    a interface apenas apresenta estoques, valores e probabilidade. */
-import { getItem } from "./catalog.js";
+import { cars, getItem } from "./catalog.js";
 import { compatibleUnits, requestFor, quoteFor, profileFor, negotiationMetrics, IPVA_COST, IPVA_BONUS, worth } from "./engine.js";
+import { purchaseBlock } from "./season.js";
 import { avatar, btn, compact, BRL, esc, img, head, empty, progress, num } from "./ui.js";
 
 const signed = n => (n>0?"+":"")+n+"%";
@@ -14,9 +15,9 @@ export function salesDesk(s) {
   if(p&&car) {
     const req=requestFor(p), sell=p.type==="sell", u=units.find(x=>x.id===p.unitId)||units[0];
     const quote=u?quoteFor(p,u).target:p.target;
-    const margin=sell&&u?quote-u.cost:Math.round(car.price*(p.condition||100)/100)-quote;
+    const margin=sell?(u?quote-u.cost:quote-car.price):Math.round(car.price*(p.condition||100)/100)-quote;
     const ask=sell?
-      (req.scope==="brand"?"Marca: "+req.brand:req.scope==="category"?"Categoria: "+req.category:car.brand+" "+car.model):
+      (req.scope==="brand"?"Marca: "+req.brand:req.scope==="category"?"Categoria: "+req.category:req.scope==="fuel"?"Combustível: "+req.fuel:req.scope==="power"?"Potência mínima: "+req.minPower+" cv":req.scope==="any"?"Modelos que atendam ao orçamento":(req.allowAlternatives?"Preferência: ":"")+car.brand+" "+car.model):
       car.brand+" "+car.model;
     const reqs=sell?
       criterion("◷","Ano "+req.minYear+" ou mais novo")+criterion("◇",ask)+criterion("R$","Faixa desejada: "+compact(req.minAmount)+" a "+compact(req.maxAmount)):
@@ -26,9 +27,10 @@ export function salesDesk(s) {
       '<div class="swipe-stamp" id="swipe-stamp"></div><div class="request-head">'+avatar(p.name)+
       '<div class="request-name"><span class="eyebrow">'+(sell?"CLIENTE · QUER COMPRAR":"CLIENTE · QUER VENDER")+'</span><h2>'+esc(p.name)+'</h2></div>'+profileTag(p)+'</div>'+
       '<section class="request-main"><div class="request-criteria"><div class="request-label">'+(sell?"O que o cliente procura":"Veículo oferecido")+'</div><ul>'+reqs+'</ul>'+
-      (p.tradeId?'<p class="request-trade">Aceita troca: '+esc(getItem(p.tradeId).model)+' · '+compact(p.tradeValue)+'</p>':'')+'</div>'+
+      (sell&&p.exactBonus?'<p class="request-trade">Bônus de modelo exato: +'+p.exactBonus+'%</p>':'')+(p.tradeId?'<p class="request-trade">Aceita troca: '+esc(getItem(p.tradeId).model)+' · '+compact(p.tradeValue)+'</p>':'')+'</div>'+
       (!sell?'<div class="request-vehicle">'+img(car)+'</div>':'')+'</section>'+
-      '<div class="request-insights"><div><span class="'+(margin>=0?"positive":"negative")+'">'+(margin>=0?"Margem positiva":"Margem negativa")+'</span><strong>'+compact(margin)+'</strong><small>'+(sell?"Lucro estimado":"Diferença para referência")+'</small></div><div><span>Perfil do cliente</span><strong>'+esc(profileFor(p).title)+'</strong><small>'+esc(profileFor(p).detail)+'</small></div><div><span>'+(sell?"Disponibilidade":"Condição")+'</span><strong>'+(sell?units.length+(units.length===1?" compatível":" compatíveis"):p.condition+"%")+'</strong><small>'+(sell?"Veículos em estoque":"Estado do veículo")+'</small></div></div></article></div>'+
+      '<div class="request-insights"><div><span class="'+(margin>=0?"positive":"negative")+'">'+(margin>=0?"Margem positiva":"Margem negativa")+'</span><strong>'+compact(margin)+'</strong><small>'+(sell?"Lucro estimado":"Diferença para referência")+'</small></div><div><span>Perfil do cliente</span><strong>'+esc(profileFor(p).title)+'</strong><small>'+esc(profileFor(p).detail)+" · Calote "+(p.defaultRisk||0)+"%"+'</small></div><div><span>'+(sell?"Disponibilidade":"Condição")+'</span><strong>'+(sell?units.length+(units.length===1?" compatível":" compatíveis"):p.condition+"%")+'</strong><small>'+(sell?"Veículos em estoque":"Estado do veículo")+'</small></div></div></article></div>'+
+      (sell&&!units.length?'<div class="panel missing-stock"><h3>Sem estoque compatível</h3><p>Adquira o modelo solicitado ou procure outro que satisfaça o pedido. O cliente permanece na fila.</p><div class="split">'+btn("Buscar "+esc(car.model),"find-car",'data-id="'+esc(car.id)+'"',"primary")+btn("Ver leilão","nav",'data-page="auctions"',"outline")+'</div>'+(cars.filter(v=>v.id!==car.id&&(req.scope!=="model"||req.allowAlternatives&&v.category===req.category)&&v.year>=req.minYear&&(!req.brand||req.scope!=="brand"||v.brand===req.brand)&&(!req.category||req.scope!=="category"||v.category===req.category)&&(!req.fuel||v.fuel===req.fuel)&&(!req.minPower||v.power>=req.minPower)&&v.price>=req.minAmount&&v.price<=req.maxAmount&&!purchaseBlock(v,s)).slice(0,3).map(v=>btn(esc(v.brand+" "+v.model)+" · "+compact(v.price),"find-car",'data-id="'+esc(v.id)+'"',"outline small")).join(""))+'</div>':'')+
       '<div class="deal-swipe-controls"><button class="btn outline dismiss-deal" data-action="reject" data-id="'+esc(p.id)+'" aria-label="Dispensar cliente"><span aria-hidden="true">×</span> Dispensar</button><span>Arraste para decidir</span><button class="btn primary attend-deal" data-action="accept" data-id="'+esc(p.id)+'" '+(sell&&!units.length?'disabled':'')+' aria-label="Atender cliente"><span aria-hidden="true">✓</span> Atender</button></div></div>';
   } else body=empty("Sem propostas","Atualize a fila para encontrar clientes.",btn("Buscar clientes","refresh-proposals","","primary"));
   return head("Central de vendas","",btn("Novas propostas","refresh-proposals","","outline"))+
@@ -60,7 +62,9 @@ export function negotiationDesk(s,c,{inline=false}={}) {
     '<div class="deal-presets">'+[[-5,"−5%"],[0,"Inicial"],[16,"+16%"]].map(([delta,label])=>'<button type="button" class="btn outline small" data-action="deal-preset" data-id="'+esc(c.id)+'" data-value="'+Math.max(1,Math.round(c.target*(1+delta/100)))+'">'+label+'</button>').join("")+'</div></div>'+
     '<div class="deal-mobile-preview"><div><small>Chance de fechar</small><strong data-mobile-chance>'+m.probability+'%</strong></div><div><small>'+m.label+'</small><strong data-mobile-margin class="'+(m.margin>=0?"positive":"negative")+'">'+compact(m.margin)+'</strong></div></div>'+
     (sell&&c.tradeId?'<label class="deal-toggle"><input type="checkbox" id="trade-check" data-deal-trade '+(trade?"checked":"")+'><span><b>Aceitar veículo de entrada</b><small>'+esc(getItem(c.tradeId).model)+' · '+compact(c.tradeValue)+'</small></span></label>':'')+
-    (sell?'<label class="deal-toggle deal-ipva"><input type="checkbox" data-deal-boost '+(s.pistons<IPVA_COST?"disabled":"")+'><span><b>Bônus IPVA pago <em>+'+IPVA_BONUS+' p.p.</em></b><small>'+IPVA_COST+' pistões virtuais por tentativa · saldo '+num(s.pistons)+'</small></span></label>':'')+
+    (sell?'<label class="deal-toggle deal-ipva"><input type="checkbox" data-deal-boost '+((s.ipvaTokens||0)<1&&s.pistons<IPVA_COST?"disabled":"")+'><span><b>Bônus IPVA pago <em>+'+IPVA_BONUS+' p.p.</em></b><small>'+(s.ipvaTokens>0?s.ipvaTokens+" bônus disponíveis":IPVA_COST+" pistões por tentativa")+'</small></span></label>':'')+
+    (sell?'<label class="deal-toggle deal-super"><input type="checkbox" data-deal-super '+((s.superTokens||0)<1?"disabled":"")+'><span><b>⚡ Super Venda <em>2× recebimento</em></b><small>'+num(s.superTokens||0)+' disponíveis · consumida na tentativa</small></span></label>':'')+
+    (sell?'<p class="deal-risk-text">Risco de pagamento parcial: '+(c.defaultRisk||0)+'% · teto do cliente: '+compact(c.ceiling)+'</p>':'')+
     (c.attempts>0?'<div class="deal-reply"><b>Última resposta</b><p>'+esc(c.messages.filter(x=>x.by==="npc").at(-1)?.text||"")+'</p></div>':'')+'</div>'+
     '<aside class="deal-outcome" data-deal-tone="'+tone(m.probability)+'"><div class="deal-outcome-top">'+profileTag(c)+'<span>'+esc(profileFor(c).detail)+'</span></div><div class="deal-probability"><span>CHANCE DE FECHAR</span><strong id="chance-value" data-deal-chance>'+m.probability+'%</strong>'+
     '<div class="deal-chance-track" role="progressbar" aria-label="Chance estimada de fechar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+m.probability+'">'+Array.from({length:12},(_,i)=>'<i style="--fill:'+Math.max(0,Math.min(100,(m.probability/100*12-i)*100))+'%"></i>').join("")+'</div><small data-deal-risk>'+(m.probability>=75?"Alta chance":m.probability>=45?"Chance moderada":"Baixa chance")+'</small></div>'+

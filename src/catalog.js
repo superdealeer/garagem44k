@@ -3,6 +3,7 @@
 import { media } from "./media.js";
 import { expansionMedia } from "./expansion-media.js";
 import { expansion } from "./expansion.js";
+import { seasonRows, marketPrice, SEASON_RELEASE } from "./season.js";
 import { renderAtlas } from "./render-atlas.js";
 const rows = [
   // Marca, modelo, ano, valor BRL, categoria, potência cv, combustível, mídia
@@ -434,6 +435,13 @@ export const cars = rows.map((r, i) => ({
     ? 2
     : 5,
 }));
+// Acrescenta sem renumerar os 142 modelos existentes.
+for (const [i,r] of seasonRows.entries()) cars.push({id:"v"+(143+i),brand:r[0],model:r[1],year:r[2],price:r[3],category:r[4],power:r[5],fuel:r[6],season:2,releaseAt:SEASON_RELEASE,fragments:r[4]==="Fragmentos"?30+i:0,transmission:"Automática",seats:i===0?2:4,media:{render:{file:"assets/season-2027.webp",index:i,rows:4,cols:4},illustrative:true}});
+for(const c of cars) { c.basePrice=c.price; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats}; }
+export function applyCatalog(now=Date.now(),overrides={}) {
+  for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);c.specs=o.specs||{}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.price=marketPrice(c,now,typeof o.price==="number"?o.price:c.basePrice);}
+  const divo=cars.find(c=>c.id==="v143"); divo.price=Math.max(divo.price,Math.max(...cars.filter(c=>c!==divo).map(c=>c.price))+1000000);
+}
 const collectiblesData = [
   [
     "Relógios",
@@ -487,6 +495,10 @@ export const collectibles = collectiblesData.map((r, i) => ({
   media: media[r[3]] || {},
   reference: r[4],
 }));
+const artOrder=[0,7,8,9,13,2];
+collectibles.forEach((c,i)=>{c.media={...c.media,render:i<4?{file:"assets/collection-premium.webp",index:[2,0,3,1][i],rows:2,cols:2}:{file:"assets/collection-3d.webp",index:artOrder[i],rows:4,cols:4},illustrative:true};});
+const extraCollection=[["Relógios","Relógio de alta relojoaria",180000,1],["Colecionáveis","Violino de concerto",110000,3],["Colecionáveis","Colar de diamantes",450000,4],["Colecionáveis","Barra de ouro",280000,5],["Colecionáveis","Obra de arte contemporânea",285000,6],["Colecionáveis","Globo histórico",23000,9],["Colecionáveis","Capacete de automobilismo",48000,10],["Colecionáveis","Jaqueta de corrida",12000,11],["Colecionáveis","Pasta executiva",19000,12],["Colecionáveis","Troféu de automobilismo",160000,14],["Colecionáveis","Escultura equestre",95000,15]];
+for(const [i,r] of extraCollection.entries())collectibles.push({id:"c"+(7+i),category:r[0],brand:r[0],model:r[1],price:r[2],media:{render:{file:"assets/collection-3d.webp",index:r[3],rows:4,cols:4},illustrative:true}});
 export const items = [...cars, ...collectibles];
 export const getItem = (id) => items.find((x) => x.id === id);
 export const regularCars = cars.filter(
@@ -502,6 +514,7 @@ export const divisions = [
   { name: "Platina", min: 3500 },
   { name: "Diamante", min: 7500 },
   { name: "Elite 44K", min: 15000 },
+  { name: "Mundial", min: 30000 },
 ];
 export const getDivision = (score) =>
   [...divisions].reverse().find((d) => score >= d.min) || divisions[0];
@@ -527,6 +540,10 @@ export const npcNames = [
   "Valentina Lopes",
   "Arthur Melo",
 ];
+// Nomes estáveis para as sete ligas, 15 rivais distintos por divisão.
+const firstNames=["Helena","Lucas","Sofia","Rafael","Alice","Miguel","Isabela","Bruno","Nina","Caio","Marina","Pedro","Júlia","Diego","Lara"];
+const surnames=["Santana","Borges","Klein","Castro","Almeida","Ferraz","Mendes"];
+export const leagueNames=divisions.flatMap((d,l)=>firstNames.map((n,i)=>({name:n+" "+surnames[l],league:l,id:"rival-"+l+"-"+i})));
 export const staffCatalog = [
   {
     id: "seller",
@@ -551,6 +568,9 @@ export const staffCatalog = [
   },
 ];
 export const packs = [
+  {id:"ipva",name:"10 bônus IPVA",price:0,ipvaTokens:10},
+  {id:"super-sale",name:"5 Super Vendas",price:0,superTokens:5},
+  {id:"megaphone",name:"20 megafones",price:0,megaphones:20},
   { id: "pistons4", name: "1 milhão de pistões", price: 99.9, pistons: 1000000 },
   { id: "pistons5", name: "10 milhões de pistões", price: 399.9, pistons: 10000000 },
   { id: "pistons6", name: "100 milhões de pistões", price: 999.9, pistons: 100000000 },

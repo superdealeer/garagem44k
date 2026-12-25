@@ -1,6 +1,6 @@
 /* Motor de simulação independente da interface. Funções de domínio validam cada
    operação; o adapter de persistência salva somente após a operação completar.
-   Sem pagamento real e sem backend autoritativo: apenas para laboratório. */
+   Executado no navegador na edição Spark; o estado autenticado é persistido no Firestore. */
 import {
   cars,
   regularCars,
@@ -8,11 +8,13 @@ import {
   getItem,
   npcNames,
   staffCatalog,
-  packs,
+  packs, leagueNames,
 } from "./catalog.js";
+import { activeVIP, purchaseBlock, availableAt, auctionNPCAllowed, EARLY_RELEASE, DAY } from "./season.js";
+import { refreshLimits, ensureQuota, noteBuy, noteSale, betaEvents, updateEventBaselines, rankingScore, dayKey } from "./beta.js";
 import { chance, requestFor, quoteBasis, compatibleUnits, selectUnit, IPVA_COST } from "./negotiation.js";
 export { chance, requestFor, compatibleUnits, quoteFor, profileFor, negotiationMetrics, IPVA_COST, IPVA_BONUS } from "./negotiation.js";
-export const VERSION = 2;
+export const VERSION = 3;
 export const REWARD_PAGES = 77,
   REWARD_PER_PAGE = 5,
   MAX_REWARD_LEVEL = REWARD_PAGES * REWARD_PER_PAGE;
@@ -23,8 +25,7 @@ export const money = (n) => Math.round(n);
 export const uid = () =>
   globalThis.crypto?.randomUUID?.() ||
   Date.now().toString(36) + Math.random().toString(36).slice(2);
-export const today = (now = Date.now()) =>
-  new Date(now).toISOString().slice(0, 10);
+export const today = dayKey;
 const unit = (modelId, cost, condition = 100) => ({
   id: uid(),
   modelId,
@@ -39,7 +40,7 @@ const requireFunds = (s, amount) => {
 export const reservedSlots = (s) =>
   s.auctions?.filter(
     (a) => !a.settled && (a.seller === "player" || a.leader === "player"),
-  ).length || 0;
+  ).length + (s.sharedReservations?.length||0) || 0;
 const requireSpace = (s) => {
   if (s.inventory.length + reservedSlots(s) >= s.capacity)
     throw Error("Estoque lotado. Venda um veículo ou amplie sua loja.");
@@ -80,7 +81,7 @@ export function newGame(name = "Minha concessionária") {
     bills: 1200,
     pass: false,
     club: false,
-    vip: false,
+    vip: false, vipUntil:0, vipGrants:[], dailyPurchases:0, defaults:0, defaultLoss:0, ipvaTokens:0, superTokens:0, megaphones:5, league:0,
     passGrants: [],
     ads: [],
     campaigns: [],
@@ -95,12 +96,12 @@ export function newGame(name = "Minha concessionária") {
     chat: [],
     proposals: [],
     auctions: [],
-    rivals: npcNames.map((name, i) => ({
-      id: "npc" + i,
-      name: name.split(" ")[0] + " Motors",
+    rivals: leagueNames.map(({name,league,id}, i) => ({
+      id, league,
+      name: name.split(" ")[1] + " Motors "+name.split(" ")[0],
       owner: name,
       cash: money(rand(50000, 700000)),
-      score: money(rand(10, 4200)),
+      score: money(rand(10, 4200)), revenue:0, profit:0, defaults:0,
       sales: 0,
       purchases: 0,
       stock: Math.floor(rand(2, 10)),
@@ -123,9 +124,10 @@ export function newGame(name = "Minha concessionária") {
   };
   for (const r of s.rivals)
     r.garage = Array.from({ length: r.stock }, () => {
-      const c = pick(regularCars);
+      const c = pick(regularCars.filter(c=>auctionNPCAllowed(c)));
       return { modelId: c.id, cost: money(c.price * 0.9) };
     });
+  refreshLimits(s); updateEventBaselines(s);
   fillProposals(s);
   for (let i = 0; i < 5; i++) spawnAuction(s, i * 25000, i === 0);
   ensureSpecialAuctions(s);
@@ -144,12 +146,15 @@ export function worth(s) {
         (a) => !a.settled && (a.seller === "player" || a.leader === "player"),
       )
       .reduce((n, a) => n + (a.seller === "player" ? a.base : a.bid), 0) -
-    s.bills
+    s.bills + (s.sharedReservations||[]).reduce((n,r)=>n+(r.vehicle?money((getItem(r.vehicle.modelId)?.price||0)*r.vehicle.condition/100):r.price||0),0)
   );
 }
 export function buyCar(s, id) {
   const car = getItem(id);
   if (!car || !cars.includes(car)) throw Error("Veículo indisponível.");
+  ensureQuota(s,"purchase");
+  if (s.tutorialComplete) {const reason=purchaseBlock(car,s); if(reason)throw Error(reason);}
+  if (car.season===2&&!availableAt(car,s))throw Error("Lançamento ainda indisponível.");
   if (["Leilão", "Em breve", "Coleção", "Supercoleção"].includes(car.category))
     throw Error("Disponível somente no leilão ou na coleção.");
   if (car.category === "VIP" && !s.vip) throw Error("Somente membros VIP podem comprar este modelo no mercado. Procure no leilão.");
@@ -165,7 +170,7 @@ export function buyCar(s, id) {
   }
   const cost = car.category === "Fragmentos" ? 0 : car.price;
   s.inventory.push(unit(id, cost, 100));
-  s.purchases++;
+  s.purchases++; noteBuy(s);
   gain(s, 15);
   record(s, "Compra", -cost, car.brand + " " + car.model);
   fillProposals(s);
@@ -174,46 +179,42 @@ export function buyCollectible(s, id) {
   const c = getItem(id);
   if (!collectibles.includes(c) && c?.category !== "Coleção")
     throw Error("Item inválido.");
-  requireFunds(s, c.price);
-  s.cash -= c.price;
+  ensureQuota(s,"purchase"); requireFunds(s, c.price);
+  s.cash -= c.price; noteBuy(s);
   s.collection.push(unit(id, c.price));
   gain(s, 30);
   record(s, "Coleção", -c.price, c.model);
 }
 export function sellCollectible(s, id) {
-  const i = s.collection.findIndex((x) => x.id === id);
+  ensureQuota(s,"sale"); const i = s.collection.findIndex((x) => x.id === id);
   if (i < 0) throw Error("Item indisponível.");
   const u = s.collection[i],
     price = money(getItem(u.modelId).price * rand(0.8, 1.25));
   s.collection.splice(i, 1);
-  s.cash += price;
+  s.cash += price; s.dailySales++; noteSale(s,price,u.cost);
   gain(s, 20);
   record(s, "Venda de coleção", price, getItem(u.modelId).model);
   return price;
 }
 export function proposal(s) {
-  let stock = s.inventory.filter(
-    (u) => !s.chat.some((c) => c.unitId === u.id && c.status === "open"),
-  );
-  let sell = stock.length > 0 && Math.random() < 0.7;
-  let vehicle = sell ? pick(stock) : null;
-  let car = sell ? getItem(vehicle.modelId) : pick(regularCars);
-  let style = pick(["econômico", "flexível", "colecionador", "urgente"]);
-  let target = money(
-    car.price *
-      rand(sell ? 0.84 : 0.68, sell ? 1.12 : 0.96) *
-      (sell ? vehicle.condition / 100 : 1),
-  );
-  let ceiling = money(target * rand(1.01, 1.2));
-  let floor = money(target * rand(0.84, 0.98));
-  let trade =
-    sell && Math.random() < 0.25
-      ? pick(regularCars.filter((c) => c.price < target * 0.72))
-      : null;
+  const stock=s.inventory.filter(u=>!s.chat.some(c=>c.unitId===u.id&&c.status==="open"));
+  const n=s.proposalCounter=(s.proposalCounter||0)+1;
+  const sell=n%10!==0;
+  const accessible=regularCars.filter(c=>availableAt(c,s)&&(!s.tutorialComplete||!purchaseBlock(c,s)));
+  const pool=accessible.length?accessible:regularCars.filter(c=>c.season!==2);
+  const vehicle=sell&&stock.length&&n%3!==0?pick(stock):null;
+  const car=vehicle?getItem(vehicle.modelId):pick(pool);
+  const style=pick(["econômico","flexível","colecionador","urgente","prudente","agressivo","premium"]);
+  const bands={"econômico":[.76,.92,13],"agressivo":[.72,.91,19],"prudente":[.92,1.07,5],"flexível":[1.01,1.14,2],"urgente":[1.10,1.30,4],"premium":[1.16,1.42,1],"colecionador":[1.18,1.55,0]};
+  const band=bands[style]; const condition=vehicle?.condition||100;
+  const target=money(car.price*rand(sell?band[0]:.72,sell?band[1]:.95)*condition/100);
+  const ceiling=money(target*rand(1.08,1.32)),floor=money(target*rand(.84,.98));
+  const trade=sell&&[2,5,8].includes(n%10)?(pick(pool.filter(c=>c.price<target*.65))||[...pool].sort((a,b)=>a.price-b.price)[0]):null;
+
   const p = {
     id: uid(),
     name: pick(npcNames),
-    style,
+    style, defaultRisk:band[2], exactBonus:0,
     type: sell ? "sell" : "buy",
     modelId: car.id,
     unitId: vehicle?.id || null,
@@ -221,13 +222,15 @@ export function proposal(s) {
     ceiling,
     floor,
     tradeId: trade?.id || null,
-    tradeValue: trade ? money(trade.price * 0.85) : 0,
-    condition: sell ? vehicle.condition : money(rand(68, 98)),
+    tradeValue: trade ? money(Math.min(trade.price*.85,target*.55)) : 0,
+    condition: sell ? condition : money(rand(68, 98)),
     created: Date.now(),
   };
   if(sell) {
-    const scope = car.category==="Supercoleção" ? "model" : pick(["model","brand","category"]);
+    const scope = car.category==="Supercoleção" ? "model" : pick(["model","brand","category","power","fuel","any"]);
+    p.exactBonus=scope==="model"?money(rand(4,15)):0;
     p.request=requestFor(p,scope);
+    if(scope==="model"&&car.category!=="Supercoleção")p.request.allowAlternatives=true;
     p.quoteBasis=quoteBasis(p);
   }
   return p;
@@ -245,7 +248,8 @@ export function fillProposals(s) {
         text: "Veículo saiu do estoque; negociação encerrada.",
       });
     }
-  s.proposals = s.proposals.filter(p => p.type==="buy" || compatibleUnits(s,p).length>0);
+  // Pedidos sem estoque permanecem na fila até comprar, recusar ou atender com alternativa.
+  s.proposals = s.proposals.filter(p => !!getItem(p.modelId));
   while (s.proposals.length < 5) s.proposals.push(proposal(s));
 }
 export function discard(s, id) {
@@ -256,7 +260,7 @@ export function acceptProposal(s, id) {
   const p = s.proposals.find(x => x.id === id);
   if (!p) throw Error("Proposta expirada.");
   const options = p.type==="sell" ? compatibleUnits(s,p) : [];
-  if (p.type==="sell" && !options.length) throw Error("Nenhum veículo compatível disponível.");
+  if (p.type==="sell" && !options.length) throw Error("Compre um veículo compatível antes de atender — consulte as sugestões.");
   s.proposals=s.proposals.filter(x=>x.id!==id);
   const c={...p, offer:p.target, trade:!!p.tradeId, status:"open", messages:[], attempts:0};
   if(c.type==="sell") {
@@ -311,9 +315,10 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
   if (trade && amount < value)
     throw Error("O valor total deve cobrir o veículo de entrada.");
   if (c.type === "buy") {
-    requireFunds(s, amount);
+    ensureQuota(s,"purchase"); requireFunds(s, amount);
     requireSpace(s);
   }
+  if(c.type==="sell")ensureQuota(s,"sale");
   if (c.type === "sell" && !s.inventory.some((u) => u.id === c.unitId))
     throw Error("O veículo já não está no estoque.");
   if(c.type==="buy" && c.rivalId && !s.rivals.find(r=>r.id===c.rivalId)?.garage.some(u=>u.modelId===c.modelId))
@@ -322,9 +327,13 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
   // contraproposta. Mantemos o comportamento legado da API sem opções.
   const acceptCurrent=options.acceptCurrent!==false && amount===c.offer;
   const boosted=!!options.boost && c.type==="sell" && !forceTutorial && !acceptCurrent;
-  if(boosted && s.pistons<IPVA_COST) throw Error("Pistões insuficientes para o bônus IPVA.");
+  const superSale=!!options.superSale&&c.type==="sell"&&!forceTutorial;
+  if(boosted && (s.ipvaTokens||0)<1 && s.pistons<IPVA_COST) throw Error("Pistões insuficientes ou bônus IPVA indisponível.");
+  if(superSale&&(s.superTokens||0)<1)throw Error("Super Venda indisponível.");
   const probability=chance(c,amount,boosted);
-  if(boosted) s.pistons-=IPVA_COST;
+  if(boosted){if(s.ipvaTokens>0)s.ipvaTokens--;else s.pistons-=IPVA_COST;}
+  if(superSale)s.superTokens--;
+  const allowed=c.type==="sell"?amount<=c.ceiling:amount>=c.floor;
   c.trade=trade;
   c.messages.push({
     by: "you",
@@ -337,23 +346,27 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
   if (
     forceTutorial ||
     acceptCurrent ||
-    Math.random() * 100 < probability
+    (allowed && Math.random() * 100 < probability)
   ) {
     if (c.type === "sell") {
       const u = removeUnit(s, c.unitId);
-      s.cash += amount - value;
+      const bonus=money(amount*(c.exactBonus||0)*(c.modelId===(c.request?.modelId||c.modelId)?1:0)/100);
+      const expected=amount+bonus, shortfall=!forceTutorial&&c.defaultRisk>0&&Math.random()*100<c.defaultRisk?money((amount-value)*rand(.2,.65)):0;
+      const received=expected-shortfall, multiplier=superSale?2:1;
+      s.cash += (received-value)*multiplier;
+      noteSale(s,received*multiplier,u.cost,shortfall);c.defaultLoss=shortfall;c.received=received*multiplier;c.superSale=superSale;
       if (trade) s.inventory.push(unit(c.tradeId, value, 82));
       s.sales++;
       s.dailySales++;
       s.weekSales++;
       if (getItem(u.modelId).category === "Populares") s.popularSales++;
-      s.revenue += amount;
-      s.profit += amount - u.cost;
+      s.revenue += c.received;
+      s.profit += c.received - u.cost;
       gain(s, 75);
       record(
         s,
         "Venda",
-        amount - value,
+        (c.received-value),
         getItem(u.modelId).model + (trade ? " + troca" : ""),
       );
     } else {
@@ -365,7 +378,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
       }
       s.cash -= amount;
       s.inventory.push(unit(c.modelId, amount, c.condition));
-      s.purchases++;
+      s.purchases++; noteBuy(s);
       gain(s, 20);
       record(s, "Compra negociada", -amount, getItem(c.modelId).model);
     }
@@ -373,7 +386,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
     c.offer = amount;
     c.messages.push({
       by: "npc",
-      text: pick([
+      text: c.defaultLoss>0?"Pagamento parcial recebido. Falta R$ "+c.defaultLoss.toLocaleString("pt-BR")+".":pick([
         "Fechado! Gostei das condições, vamos concluir.",
         "Negócio feito. Obrigado pela flexibilidade!",
         "Perfeito, pode preparar a documentação.",
@@ -382,6 +395,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
     fillProposals(s);
     return true;
   }
+  if(c.attempts>=4){c.status="closed";c.messages.push({by:"npc",text:"Não chegamos a um acordo. Obrigado pela atenção."});fillProposals(s);return false;}
   c.offer = money(clamp((amount + c.target) / 2, c.floor, c.ceiling));
   c.messages.push({
     by: "npc",
@@ -431,6 +445,7 @@ export function chatMessage(s, id, text) {
               "Podemos considerar essa opção; envie um valor para eu avaliar.",
             ]);
   c.messages.push({ by: "npc", text: answer });
+  c.messages=c.messages.slice(-30);
 }
 export function hire(s, id) {
   const staff = staffCatalog.find((x) => x.id === id);
@@ -476,13 +491,14 @@ export function repair(s, id) {
 export function simPurchase(s, id) {
   const p = packs.find((x) => x.id === id);
   if (!p) throw Error("Pacote inválido.");
-  if ((p.pass && s.pass) || (p.club && s.club) || (p.vip && s.vip))
+  if ((p.pass && s.pass) || (p.club && s.club))
     throw Error("Benefício já ativo.");
   s.pistons += p.pistons || 0;
   s.fragments += p.fragments || 0;
   s.pass = s.pass || !!p.pass;
   s.club = s.club || !!p.club;
-  s.vip = s.vip || !!p.vip;
+  if(p.vip){const now=Date.now();s.vipStartedAt=now;s.vipUntil=now+30*DAY;s.vip=true;s.vipHistory??=[];s.vipHistory.push({start:now,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);}
+  s.ipvaTokens=(s.ipvaTokens||0)+(p.ipvaTokens||0);s.superTokens=(s.superTokens||0)+(p.superTokens||0);s.megaphones=(s.megaphones||0)+(p.megaphones||0);
   grantPassCars(s);
   fillProposals(s);
   s.purchasesSim.unshift({
@@ -492,6 +508,7 @@ export function simPurchase(s, id) {
     at: Date.now(),
     status: "SIMULADO",
   });
+  s.purchasesSim=s.purchasesSim.slice(0,100);
 }
 export function redeemPistons(s, amount) {
   if (!Number.isInteger(amount) || amount <= 0 || s.pistons < amount)
@@ -534,62 +551,29 @@ export function claimReward(s, level, premium) {
   s.fragments += r.fragments;
   record(s, "Prêmio", r.cash, "Trilha " + level);
 }
-export const eventList = (s) => [
-  {
-    id: "daily-" + s.day,
-    title: "Vendas do dia",
-    progress: s.dailySales,
-    goal: 3,
-    cash: 15000,
-  },
-  {
-    id: "weekly-" + s.weekStart,
-    title: "Semana de negócios",
-    progress: s.weekSales,
-    goal: 12,
-    cash: 90000,
-  },
-  {
-    id: "popular-" + s.day,
-    title: "Ídolos populares",
-    progress: s.popularSales,
-    goal: 2,
-    cash: 25000,
-  },
-  {
-    id: "expo-" + s.day,
-    title: "Salão Grand Turismo",
-    progress: s.inventory.filter((u) =>
-      ["Esportivos", "Luxo", "CarPass"].includes(getItem(u.modelId).category),
-    ).length,
-    goal: 1,
-    cash: 35000,
-  },
-];
-export function claimEvent(s, id) {
-  const e = eventList(s).find((x) => x.id === id);
-  if (!e || e.progress < e.goal || s.eventClaims.includes(id))
-    throw Error("Evento ainda não concluído.");
-  s.eventClaims.push(id);
-  s.cash += e.cash;
-  s.pistons += 500;
-  gain(s, 100);
-  record(s, "Evento", e.cash, e.title);
+export const eventList=(s,now=Date.now())=>betaEvents(s,now);
+export function claimEvent(s,id){
+  updateEventBaselines(s); const e=eventList(s).find(x=>x.id===id);
+  if(!e||e.progress<e.goal||s.eventClaims.includes(id))throw Error("Evento ainda não concluído ou já resgatado.");
+  s.eventClaims.push(id);s.cash+=e.cash;s.pistons+=e.pistons;s.fragments+=e.fragments||0;
+  if(e.carId&&getItem(e.carId)){s.capacity=Math.max(s.capacity,s.inventory.length+reservedSlots(s)+1);s.inventory.push(unit(e.carId,0));}
+  gain(s,100);record(s,"Evento",e.cash,e.title);
 }
 export function spawnAuction(s, delay = 0, exclusive = false, forcedCar = null, now = Date.now()) {
   const car = forcedCar || pick(
     cars.filter(
-      (x) => x.category === "Leilão" || (!exclusive && regularCars.includes(x)),
+      (x) => auctionNPCAllowed(x,now)&&((x.category === "Leilão") || (!exclusive && regularCars.includes(x))),
     ),
   );
+  if(!auctionNPCAllowed(car,now))return;
   const base = car.price;
   s.auctions.push({
     id: uid(),
     modelId: car.id,
     base,
     condition: money(rand(70, 99)),
-    seller: car.category === "Supercoleção" ? "Casa de Leilões 44K" : pick(npcNames),
-    bid: money(base * 0.8),
+    seller: ["Supercoleção","Leilão"].includes(car.category) ? "Casa de Leilões 44K" : pick(npcNames),
+    bid: money(base * (car.season===2?1:0.8)),
     leader: null,
     bids: [],
     cap: money(
@@ -607,6 +591,7 @@ export function spawnAuction(s, delay = 0, exclusive = false, forcedCar = null, 
 export function listAuction(s, id) {
   const held = s.inventory.find(u => u.id === id);
   if (held && getItem(held.modelId).category === "Supercoleção") throw Error("Supercolecionáveis só podem ser revendidos pelo chat social.");
+  ensureQuota(s,"sale");
   const u = removeUnit(s, id),
     car = getItem(u.modelId);
   s.auctions.push({
@@ -617,7 +602,7 @@ export function listAuction(s, id) {
     condition: u.condition,
     unit: u,
     seller: "player",
-    bid: money(car.price * 0.8),
+    bid: money(car.price * (car.season===2?1:.8)),
     leader: null,
     bids: [],
     cap: money(
@@ -643,7 +628,7 @@ export function bidAuction(s, id, amount, now = Date.now()) {
   if (a.seller === "player")
     throw Error("Você não pode dar lance no próprio veículo.");
   if (a.leader === "player") throw Error("Você já lidera este lote.");
-  requireSpace(s);
+  ensureQuota(s,"purchase"); requireSpace(s);
   amount = money(Number(amount));
   if (!Number.isFinite(amount) || amount < nextBid(a) || amount > a.base * 15)
     throw Error("Lance fora do intervalo permitido.");
@@ -691,7 +676,7 @@ export function settleAuction(s, a, now = Date.now()) {
   const car = getItem(a.modelId);
   if (a.seller === "player") {
     if (a.leader) {
-      s.cash += a.bid;
+      s.cash += a.bid; noteSale(s,a.bid,a.cost);
       s.sales++;
       s.dailySales++;
       s.weekSales++;
@@ -705,7 +690,8 @@ export function settleAuction(s, a, now = Date.now()) {
     }
   } else if (a.leader === "player") {
     s.inventory.push(unit(a.modelId, a.bid, a.condition));
-    s.purchases++;
+    if(a.seller==="Casa de Leilões 44K")s.houseSpent=(s.houseSpent||0)+a.bid;
+    s.purchases++; noteBuy(s);
     gain(s, 35);
     record(s, "Leilão arrematado", 0, car.model + " • " + a.bid);
   } else if (a.leader) {
@@ -717,6 +703,7 @@ export function settleAuction(s, a, now = Date.now()) {
       rival.stock = rival.garage.length;
       rival.purchases++;
       rival.score += 20;
+      if(a.seller==="Casa de Leilões 44K")s.houseSpent=(s.houseSpent||0)+a.bid;
     }
   }
   return true;
@@ -725,12 +712,11 @@ export function settleAuction(s, a, now = Date.now()) {
 // servidor rodando quando o navegador está fechado.
 export function tick(s, now = Date.now(), force = false) {
   if (now - s.lastTick < 12000 && !force) return false;
-  s.lastTick = now;
+  s.lastTick = now; refreshLimits(s,now); updateEventBaselines(s,now);
   const day = today(now);
   if (day !== s.day) {
     s.day = day;
-    s.dailySales = 0;
-    s.popularSales = 0;
+    // As métricas diárias são zeradas exclusivamente por refreshLimits.
     s.bills += money(
       (1200 +
         s.level * 300 +
@@ -752,13 +738,13 @@ export function tick(s, now = Date.now(), force = false) {
   s.auctions = s.auctions.filter((a) => !a.settled || now - a.ends < 600000);
   ensureSpecialAuctions(s, now);
   while (s.auctions.filter((a) => !a.settled && !["Supercoleção","VIP"].includes(getItem(a.modelId).category)).length < 5) spawnAuction(s, 0, false, null, now);
-  grantPassCars(s);
+  grantPassCars(s,now);
   updateAds(s, now);
   for (let i = 0; i < 3; i++) {
     const r = pick(s.rivals),
-      car = pick(regularCars);
+      car = pick(regularCars.filter(c=>auctionNPCAllowed(c,now)));
     r.garage ??= Array.from({ length: r.stock || 0 }, () => ({
-      modelId: pick(regularCars).id,
+      modelId: pick(regularCars.filter(c=>auctionNPCAllowed(c,now))).id,
       cost: 80000,
     }));
     r.level ??= 1;
@@ -775,7 +761,7 @@ export function tick(s, now = Date.now(), force = false) {
         p = money(vehicle.price * rand(0.82, 1.25));
       r.garage.splice(i, 1);
       r.cash += p;
-      r.sales++;
+      r.sales++; r.revenue=(r.revenue||0)+p;r.profit=(r.profit||0)+p-held.cost;
       r.score += money(rand(35, 85));
       r.activity = "Vendeu " + vehicle.model;
     } else if (
@@ -805,7 +791,7 @@ export function tick(s, now = Date.now(), force = false) {
   }
   s.news = s.news.slice(0, 30);
   if (
-    s.staff.includes("seller") &&
+    s.dailySales+s.auctions.filter(a=>!a.settled&&a.seller==="player").length+(s.sharedReservations||[]).filter(r=>["listing","offerVehicle"].includes(r.kind)).length<(s.vip?100:50) && s.staff.includes("seller") &&
     s.inventory.length &&
     Math.random() < 0.12
   ) {
@@ -817,7 +803,7 @@ export function tick(s, now = Date.now(), force = false) {
         (getItem(u.modelId).price * rand(0.95, 1.11) * u.condition) / 100,
       );
       removeUnit(s, u.id);
-      s.cash += p;
+      s.cash += p; noteSale(s,p,u.cost);
       s.sales++;
       s.dailySales++;
       s.weekSales++;
@@ -836,26 +822,19 @@ export function tick(s, now = Date.now(), force = false) {
 
 // Compatibilidade de saves antigos: os bônus só são concedidos uma vez por modelo.
 export function migrate(s) {
-  if (!s) return s;
-  s.vip ??= false; s.passGrants ??= []; s.ads ??= []; s.campaigns ??= [];
-  s.version = VERSION;
-  grantPassCars(s);
-  ensureSpecialAuctions(s);
-  return s;
+  if(!s)return s;s.vip??=false;s.passGrants??=[];s.vipGrants??=[];s.ads??=[];s.campaigns??=[];s.favoriteCars??=[];
+  refreshLimits(s);updateEventBaselines(s);s.version=VERSION;grantPassCars(s);ensureSpecialAuctions(s);return s;
 }
-export function grantPassCars(s) {
-  if (!s.pass) return 0;
-  s.passGrants ??= [];
-  const missing = cars.filter(c => c.category === "CarPass" && !s.passGrants.includes(c.id));
-  if (!missing.length) return 0;
-  // Expansão de capacidade sem custo, inclusive para modelos futuros e lances reservados.
-  s.capacity = Math.max(s.capacity, s.inventory.length + reservedSlots(s) + missing.length + 4);
-  for (const c of missing) {
-    s.inventory.push(unit(c.id, 0, 100));
-    s.passGrants.push(c.id);
-    record(s, "CarPass", 0, c.brand + " " + c.model + " • presente");
-  }
-  return missing.length;
+export function grantPassCars(s,now=Date.now()){
+  refreshLimits(s,now);let count=0;
+  const vipAtLaunch=(s.vipHistory||[]).some(x=>x.start<=EARLY_RELEASE&&x.end>EARLY_RELEASE);
+  for(const [enabled,key] of [[s.pass,"passGrants"],[activeVIP(s,now)||vipAtLaunch,"vipGrants"]]){
+    if(!enabled)continue;s[key]??=[];
+    const missing=cars.filter(c=>(key==="passGrants"&&c.category==="CarPass"&&c.season!==2||c.season===2&&now>=EARLY_RELEASE)&&!s[key].includes(c.id));
+    if(!missing.length)continue;
+    s.capacity=Math.max(s.capacity,s.inventory.length+reservedSlots(s)+missing.length+4);
+    for(const c of missing){s.inventory.push(unit(c.id,0,100));s[key].push(c.id);record(s,key==="passGrants"?"CarPass":"VIP",0,c.model+" • presente");count++;}
+  }return count;
 }
 export function ensureSpecialAuctions(s, now = Date.now()) {
   for (const c of cars.filter(c => c.category === "Supercoleção")) {
@@ -863,7 +842,7 @@ export function ensureSpecialAuctions(s, now = Date.now()) {
       spawnAuction(s, 0, false, c, now);
   }
   if (!s.auctions.some(a => !a.settled && getItem(a.modelId).category === "VIP"))
-    spawnAuction(s, 0, false, pick(cars.filter(c => c.category === "VIP")), now);
+    spawnAuction(s, 0, false, pick(cars.filter(c => c.category === "VIP"&&auctionNPCAllowed(c,now))), now);
 }
 export const adPlans = [
   {id:"social", name:"Rede social", cost:2500, duration:90000, reach:500},
