@@ -1,4 +1,4 @@
-# Garagem 44K — Spark 3.5 · Lançamentos personalizados e economia
+# Garagem 44K — Spark 3.6 · Identidade visual e comunicados
 
 Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebase Authentication e Cloud Firestore**. O aplicativo Web já está configurado para o projeto público Web garagem44k fornecido pelo proprietário. Não utiliza Cloud Functions, Cloud Scheduler, Admin SDK, Storage ou dependências npm de backend. Os módulos Firebase Web 12.6.0 são distribuídos localmente, com licença e cabeçalhos originais, para não depender de uma CDN externa durante o login.
 
@@ -59,3 +59,7 @@ Confira a documentação e o roteiro de testes antes de divulgar.
 ## Novidades da Spark 3.5
 
 Catálogo dinâmico, lançamento programado, campanha de 10 peças, imagem otimizada no navegador, negociação contínua de 0 a 100%, variantes ocultas e loja corrigida. Veja [ATUALIZACAO-3.5.md](ATUALIZACAO-3.5.md) para regras e verificação.
+
+## Novidades da Spark 3.6
+
+Editor de imagens principal e compacta, zoom e enquadramento, recorte transparente experimental, comunicados oficiais e artes de eventos distintas. Consulte [ATUALIZACAO-3.6.md](ATUALIZACAO-3.6.md).

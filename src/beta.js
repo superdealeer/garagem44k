@@ -46,8 +46,8 @@ export function betaEvents(s,now=Date.now()){
  const seasonPlan=s.eventPlans[season.id];
  const seasonal=make(season.id,"Temporada","Desafio da temporada","revenue",seasonPlan.goal,{baseline:seasonPlan.baseline,end:season.end,fragments:1});
  const current=s.eventWindow;
- const periodic=make(period.id,"Periódico",period.title,period.metric,current.goal,{start:period.start,end:period.end,baseline:current.baseline});
- const custom=(s.adminEvents||[]).filter(e=>e.start<=now&&now<e.end).map(e=>make(e.id,"Especial",e.title,e.metric,e.goal,{cash:e.cash,pistons:e.pistons,fragments:e.fragments,carId:e.carId||null,start:e.start,end:e.end,baseline:s.eventBaselines[e.id]}));
+ const periodic=make(period.id,"Periódico",period.title,period.metric,current.goal,{start:period.start,end:period.end,baseline:current.baseline,templateId:period.templateId||eventTemplates[Math.floor(now/PERIOD)%eventTemplates.length]?.id});
+ const custom=(s.adminEvents||[]).filter(e=>e.start<=now&&now<e.end).map(e=>make(e.id,"Especial",e.title,e.metric,e.goal,{cash:e.cash,pistons:e.pistons,fragments:e.fragments,carId:e.carId||null,artModelId:e.artModelId||null,start:e.start,end:e.end,baseline:s.eventBaselines[e.id]}));
  const lemans=s.club&&s.lemansUntil>now?[make("lemans-"+s.lemansUntil,"Especial","7 dias de Le Mans","sales",12,{baseline:s.lemansBase||0,end:s.lemansUntil,cash:5000,pistons:20,fragments:1})]:[];
  return [...lemans,...(s.level<=3?novice:novice.filter(e=>!(s.eventClaims||[]).includes(e.id)&&e.progress>=e.goal)),...career,seasonal,periodic,...custom];
 }

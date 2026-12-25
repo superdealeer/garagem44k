@@ -1,4 +1,7 @@
-import {optimizeVehicleImage} from "./vehicle-image.js";
+import {editImagesModal} from "./visual-admin-ui.js";
+import {announcementBanner} from "./announcement-ui.js";
+import {normalizeFrame} from "./visual-assets.js";
+import {optimizeVehicleImage,renderAutomaticCutout} from "./vehicle-image.js";
 import {priceForChance} from "./negotiation.js";
 import {packPrice} from "./catalog.js";
 import { featureUnlocked } from "./progression.js";
@@ -15,7 +18,7 @@ import { storage, localGuest, saveGuest, removeGuest } from "./storage.js";
 import * as V from "./views.js";
 import { toggleFavorite,variantInfo } from "./vehicle-cards.js";
 import { setFlipped, setExpanded, captureCards, restoreCards, syncAuctionCards } from "./card-interactions.js";
-import { esc, BRL, compact, btn, clock, tag, img, num } from "./ui.js";
+import { esc, BRL, compact, btn, clock, tag, img, compactImg, num } from "./ui.js";
 
 const app = document.querySelector("#app"),
   modalRoot = document.querySelector("#modal-root"),
@@ -132,7 +135,7 @@ function authGate(){
  app.innerHTML='<main class="auth-gate"><div class="panel"><span class="logo">44</span><h1>Sua concessionária começa agora</h1><p>O tutorial terminou. Crie uma conta ou entre para continuar; estoque, dinheiro e progresso são sincronizados na nuvem.</p>'+btn("Criar conta","register","","primary")+btn("Entrar","login","","outline")+btn("Voltar ao início","back-landing","","ghost")+'</div></main>';
 }
 let swipeActive=false,watchFrame=0,reservationSyncTimer=0;
-const editingNewModel=()=>!!document.querySelector(".create-model-form[data-dirty]");
+const editingNewModel=()=>!!document.querySelector(".create-model-form[data-dirty],.announcement-form[data-dirty],.visual-edit-form[data-dirty]");
 function acceptServer(r){if(!r?.state)return;s=r.state;s.uiRole=storage.role;applyCatalog(r.now||Date.now(),r.world?.catalog||{});}
 function startWatch(){
  storage.watch((kind,data)=>{
@@ -150,7 +153,7 @@ function startWatch(){
  });
 }
 async function serverCommand(cmd,args){if(serverBusy)throw Error("Aguarde a operação anterior.");serverBusy=true;try{const r=await storage.command(cmd,args);acceptServer(r);return r.result;}finally{serverBusy=false;}}
-async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const r=await storage.admin(a);if(a.operation==="list")admin.players=r.players;else if(a.operation==="inspect"){admin={...admin,target:a.uid,...r};}else{if(r.state)s=r.state;if(admin.target){const x=await storage.admin({operation:"inspect",uid:admin.target});Object.assign(admin,x);}if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(["catalog","createVehicle","event","endEvent","startEvent"].includes(a.operation)&&!serverBusy)try{await serverCommand("sync",{});}catch(e){console.warn("Atualização pendente:",e.message);}notify(r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
+async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const r=await storage.admin(a);if(a.operation==="list")admin.players=r.players;else if(a.operation==="inspect"){admin={...admin,target:a.uid,...r};}else{if(r.state)s=r.state;if(admin.target){const x=await storage.admin({operation:"inspect",uid:admin.target});Object.assign(admin,x);}if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(r.announcements)storage.world={...storage.world,announcements:r.announcements};if(["catalog","createVehicle","vehicleMedia","announcement","endAnnouncement","event","endEvent","startEvent"].includes(a.operation)&&!serverBusy)try{await serverCommand("sync",{});}catch(e){console.warn("Atualização pendente:",e.message);}notify(r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
 async function runExchange(a){
  if(!storage.user)throw Error("Entre para negociar com jogadores.");if(serverBusy)throw Error("Aguarde a operação anterior.");
  serverBusy=true;try{const r=await storage.exchange(a);if(r?.state){s=r.state;s.uiRole=storage.role;}closeModal();render();if(r?.chatId){selectedChat=r.chatId;openDeal(r.chatId);}}finally{serverBusy=false;}
@@ -291,6 +294,7 @@ function render() {
                           profileTab,
                           collectionCategory,
                         );
+  if(storage.user&&page!=="admin")body=announcementBanner(storage.world,page==="events")+body;
   app.innerHTML = V.shell(s, page, body, storage.mode, storage.user, guide(),storage.role);
   restoreCards(app,cardStates);
   // O coração acompanha cada imagem do modelo, inclusive propostas e Connect.
@@ -476,7 +480,12 @@ if(name==="broadcast-contact"){
  if(["market-tab","market-tab-go"].includes(name)){const key=d.tab;if(storage.user&&["fragments","vip"].includes(key)&&!featureUnlocked(s,key)){showModal("Recurso bloqueado",lockedFeature(s,key));return;}marketFilters={};}
  if(name.startsWith("admin-")){
   if(!B.privileged(storage.role)){notify("Acesso restrito.",true);return;}
-  const map={"admin-refresh":{operation:"list"},"admin-inspect":{operation:"inspect",uid:d.uid},"admin-ban":{operation:"ban",uid:d.uid},"admin-unban":{operation:"unban",uid:d.uid},"admin-end-event":{operation:"endEvent",id:d.id},"admin-start-event":{operation:"startEvent",id:d.id}};
+  const map={"admin-refresh":{operation:"list"},"admin-inspect":{operation:"inspect",uid:d.uid},"admin-ban":{operation:"ban",uid:d.uid},"admin-unban":{operation:"unban",uid:d.uid},"admin-end-event":{operation:"endEvent",id:d.id},"admin-start-event":{operation:"startEvent",id:d.id},"admin-end-announcement":{operation:"endAnnouncement",id:d.id}};
+  if(name==="admin-images"||name==="admin-images-select"){
+   if(storage.role!=="admin")throw Error("Somente administrador.");
+   const id=name==="admin-images-select"?document.querySelector("[data-admin-image-select]")?.value:d.id,c=getItem(id);
+   if(!c)throw Error("Escolha um veículo.");showModal("Imagens · "+c.brand+" "+c.model,editImagesModal(c));return;
+  }
   if(name==="admin-catalog"){const c=getItem(d.id);closeModal();go("admin");showModal("Editar ficha · "+c.model,'<form class="admin-form" data-admin-operation="catalog"><input type="hidden" name="model" value="'+esc(c.id)+'">'+["price","power","year","fuel","transmission","engine","displacement","cylinders","torque","gearbox","drive","weight","acceleration","speed","body"].map(k=>'<label>'+k+'<input name="'+k+'" value="'+esc(c.specs?.[k]??c[k]??"")+'"></label>').join("")+'<button class="btn primary">Salvar ficha</button></form>');return;}
   if(map[name])runAdmin(map[name]).catch(e=>notify(e.message,true));return;
  }
@@ -494,7 +503,7 @@ if(name==="broadcast-contact"){
  }
  if(name==="real-profile"){
   if(!storage.user)return;
-  storage.profile(d.uid).then(p=>{const stock=p.stockPublic||[],list=(shared.listings||[]).filter(l=>l.uid===d.uid&&l.status==="open"&&l.kind==="sell");showModal("Perfil · "+p.name,'<div class="panel"><h2>'+esc(p.name)+'</h2><p>Vendas: '+num(p.sales||0)+' · Patrimônio: '+compact(p.wealth)+'</p><h3>Estoque exposto</h3>'+stock.map(u=>'<div class="profile-stock-row">'+img(getItem(u.modelId))+'<span>'+esc(getItem(u.modelId)?.model||"Veículo")+' · '+num(u.quantity)+' unidade(s)</span></div>').join("")+'</div><h3>Anúncios disponíveis</h3>'+[...new Set(list.map(l=>l.modelId))].map(id=>{const group=list.filter(l=>l.modelId===id);return '<div class="panel"><div class="split"><b>'+esc(getItem(id)?.model||"Veículo")+' · '+group.length+' disponíveis</b>'+btn("Fazer oferta","offer-listing",'data-id="'+esc(group[0].id)+'"',"primary")+'</div>'+(group.length>1?'<form class="exchange-form" data-operation="bulkOffer"><input type="hidden" name="ids" value="'+esc(group.slice(0,10).map(l=>l.id).join(","))+'"><label>Quantidade (máx. 10)<input name="quantity" type="number" min="1" max="'+Math.min(10,group.length)+'" value="'+Math.min(10,group.length)+'"></label><label>Oferta por unidade<input name="price" type="number" min="1" value="'+group[0].price+'"></label><button class="btn outline">Oferecer pelo lote</button></form>':"")+'</div>';}).join("")+(list.length?"":'<p class="muted">O anunciante ainda não publicou unidades para venda. Responda pelo megafone para solicitar uma oferta.</p>'));}).catch(e=>notify(e.message,true));return;
+  storage.profile(d.uid).then(p=>{const stock=p.stockPublic||[],list=(shared.listings||[]).filter(l=>l.uid===d.uid&&l.status==="open"&&l.kind==="sell");showModal("Perfil · "+p.name,'<div class="panel"><h2>'+esc(p.name)+'</h2><p>Vendas: '+num(p.sales||0)+' · Patrimônio: '+compact(p.wealth)+'</p><h3>Estoque exposto</h3>'+stock.map(u=>'<div class="profile-stock-row">'+compactImg(getItem(u.modelId))+'<span>'+esc(getItem(u.modelId)?.model||"Veículo")+' · '+num(u.quantity)+' unidade(s)</span></div>').join("")+'</div><h3>Anúncios disponíveis</h3>'+[...new Set(list.map(l=>l.modelId))].map(id=>{const group=list.filter(l=>l.modelId===id);return '<div class="panel"><div class="split"><b>'+esc(getItem(id)?.model||"Veículo")+' · '+group.length+' disponíveis</b>'+btn("Fazer oferta","offer-listing",'data-id="'+esc(group[0].id)+'"',"primary")+'</div>'+(group.length>1?'<form class="exchange-form" data-operation="bulkOffer"><input type="hidden" name="ids" value="'+esc(group.slice(0,10).map(l=>l.id).join(","))+'"><label>Quantidade (máx. 10)<input name="quantity" type="number" min="1" max="'+Math.min(10,group.length)+'" value="'+Math.min(10,group.length)+'"></label><label>Oferta por unidade<input name="price" type="number" min="1" value="'+group[0].price+'"></label><button class="btn outline">Oferecer pelo lote</button></form>':"")+'</div>';}).join("")+(list.length?"":'<p class="muted">O anunciante ainda não publicou unidades para venda. Responda pelo megafone para solicitar uma oferta.</p>'));}).catch(e=>notify(e.message,true));return;
  }
  if(name==="cancel-listing"||name==="accept-offer"){runExchange({operation:name==="cancel-listing"?"cancel":"acceptOffer",id:d.id,offer:d.offer}).catch(e=>notify(e.message,true));return;}
  if(storage.user&&remoteCommands[name]){
@@ -1078,7 +1087,7 @@ function startInlineEdit(el){
  async function commit(){
   if(committed)return;const value=input.value.trim();if(!value||(number&&(!Number.isFinite(Number(value))||Number(value)<1))){notify("Informe um valor válido.",true);return;}
   committed=true;input.disabled=true;ok.disabled=true;const {inlineModel:model,inlineKey:field,inlineVariant}=el.dataset;
-  try{const r=await storage.admin({operation:"catalog",model,...(inlineVariant==="true"?{variant:true,field,value}:{[field]:value})});if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}el.dataset.inlineValue=value;el.textContent=field==="price"?compact(Number(value)):field==="power"?value+" cv":value;}
+  try{const r=await storage.admin({operation:"catalog",model,...(inlineVariant==="true"?{variant:true,field,value}:{[field]:value})});if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(r.announcements)storage.world={...storage.world,announcements:r.announcements};el.dataset.inlineValue=value;el.textContent=field==="price"?compact(Number(value)):field==="power"?value+" cv":value;}
   catch(err){el.textContent=original;notify(err.message,true);}
  }
  input.addEventListener("blur",e=>{if(e.relatedTarget===ok)return;cancel();});
@@ -1160,15 +1169,49 @@ document.addEventListener(
   },
   true,
 );
-document.addEventListener("input",e=>{const form=e.target.closest?.(".create-model-form");if(form)form.dataset.dirty="true";});
+const visualForm=el=>el.closest?.(".create-model-form,.visual-edit-form");
+function updateImagePreview(form){
+ const frame=normalizeFrame(Object.fromEntries(new FormData(form)));
+ const pane=form.querySelector("[data-preview-main]"),mini=form.querySelector("[data-preview-compact]");
+ if(!pane||!mini)return;
+ const primary=form._images?.main?.data||form.querySelector('[data-image-url="main"]')?.value;
+ const sprite=form._images?.compact?.data||form.querySelector('[data-image-url="compact"]')?.value;
+ const safe=v=>/^https:\/\/|^data:image\/webp;base64,/.test(String(v||""));
+ // Cache original markup for edits and preserve a stored compact image if main changes.
+ pane._original??=pane.innerHTML;mini._original??=mini.innerHTML;
+ if(safe(primary))pane.innerHTML='<span class="vehicle-photo-frame custom-vehicle-frame"><img class="car-photo custom-model-photo" alt="Prévia" src="'+esc(primary)+'"></span>';
+ else pane.innerHTML=pane._original;
+ const setFrame=root=>{for(const node of [root,...root.querySelectorAll(".vehicle-photo-frame,.car-render")]){node.style.setProperty("--photo-zoom",String(frame.zoom/100));node.style.setProperty("--photo-x",frame.x+"%");node.style.setProperty("--photo-y",frame.y+"%");node.style.setProperty("--photo-fit",frame.fit);}};
+ setFrame(pane);
+ if(safe(sprite))mini.innerHTML='<span class="compact-car explicit-cutout"><img class="car-photo" alt="Prévia compacta" src="'+esc(sprite)+'"></span>';
+ else if(form.elements.clearCompact?.checked||!mini._original.includes("explicit-cutout"))mini.innerHTML='<span class="compact-car automatic-cutout">'+pane.innerHTML+'</span>';
+ else mini.innerHTML=mini._original;
+ setFrame(mini);const v=form.querySelector('[data-frame-value="zoom"]');if(v)v.textContent=frame.zoom+"%";
+}
+document.addEventListener("input",e=>{
+ const dirty=e.target.closest?.(".create-model-form,.visual-edit-form,.announcement-form");if(dirty)dirty.dataset.dirty="true";
+ const form=visualForm(e.target);if(form&&e.target.matches("[data-frame-control]"))updateImagePreview(form);
+});
+document.addEventListener("click",async e=>{
+ const button=e.target.closest?.("[data-auto-cutout],[data-discard-cutout]");if(!button)return;
+ const form=visualForm(button);if(!form)return;form._images??={};const status=form.querySelector("[data-image-status]");
+ if(button.matches("[data-discard-cutout]")){if(form._images.compact?.generated)delete form._images.compact;updateImagePreview(form);status.textContent="Recorte gerado descartado.";return;}
+ const c=getItem(form.elements.model?.value),primary=form._images.main?.data||form.elements.image?.value,externalSource=primary||c?.media?.local||c?.media?.image,atlas=!primary?c?.media?.render:null;
+ const src=atlas?.file||externalSource;if(!src){status.textContent="Selecione a imagem principal primeiro.";return;}
+ const submit=form.querySelector("button[type=submit]");button.disabled=true;form._pending=(form._pending||0)+1;submit.disabled=true;status.textContent="Preparando recorte…";
+ try{const data=await renderAutomaticCutout(src,atlas,form.querySelector("[data-cutout-threshold]").value);form._images.compact={data,generated:true};const fileField=form.querySelector('[data-image-file="compact"]');if(fileField)fileField.value="";if(form.elements.compactImage)form.elements.compactImage.value="";if(form.elements.clearCompact)form.elements.clearCompact.checked=false;form.dataset.dirty="true";updateImagePreview(form);status.textContent="Recorte gerado. Confira a miniatura e salve se estiver correta.";}catch(err){status.textContent=err.message;}finally{button.disabled=false;form._pending--;submit.disabled=form._pending>0;}
+});
 document.addEventListener("change",async e=>{
- const el=e.target,form=el.closest?.(".create-model-form");if(!form)return;form.dataset.dirty="true";
- const preview=form.querySelector("[data-model-preview]"),status=form.querySelector("[data-image-status]");
- if(el.matches("[data-model-file]")){
-  const file=el.files?.[0];if(!file){form._optimized=null;return;}
-  const submit=form.querySelector("button[type=submit]");submit.disabled=true;status.textContent="Otimizando imagem…";
-  try{const data=await optimizeVehicleImage(file);if(el.files?.[0]!==file)return;form._optimized={file,data};preview.src=data;preview.hidden=false;status.textContent="Imagem pronta · "+Math.round(data.length*.75/1024)+" KB";}catch(err){form._optimized=null;preview.hidden=true;status.textContent=err.message;}finally{submit.disabled=false;}
- }else if(el.matches("[data-model-url]")&&!form.querySelector("[data-model-file]").files.length){try{const url=new URL(el.value);if(url.protocol!=="https:")throw Error();preview.src=url.href;preview.hidden=false;status.textContent="URL de referência · arquivo externo";}catch{preview.hidden=true;status.textContent="Use uma URL HTTPS válida.";}}
+ const el=e.target;if(el.matches?.("[data-notice-select]")){const preview=el.closest("form").querySelector("[data-notice-preview]"),c=getItem(el.value);if(preview){preview.hidden=!c;preview.innerHTML=c?compactImg(c):"";}return;}const form=visualForm(el);if(!form)return;form.dataset.dirty="true";
+ if(el.matches("[data-image-file]")){
+  const kind=el.dataset.imageFile,file=el.files?.[0],status=form.querySelector("[data-image-status]"),submit=form.querySelector("button[type=submit]");
+  form._images??={};delete form._images[kind];
+  if(!file){updateImagePreview(form);return;}
+  form._pending=(form._pending||0)+1;submit.disabled=true;status.textContent="Otimizando imagem…";
+  try{const data=await optimizeVehicleImage(file,{compact:kind==="compact"});if(el.files?.[0]!==file)return;form._images[kind]={file,data};updateImagePreview(form);status.textContent="Imagem pronta · "+Math.round(data.length*.75/1024)+" KB";}
+  catch(err){status.textContent=err.message;}
+  finally{form._pending--;submit.disabled=form._pending>0;}
+ }else if(el.matches("[data-image-url],[data-frame-control],[name=clearCompact],[name=resetImage]"))updateImagePreview(form);
 });
 document.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1197,7 +1240,7 @@ document.addEventListener("submit", async (e) => {
     }
     return;
   }
-  if(form.matches(".admin-form")){const submit=form.querySelector("button[type=submit],button");if(submit?.disabled)return;if(submit)submit.disabled=true;try{let a=Object.fromEntries(data);a.operation=form.dataset.adminOperation;if(a.operation==="createVehicle"){const file=form.querySelector("[data-model-file]").files?.[0];if(file)a.image=form._optimized?.file===file?form._optimized.data:await optimizeVehicleImage(file);delete a.uid;}if(a.operation==="event"){a.start=new Date(a.start).getTime();a.end=new Date(a.end).getTime();}if(a.operation==="setRole")a.role=a.role||null;await runAdmin(a);closeModal();}catch(err){notify(err.message,true);}finally{if(submit)submit.disabled=false;}return;}
+  if(form.matches(".admin-form")){const submit=form.querySelector("button[type=submit],button");if(submit?.disabled)return;if(submit)submit.disabled=true;try{let a=Object.fromEntries(data);a.operation=form.dataset.adminOperation;if(["createVehicle","vehicleMedia"].includes(a.operation)){for(const [kind,key] of [["main","image"],["compact","compactImage"]]){const file=form.querySelector('[data-image-file="'+kind+'"]')?.files?.[0];if(form._images?.[kind]?.generated)a[key]=form._images[kind].data;else if(file)a[key]=form._images?.[kind]?.file===file?form._images[kind].data:await optimizeVehicleImage(file,{compact:kind==="compact"});}delete a.uid;}if(a.operation==="event"){a.start=new Date(a.start).getTime();a.end=new Date(a.end).getTime();}if(a.operation==="setRole")a.role=a.role||null;await runAdmin(a);closeModal();}catch(err){notify(err.message,true);}finally{if(submit)submit.disabled=false;}return;}
   if(form.matches(".exchange-form")){try{const a=Object.fromEntries(data);a.operation=form.dataset.operation;a.price=a.price?Number(a.price):0;await runExchange(a);}catch(err){notify(err.message,true);}return;}
   if(storage.user&&["ad-form","redeem-form","chat-form","rename-form"].includes(form.id)){
    try{if(form.id==="ad-form"){selectedChat=await serverCommand("ad",{id:form.dataset.id,plan:data.get("plan"),asking:Number(data.get("asking"))});connectTab="messages";closeModal();go("chat");}
@@ -1244,5 +1287,5 @@ async function boot(){
 boot();
 setInterval(()=>{
  document.querySelectorAll("[data-countdown]").forEach(x=>x.textContent=clock(Number(x.dataset.countdown)-Date.now()));
- if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&(Date.now()-lastSync>60000||cars.some(c=>c.dynamic&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=Date.now()))||s?.researchActive&&s.researchActive.end<=Date.now()||s?.marchGrants?.length<8&&Date.now()>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&Date.now()-lastSync>5000)){lastSync=Date.now();serverCommand("sync",{}).then(()=>{if(!editingNewModel()&&!modalRoot.firstChild&&!document.querySelector(".menu-open")&&!["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))render();}).catch(e=>console.warn("Sincronização:",e.message));}
+ if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&(Date.now()-lastSync>60000||(storage.world.announcements||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=Date.now()))||cars.some(c=>c.dynamic&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=Date.now()))||s?.researchActive&&s.researchActive.end<=Date.now()||s?.marchGrants?.length<8&&Date.now()>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&Date.now()-lastSync>5000)){lastSync=Date.now();serverCommand("sync",{}).then(()=>{if(!editingNewModel()&&!modalRoot.firstChild&&!document.querySelector(".menu-open")&&!["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))render();}).catch(e=>console.warn("Sincronização:",e.message));}
 },1000);

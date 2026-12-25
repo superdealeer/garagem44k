@@ -199,3 +199,26 @@ test('novo veículo: admin cria, clientes enxergam só na campanha, completam pe
  assert(regularCars.some(c=>c.id===id));t.mock.timers.setTime(now+45*DAY);await b.command('sync');assert(getItem(id).price>=115000&&getItem(id).price<=135000);
  applyCatalog(now,{});assert(!cars.some(c=>c.id===id));
 });
+
+test('imagem de veículo existente e criado: troca independente, preserva identidade, sincroniza e restaura',async()=>{
+ const f=fake(),a=f.client('a'),b=f.client('b');await a.command('init');await b.command('init');f.data.set('roles/a',{role:'admin',banned:false});
+ const {applyCatalog}=await import('../src/catalog.js'),original=getItem('v1').media.render;
+ await assert.rejects(b.admin({operation:'vehicleMedia',model:'v1',image:'https://example.com/x.webp'}),/restrito/);
+ await a.admin({operation:'vehicleMedia',model:'v1',image:'https://example.com/full.webp',compactImage:'https://example.com/cut.webp',zoom:145,x:50,y:55,fit:'cover'});
+ await b.command('sync');assert.equal(getItem('v1').media.image,'https://example.com/full.webp');assert.equal(getItem('v1').media.compactImage,'https://example.com/cut.webp');assert.equal(getItem('v1').media.frame.zoom,145);assert.equal(getItem('v1').media.render,undefined);
+ await a.admin({operation:'vehicleMedia',model:'v1',resetImage:'on',clearCompact:'on'});await b.command('sync');assert.deepEqual(getItem('v1').media.render,original);assert(!getItem('v1').media.compactImage);
+ const r=await a.admin({operation:'createVehicle',brand:'Teste',model:'Dolphin GT',year:2027,segment:'Populares',channel:'Mercado',launchPrice:150000,normalPrice:140000,image:'https://example.com/dolphin.webp'});
+ await b.command('sync');const release=getItem(r.id).releaseAt;
+ await a.admin({operation:'vehicleMedia',model:r.id,image:'https://example.com/new.webp',zoom:130});
+ await b.command('sync');assert.equal(getItem(r.id).media.image,'https://example.com/new.webp');assert.equal(getItem(r.id).releaseAt,release);assert.equal(getItem(r.id).launchPrice,150000);
+ await a.admin({operation:'vehicleMedia',model:r.id,resetImage:'on'});await b.command('sync');assert.equal(getItem(r.id).media.image,'https://example.com/dolphin.webp');applyCatalog(Date.now(),{});
+});
+test('comunicado oficial: somente admin cria, todos recebem via world e encerramento é imediato',async()=>{
+ const f=fake(),a=f.client('a'),b=f.client('b');await a.command('init');await b.command('init');f.data.set('roles/a',{role:'admin',banned:false});
+ const notice={operation:'announcement',title:'Novidade no showroom',message:'Prepare sua garagem!',type:'Novidade',modelId:'v1'};
+ await assert.rejects(b.admin(notice),/restrito/);
+ const r=await a.admin(notice);assert.equal(r.announcements.length,1);const id=r.announcements[0].id;
+ await b.command('sync');assert.equal(b.world.announcements[0].title,notice.title);
+ const {announcementBanner}=await import('../src/announcement-ui.js');assert.match(announcementBanner(b.world),/Prepare sua garagem/);assert.match(announcementBanner(b.world),/data-id="v1"/);
+ await a.admin({operation:'endAnnouncement',id});await b.command('sync');assert.equal(b.world.announcements.length,0);
+});

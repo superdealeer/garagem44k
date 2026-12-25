@@ -960,7 +960,7 @@ export function profile(s, user, tab, category) {
   );
 }
 export function detail(c,s={}) {
- return '<div class="detail-image">'+img(c)+imageCredit(c)+'</div><div class="eyebrow">'+esc(c.brand)+' · '+esc(c.category)+'</div><h1>'+esc(c.model)+'</h1><h2 class="orange">'+BRL(c.price)+'</h2>'+technicalPanel(c,s)+'<p class="muted small-text">Ficha e preço ilustrativos para simulação. Modelos futuros têm dados preliminares.</p>'+btn("Consultar variante","variant-detail",'data-id="'+esc(c.id)+'"',"outline");
+ return '<div class="detail-image">'+img(c)+imageCredit(c)+'</div><div class="eyebrow">'+esc(c.brand)+' · '+esc(c.category)+'</div><h1>'+esc(c.model)+'</h1><h2 class="orange">'+BRL(c.price)+'</h2>'+technicalPanel(c,s)+'<p class="muted small-text">Ficha e preço ilustrativos para simulação. Modelos futuros têm dados preliminares.</p>'+btn("Consultar variante","variant-detail",'data-id="'+esc(c.id)+'"',"outline")+(s.uiRole==="admin"?btn("Editar imagens","admin-images",'data-id="'+esc(c.id)+'"',"primary"):"");
 }
 export function auctionDetail(s, a) {
   const c = getItem(a.modelId);

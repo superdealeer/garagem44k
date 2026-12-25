@@ -3233,3 +3233,68 @@ body{font-size:15px}
 .deal-probability-control input{width:100%;accent-color:#e4ba70;touch-action:pan-y}
 @media(max-width:600px){.create-model-fields{grid-template-columns:1fr 1fr}.create-model-fields label{min-width:0;overflow-wrap:anywhere}.launch-banner .split{align-items:center}.launch-clock{font-size:16px}.create-model-form input,.create-model-form select{font-size:16px}.launch-task{font-size:13px}}
 @media(max-width:390px){.create-model-fields{grid-template-columns:1fr}}
+
+/* 3.6 · Uniformização visual e arte compacta.
+   A imagem principal preserva o enquadramento do showroom; miniaturas
+   têm fundo integrado ao painel, sem quadros retangulares escuros. */
+.vehicle-photo-frame{display:block;position:relative;overflow:hidden;min-width:0;width:100%;height:100%;background:transparent}
+.vehicle-photo-frame .car-photo{display:block;width:100%;height:100%;object-fit:var(--photo-fit,cover)!important;object-position:var(--photo-x,50%) var(--photo-y,50%);transform:scale(var(--photo-zoom,1));transform-origin:var(--photo-x,50%) var(--photo-y,50%);background:transparent!important}
+.custom-vehicle-frame{background:radial-gradient(ellipse at 50% 46%,#393f46,#151a20 80%)}
+.vehicle-front-art .vehicle-photo-frame{position:absolute;left:0;top:42%;width:100%;height:auto;aspect-ratio:1;transform:translateY(-50%);background:transparent;mask-image:linear-gradient(180deg,transparent,#000 12%,#000 82%,transparent)}
+.vehicle-front-art .vehicle-photo-frame .car-photo{object-fit:var(--photo-fit,cover)!important}
+.car-render>span{transform:translate(-50%,-50%) scale(var(--photo-zoom,1));transform-origin:var(--photo-x,50%) var(--photo-y,50%)}
+.vehicle-back-art .vehicle-photo-frame{height:100%}
+.detail-image .vehicle-photo-frame{height:300px;aspect-ratio:auto}
+.modal-car .vehicle-photo-frame{height:220px}
+.compact-car{display:block;position:relative;overflow:hidden;isolation:isolate;width:100%;height:100%;min-height:0;background:none!important;container-type:size}
+.compact-car.explicit-cutout{display:grid;place-items:center;padding:2px}
+.compact-car.explicit-cutout .car-photo{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain!important;background:transparent!important;filter:drop-shadow(0 7px 8px #0005)}
+.compact-car.automatic-cutout .car-render,.compact-car.automatic-cutout .vehicle-photo-frame{position:absolute;top:50%;left:50%;width:100%;height:100%;transform:translate(-50%,-50%);background:transparent!important;overflow:visible;isolation:auto}
+.compact-car.automatic-cutout .car-render>span,.compact-car.automatic-cutout .vehicle-photo-frame{width:min(100%,174cqh);height:auto;aspect-ratio:1;mask-image:linear-gradient(180deg,transparent 0%,#000 25%,#000 72%,transparent 99%);mask-size:100% 100%;mask-repeat:no-repeat}
+.compact-car.automatic-cutout .vehicle-photo-frame{mask-image:linear-gradient(180deg,transparent,#000 23%,#000 75%,transparent),linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-composite:intersect}
+.compact-car.automatic-cutout .car-render>span{mask-image:linear-gradient(180deg,transparent,#000 25%,#000 74%,transparent),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-composite:intersect}
+.compact-car.automatic-cutout .vehicle-photo-frame .car-photo{object-fit:var(--photo-fit,cover)!important}
+.preference-art,.deal-preference-thumb,.deal-stock-art,.launch-banner-image{background:transparent!important}
+.preference-art .compact-car{height:100%}
+.preference-art .compact-car .car-render>span{width:min(100%,174cqh)}
+.request-vehicle .compact-car{height:clamp(110px,20vw,180px)}
+.deal-stock-art .compact-car,.deal-preference-thumb .compact-car{height:100%}
+.launch-banner-image{width:min(42%,245px);height:clamp(100px,18vw,155px);border-radius:0}
+.launch-banner-image .compact-car .car-photo{aspect-ratio:auto}
+.event-art{position:relative;background:radial-gradient(ellipse at 50% 80%,#303c49,#111b28 76%);isolation:isolate;min-height:90px}
+.event-art .compact-car{height:100%}
+.event-art .vehicle-photo-frame{height:100%}
+.event-art .vehicle-photo-frame .car-photo{object-fit:cover!important}
+.image-editor{display:grid;gap:14px}
+.image-editor-previews{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.image-editor-previews>div{min-width:0;display:grid;gap:7px}
+.image-editor-previews>div>span{font-size:12px;font-weight:700;color:#c7d4e3}
+.image-preview-frame{position:relative;aspect-ratio:1;overflow:hidden;border:1px solid #526273;border-radius:12px;background:radial-gradient(ellipse,#474b50,#151a21 80%);display:grid;place-items:center}
+.image-preview-frame .vehicle-photo-frame,.image-preview-frame .car-render{position:absolute;inset:0;width:100%;height:100%}
+.image-preview-frame:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#12192380,transparent 35%);pointer-events:none}
+.image-preview-compact{position:relative;aspect-ratio:3/2;overflow:hidden;border-radius:12px;display:grid;place-items:center;background:radial-gradient(ellipse at 65% 20%,#654c31,#252a33 65%);border:1px solid #92764e}
+.image-preview-compact .compact-car{position:absolute;inset:0;height:100%}
+.image-frame-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:14px}
+.image-frame-controls input{padding:0;min-height:25px;accent-color:#ebc17b;width:100%}
+.image-editor-reset{display:flex;flex-wrap:wrap;gap:10px}
+.image-editor-reset label{display:flex;align-items:center;gap:7px}
+.image-editor-reset input{width:auto;min-height:0}
+.admin-image-picker{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.admin-image-picker label{flex:1;min-width:min(100%,220px)}
+.announcement-stack{display:grid;gap:10px;margin-bottom:20px}
+.announcement-banner{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,32%);align-items:center;gap:18px;background:radial-gradient(ellipse at 85% 20%,#614a2f38,transparent 60%),linear-gradient(115deg,#172b37,#151e2b);border:1px solid #b18b596b;box-shadow:0 8px 28px #0003;overflow:hidden}
+.announcement-urgent{border-color:#eaa36199;background:linear-gradient(110deg,#3b2929,#171e2b 65%)}
+.announcement-copy h2{font-size:clamp(18px,2vw,25px);margin:5px 0 7px;overflow-wrap:anywhere}
+.announcement-copy p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px;color:#d3dce6}
+.announcement-footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.announcement-footer small{font-size:11px;color:#b9c8d6}
+.announcement-art{height:clamp(100px,16vw,180px);min-width:0}
+.announcement-admin-row{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid #ffffff15}
+.announcement-admin-row small{display:block;color:#aebdca}
+.announcement-admin-row>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){.announcement-banner{gap:7px;grid-template-columns:minmax(0,1fr) minmax(84px,30%);padding:12px}.announcement-copy p{font-size:13px}.announcement-art{height:110px}.announcement-footer{gap:5px}.launch-banner-image{height:100px}.image-editor-previews{gap:8px}.image-frame-controls{grid-template-columns:1fr 1fr}}
+.profile-stock-row>.compact-car{width:90px;flex:0 0 90px;height:58px}
+.profile-stock-row .compact-car [data-model-image]{width:100%;height:100%;aspect-ratio:auto;border-radius:0}
+.notice-preview{height:145px;max-width:300px;width:100%;background:radial-gradient(ellipse,#293847,#172332);border-radius:12px}
+.notice-preview[hidden]{display:none}
+.cutout-tools{display:flex;align-items:end;flex-wrap:wrap;gap:10px}
+.cutout-tools label{min-width:140px;flex:1}.cutout-tools input{width:100%;accent-color:#edbd77;padding:0;min-height:24px}

@@ -1,3 +1,5 @@
+import {imageReference,visualPatch} from "./visual-assets.js";
+export {imageReference} from "./visual-assets.js";
 /* Lançamentos criados pela administração. Todos os horários são instantes UTC;
    campos datetime-local são interpretados explicitamente no horário de Brasília. */
 export const DAY_MS=86400000;
@@ -11,19 +13,13 @@ export const CHANNELS=["Mercado","VIP","CarPass","Fragmentos","Leilão","Superco
 export const SPEC_FIELDS=[["engine","Motor"],["displacement","Cilindrada"],["cylinders","Cilindros"],["torque","Torque"],["gearbox","Câmbio"],["drive","Tração"],["weight","Peso"],["acceleration","0–100 km/h"],["speed","Velocidade máxima"],["body","Carroceria"],["trunk","Porta-malas"],["consumption","Consumo"],["battery","Bateria"],["range","Autonomia"],["production","Produção"],["dimensions","Dimensões"],["notes","Notas"]];
 const str=(v,max=100)=>String(v??"").trim().slice(0,max);
 const integer=(value,min,max,label)=>{const n=Number(value);if(value===""||value==null||!Number.isSafeInteger(n)||n<min||n>max)throw Error(label+" inválido.");return n;};
-export function imageReference(value){
- const v=String(value||"").trim();
- if(/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(v)&&v.length<=60000)return v;
- if(v.length<=2000){try{const u=new URL(v);if(u.protocol==="https:"&&!u.username&&!u.password)return u.href;}catch{}}
- throw Error("Selecione uma imagem WebP otimizada ou uma URL HTTPS válida.");
-}
 export function createDefinition(a,now){
  const brand=str(a.brand),model=str(a.model),segment=str(a.segment),channel=str(a.channel);
  if(!brand||!model||!SEGMENTS.includes(segment)||!CHANNELS.includes(channel))throw Error("Preencha marca, modelo, categoria e coleção.");
  const releaseAt=a.release?Date.parse(String(a.release)+"-03:00"):now+30*DAY_MS;
  if(!Number.isFinite(releaseAt)||releaseAt<now-60000||releaseAt>now+3650*DAY_MS)throw Error("Data de lançamento inválida. Use horário de Brasília.");
  const launchPrice=integer(a.launchPrice,1,1e12,"Preço de lançamento"),normalPrice=integer(a.normalPrice,1,1e12,"Preço normal");
- const media={image:imageReference(a.image),custom:true,illustrative:true};
+ const media={...visualPatch(a),image:imageReference(a.image),custom:true,illustrative:true};
  return {brand,model,year:integer(a.year,1886,2100,"Ano"),power:integer(a.power||0,0,10000,"Potência"),fuel:str(a.fuel)||"Não informado",transmission:str(a.gearbox)||"Não informado",seats:integer(a.seats||2,1,100,"Lugares"),category:channel==="Mercado"?segment:channel,segment,collection:str(a.collection)||channel,fragments:channel==="Fragmentos"?integer(a.fragments,1,100000,"Fragmentos"):0,levelRequired:integer(a.levelRequired||1,1,50,"Nível"),dynamic:true,releaseAt,announceAt:Math.max(now,releaseAt-15*DAY_MS),createdAt:now,launchPrice,normalPrice,price:normalPrice,basePrice:normalPrice,media,baseSpecs:Object.fromEntries(SPEC_FIELDS.filter(([k])=>str(a[k])).map(([k])=>[k,str(a[k],180)]))};
 }
 export const launchVisible=(c,now=Date.now())=>c.dynamic&&now>=c.announceAt;
