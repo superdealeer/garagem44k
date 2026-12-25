@@ -1,7 +1,7 @@
 /* Central de vendas e mesa de negociação. Toda regra é importada do motor:
    a interface apenas apresenta estoques, valores e probabilidade. */
 import { cars, getItem } from "./catalog.js";
-import { compatibleUnits, requestFor, quoteFor, profileFor, negotiationMetrics, IPVA_COST, IPVA_BONUS, worth } from "./engine.js";
+import { compatibleUnits, requestFor, quoteFor, profileFor, negotiationMetrics, IPVA_COST, IPVA_BONUS, worth, preferredModelId, modelBonusPercent, modelBonus, matchesRequest } from "./engine.js";
 import { purchaseBlock } from "./season.js";
 import { avatar, btn, compact, BRL, esc, img, head, empty, progress, num } from "./ui.js";
 
@@ -13,24 +13,32 @@ export function salesDesk(s) {
   const p=s.proposals[0],car=p&&getItem(p.modelId),units=p?compatibleUnits(s,p):[];
   let body="";
   if(p&&car) {
-    const req=requestFor(p), sell=p.type==="sell", u=units.find(x=>x.id===p.unitId)||units[0];
+    const req=requestFor(p), sell=p.type==="sell", u=units.find(x=>x.id===p.unitId)||units.find(x=>x.modelId===preferredModelId(p))||units[0];
     const quote=u?quoteFor(p,u).target:p.target;
-    const margin=sell?(u?quote-u.cost:quote-car.price):Math.round(car.price*(p.condition||100)/100)-quote;
+    const desired=getItem(preferredModelId(p));
+    const margin=sell?(u?quote+modelBonus(p,u.modelId,quote)-u.cost:null):Math.round(car.price*(p.condition||100)/100)-quote;
     const ask=sell?
-      (req.scope==="brand"?"Marca: "+req.brand:req.scope==="category"?"Categoria: "+req.category:req.scope==="fuel"?"Combustível: "+req.fuel:req.scope==="power"?"Potência mínima: "+req.minPower+" cv":req.scope==="any"?"Modelos que atendam ao orçamento":(req.allowAlternatives?"Preferência: ":"")+car.brand+" "+car.model):
+      (req.scope==="brand"?"Marca: "+req.brand:req.scope==="category"||req.allowAlternatives?"Categoria: "+req.category:req.scope==="fuel"?"Combustível: "+req.fuel:req.scope==="power"?"Potência mínima: "+req.minPower+" cv":req.scope==="any"?"Qualquer modelo dentro da faixa":car.brand+" "+car.model):
       car.brand+" "+car.model;
     const reqs=sell?
-      criterion("◷","Ano "+req.minYear+" ou mais novo")+criterion("◇",ask)+criterion("R$","Faixa desejada: "+compact(req.minAmount)+" a "+compact(req.maxAmount)):
+      criterion("◷","Ano "+req.minYear+" ou mais novo")+criterion("◇",ask)+
+      (req.minPower&&req.scope!=="power"?criterion("⌁","Pelo menos "+req.minPower+" cv"):"")+
+      (req.fuel&&req.scope!=="fuel"?criterion("◇",req.fuel):"")+
+      criterion("R$","Faixa: "+compact(req.minAmount)+" a "+compact(req.maxAmount)):
       criterion("◇","Oferece "+ask)+criterion("◷","Ano "+car.year+" · condição "+p.condition+"%")+criterion("R$","Oferta inicial: "+compact(p.target));
+    const risk=Number(p.defaultRisk||0);
+    const riskLabel=risk===0?"Confiável":risk<=5?"Risco baixo":risk<=9?"Atenção":"Risco alto";
+    const exact=desired?units.filter(v=>v.modelId===desired.id).length:0;
+    const preference=sell&&desired?'<section class="request-preference" data-preferred-model="'+esc(desired.id)+'"><div class="preference-top"><span class="request-label">Modelo favorito</span><b class="preference-bonus">+'+modelBonusPercent(p,desired.id)+'% na oferta</b></div><div class="preference-art">'+img(desired)+'</div><div class="preference-bottom"><div><strong>'+esc(desired.brand+' '+desired.model)+'</strong><small class="'+(exact?'positive':'muted')+'">'+(exact?exact+' disponível(is) no estoque':'Bônus opcional · sem exemplar disponível')+'</small></div>'+btn("Ficha","detail",'data-id="'+esc(desired.id)+'"',"outline small")+'</div></section>':"";
     body='<div class="sales-swipe-wrap"><div class="swipe-stage"><div class="swipe-ghost"></div>'+
       '<article class="swipe-card client-request-card" id="swipe-card" data-id="'+esc(p.id)+'" tabindex="0" aria-label="Arraste para a esquerda para dispensar, direita para atender.">'+
       '<div class="swipe-stamp" id="swipe-stamp"></div><div class="request-head">'+avatar(p.name)+
       '<div class="request-name"><span class="eyebrow">'+(sell?"CLIENTE · QUER COMPRAR":"CLIENTE · QUER VENDER")+'</span><h2>'+esc(p.name)+'</h2></div>'+profileTag(p)+'</div>'+
       '<section class="request-main"><div class="request-criteria"><div class="request-label">'+(sell?"O que o cliente procura":"Veículo oferecido")+'</div><ul>'+reqs+'</ul>'+
-      (sell&&p.exactBonus?'<p class="request-trade">Bônus de modelo exato: +'+p.exactBonus+'%</p>':'')+(p.tradeId?'<p class="request-trade">Aceita troca: '+esc(getItem(p.tradeId).model)+' · '+compact(p.tradeValue)+'</p>':'')+'</div>'+
-      (!sell?'<div class="request-vehicle">'+img(car)+'</div>':'')+'</section>'+
-      '<div class="request-insights"><div><span class="'+(margin>=0?"positive":"negative")+'">'+(margin>=0?"Margem positiva":"Margem negativa")+'</span><strong>'+compact(margin)+'</strong><small>'+(sell?"Lucro estimado":"Diferença para referência")+'</small></div><div><span>Perfil do cliente</span><strong>'+esc(profileFor(p).title)+'</strong><small>'+esc(profileFor(p).detail)+" · Calote "+(p.defaultRisk||0)+"%"+'</small></div><div><span>'+(sell?"Disponibilidade":"Condição")+'</span><strong>'+(sell?units.length+(units.length===1?" compatível":" compatíveis"):p.condition+"%")+'</strong><small>'+(sell?"Veículos em estoque":"Estado do veículo")+'</small></div></div></article></div>'+
-      (sell&&!units.length?'<div class="panel missing-stock"><h3>Sem estoque compatível</h3><p>Adquira o modelo solicitado ou procure outro que satisfaça o pedido. O cliente permanece na fila.</p><div class="split">'+btn("Buscar "+esc(car.model),"find-car",'data-id="'+esc(car.id)+'"',"primary")+btn("Ver leilão","nav",'data-page="auctions"',"outline")+'</div>'+(cars.filter(v=>v.id!==car.id&&(req.scope!=="model"||req.allowAlternatives&&v.category===req.category)&&v.year>=req.minYear&&(!req.brand||req.scope!=="brand"||v.brand===req.brand)&&(!req.category||req.scope!=="category"||v.category===req.category)&&(!req.fuel||v.fuel===req.fuel)&&(!req.minPower||v.power>=req.minPower)&&v.price>=req.minAmount&&v.price<=req.maxAmount&&!purchaseBlock(v,s)).slice(0,3).map(v=>btn(esc(v.brand+" "+v.model)+" · "+compact(v.price),"find-car",'data-id="'+esc(v.id)+'"',"outline small")).join(""))+'</div>':'')+
+      (p.tradeId?'<p class="request-trade">Aceita troca: '+esc(getItem(p.tradeId).model)+' · '+compact(p.tradeValue)+'</p>':'')+'</div>'+
+      (sell?preference:'<div class="request-vehicle">'+img(car)+'</div>')+'</section>'+
+      '<div class="request-insights"><div><span class="'+(margin===null?"muted":margin>=0?"positive":"negative")+'">'+(margin===null?"Sem estoque":margin>=0?"Margem positiva":"Margem negativa")+'</span><strong>'+(margin===null?"—":compact(margin))+'</strong><small>'+(sell?"Lucro estimado":"Diferença para referência")+'</small></div><div><span>Pagamento</span><strong class="'+(risk>=10?'negative':risk<=5?'positive':'')+'">'+riskLabel+'</strong><small>'+risk+"% de risco de calote"+'</small></div><div><span>'+(sell?"Disponibilidade":"Condição")+'</span><strong>'+(sell?units.length+(units.length===1?" compatível":" compatíveis"):p.condition+"%")+'</strong><small>'+(sell?"Veículos em estoque":"Estado do veículo")+'</small></div></div></article></div>'+
+      (sell&&!units.length?'<div class="panel missing-stock"><h3>Sem estoque compatível</h3><p>Adquira o modelo solicitado ou procure outro que satisfaça o pedido. O cliente permanece na fila.</p><div class="split">'+btn("Buscar "+esc(car.model),"find-car",'data-id="'+esc(car.id)+'"',"primary")+btn("Ver leilão","nav",'data-page="auctions"',"outline")+'</div>'+(cars.filter(v=>v.id!==car.id&&matchesRequest(p,{id:"catalog:"+v.id,modelId:v.id,condition:100})&&!purchaseBlock(v,s)).slice(0,3).map(v=>btn(esc(v.brand+" "+v.model)+" · "+compact(v.price),"find-car",'data-id="'+esc(v.id)+'"',"outline small")).join(""))+'</div>':'')+
       '<div class="deal-swipe-controls"><button class="btn outline dismiss-deal" data-action="reject" data-id="'+esc(p.id)+'" aria-label="Dispensar cliente"><span aria-hidden="true">×</span> Dispensar</button><span>Arraste para decidir</span><button class="btn primary attend-deal" data-action="accept" data-id="'+esc(p.id)+'" '+(sell&&!units.length?'disabled':'')+' aria-label="Atender cliente"><span aria-hidden="true">✓</span> Atender</button></div></div>';
   } else body=empty("Sem propostas","Atualize a fila para encontrar clientes.",btn("Buscar clientes","refresh-proposals","","primary"));
   return head("Central de vendas","",btn("Novas propostas","refresh-proposals","","outline"))+
@@ -46,17 +54,19 @@ function stockOptions(s,c) {
   if(!units.length) return '<p class="deal-empty">Nenhum veículo compatível no estoque.</p>';
   return [...units].sort((a,b)=>Number(b.id===c.unitId)-Number(a.id===c.unitId)).map(u=>{
     const v=getItem(u.modelId), q=quoteFor(c,u), selected=c.unitId===u.id;
-    const value=selected?c.offer:q.target, margin=value-u.cost;
-    return '<button type="button" class="deal-stock-item '+(selected?"selected":"")+'" data-action="deal-unit" data-id="'+esc(c.id)+'" data-unit="'+esc(u.id)+'" aria-pressed="'+selected+'"><div class="deal-stock-art">'+img(v)+'</div><span class="deal-stock-text"><strong>'+esc(v.brand+" "+v.model)+' <small>'+v.year+'</small></strong><small>Custo: '+compact(u.cost)+' · '+u.condition+'% de condição</small><small>Oferta: <b '+(selected?'data-unit-price':'')+'>'+compact(value)+'</b> · <b class="'+(margin>=0?"positive":"negative")+'" '+(selected?'data-unit-margin':'')+'>'+compact(margin)+'</b> de margem</small></span><span class="deal-stock-check" aria-hidden="true">'+(selected?"✓":"")+'</span></button>';
+    const value=selected?c.offer:q.target, bonus=modelBonusPercent(c,u.modelId), margin=value+modelBonus(c,u.modelId,value)-u.cost;
+    return '<button type="button" class="deal-stock-item '+(selected?"selected":"")+'" data-action="deal-unit" data-id="'+esc(c.id)+'" data-unit="'+esc(u.id)+'" aria-pressed="'+selected+'"><div class="deal-stock-art">'+img(v)+'</div><span class="deal-stock-text"><strong>'+esc(v.brand+" "+v.model)+' <small>'+v.year+'</small> '+(bonus?'<span class="stock-bonus">+'+bonus+'% favorito</span>':'')+'</strong><small>Custo: '+compact(u.cost)+' · '+u.condition+'% de condição</small><small>Oferta: <b '+(selected?'data-unit-price':'')+'>'+compact(value)+'</b> · <b class="'+(margin>=0?"positive":"negative")+'" '+(selected?'data-unit-margin':'')+'>'+compact(margin)+'</b> de margem</small></span><span class="deal-stock-check" aria-hidden="true">'+(selected?"✓":"")+'</span></button>';
   }).join("");
 }
 export function negotiationDesk(s,c,{inline=false}={}) {
   const car=getItem(c.modelId), sell=c.type==="sell", amount=c.offer,
     trade=!!c.trade&&!!c.tradeId&&sell, m=negotiationMetrics(s,c,amount,false,trade),
     min=Math.max(1,Math.min(Math.floor(c.target*.72),amount)), max=Math.min(car.price*15,Math.max(Math.ceil(c.target*1.38),amount)),
-    attrs='data-id="'+esc(c.id)+'"';
+    attrs='data-id="'+esc(c.id)+'"', desired=getItem(preferredModelId(c)), actionAttrs=attrs+(m.stockAvailable?"":" disabled");
   return '<div class="deal-desk '+(inline?"deal-inline":"")+'" data-deal-id="'+esc(c.id)+'">'+
     '<div class="deal-form"><div class="deal-section-head"><h3>'+(sell?"Escolha no estoque":"Veículo do vendedor")+'</h3>'+btn("Mercado","market-tab-go",'data-tab="all"',"ghost small")+'</div><div class="deal-stock-list">'+stockOptions(s,c)+'</div>'+
+    (sell&&desired?'<div class="deal-preference-note"><div class="deal-preference-thumb">'+img(desired)+'</div><div><b>'+esc(desired.brand+' '+desired.model)+'</b><small>'+(m.bonusPercent?'Bônus aplicado à proposta: +'+m.bonusPercent+'%':'Modelo favorito: +'+modelBonusPercent(c,desired.id)+'% ao selecionar um exemplar compatível')+'</small></div></div>':'')+
+    (!m.stockAvailable?'<div class="deal-stock-warning" role="status">Selecione um exemplar disponível em estoque para vender. '+(!compatibleUnits(s,c).length?'Compre um veículo compatível no mercado.':'')+'</div>':'')+
     '<div class="deal-amount"><label for="offer-input">Sua proposta <b data-deal-formatted>'+compact(amount)+'</b></label><div class="deal-amount-row"><input id="offer-input" data-deal-input type="number" inputmode="numeric" min="1" max="'+car.price*15+'" step="1" value="'+amount+'" aria-label="Valor da proposta em reais"><span data-deal-delta class="deal-delta">'+signed(m.delta)+'</span></div><div class="deal-amount-caption"><span>Oferta inicial</span><b>'+compact(c.target)+'</b></div>'+
     '<input id="offer-slider" data-deal-slider type="range" min="'+min+'" max="'+Math.max(min+1,max)+'" step="1" value="'+amount+'" aria-label="Ajustar proposta">'+
     '<div class="deal-presets">'+[[-5,"−5%"],[0,"Inicial"],[16,"+16%"]].map(([delta,label])=>'<button type="button" class="btn outline small" data-action="deal-preset" data-id="'+esc(c.id)+'" data-value="'+Math.max(1,Math.round(c.target*(1+delta/100)))+'">'+label+'</button>').join("")+'</div></div>'+
@@ -68,8 +78,8 @@ export function negotiationDesk(s,c,{inline=false}={}) {
     (c.attempts>0?'<div class="deal-reply"><b>Última resposta</b><p>'+esc(c.messages.filter(x=>x.by==="npc").at(-1)?.text||"")+'</p></div>':'')+'</div>'+
     '<aside class="deal-outcome" data-deal-tone="'+tone(m.probability)+'"><div class="deal-outcome-top">'+profileTag(c)+'<span>'+esc(profileFor(c).detail)+'</span></div><div class="deal-probability"><span>CHANCE DE FECHAR</span><strong id="chance-value" data-deal-chance>'+m.probability+'%</strong>'+
     '<div class="deal-chance-track" role="progressbar" aria-label="Chance estimada de fechar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+m.probability+'">'+Array.from({length:12},(_,i)=>'<i style="--fill:'+Math.max(0,Math.min(100,(m.probability/100*12-i)*100))+'%"></i>').join("")+'</div><small data-deal-risk>'+(m.probability>=75?"Alta chance":m.probability>=45?"Chance moderada":"Baixa chance")+'</small></div>'+
-    '<div class="deal-metrics"><div><span>'+m.label+'</span><b data-deal-margin class="'+(m.margin>=0?"positive":"negative")+'">'+compact(m.margin)+'</b></div><div><span>'+(sell?"Recebimento em dinheiro":"Total a pagar")+'</span><b data-deal-cash>'+compact(m.cash)+'</b></div></div>'+
-    btn("Enviar contraproposta","negotiate",attrs,"primary deal-submit")+btn("Aceitar oferta do cliente","accept-price",attrs,"outline")+
+     '<div class="deal-metrics">'+(sell&&desired?'<div><span>Bônus de preferência</span><b class="positive" data-deal-bonus>'+(m.bonus?"+"+compact(m.bonus):"—")+'</b></div>':'')+(sell?'<div><span>Recebimento bruto estimado</span><b data-deal-gross>'+compact(m.stockAvailable?m.gross:0)+'</b></div>':'')+'<div><span>'+m.label+'</span><b data-deal-margin class="'+(m.margin>=0?"positive":"negative")+'">'+compact(m.margin)+'</b></div><div><span>'+(sell?"Recebimento em dinheiro":"Total a pagar")+'</span><b data-deal-cash>'+compact(m.cash)+'</b></div></div>'+
+    btn("Enviar contraproposta","negotiate",actionAttrs,"primary deal-submit")+btn("Aceitar oferta do cliente","accept-price",actionAttrs,"outline")+
     '<div class="deal-secondary">'+(inline?"":btn("Abrir conversa","deal-chat",attrs,"ghost small"))+btn("Encerrar negociação","close-chat",attrs,"ghost small")+'</div></aside></div>';
 }
 export function chatDealSummary(s,c) {

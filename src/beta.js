@@ -12,7 +12,7 @@ export function ensureQuota(s,type){refreshLimits(s);const count=type==="sale"?s
 export function noteBuy(s){s.dailyPurchases=(s.dailyPurchases||0)+1;}
 export function noteSale(s,received,cost,loss=0){s.dailyRevenue=(s.dailyRevenue||0)+received;s.dailyProfit=(s.dailyProfit||0)+received-cost;if(loss>0){s.defaults=(s.defaults||0)+1;s.defaultLoss=(s.defaultLoss||0)+loss;s.dailyDefaults=(s.dailyDefaults||0)+1;s.dailyDefaultLoss=(s.dailyDefaultLoss||0)+loss;}}
 export function rankingScore(p){return Math.max(0,Math.round((p.sales||0)*120+(p.revenue||0)/1000+(p.profit||0)/500-(p.defaults||0)*200-(p.defaultLoss||0)/500));}
-export function publicSummary(s,uid,now=Date.now()){return {uid,name:s.name,league:s.league||0,sales:s.sales,revenue:s.revenue,profit:s.profit,defaults:s.defaults||0,defaultLoss:s.defaultLoss||0,score:rankingScore(s),roundScore:rankingScore({sales:s.dailySales,revenue:s.dailyRevenue,profit:s.dailyProfit,defaults:s.dailyDefaults,defaultLoss:s.dailyDefaultLoss}),wealth:s.cash+s.inventory.reduce((a,u)=>a+(getItem(u.modelId)?.price||0)*u.condition/100,0)+s.collection.reduce((a,u)=>a+(getItem(u.modelId)?.price||0),0)+(s.sharedReservations||[]).reduce((n,r)=>n+(r.vehicle?(getItem(r.vehicle.modelId)?.price||0)*r.vehicle.condition/100:r.price||0),0),roundDay:s.limitDay||dayKey(now),previousRound:s.previousRound||null,updated:now};}
+export function publicSummary(s,uid,now=Date.now()){return {uid,name:s.name,league:s.league||0,sales:s.sales,revenue:s.revenue,profit:s.profit,defaults:s.defaults||0,defaultLoss:s.defaultLoss||0,score:rankingScore(s),roundScore:rankingScore({sales:s.dailySales,revenue:s.dailyRevenue,profit:s.dailyProfit,defaults:s.dailyDefaults,defaultLoss:s.dailyDefaultLoss}),wealth:s.cash+s.inventory.reduce((a,u)=>a+(getItem(u.modelId)?.price||0)*u.condition/100,0)+s.collection.reduce((a,u)=>a+(getItem(u.modelId)?.price||0),0)+(s.auctions||[]).filter(a=>!a.settled&&(a.seller==="player"||a.leader==="player")).reduce((n,a)=>n+(a.seller==="player"?a.base:a.bid),0)+(s.sharedReservations||[]).reduce((n,r)=>n+(r.vehicle?(getItem(r.vehicle.modelId)?.price||0)*r.vehicle.condition/100:r.price||0),0)-(s.bills||0),roundDay:s.limitDay||dayKey(now),previousRound:s.previousRound||null,updated:now};}
 export function leagueRivals(now=Date.now()) {
  const day=Math.floor((now-3*3600000)/DAY), elapsed=((now-3*3600000)%DAY)/DAY;
  return leagueNames.map((r,i)=>{const jitter=((i*71+day*31)%97)/97;const sales=Math.floor(elapsed*(5+r.league*7+jitter*10));const revenue=sales*(45000+r.league*220000)*(0.7+jitter);const profit=Math.round(revenue*(.06+jitter*.12));const defaults=Math.floor(sales*.025*jitter);const x={id:r.id,uid:r.id,name:r.name.split(" ")[1]+" Motors · "+r.name.split(" ")[0],owner:r.name,league:r.league,sales,revenue:Math.round(revenue),profit,defaults,wealth:Math.round((r.league+1)*500000+revenue*.4),style:["prudente","agressivo","premium","econômico","urgente"][i%5],virtual:true};x.score=rankingScore(x);x.roundScore=x.score;return x;});
@@ -26,20 +26,40 @@ export const eventTemplates=[
 ].map(([id,title,metric,goal])=>({id,title,metric,goal}));
 export const metricValue=(s,metric)=>metric==="stock"?s.inventory.length:metric==="luxury"?s.inventory.filter(u=>["Luxo","CarPass","VIP","Esportivos"].includes(getItem(u.modelId)?.category)).length:metric==="classics"?s.inventory.filter(u=>getItem(u.modelId)?.category==="Clássicos").length:metric==="collection"?s.collection.length:metric==="safeSales"?Math.max(0,s.sales-(s.defaults||0)):(s[metric]||0);
 export function eventWindow(now=Date.now()){const slot=Math.floor(now/PERIOD),start=slot*PERIOD,t=eventTemplates[slot%eventTemplates.length];return {...t,id:"period-"+slot,group:"Periódico",start,end:start+PERIOD};}
-function scale(s){return Math.max(1,Math.min(30,s.level||1,Math.ceil(Math.log10(Math.max(1,s.cash)/100000+1)*5)));}
+// O patrimônio, e não apenas o caixa disponível, determina a escala do desafio.
+function scale(s){
+ const wealth=Math.max(0,(s.cash||0)+(s.inventory||[]).reduce((n,u)=>n+(getItem(u.modelId)?.price||0),0)+(s.collection||[]).reduce((n,u)=>n+(getItem(u.modelId)?.price||0),0));
+ return Math.max(1,Math.min(100,Math.max(Math.ceil(Math.sqrt(wealth/150000)),s.level||1)));
+}
+const cumulative=metric=>!["stock","collection","luxury","classics"].includes(metric);
+const careerIndex=s=>Math.floor((s.eventClaims||[]).filter(x=>x.startsWith("career-")).length/3);
+const seasonInfo=now=>{const d=new Date(now-3*3600000),year=d.getUTCFullYear(),quarter=Math.floor(d.getUTCMonth()/3);return {id:"season-"+year+"-"+quarter,end:Date.UTC(year,quarter*3+3,1,3)};};
+const careerGoal=(s,t,i)=>Math.round(t.goal*scale(s)*(i+1));
+const baseline=(s,m)=>cumulative(m)?metricValue(s,m):0;
 export function betaEvents(s,now=Date.now()){
- const factor=scale(s),period=eventWindow(now),quarter=Math.floor(new Date(now).getUTCMonth()/3),year=new Date(now).getUTCFullYear();
- const careerIndex=Math.floor((s.eventClaims||[]).filter(x=>x.startsWith("career-")).length/3);
- const make=(id,group,title,metric,goal,extra={})=>{const progress=Math.max(0,metricValue(s,metric)-(extra.baseline||0));const cash=Math.max(2500,Math.round((goal*(metric==="revenue"?.035:metric==="profit"?.12:1800))*factor));return {id,group,title,metric,goal,progress,cash,pistons:250*factor,fragments:group==="Temporada"?1:0,...extra};};
- const novice=[["popular","Venda de Populares","popularSales",2],["sales","Mestre de Vendas","sales",3],["revenue","Faturando Alto","revenue",150000]].map(([id,t,m,g])=>make("novice-"+id,"Início",t,m,g,{carId:id==="sales"?"v1":null}));
- const career=eventTemplates.slice(0,3).map(t=>make("career-"+careerIndex+"-"+t.id,"Carreira",t.title,t.metric,Math.round(t.goal*factor*(careerIndex+1))));
- const season=make("season-"+year+"-"+quarter,"Temporada","Desafio da temporada","revenue",500000*factor,{end:Date.UTC(year,quarter*3+3,1,3),fragments:3});
- const current=s.eventWindow?.id===period.id?s.eventWindow:null;
- const periodic=make(period.id,"Periódico",period.title,period.metric,Math.round(period.goal*factor),{start:period.start,end:period.end,baseline:current?.baseline??metricValue(s,period.metric)});
- const custom=(s.adminEvents||[]).filter(e=>e.start<=now&&now<e.end).map(e=>make(e.id,"Especial",e.title,e.metric,e.goal,{cash:e.cash,pistons:e.pistons,fragments:e.fragments,carId:e.carId||null,start:e.start,end:e.end,baseline:s.eventBaselines?.[e.id]??metricValue(s,e.metric)}));
- return [...(s.level<=3?novice:novice.filter(e=>!s.eventClaims.includes(e.id)&&e.progress>=e.goal)),...career,season,periodic,...custom];
+ updateEventBaselines(s,now);
+ const factor=scale(s),period=eventWindow(now),season=seasonInfo(now),index=careerIndex(s);
+ const make=(id,group,title,metric,goal,extra={})=>{const progress=Math.max(0,metricValue(s,metric)-(extra.baseline||0));const cash=Math.max(2500,Math.round((goal*(metric==="revenue"?.035:metric==="profit"?.12:1800))*Math.min(factor,4)));return {id,group,title,metric,goal,progress,cash,pistons:250*Math.min(factor,10),fragments:group==="Temporada"?1:0,...extra};};
+ const novice=[["popular","Venda de Populares","popularSales",2],["sales","Mestre de Vendas","sales",3],["revenue","Faturando Alto","revenue",150000]].map(([id,t,m,g])=>make("novice-"+id,"Início",t,m,g,{cash:id==="revenue"?7500:3500,pistons:250,carId:id==="sales"?"v1":null}));
+ const career=eventTemplates.slice(0,3).map(t=>{const id="career-"+index+"-"+t.id,plan=s.eventPlans[id];return make(id,"Carreira",t.title,t.metric,plan.goal,{baseline:plan.baseline});});
+ const seasonPlan=s.eventPlans[season.id];
+ const seasonal=make(season.id,"Temporada","Desafio da temporada","revenue",seasonPlan.goal,{baseline:seasonPlan.baseline,end:season.end,fragments:3});
+ const current=s.eventWindow;
+ const periodic=make(period.id,"Periódico",period.title,period.metric,current.goal,{start:period.start,end:period.end,baseline:current.baseline});
+ const custom=(s.adminEvents||[]).filter(e=>e.start<=now&&now<e.end).map(e=>make(e.id,"Especial",e.title,e.metric,e.goal,{cash:e.cash,pistons:e.pistons,fragments:e.fragments,carId:e.carId||null,start:e.start,end:e.end,baseline:s.eventBaselines[e.id]}));
+ return [...(s.level<=3?novice:novice.filter(e=>!(s.eventClaims||[]).includes(e.id)&&e.progress>=e.goal)),...career,seasonal,periodic,...custom];
 }
 export function updateEventBaselines(s,now=Date.now()){
- const w=eventWindow(now);if(s.eventWindow?.id!==w.id)s.eventWindow={id:w.id,baseline:["stock","collection","luxury","classics"].includes(w.metric)?0:metricValue(s,w.metric)};
- s.eventBaselines??={};for(const e of s.adminEvents||[])if(e.start<=now&&now<e.end&&s.eventBaselines[e.id]===undefined)s.eventBaselines[e.id]=["stock","collection","luxury","classics"].includes(e.metric)?0:metricValue(s,e.metric);
+ s.eventClaims??=[];s.eventPlans??={};s.eventBaselines??={};
+ const w=eventWindow(now),season=seasonInfo(now),ci=careerIndex(s);
+ if(s.eventWindow?.id!==w.id)s.eventWindow={id:w.id,baseline:baseline(s,w.metric),goal:Math.round(w.goal*scale(s))};
+ s.eventWindow.goal??=Math.round(w.goal*scale(s));
+ const ids=new Set([season.id]);
+ s.eventPlans[season.id]??={baseline:baseline(s,"revenue"),goal:500000*scale(s)};
+ for(const t of eventTemplates.slice(0,3)){const id="career-"+ci+"-"+t.id;ids.add(id);s.eventPlans[id]??={baseline:ci===0?0:baseline(s,t.metric),goal:careerGoal(s,t,ci)};}
+ // Apenas a rodada atual e a temporada atual precisam de metas e baselines.
+ for(const id of Object.keys(s.eventPlans))if(!ids.has(id))delete s.eventPlans[id];
+ for(const e of s.adminEvents||[])if(e.start<=now&&now<e.end&&s.eventBaselines[e.id]===undefined)s.eventBaselines[e.id]=baseline(s,e.metric);
+ const activeIds=new Set((s.adminEvents||[]).filter(e=>e.end>now).map(e=>e.id));
+ for(const id of Object.keys(s.eventBaselines))if(!activeIds.has(id))delete s.eventBaselines[id];
 }

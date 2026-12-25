@@ -437,9 +437,11 @@ export const cars = rows.map((r, i) => ({
 }));
 // Acrescenta sem renumerar os 142 modelos existentes.
 for (const [i,r] of seasonRows.entries()) cars.push({id:"v"+(143+i),brand:r[0],model:r[1],year:r[2],price:r[3],category:r[4],power:r[5],fuel:r[6],season:2,releaseAt:SEASON_RELEASE,fragments:r[4]==="Fragmentos"?30+i:0,transmission:"Automática",seats:i===0?2:4,media:{render:{file:"assets/season-2027.webp",index:i,rows:4,cols:4},illustrative:true}});
-for(const c of cars) { c.basePrice=c.price; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats}; }
+// Os dois modelos anteriormente sem data também ganham um lançamento automático.
+for(const c of cars.filter(c=>c.category==="Em breve")){c.releaseAt=SEASON_RELEASE;c.futureCategory=c.brand==="Ford"?"CarPass":"Esportivos";}
+for(const c of cars) { c.basePrice=c.price; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category}; }
 export function applyCatalog(now=Date.now(),overrides={}) {
-  for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);c.specs=o.specs||{}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.price=marketPrice(c,now,typeof o.price==="number"?o.price:c.basePrice);}
+  for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);if(c.futureCategory&&now>=c.releaseAt)c.category=c.futureCategory;c.specs=o.specs||{}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.price=marketPrice(c,now,typeof o.price==="number"?o.price:c.basePrice);}
   const divo=cars.find(c=>c.id==="v143"); divo.price=Math.max(divo.price,Math.max(...cars.filter(c=>c!==divo).map(c=>c.price))+1000000);
 }
 const collectiblesData = [
@@ -504,7 +506,7 @@ export const getItem = (id) => items.find((x) => x.id === id);
 export const regularCars = cars.filter(
   (x) =>
     !["CarPass", "Fragmentos", "Leilão", "Coleção", "Em breve", "VIP", "Supercoleção"].includes(
-      x.category,
+      x.futureCategory||x.category,
     ),
 );
 export const divisions = [

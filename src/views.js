@@ -697,7 +697,7 @@ export function club(s, tab, role=null) {
                 : p.ipvaTokens?num(p.ipvaTokens)+" bônus IPVA":p.superTokens?num(p.superTokens)+" Super Vendas":p.megaphones?num(p.megaphones)+" megafones":num(p.pistons) + " pistões virtuais") +
           '</p>'+(p.vip&&activeVIP(s)?'<p>Válido até '+new Date(s.vipUntil).toLocaleString("pt-BR")+'</p>':"")+
           '<a class="btn primary" href="'+esc(whatsappURL)+'" target="_blank" rel="noopener noreferrer">Chamar no WhatsApp</a>'+
-          (privileged(role)?btn("Entrega de teste","pack",'data-id="'+p.id+'"',"outline"):"")+
+          (role==="admin"?btn("Entrega de teste · Admin","pack",'data-id="'+p.id+'"',"outline"):"")+
           "</article>",
       )
       .join("") +

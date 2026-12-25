@@ -74,7 +74,7 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
 
 export function marketVehicleCard(c,s) {
   let label="Comprar veículo", action="buy", id=c.id, status="";
-  if(!availableAt(c,s)||c.category==="Em breve") { label="Em breve · indisponível"; action="";status=c.season===2? "Temporada 2 · 01/01/2027 (BRT)":"Lançamento futuro"; }
+  if(!availableAt(c,s)||c.category==="Em breve") { label="Em breve · indisponível"; action="";status=c.season===2? "Temporada 2 · 01/01/2027 (BRT)":c.releaseAt?"Lançamento · "+new Date(c.releaseAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}):"Lançamento futuro"; }
   else if(c.category==="CarPass" && !s.pass) { label="Chamar no WhatsApp · CarPass"; action="pack"; id="pass"; }
   else if(c.category==="VIP" && !s.vip) { label="Chamar no WhatsApp · VIP"; action="pack"; id="vip"; }
   else if(purchaseBlock(c,s)&&s.tutorialComplete) {label=purchaseBlock(c,s);action="";}

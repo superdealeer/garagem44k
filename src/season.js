@@ -24,7 +24,7 @@ export const seasonRows = [
 export const releaseAt = c => c.season===2 ? SEASON_RELEASE : c.releaseAt || 0;
 export const activeVIP = (s,now=Date.now()) => Number(s.vipUntil||0)>now;
 export const availableAt = (c,s,now=Date.now()) => now >= (c.season===2 && activeVIP(s,now)?EARLY_RELEASE:releaseAt(c));
-export const auctionNPCAllowed = (c,now=Date.now()) => c.season!==2 || now>=SEASON_RELEASE+15*DAY;
+export const auctionNPCAllowed = (c,now=Date.now()) => c.season===2 ? now>=SEASON_RELEASE+15*DAY : !c.releaseAt||now>=c.releaseAt;
 export const requiredLevel = c => c.levelRequired || ((c.basePrice??c.price)<85000 ? 1 : Math.min(30,Math.max(2,Math.ceil(Math.log2((c.basePrice??c.price)/85000)*2.3))));
 export function purchaseBlock(c,s,now=Date.now()){
   if(!availableAt(c,s,now)) return "Em breve";

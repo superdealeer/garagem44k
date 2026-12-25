@@ -6,6 +6,7 @@ import { applyCatalog,getItem,cars } from "./catalog.js";
 import * as E from "./engine.js";
 import { dayKey,publicSummary,leagueCuts,leagueRivals,eventTemplates,updateEventBaselines,ensureQuota } from "./beta.js";
 import { execute,adminEdit,privileged,staffRole,sanitizeName } from "./domain-commands.js";
+import { virtualReply } from "./broadcast.js";
 import { lotteryWindow,chooseLottery } from "./lottery.js";
 import { reserve,reservations,finalListing,settleReservation,acceptWant } from "./shared-trade.js";
 const KEY="garagem44k-v3-tutorial";
@@ -25,7 +26,8 @@ class FirebaseStore {
  async init(){
   const {enabled,emulator,...config}=firebaseConfig;
   if(!enabled||!config.apiKey||!config.projectId)return null;
-  const base="https://www.gstatic.com/firebasejs/12.6.0/";
+  // SDK oficial Firebase 12.6.0 servido junto ao site: evita falha de CDN externa.
+  const base="./vendor/firebase/";
   const [app,auth,db]=await Promise.all(["app","auth","firestore"].map(x=>import(base+"firebase-"+x+".js")));
   this.a=auth;this.d=db;this.app=app.initializeApp(config);this.auth=auth.getAuth(this.app);this.db=db.getFirestore(this.app);
   if(emulator){auth.connectAuthEmulator(this.auth,"http://127.0.0.1:9099");db.connectFirestoreEmulator(this.db,"127.0.0.1",8081);}
@@ -40,8 +42,9 @@ class FirebaseStore {
  tx(fn){return this.d.runTransaction(this.db,fn);}
  async register(email,password,name){
   if(!this.configured)throw Error("Configure o Firebase antes de criar contas.");
+  const label=sanitizeName(typeof name==="string"?name:name?.name);
   this.user=(await this.a.createUserWithEmailAndPassword(this.auth,email.trim(),password)).user;
-  try{return await this.command("init",{name:typeof name==="string"?name:name?.name});}
+  try{if(this.a.updateProfile)await this.a.updateProfile(this.user,{displayName:label});return await this.command("init",{name:label});}
   catch(e){await this.a.signOut(this.auth);this.user=null;throw e;}
  }
  async login(email,password){
@@ -51,6 +54,7 @@ class FirebaseStore {
  }
  enqueue(fn){const p=this.queue.catch(()=>{}).then(fn);this.queue=p;return p;}
  writePlayer(tx,uid,s,now){const safe=plain(s);delete safe.uiRole;tx.set(this.doc("players",uid),{state:safe,updated:now});tx.set(this.doc("leaderboard",uid),publicSummary(safe,uid,now));}
+ async profile(uid){this.check();const snap=await this.get("leaderboard",uid);if(!snap.exists())throw Error("Perfil indisponível.");return snap.data();}
  async rank(){if(!this.user)return [];const d=this.d;const s=await d.getDocs(d.query(this.col("leaderboard"),d.limit(200)));return s.docs.map(x=>x.data());}
  // Relógio compartilhado: só um cliente vence a transação de cada rodada.
  // Sem jogadores conectados, a próxima abertura recupera a rodada pendente.
@@ -96,7 +100,7 @@ class FirebaseStore {
     const [p,roleSnap,w]=await Promise.all([tx.get(this.doc("players",uid)),tx.get(this.doc("roles",uid)),tx.get(this.doc("world","current"))]);
     notBanned(roleSnap.data());const role=roleSnap.data()?.role||null,world=w.data()||{};
     let s=p.data()?.state;
-    if(!s){if(command!=="init")throw Error("Crie sua concessionária primeiro.");s=E.newGame(sanitizeName(args.name||"Minha concessionária"));s.tutorialComplete=true;s.tutorial=14;}
+    if(!s){if(command!=="init")throw Error("Crie sua concessionária primeiro.");s=E.newGame(sanitizeName(args.name||this.user?.displayName||"Minha concessionária"));s.tutorialComplete=true;s.tutorial=14;}
     s=prepare(s,world,now);
     // Todas as leituras precedem as gravações, inclusive custódias.
     const ids=[...new Set(reservations(s).map(r=>r.listingId))];
@@ -135,6 +139,7 @@ class FirebaseStore {
    return this.tx(async tx=>{
     const [c,t]=await Promise.all([tx.get(this.doc("roles",uid)),tx.get(this.doc("roles",target))]);notBanned(c.data());if(c.data()?.role!==role)throw Error("Permissão alterada.");
     if(t.data()?.role==="admin"&&role!=="admin")throw Error("Administrador protegido.");
+    if(role==="mod"&&t.data()?.role)throw Error("Moderador não pode suspender a equipe.");
     tx.set(this.doc("roles",target),op==="setRole"?{role:a.role}:{banned:op==="ban"},{merge:true});tx.set(this.auto("audit"),{actor:uid,target,op,at:now});return {ok:true};
    });
   }
@@ -175,23 +180,28 @@ class FirebaseStore {
    if(!p.exists())throw Error("Crie sua conta.");const s=prepare(p.data().state,w.data()||{},now);
    if(op==="megaphone"){
     const text=String(a.text||"").trim().slice(0,160);if(!text||s.megaphones<1)throw Error("Megafone indisponível.");if(now-(s.lastMegaphone||0)<30000)throw Error("Aguarde 30 segundos.");
-    s.megaphones--;s.lastMegaphone=now;tx.set(this.auto("broadcasts"),{uid,name:s.name,text,at:now});this.writePlayer(tx,uid,s,now);return {ok:true};
+    s.megaphones--;s.lastMegaphone=now;const message=this.auto("broadcasts");
+    tx.set(message,{uid,name:s.name,text,at:now});
+    const reply=virtualReply(text,s,now);
+    if(reply)tx.set(this.doc("broadcasts","reply-"+message.id),{...reply,replyTo:message.id});
+    this.writePlayer(tx,uid,s,now);return {ok:true};
    }
    if(["want","offerCar","auctionCar"].includes(op)){
     const model=ID(a.model),c=getItem(model),price=int(a.price);if(!cars.includes(c)||price<1||price>c.price*15)throw Error("Modelo ou preço inválido.");
     const lot=this.auto("listings"),kind=op==="want"?"want":op==="auctionCar"?"auction":"sell";let vehicle=null,unitId=null;
+    if(kind==="auction"&&price<Math.round(c.price*.8))throw Error("Lance inicial mínimo: 80% do valor-base.");
     if(kind!=="want"){
      if(kind==="auction"&&c.category==="Supercoleção")throw Error("Supercoleção somente em negociação direta.");
      unitId=ID(a.unit);vehicle=reserve(s,{kind:"listing",id:lot.id,listingId:lot.id,unitId,modelId:model}).vehicle;
     }
-    tx.set(lot,{uid,name:s.name,modelId:model,unitId,vehicle,price,kind,status:"open",at:now,end:now+(kind==="auction"?120000:7*86400000),bidCount:0});
+    tx.set(lot,{uid,name:s.name,modelId:model,unitId,vehicle,price,basePrice:c.price,kind,status:"open",at:now,end:now+(kind==="auction"?120000:7*86400000),bidCount:0});
     this.writePlayer(tx,uid,s,now);return {id:lot.id};
    }
    const listing=this.doc("listings",ID(a.id)),snap=await tx.get(listing),l=snap.data();
    if(!l||l.status!=="open"||l.end<=now)throw Error("Anúncio encerrado.");
    if(op==="cancel"){if(l.uid!==uid||l.leader)throw Error("Não é possível cancelar este lote.");tx.update(listing,{status:"closed"});return {ok:true};}
    if(op==="makeOffer"){
-    if(l.uid===uid)throw Error("Seu próprio anúncio.");const price=int(a.price);if(price<1||price>getItem(l.modelId).price*15)throw Error("Valor inválido.");
+    if(l.uid===uid)throw Error("Seu próprio anúncio.");const price=int(a.price);if(price<1||price>(l.basePrice||getItem(l.modelId).price)*15)throw Error("Valor inválido.");
     if(l.kind==="auction"){
      if(l.leader===uid)throw Error("Você já lidera.");if(price<(l.leader?l.price+Math.max(100,Math.round(l.price*.035)):l.price))throw Error("Lance abaixo do mínimo.");
      const id=E.uid();reserve(s,{kind:"bid",id,listingId:listing.id,price,modelId:l.modelId});

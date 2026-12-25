@@ -33,7 +33,7 @@ export function requestFor(p,scope="model") {
     scope:p.lockedUnit?"unit":scope,
     modelId:c.id, brand:c.brand, category:c.category,
     minYear:scope==="model"?c.year:Math.max(c.year>=2010?2010:1900,c.year-5),
-    minPower:scope==="power"?Math.max(50,Math.floor(c.power*.8)):0, fuel:scope==="fuel"?c.fuel:null,
+    minPower:scope==="power"&&c.power>0?Math.max(1,Math.floor(c.power*.8)):0, fuel:scope==="fuel"?c.fuel:null,
     minAmount:round(p.target*.8),
     maxAmount:Math.max(round(p.ceiling*1.12),round(p.target*1.15)),
   };
@@ -51,22 +51,38 @@ export function quoteFor(p,u) {
   const ratio=(candidate.price*Math.max(1,u.condition))/(ref.price*Math.max(1,b.condition));
   return {target:Math.max(1,round(b.target*ratio)),floor:Math.max(1,round(b.floor*ratio)),ceiling:Math.max(1,round(b.ceiling*ratio))};
 }
+// A preferência fica vinculada à intenção do cliente, não ao veículo
+// atualmente selecionado. Saves 3.2 usam request.modelId como referência.
+export function preferredModelId(p){
+  if(p.type!=="sell"||!(Number(p.exactBonus)>0))return null;
+  const id=p.desiredModelId||p.request?.modelId||p.quoteBasis?.modelId||p.modelId;
+  return getItem(id)?id:null;
+}
+export function modelBonusPercent(p,modelId){
+  return modelId&&modelId===preferredModelId(p)?clamp(round(Number(p.exactBonus)||0),0,15):0;
+}
+export const modelBonus=(p,modelId,amount)=>round(Math.max(0,Number(amount)||0)*modelBonusPercent(p,modelId)/100);
+
+// Compatibilidade partilhada entre estoque real e sugestões de compra.
+// A preferência pelo modelo é separada dos requisitos obrigatórios.
+export function matchesRequest(p,u){
+  const req=requestFor(p),c=getItem(u.modelId);
+  if(!c||p.type!=="sell")return false;
+  if(req.scope==="unit")return u.id===p.unitId&&u.modelId===p.modelId;
+  if(req.scope==="model"&&c.id!==req.modelId&&(!req.allowAlternatives||c.category!==req.category))return false;
+  if(req.scope==="brand"&&c.brand!==req.brand)return false;
+  if(req.scope==="category"&&c.category!==req.category)return false;
+  if(c.year<req.minYear||req.minPower&&c.power<req.minPower||req.fuel&&c.fuel!==req.fuel)return false;
+  if(u.id===quoteBasis(p).unitId&&u.modelId===quoteBasis(p).modelId)return true;
+  const q=quoteFor(p,u);
+  return q.target>=req.minAmount&&q.target<=req.maxAmount;
+}
 export function compatibleUnits(s,p) {
-  if(p.type!=="sell") return [];
-  const req=requestFor(p);
-  return s.inventory.filter(u=>{
-    const c=getItem(u.modelId);
-    if(!c || s.chat.some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id)) return false;
-    if(req.scope==="unit") return u.id===p.unitId;
-    if(req.scope==="model"&&c.id!==req.modelId&&(!req.allowAlternatives||c.category!==req.category)) return false;
-    if(req.scope==="brand"&&c.brand!==req.brand) return false;
-    if(req.scope==="category"&&c.category!==req.category) return false;
-    if(c.year<req.minYear || req.minPower&&c.power<req.minPower || req.fuel&&c.fuel!==req.fuel) return false;
-    // A unidade original é sempre compatível, se ainda disponível.
-    if(u.id===quoteBasis(p).unitId) return true;
-    const q=quoteFor(p,u);
-    return q.target>=req.minAmount&&q.target<=req.maxAmount;
-  });
+  if(p.type!=="sell")return [];
+  return s.inventory.filter(u=>matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
+}
+export function selectedStock(s,p){
+  return p.type==="sell"?compatibleUnits(s,p).find(u=>u.id===p.unitId&&u.modelId===p.modelId):null;
 }
 
 export function selectUnit(s,c,id) {
@@ -76,22 +92,27 @@ export function selectUnit(s,c,id) {
   if(c.unitId===id) return c;
   c.request=requestFor(c);
   c.quoteBasis=quoteBasis(c);
+  c.desiredModelId=preferredModelId(c);
   const q=quoteFor(c,u);
   c.unitId=u.id; c.modelId=u.modelId; c.condition=u.condition;
   c.target=q.target; c.floor=q.floor; c.ceiling=q.ceiling; c.offer=q.target;
   c.messages.push({by:"npc",text:"Este "+getItem(c.modelId).model+" também atende ao que procuro. Podemos negociar pelo valor indicado."});
   return c;
 }
-export function negotiationMetrics(s,c,amount,boost=false,trade=false) {
+export function negotiationMetrics(s,c,amount,boost=false,trade=false,superSale=false) {
   amount=Number(amount);
-  if(!Number.isFinite(amount)||amount<=0) amount=0;
-  const car=getItem(c.modelId), u=s.inventory.find(x=>x.id===c.unitId);
+  if(!Number.isFinite(amount)||amount<=0)amount=0;
+  const car=getItem(c.modelId),u=selectedStock(s,c),sell=c.type==="sell";
   const reference=round(car.price*(c.condition||100)/100);
-  const cost=c.type==="sell"?(u?.cost??reference):reference;
-  const bonus=c.type==="sell"?round(amount*(c.modelId===(c.request?.modelId||c.modelId)?(c.exactBonus||0):0)/100):0;
-  const margin=c.type==="sell"?amount+bonus-cost:reference-amount;
+  const cost=sell?(u?.cost??reference):reference;
+  const stockAvailable=!sell||!!u;
+  const bonus=sell&&u?modelBonus(c,u.modelId,amount):0;
+  const multiplier=sell&&superSale?2:1;
+  const gross=stockAvailable?(amount+bonus)*multiplier:0;
+  const margin=sell?(stockAvailable?gross-cost:0):reference-amount;
   const delta=c.target>0?round((amount/c.target-1)*100):0;
-  const exchange=trade&&c.type==="sell"&&c.tradeId?c.tradeValue:0;
-  return {probability:chance(c,amount,boost),delta,margin,reference,cost,cash:amount+bonus-exchange,exchange,bonus,
-    label:c.type==="sell"?"Lucro potencial":"Diferença para referência"};
+  const exchange=trade&&sell&&c.tradeId?c.tradeValue:0;
+  return {probability:stockAvailable?chance(c,amount,boost):0,delta,margin,reference,cost,
+    cash:stockAvailable?gross-exchange:0,exchange,bonus,gross,stockAvailable,bonusPercent:u?modelBonusPercent(c,u.modelId):0,
+    label:sell?"Lucro potencial":"Diferença para referência"};
 }

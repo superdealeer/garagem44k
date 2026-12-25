@@ -272,23 +272,38 @@ function render() {
                         );
   app.innerHTML = V.shell(s, page, body, storage.mode, storage.user, guide(),storage.role);
   restoreCards(app,cardStates);
+  // O coração acompanha cada imagem do modelo, inclusive propostas e Connect.
+  updateFavoriteMarkers(app);
   bindSwipe();
   bindInputs();
   if (page === "chat") {
     $("#messages")?.scrollTo(0, 100000);
   }
 }
+function updateFavoriteMarkers(root){
+  const favorites=new Set(s?.favoriteCars||[]);
+  root.querySelectorAll("[data-model-image]").forEach(el=>{
+    if(!favorites.has(el.dataset.modelImage)||el.closest(".vehicle-flip-card"))return;
+    if(el.tagName==="IMG"){el.parentElement?.classList.add("favorite-image-flag");}
+    else el.classList.add("favorite-image-flag");
+  });
+}
 function showModal(title, body, kind = "", data = null) {
   modalKind = kind;
   modalData = data;
+  const customer=kind==="negotiation"?s?.chat?.find(c=>c.id===data):null;
+  const risk=Number(customer?.defaultRisk||0);
+  const paymentTag=customer?.type==="sell"?'<span class="deal-payment-tag '+(risk<=5?'safe':risk>=10?'risky':'')+'">'+(risk===0?'Confiável':risk<=5?'Risco baixo':risk>=10?'Risco alto':'Atenção')+'</span>':"";
+
   modalRoot.innerHTML =
     '<div class="modal-backdrop" data-action="backdrop"><section class="modal '+(kind === "negotiation" ? "deal-modal" : "")+'" role="dialog" aria-modal="true" aria-label="' +
     esc(title) +
     '"><header><h2>' +
     esc(title) +
-    '</h2><button class="close" data-action="modal-close" aria-label="Fechar">×</button></header><div class="modal-body">' +
+    '</h2>'+(kind==='negotiation'?'<div class="deal-header-actions">'+paymentTag:'')+'<button class="close" data-action="modal-close" aria-label="Fechar">×</button>'+(kind==='negotiation'?'</div>':'')+'</header><div class="modal-body">' +
     body +
     "</div></section></div>";
+  updateFavoriteMarkers(modalRoot);
   document.body.classList.add("modal-open");
   modalRoot.querySelector(".close")?.focus();
 }
@@ -318,14 +333,15 @@ function syncDeal(desk) {
   const boost=desk.querySelector("[data-deal-boost]");
   const trade=desk.querySelector("[data-deal-trade]");
   const amount=Number(input.value);
-  const m=E.negotiationMetrics(s,c,amount,!!boost?.checked,!!trade?.checked);
-  if(desk.querySelector("[data-deal-super]")?.checked){m.margin=m.margin+m.cash;m.cash*=2;}
+  const m=E.negotiationMetrics(s,c,amount,!!boost?.checked,!!trade?.checked,!!desk.querySelector("[data-deal-super]")?.checked);
   const put=(sel,txt)=>{const el=desk.querySelector(sel); if(el)el.textContent=txt;};
   put("[data-deal-delta]",(m.delta>0?"+":"")+m.delta+"%");
   put("[data-deal-chance]",m.probability+"%");
   put("[data-mobile-chance]",m.probability+"%");
   put("[data-mobile-margin]",compact(m.margin));
   put("[data-deal-formatted]",compact(amount));
+  put("[data-deal-bonus]",m.bonus?("+"+compact(m.bonus)):"—");
+  put("[data-deal-gross]",compact(m.gross));
   put("[data-deal-risk]",m.probability>=75?"Alta chance":m.probability>=45?"Chance moderada":"Baixa chance");
   put("[data-deal-margin]",compact(m.margin));
   put("[data-deal-cash]",compact(m.cash));
@@ -341,8 +357,9 @@ function syncDeal(desk) {
   [...track.children].forEach((el,i)=>el.style.setProperty("--fill",Math.max(0,Math.min(100,(m.probability/100*12-i)*100))+"%"));
   slider.setAttribute("aria-valuetext",BRL(amount));
   slider.style.setProperty("--range",Math.max(0,Math.min(100,(Number(slider.value)-Number(slider.min))/(Number(slider.max)-Number(slider.min))*100))+"%");
-  const valid=Number.isFinite(amount)&&amount>0&&amount<=Number(input.max)&&(!m.exchange||amount>=m.exchange);
+  const valid=m.stockAvailable&&Number.isFinite(amount)&&amount>0&&amount<=Number(input.max)&&(!m.exchange||amount>=m.exchange);
   desk.querySelector('[data-action="negotiate"]').disabled=!valid;
+  desk.querySelector('[data-action="accept-price"]').disabled=!m.stockAvailable||!!(m.exchange&&c.offer<m.exchange);
 }
 function bindDealInputs(root) {
   for(const desk of root.querySelectorAll("[data-deal-id]")) {
@@ -409,8 +426,8 @@ const remoteCommands={
 function action(name,d={}){
  if(name==="back-landing"){stage="landing";closeModal();render();return;}
  if(name==="clear-filters"){if(d.scope==="auction")auctionFilters={};else{marketFilters={};marketPage=1;}render();return;}
- if(name==="find-car"){const c=getItem(d.id);if(!c)return;marketTab=!c.season||availableAt(c,s)?(c.category==="CarPass"?"pass":c.category==="VIP"?"vip":c.category==="Fragmentos"?"fragments":c.category==="Leilão"||c.category==="Supercoleção"?"favorites":"all"):"upcoming";if(c.category==="Leilão"||c.category==="Supercoleção"){auctionFilters={query:c.model};closeModal();go("auctions");return;}marketFilters={query:c.model};marketPage=1;closeModal();go("market");return;}
- if(name==="pack"&&!B.privileged(storage.role)){if(d.id==="pass"&&s?.pass){notify("CarPass já ativo.");return;}window.open(B.whatsappURL,"_blank","noopener,noreferrer");return;}
+ if(name==="find-car"){const c=getItem(d.id);if(!c)return;marketTab=availableAt(c,s)&&c.category!=="Em breve"?(c.category==="CarPass"?"pass":c.category==="VIP"?"vip":c.category==="Fragmentos"?"fragments":c.category==="Leilão"||c.category==="Supercoleção"?"favorites":"all"):"upcoming";if(c.category==="Leilão"||c.category==="Supercoleção"){auctionFilters={query:c.model};closeModal();go("auctions");return;}marketFilters={query:c.model};marketQuery="";marketFilter="Todas";marketFavorites=false;marketPage=1;closeModal();go("market");return;}
+ if(name==="pack"&&(!storage.user||storage.role!=="admin")){if(d.id==="pass"&&s?.pass){notify("CarPass já ativo.");return;}window.open(B.whatsappURL,"_blank","noopener,noreferrer");return;}
  if(!storage.user&&s?.tutorialComplete&&!["register","login","modal-close","start","intro-next"].includes(name)){authGate();return;}
  if(name==="replay-tutorial"&&storage.user){showModal("Como jogar",'<p>Arraste as propostas, compre o veículo solicitado no mercado e negocie. O seu progresso real fica preservado; o tutorial de demonstração não altera sua conta.</p>');return;}
  if(name==="nav"&&!storage.user&&s&&!s.tutorialComplete&&d.page!==tutorial[s.tutorial]?.[2]){notify("Conclua a etapa do tutorial primeiro.");return;}
@@ -431,6 +448,10 @@ function action(name,d={}){
   const op=name==="want-car"?"want":name==="real-sell"?"offerCar":name==="real-auction"?"auctionCar":"makeOffer";
   const units=l?.kind==="want"?'<label>Seu veículo<select name="unit" required>'+s.inventory.filter(u=>u.modelId===c.id).map(u=>'<option value="'+esc(u.id)+'">'+esc(c.model)+' · '+u.condition+'%</option>').join("")+'</select></label>':'<input type="hidden" name="unit" value="'+esc(u?.id||"")+'">';
   showModal("Negociação entre jogadores",'<form class="exchange-form" data-operation="'+op+'"><input type="hidden" name="model" value="'+esc(c.id)+'"><input type="hidden" name="id" value="'+esc(l?.id||"")+'">'+units+'<h2>'+esc(c.model)+'</h2><label>Valor (R$)<input type="number" name="price" min="1" required value="'+(l?.price?Math.round(l.price*(l.kind==="auction"?1.04:1)):Math.round(c.price))+'"></label><button class="btn primary">Confirmar</button></form>');return;
+ }
+ if(name==="real-profile"){
+  if(!storage.user)return;
+  storage.profile(d.uid).then(p=>showModal("Perfil · "+p.name,'<div class="panel"><h2>'+esc(p.name)+'</h2><p>Vendas: '+num(p.sales||0)+'</p><p>Faturamento: '+BRL(p.revenue)+'</p><p>Lucro: '+BRL(p.profit)+'</p><p>Patrimônio: '+BRL(p.wealth)+'</p><p>Pontos: '+num(p.score||0)+'</p></div>')).catch(e=>notify(e.message,true));return;
  }
  if(name==="cancel-listing"||name==="accept-offer"){runExchange({operation:name==="cancel-listing"?"cancel":"acceptOffer",id:d.id,offer:d.offer}).catch(e=>notify(e.message,true));return;}
  if(storage.user&&remoteCommands[name]){
@@ -811,11 +832,12 @@ function actionLocal(name,d) {
       render();
       break;
     case "pack": {
+      if(!storage.user||storage.role!=="admin")throw Error("Entrega de teste exclusiva do administrador.");
       const p = packs.find((x) => x.id === d.id);
       if (!p) throw Error("Pacote inválido.");
       showModal(
-        "Compra de teste",
-        '<div class="sandbox-notice"><b>AMBIENTE SIMULADO</b><p>Nenhum cartão, boleto, Pix ou dado financeiro será solicitado. A confirmação apenas concede os benefícios virtuais.</p></div><h2>' +
+        "Entrega administrativa de teste",
+        '<div class="sandbox-notice"><b>ACESSO EXCLUSIVO DO ADMINISTRADOR</b><p>Nenhum cartão, boleto, Pix ou dado financeiro será solicitado. A confirmação apenas concede os benefícios virtuais.</p></div><h2>' +
           esc(p.name) +
           "</h2>" + (p.pass ? "<p>Você recebe uma unidade de cada modelo CarPass atual e dos lançamentos futuros, com vagas extras automaticamente.</p>" : p.vip ? "<p>Libera o mercado VIP e credita 300 mil pistões e 10 fragmentos.</p>" : "") + "<h1>" +
           p.price.toLocaleString("pt-BR", {
@@ -835,11 +857,7 @@ function actionLocal(name,d) {
       break;
     }
     case "execute-pack":
-      doMutation(
-        () => E.simPurchase(s, d.id),
-        "Compra simulada concluída. Benefícios creditados!",
-      );
-      break;
+      throw Error("A entrega de teste exige autenticação administrativa.");
     case "redeem":
       doMutation(() => E.redeemPistons(s, 1000), "R$ 5.000 creditados.");
       break;
@@ -1005,7 +1023,7 @@ function bindSwipe() {
     dx = 0;
   };
   card.addEventListener("pointerdown", (e) => {
-    if(e.button!==0||!e.isPrimary)return;
+    if(e.button!==0||!e.isPrimary||e.target.closest("button,a,input,select"))return;
     drag = true;
     card.classList.add("dragging");
     x = e.clientX;
@@ -1189,8 +1207,12 @@ window.addEventListener("pagehide", () => {
   if (s && !storage.user) save();
 });
 async function boot(){
+ applyCatalog(Date.now());
  try{await storage.init();if(storage.user){acceptServer(await storage.command("init"));stage="game";startWatch();}else if(localGuest()){s=localGuest();stage="game";if(!s.tutorialComplete)applyGuidePage();}render();}
- catch(e){s=null;stage="landing";render();notify("Falha na conexão: "+e.message,true);}
+ catch(e){
+   if(storage.user&&/suspensa|permission-denied|insufficient permissions/i.test(e.message)){await storage.logout().catch(()=>{});}
+   s=storage.user?null:localGuest();stage=s?"game":"landing";if(s&&!s.tutorialComplete)applyGuidePage();render();notify("Falha na conexão: "+e.message,true);
+ }
 }
 boot();
 setInterval(()=>{
