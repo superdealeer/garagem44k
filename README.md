@@ -1,8 +1,8 @@
-# Garagem 44K — Beta 3.1 Spark
+# Garagem 44K — Spark 3.3 · edição de homologação
 
-Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebase Authentication e Cloud Firestore**. O aplicativo Web já está configurado para o projeto público Web garagem44k fornecido pelo proprietário. Não utiliza Cloud Functions, Cloud Scheduler, Admin SDK, Storage ou dependências npm de backend.
+Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebase Authentication e Cloud Firestore**. O aplicativo Web já está configurado para o projeto público Web garagem44k fornecido pelo proprietário. Não utiliza Cloud Functions, Cloud Scheduler, Admin SDK, Storage ou dependências npm de backend. Os módulos Firebase Web 12.6.0 são distribuídos localmente, com licença e cabeçalhos originais, para não depender de uma CDN externa durante o login.
 
-**Primeiro publique as novas regras do Firestore** incluídas neste arquivo e habilite Authentication por e-mail/senha. Veja CONFIGURAR-FIREBASE.md. As regras da Beta 3.0 bloqueavam toda escrita do cliente e são incompatíveis com esta edição.
+**Se já utiliza a Spark 3.2**, não é necessário mudar as regras nem recriar o banco. Em uma instalação nova, publique as regras do Firestore incluídas neste arquivo e habilite Authentication por e-mail/senha. Veja CONFIGURAR-FIREBASE.md. As regras da Beta 3.0 bloqueavam toda escrita do cliente e são incompatíveis com esta edição.
 
 ## Como testar
 - Extraia a pasta e sirva pelo navegador: python -m http.server 8080; abra http://localhost:8080.
@@ -40,7 +40,14 @@ Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebas
 - Loteria a cada período de 12 horas, premiando com créditos virtuais 5–25% do fundo, sem compra necessária, sem dinheiro real, sorteio de confiança (não criptográfico).
 - O projeto não implementa acesso por convite: qualquer pessoa que conheça a URL e consiga se autenticar pode criar conta se Authentication permitir. Compartilhe de forma privada; se precisar de restrição real, use lista de UIDs/convites em regras e console, a ser adaptada separadamente.
 
+## Novidades da Spark 3.3
+- Preferência opcional por modelo específico, imagem do mesmo showroom e bônus de 4% a 15% aplicado ao valor negociado somente quando a unidade escolhida corresponde ao favorito.
+- A venda exige uma unidade compatível do estoque, disponível e não reservada. Sem ela, a proposta fica na fila e o jogador pode consultar o mercado ou leilão.
+- Mesa de negociação atualizada: seleção de exemplar, custo, bônus, chance, valor bruto, lucro e recebimento em dinheiro. Mantém IPVA, Super Venda, troca, contraproposta e conversa.
+- Entrega de teste do Clube visível e executável pelo fluxo normal somente por administrador. GM mantém a entrega manual no painel; demais jogadores solicitam pelo WhatsApp.
+- Nenhuma coleção, imagem nova, migração destrutiva ou serviço Firebase adicional. Consulte ATUALIZACAO-3.3.md.
+
 ## Testes
-45 testes Node passaram: os 36 anteriores e nove novos que cobrem configuração Spark, criação de estado, sincronização, papel admin, entrega de pacotes, oferta/venda, procura, leilão, reembolso, sorteio e VIP offline. O adaptador de testes usa um banco de memória que verifica a ordem de leituras/escritas nas transações. Não testa as regras no emulador ou o serviço Firebase real. Não foram criadas contas nem feitas gravações no seu projeto. Teste em navegador e emulador requer ambiente configurado; o roteiro browser-smoke.py é opcional.
+64 testes Node aprovados (56 anteriores + 8 sobre as melhorias). Foram executados também tests/browser-smoke.py (12 telas e o modal de negociação em 1440, 390 e 360 px, tutorial e flip), tests/firestore-emulator.mjs (SDK 12.6.0 e regras no emulador) e tests/browser-firebase.py (cadastro, compra, negociação com bônus, login móvel e reload pela interface). O projeto demo isolado foi usado nos testes de nuvem; nenhum dado de produção foi alterado. Consulte HOMOLOGACAO.md.
 
 Confira a documentação e o roteiro de testes antes de divulgar.
