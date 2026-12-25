@@ -1,4 +1,9 @@
-import { filtersPanel, rankingBeta, eventsBeta, whatsappURL, privileged } from "./beta-ui.js";
+import { technicalPanel } from "./vehicle-cards.js";
+import { careerBadge,marchBanner,packDescription,progressionPage,vipGarage } from "./progression-ui.js";
+import { careerLevel,featureUnlocked,featureLevels } from "./progression.js";
+import { eventWindow } from "./beta.js";
+export { progressionPage,vipGarage };
+import { filtersPanel, rankingBeta, eventsBeta, privileged } from "./beta-ui.js";
 import { availableAt, requiredLevel, purchaseBlock, sortVehicles, filtersMatch, activeVIP, releaseAt } from "./season.js";
 /* Telas sem regras de negócio: recebem estado já validado pelo motor. */
 import {
@@ -45,15 +50,18 @@ import { marketVehicleCard, stockVehicleCard, auctionVehicleCard, favoriteFilter
 import { salesDesk, negotiationDesk, chatDealSummary } from "./deal-ui.js";
 export { negotiationDesk };
 export const nav = [
-  ["sales", "↗", "Vendas"],
+  ["sales", "$", "Vendas"],
   ["chat", "◉", "Connect"],
   ["market", "▦", "Mercado"],
+  ["stock","▤","Estoque"],
   ["auctions", "⚒", "Leilão"],
   ["store", "▤", "Minha loja"],
+  ["progression","◇","Evolução"],
   ["rank", "▥", "Ranking"],
   ["events", "◈", "Eventos"],
   ["club", "✦", "Clube 44K"],
   ["rewards", "♜", "Prêmios"],
+  ["garage","▣","Showroom VIP"],
   ["profile", "◎", "Perfil"],
 ];
 export function landing() {
@@ -121,13 +129,16 @@ export function onboarding(step) {
   );
 }
 export function shell(s, page, body, mode, user, guide, role=null) {
+  const readyEvents=eventList(s).some(e=>e.progress>=e.goal&&!s.eventClaims.includes(e.id));
+  const readyRewards=Array.from({length:Math.min(MAX_REWARD_LEVEL,Math.floor(s.xp/100))},(_,i)=>i+1).some(i=>!s.claimed.includes("f"+i)||s.pass&&!s.claimed.includes("p"+i));
+  const newEvent=typeof sessionStorage!=="undefined"&&sessionStorage.getItem("44k-event-seen")!==eventWindow().id;
   const chatCount = s.chat.filter((c) => c.status === "open").length;
   return (
     '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44</span><span>GARAGEM <b>44K</b><small>CONCESSIONÁRIA 44K</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button><div class="side-section">GERENCIAMENTO</div><nav>' +
     [...nav.map(n=>n[0]==="store"?[...n,"mobile-only"]:n),["favorites","♥","Favoritos"],...(privileged(role)?[["admin","⚙","Administração"]]:[])]
       .map(
         ([key, icon, label, extra], i) =>
-          (i === 5 ? '<div class="side-section">PROGRESSÃO</div>' : "") +
+          (key === "progression" ? '<div class="side-section">PROGRESSÃO</div>' : "") +
           '<button class="nav-item ' +
           (page === key ? "active" : "") + (extra?" "+extra:"") +
           '" data-action="nav" data-page="' +
@@ -135,7 +146,7 @@ export function shell(s, page, body, mode, user, guide, role=null) {
           '"><span class="nav-icon">' +
           icon +
           "</span>" +
-          label +
+          label + (key==="events"&&(readyEvents||newEvent)||key==="rewards"&&readyRewards?'<span class="nav-alert" aria-label="Novidade disponível"></span>':"") + (!featureUnlocked(s,key==="chat"?"connect":key)?'<small class="nav-lock">🔒</small>':"") +
           (key === "chat" && chatCount
             ? '<span class="count">' + chatCount + "</span>"
             : "") +
@@ -143,7 +154,7 @@ export function shell(s, page, body, mode, user, guide, role=null) {
       )
       .join("") +
     '</nav><div class="side-bottom"><div class="side-division">' +
-    tag(divisions[s.league||0]?.name||"Bronze","rank") +
+    careerBadge(s)+tag(divisions[s.league||0]?.name||"Bronze","rank") +
     "<b>" +
     num(s.score) +
     " pts</b>" +
@@ -162,14 +173,14 @@ export function shell(s, page, body, mode, user, guide, role=null) {
     num(s.pistons) +
     "</strong></div><div><small>FRAGMENTOS</small><strong>◆ " +
     num(s.fragments) +
-    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Ativo":"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="btn outline small desktop-only" data-action="nav" data-page="store">Minha loja</button><button class="btn outline small desktop-only" data-action="nav" data-page="club">✦ Clube</button></header><main class="content">'+
+    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Ativo":"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div>'+careerBadge(s)+'<button class="btn outline small desktop-only" data-action="nav" data-page="store">Minha loja</button><button class="btn outline small desktop-only" data-action="nav" data-page="club">✦ Clube</button></header><main class="content">'+
     body +
     "</main></section>" +
     guide +
     "</div>"
   );
 }
-export function sales(s) { return salesDesk(s); }
+export function sales(s) { return salesDesk(s)+(s.club?'<div class="panel auto-team"><b>Equipe de vendedores automática</b>'+btn(s.autoSales?"Pausar equipe":"Ativar equipe","auto-sales",'data-enabled="'+(!s.autoSales)+'"',"outline")+'</div>':""); }
 export function chats(s, selected, tab = "messages") {
   if (tab !== "messages") return socialBrowser(s, tab);
   let list = s.chat,
@@ -262,7 +273,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
     ["all", "Mercado"],
     ["stock", "Estoque (" + s.inventory.length + ")"],
     ["pass", "CarPass"],
-    ["vip", "VIP Platinum"],
+    ["vip", "Passe VIP"],
     ["fragments", "Fragmentos"],
     ["upcoming", "Em breve"],
     ["favorites","♥ Favoritos"],
@@ -295,9 +306,10 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
       btn("Expandir loja","upgrade","","outline")+"</div>"+
       filtersPanel("market",f)+'<div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"market-favorites")+'</div>'+
       (inventory.length ? '<div class="car-grid vehicle-flip-grid">'+
-        inventory.map(u=>stockVehicleCard(getItem(u.modelId),s,u)).join("")+'</div>' :
-        empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."));
+        inventory.slice((page-1)*24,page*24).map(u=>stockVehicleCard(getItem(u.modelId),s,u)).join("")+'</div>' :
+        empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."))+(inventory.length>24?'<div class="pagination">'+btn("←","market-page",'data-page="'+Math.max(1,page-1)+'"',"outline")+'<span>'+page+' / '+Math.ceil(inventory.length/24)+'</span>'+btn("→","market-page",'data-page="'+Math.min(Math.ceil(inventory.length/24),page+1)+'"',"outline")+'</div>':'');
   }
+  if(tab==="upcoming")top+=marchBanner(s);
   let data=cars.filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
   if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
   data=sortVehicles(data.filter(c=>filtersMatch(c,f)),f.sort);
@@ -307,9 +319,9 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
   let visible = data.slice((page - 1) * 12, page * 12);
   if (tab === "pass")
     top +=
-      '<div class="promo-banner"><div><div class="eyebrow orange">TEMPORADA 01 · ACESSO ESPECIAL</div><h2>CarPass 44K</h2><p>Receba uma unidade de cada CarPass atual e de todos os lançamentos da Temporada 2. Cada benefício concede uma unidade por modelo.</p>' +
+      '<div class="promo-banner"><div><div class="eyebrow orange">TEMPORADA 01 · ACESSO ESPECIAL</div><h2>CarPass 44K</h2><p>Receba uma unidade de cada CarPass atual e de futuros lançamentos elegíveis. Cada benefício concede uma unidade por modelo.</p>' +
       btn(
-        s.pass ? "CarPass ativo" : "Chamar no WhatsApp",
+        s.pass ? "CarPass ativo" : "Resgatar CarPass · pistões",
         "pack",
         'data-id="pass"',
         "primary",
@@ -317,7 +329,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
       "</div>" +
       img(cars.find(c=>c.category==="CarPass"&&c.media.render) || getItem("v31")) +
       "</div>";
-  if (tab === "vip") top += '<div class="promo-banner vip-banner"><div><div class="eyebrow orange">VIP PLATINUM</div><h2>Seleção de acesso restrito</h2><p>Compra direta exclusiva: não-VIP pode encontrar esses carros no leilão.</p>' + btn(s.vip?"VIP ativo":"Chamar no WhatsApp","pack",'data-id="vip"',"primary") + '</div>' + img(cars.find(c=>c.category==="VIP")) + "</div>";
+  if (tab === "vip") top += '<div class="promo-banner vip-banner"><div><div class="eyebrow orange">PASSE VIP</div><h2>Seleção de acesso restrito</h2><p>Compra direta exclusiva: não-VIP pode encontrar esses carros no leilão de jogadores.</p>' + btn(s.vip?"VIP ativo":"Resgatar Passe VIP · pistões","pack",'data-id="vip"',"primary") + '</div>' + img(cars.find(c=>c.category==="VIP")) + "</div>";
   if (tab === "fragments")
     top +=
       '<div class="promo-banner"><div><div class="eyebrow orange">COLEÇÃO RARA</div><h2>Supercarros por fragmentos</h2><p>Seu saldo: ' +
@@ -574,7 +586,7 @@ export function club(s, tab, role=null) {
   let top =
     head(
       "Clube 44K",
-      "Solicite pacotes pelo atendimento. A entrega é manual após confirmação.",
+      "Adquira pistões pelo atendimento; resgate os demais benefícios com pistões.",
     ) +
     '<div class="tabs">' +
     tabs
@@ -601,7 +613,7 @@ export function club(s, tab, role=null) {
                 "</strong><small>" +
                 new Date(p.at).toLocaleString("pt-BR") +
                 "</small></div><b>" +
-                "Entrega manual" +
+                (p.pistonCost?num(p.pistonCost)+" pistões":"Entrega manual") +
                 "</b>" +
                 tag("Entregue", "good") +
                 "</div>",
@@ -657,7 +669,7 @@ export function club(s, tab, role=null) {
   }
   let ps = packs.filter((p) =>
     tab === "benefits"
-      ? p.pass || p.club || p.vip
+      ? p.pass || p.club || p.vip || p.collector
       : tab === "pistons"
         ? p.id.startsWith("pistons")
         : tab==="boosters"?["ipva","super-sale","megaphone"].includes(p.id):p.id.startsWith("fragment"),
@@ -666,7 +678,7 @@ export function club(s, tab, role=null) {
   else ps.sort((a,b)=>(a.pistons||a.fragments)-(b.pistons||b.fragments));
   if (tab === "benefits")
     top +=
-      '<div class="promo-banner"><div><div class="eyebrow orange">GARAGEM GOLD</div><h2>O próximo nível da sua coleção.</h2><p>Obtenha pistões, acesso de temporada e veículos exclusivos para sua concessionária.</p></div>' +
+      '<div class="promo-banner"><div><div class="eyebrow orange">BENEFÍCIOS 44K</div><h2>O próximo nível da sua coleção.</h2><p>Obtenha pistões, acesso de temporada e veículos exclusivos para sua concessionária.</p></div>' +
       img(getItem("v30")) +
       "</div>";
   if (tab === "pistons")
@@ -687,17 +699,11 @@ export function club(s, tab, role=null) {
           "</span><h2>" +
           p.name +
           "</h2><p>" +
-          (p.pass
-            ? "Uma unidade dos CarPass atuais e de todos os lançamentos futuros + trilha premium"
-            : p.vip ? "VIP por 30 dias · mercado exclusivo · 100 compras e vendas por dia"
-            : p.club
-              ? "Membro Gold + bônus de pistões e 10% de XP"
-              : p.fragments
-                ? p.fragments + " fragmento(s) para trocar por hiper carros"
-                : p.ipvaTokens?num(p.ipvaTokens)+" bônus IPVA":p.superTokens?num(p.superTokens)+" Super Vendas":p.megaphones?num(p.megaphones)+" megafones":num(p.pistons) + " pistões virtuais") +
+          esc(packDescription(p,s))+
           '</p>'+(p.vip&&activeVIP(s)?'<p>Válido até '+new Date(s.vipUntil).toLocaleString("pt-BR")+'</p>':"")+
-          '<a class="btn primary" href="'+esc(whatsappURL)+'" target="_blank" rel="noopener noreferrer">Chamar no WhatsApp</a>'+
-          (role==="admin"?btn("Entrega de teste · Admin","pack",'data-id="'+p.id+'"',"outline"):"")+
+          '<div class="pack-price">'+(p.pistonCost?num(p.pistonCost)+" ◉ pistões":'R$ '+((s.club&&["pistons1","pistons2","pistons3"].includes(p.id)?p.price*.5:p.price)||0).toFixed(2).replace(".",","))+'</div>'+
+          (p.pistonCost?btn("Resgatar benefício","pack",'data-id="'+p.id+'"',"primary"):btn("Chamar no WhatsApp","pack",'data-id="'+p.id+'"',"primary"))+
+          (role==="admin"?btn("Entrega de teste · Admin","test-pack",'data-id="'+p.id+'"',"outline"):"")+
           "</article>",
       )
       .join("") +
@@ -735,7 +741,7 @@ export function rewards(s, page) {
           " XP</small></div>" +
           [false, true]
             .map((pr) => {
-              let r = rewardFor(l, pr),
+              let r = rewardFor(l, pr,s),
                 done = s.claimed.includes((pr ? "p" : "f") + l),
                 ready = s.xp >= r.required && (!pr || s.pass);
               return (
@@ -748,12 +754,12 @@ export function rewards(s, page) {
                 "</b><small>+" +
                 r.pistons +
                 " pistões" +
-                (r.fragments ? " · " + r.fragments + " ◆" : "") +
+                (r.fragments ? " · " + r.fragments + " ◆" : "") + (r.ipvaTokens?" · IPVA":"")+(r.superTokens?" · Super Venda":"")+(r.megaphones?" · Megafone":"")+(r.carId?" · "+esc(getItem(r.carId).model):"")+(r.collectibleId?" · "+esc(getItem(r.collectibleId).model):"")+
                 "</small></div>" +
                 btn(
                   done ? "Resgatado" : ready ? "Resgatar" : "Bloqueado",
                   "claim-reward",
-                  'data-level="' + l + '" data-premium="' + pr + '"',
+                  'data-level="' + l + '" data-premium="' + pr + '" '+(!ready || done?'disabled':''),
                   ready && !done ? "primary" : "outline",
                 ) +
                 "</div>"
@@ -910,7 +916,7 @@ export function profile(s, user, tab, category) {
     stat(
       "CarPass",
       s.pass ? "Ativo" : "Livre",
-      s.vip ? "VIP Platinum" : s.club ? "Membro Gold" : "Conta padrão",
+      s.vip ? "Passe VIP" : s.club ? "Super Concessionária" : "Conta padrão",
     ) +
     '</div><div class="panel"><div class="panel-head"><div><h2>Sua coleção pessoal</h2><p class="muted">Todos os mercados colecionáveis estão liberados.</p></div>' +
     btn(
@@ -950,49 +956,13 @@ export function profile(s, user, tab, category) {
     "</div>"
   );
 }
-export function detail(c) {
-  return (
-    '<div class="detail-image">' +
-    img(c) +
-    imageCredit(c) +
-    '</div><div class="eyebrow">' +
-    esc(c.brand) +
-    " · " +
-    esc(c.category) +
-    "</div><h1>" +
-    esc(c.model) +
-    '</h1><h2 class="orange">' +
-    BRL(c.price) +
-    '</h2><div class="spec-grid">' +
-    [
-      ["Ano", c.year || "—"],
-      ["Potência", c.power ? c.power + " cv" : "—"],
-      ["Combustível", c.fuel || "—"],
-      ["Câmbio", c.transmission || "—"],
-      ["Lugares", c.seats || "—"],
-      ["Categoria", c.category],
-    ]
-      .map(
-        ([k, v]) => "<div><small>" + k + "</small><b>" + esc(v) + "</b></div>",
-      )
-      .join("") +
-    '</div><p class="muted small-text">Ficha e preço ilustrativos para simulação, não correspondem necessariamente à versão retratada.</p>' +
-    ((c.media?.source || c.media?.wiki)
-      ? '<a href="' +
-        esc(c.media.source || c.media.wiki) +
-        '" target="_blank" rel="noopener noreferrer">Consultar modelo na Wikipedia ↗</a>'
-      : "") +
-    (c.reference
-      ? '<p><a href="' +
-        esc(c.reference) +
-        '" target="_blank" rel="noopener noreferrer">Referência de mercado ↗</a></p>'
-      : "")
-  );
+export function detail(c,s={}) {
+ return '<div class="detail-image">'+img(c)+imageCredit(c)+'</div><div class="eyebrow">'+esc(c.brand)+' · '+esc(c.category)+'</div><h1>'+esc(c.model)+'</h1><h2 class="orange">'+BRL(c.price)+'</h2>'+technicalPanel(c,s)+'<p class="muted small-text">Ficha e preço ilustrativos para simulação. Modelos futuros têm dados preliminares.</p>'+btn("Consultar variante","variant-detail",'data-id="'+esc(c.id)+'"',"outline");
 }
 export function auctionDetail(s, a) {
   const c = getItem(a.modelId);
   return (
-    detail(c) +
+    detail(c,s) +
     '<div class="panel auction-bid"><div class="split"><span>Lance atual</span><strong>' +
     BRL(a.bid) +
     '</strong></div><div class="split"><span>Tempo restante</span><b data-countdown="' +
@@ -1010,7 +980,7 @@ export function auctionDetail(s, a) {
         '" value="' +
         nextBid(a) +
         '" step="100"></label>' +
-        btn("Confirmar lance", "bid", 'data-id="' + a.id + '"', "primary")
+        btn("Confirmar lance", "bid", 'data-id="' + a.id + '"', "primary")+btn("Lance mínimo atualizado","bid",'data-id="'+a.id+'" data-auto-minimum="true"',"outline")
       : '<p class="muted">' +
         (a.settled
           ? "Resultado finalizado."

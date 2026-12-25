@@ -10,11 +10,13 @@ import {
   staffCatalog,
   packs, leagueNames,
 } from "./catalog.js";
+import { MARCH_RELEASE } from "./march.js";
+import { careerLevel, xpMultiplier, techBonus, salesBonus, riskReduction, finishResearch, requireFeature, rewardMultiplier, featureUnlocked } from "./progression.js";
 import { activeVIP, purchaseBlock, availableAt, auctionNPCAllowed, EARLY_RELEASE, DAY } from "./season.js";
 import { refreshLimits, ensureQuota, noteBuy, noteSale, betaEvents, updateEventBaselines, rankingScore, dayKey } from "./beta.js";
 import { chance, requestFor, quoteBasis, compatibleUnits, selectUnit, selectedStock, modelBonus, modelBonusPercent, preferredModelId, IPVA_COST } from "./negotiation.js";
 export { chance, requestFor, compatibleUnits, quoteFor, profileFor, negotiationMetrics, selectedStock, matchesRequest, preferredModelId, modelBonus, modelBonusPercent, IPVA_COST, IPVA_BONUS } from "./negotiation.js";
-export const VERSION = 3;
+export const VERSION = 4;
 export const REWARD_PAGES = 77,
   REWARD_PER_PAGE = 5,
   MAX_REWARD_LEVEL = REWARD_PAGES * REWARD_PER_PAGE;
@@ -51,7 +53,7 @@ const record = (s, type, amount, description) => {
 };
 const gain = (s, points) => {
   s.score += points;
-  s.xp += points + (s.club ? Math.ceil(points * 0.1) : 0);
+  s.xp += Math.round(points*xpMultiplier(s));
 };
 function removeUnit(s, id) {
   const i = s.inventory.findIndex((v) => v.id === id);
@@ -64,7 +66,7 @@ export function newGame(name = "Minha concessionária") {
     version: VERSION,
     name,
     cash: 125000,
-    pistons: 5000,
+    pistons: 500,
     fragments: 0,
     score: 0,
     xp: 0,
@@ -82,7 +84,7 @@ export function newGame(name = "Minha concessionária") {
     pass: false,
     club: false,
     vip: false, vipUntil:0, vipGrants:[], dailyPurchases:0, defaults:0, defaultLoss:0, ipvaTokens:0, superTokens:0, megaphones:5, league:0,
-    passGrants: [],
+    passGrants: [], marchGrants: [], researchDone:[], researchActive:null,
     ads: [],
     campaigns: [],
     skins: [],
@@ -154,9 +156,11 @@ export function buyCar(s, id) {
   if (!car || !cars.includes(car)) throw Error("Veículo indisponível.");
   ensureQuota(s,"purchase");
   if (s.tutorialComplete) {const reason=purchaseBlock(car,s); if(reason)throw Error(reason);}
-  if (car.season===2&&!availableAt(car,s))throw Error("Lançamento ainda indisponível.");
-  if (["Leilão", "Em breve", "Coleção", "Supercoleção"].includes(car.category))
+  if ([2,3].includes(car.season)&&!availableAt(car,s))throw Error("Lançamento ainda indisponível.");
+  if (["Leilão", "Em breve", "Coleção", "Supercoleção"].includes(car.category)&&!(car.season===3&&availableAt(car,s)))
     throw Error("Disponível somente no leilão ou na coleção.");
+  if(car.category==="VIP")requireFeature(s,"vip");
+  if(car.category==="Fragmentos")requireFeature(s,"fragments");
   if (car.category === "VIP" && !s.vip) throw Error("Somente membros VIP podem comprar este modelo no mercado. Procure no leilão.");
   requireSpace(s);
   if (car.category === "CarPass" && !s.pass)
@@ -201,10 +205,10 @@ export function proposal(s) {
   const n=s.proposalCounter=(s.proposalCounter||0)+1;
   const sell=n%10!==0;
   const accessible=regularCars.filter(c=>availableAt(c,s)&&(!s.tutorialComplete||!purchaseBlock(c,s)));
-  const pool=accessible.length?accessible:regularCars.filter(c=>c.season!==2);
+  const pool=accessible.length?accessible:regularCars.filter(c=>c.season!==2&&c.season!==3);
   const vehicle=sell&&stock.length&&n%3!==0?pick(stock):null;
   const car=vehicle?getItem(vehicle.modelId):pick(pool);
-  const style=pick(["econômico","flexível","colecionador","urgente","prudente","agressivo","premium"]);
+  const style=Math.random()*100<techBonus(s,"client")?pick(["flexível","premium","urgente","colecionador"]):pick(["econômico","flexível","colecionador","urgente","prudente","agressivo","premium"]);
   const bands={"econômico":[.76,.92,13],"agressivo":[.72,.91,19],"prudente":[.92,1.07,5],"flexível":[1.01,1.14,2],"urgente":[1.10,1.30,4],"premium":[1.16,1.42,1],"colecionador":[1.18,1.55,0]};
   const band=bands[style]; const condition=vehicle?.condition||100;
   const target=money(car.price*rand(sell?band[0]:.72,sell?band[1]:.95)*condition/100);
@@ -214,7 +218,7 @@ export function proposal(s) {
   const p = {
     id: uid(),
     name: pick(npcNames),
-    style, defaultRisk:band[2], exactBonus:0,
+    style, defaultRisk:Math.max(0,band[2]-riskReduction(s)), exactBonus:0, salesBoost:salesBonus(s),
     type: sell ? "sell" : "buy",
     modelId: car.id,
     unitId: vehicle?.id || null,
@@ -257,8 +261,13 @@ export function fillProposals(s) {
   while (s.proposals.length < 5) s.proposals.push(proposal(s));
 }
 export function discard(s, id) {
+  const discarded=s.proposals.find(p=>p.id===id);if(discarded)s.lastDiscarded={proposal:discarded,day:today()};
   s.proposals = s.proposals.filter((p) => p.id !== id);
   fillProposals(s);
+}
+export function undoDiscard(s){
+ if(!s.lastDiscarded||!s.club&&s.undoDay===today())throw Error("Nenhuma proposta para voltar ou limite diário atingido.");
+ const p=s.lastDiscarded.proposal;if(!s.proposals.some(x=>x.id===p.id))s.proposals.unshift(p);s.proposals=s.proposals.slice(0,5);s.lastDiscarded=null;s.undoDay=today();
 }
 export function acceptProposal(s, id) {
   const p = s.proposals.find(x => x.id === id);
@@ -270,7 +279,7 @@ export function acceptProposal(s, id) {
   if(c.type==="sell") {
     c.request=requestFor(p);
     c.quoteBasis=quoteBasis(p);
-    c.desiredModelId=preferredModelId(p);
+    c.desiredModelId=preferredModelId(p);c.salesBoost=salesBonus(s);
     if(!options.some(u=>u.id===c.unitId)) selectUnit(s,c,[...options].sort((a,b)=>modelBonusPercent(c,b.modelId)-modelBonusPercent(c,a.modelId))[0].id);
   }
   c.messages=[{by:"npc",text:greeting(c)}];
@@ -358,8 +367,10 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
       const bonus=modelBonus(c,u.modelId,amount); c.modelBonusReceived=bonus;
       const expected=amount+bonus, shortfall=!forceTutorial&&c.defaultRisk>0&&Math.random()*100<c.defaultRisk?money((amount-value)*rand(.2,.65)):0;
       const received=expected-shortfall, multiplier=superSale?2:1;
-      s.cash += received*multiplier-value; // entrada é um bem único; bônus dobra o recebimento total, sem duplicar o carro.
-      noteSale(s,received*multiplier,u.cost,shortfall);c.defaultLoss=shortfall;c.received=received*multiplier;c.superSale=superSale;
+      const gross=received*multiplier, profitBonus=s.club?Math.max(0,gross-u.cost)*(c.connect?1.4:1):0;
+      const total=gross+money(profitBonus);
+      s.cash += total-value; // entrada é um bem único; bônus dobra o recebimento total, sem duplicar o carro.
+      noteSale(s,total,u.cost,shortfall);c.defaultLoss=shortfall;c.received=total;c.superSale=superSale;
       if (trade) s.inventory.push(unit(c.tradeId, value, 82));
       s.sales++;
       s.dailySales++;
@@ -485,7 +496,7 @@ export function repair(s, id) {
   if (u.condition >= 100) throw Error("Veículo em perfeitas condições.");
   const fee = money(
     ((getItem(u.modelId).price * (100 - u.condition)) / 100) *
-      (s.staff.includes("mechanic") ? 0.1 : 0.18),
+      (s.staff.includes("mechanic") ? 0.1 : 0.18)*(1-Math.min(.65,(techBonus(s,"repair")+(s.staff.includes("detailer")?10:0))/100)),
   );
   requireFunds(s, fee);
   s.cash -= fee;
@@ -496,24 +507,37 @@ export function repair(s, id) {
 export function simPurchase(s, id) {
   const p = packs.find((x) => x.id === id);
   if (!p) throw Error("Pacote inválido.");
-  if ((p.pass && s.pass) || (p.club && s.club) || (p.vip && activeVIP(s)))
+  if (((!p.vip&&p.pass&&s.pass)||(p.club&&s.club)||(p.collector&&s.superCollector)||(p.vip&&activeVIP(s)&&(!p.pass||s.pass))))
     throw Error("Benefício já ativo.");
   s.pistons += p.pistons || 0;
   s.fragments += p.fragments || 0;
   s.pass = s.pass || !!p.pass;
   s.club = s.club || !!p.club;
-  if(p.vip){const now=Date.now();s.vipStartedAt=now;s.vipUntil=now+30*DAY;s.vip=true;s.vipHistory??=[];s.vipHistory.push({start:now,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);}
+  if(p.vip&&!activeVIP(s)){const now=Date.now();s.vipStartedAt=now;s.vipUntil=now+30*DAY;s.vip=true;s.vipHistory??=[];s.vipHistory.push({start:now,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);}
   s.ipvaTokens=(s.ipvaTokens||0)+(p.ipvaTokens||0);s.superTokens=(s.superTokens||0)+(p.superTokens||0);s.megaphones=(s.megaphones||0)+(p.megaphones||0);
-  grantPassCars(s);
+  if(p.collector)s.superCollector=true;
+  grantPassCars(s);grantClubCollector(s);
   fillProposals(s);
   s.purchasesSim.unshift({
     id: uid(),
     pack: p.name,
-    price: p.price,
+    price: p.price||0, pistonCost:p.pistonCost||0,
     at: Date.now(),
     status: "SIMULADO",
   });
   s.purchasesSim=s.purchasesSim.slice(0,100);
+}
+export function buyPack(s,id){
+ const p=packs.find(x=>x.id===id);if(!p||!p.pistonCost)throw Error("Solicite pistões pelo WhatsApp.");
+ if(s.pistons<p.pistonCost)throw Error("Pistões insuficientes.");
+ simPurchase(s,id);s.pistons-=p.pistonCost;
+}
+export function grantClubCollector(s,now=Date.now()){
+ if(s.club&&!s.clubWelcome){s.clubWelcome=true;s.pistons+=30000;s.lemansUntil=now+7*DAY;s.lemansBase=s.sales||0;
+  const future=cars.filter(c=>c.releaseAt>now),car=future.find(c=>c.id==="v159")||future[0]||getItem("v1");
+  s.capacity=Math.max(s.capacity,s.inventory.length+reservedSlots(s)+1);s.inventory.push(unit(car.id,0));record(s,"Super Concessionária",0,car.model+" • presente");
+ }
+ if(s.superCollector){s.collectorModels??=(s.collectorGrants?cars.filter(c=>c.season!==3).map(c=>c.id):[]);let added=0;for(const car of cars.filter(c=>!s.collectorModels.includes(c.id))){for(let i=0;i<5;i++)s.inventory.push(unit(car.id,0));s.collectorModels.push(car.id);added+=5;}s.collectorGrants=true;if(added)s.capacity=Math.max(s.capacity,s.inventory.length+reservedSlots(s)+8);}
 }
 export function redeemPistons(s, amount) {
   if (!Number.isInteger(amount) || amount <= 0 || s.pistons < amount)
@@ -537,23 +561,30 @@ export function equipCosmetic(s, type, id) {
   if (key === "skins") s.activeSkin = id;
   else s.activeDecor = id;
 }
-export const rewardFor = (level, premium) => ({
-  required: level * 100,
-  cash: level * (premium ? 12000 : 5000),
-  pistons: level * (premium ? 180 : 50),
-  fragments: premium && level % 5 === 0 ? 1 : 0,
-});
+export const rewardFor = (level,premium,s={}) => {
+ const scale=Math.min(1+Math.floor((level-1)/10),20),m=(premium?1.3:1)*rewardMultiplier(s);
+ const r={required:level*100,cash:Math.round((350+scale*150)*m),pistons:Math.round((5+scale)*m),fragments:0,ipvaTokens:0,superTokens:0,megaphones:0,carId:null,collectibleId:null};
+ if(level%5===0)r.ipvaTokens=1;
+ if(level%7===0)r.megaphones=1;
+ if(level%12===0)r.fragments=1;
+ if(level%15===0)r.superTokens=1;
+ if(level%25===0){const max=Math.min(2000000,65000+level*4500);const eligible=regularCars.filter(c=>c.price<=max&&auctionNPCAllowed(c)).sort((a,b)=>b.price-a.price);r.carId=eligible[0]?.id||"v1";}
+ if(level%40===0){const eligible=collectibles.filter(c=>c.price<=Math.min(2000000,20000+level*3500)).sort((a,b)=>b.price-a.price);r.collectibleId=eligible[0]?.id||null;}
+ return r;
+};
 export function claimReward(s, level, premium) {
   if (!Number.isInteger(level) || level < 1 || level > MAX_REWARD_LEVEL)
     throw Error("Recompensa inválida.");
   const id = (premium ? "p" : "f") + level,
-    r = rewardFor(level, premium);
+    r = rewardFor(level, premium,s);
   if (s.claimed.includes(id) || s.xp < r.required || (premium && !s.pass))
     throw Error("Recompensa bloqueada ou já resgatada.");
   s.claimed.push(id);
   s.cash += r.cash;
   s.pistons += r.pistons;
-  s.fragments += r.fragments;
+  s.fragments += r.fragments;s.ipvaTokens+=r.ipvaTokens;s.superTokens+=r.superTokens;s.megaphones+=r.megaphones;
+  if(r.carId){s.inventory.push(unit(r.carId,0));s.capacity=Math.max(s.capacity,s.inventory.length+reservedSlots(s));}
+  if(r.collectibleId)s.collection.push(unit(r.collectibleId,0));
   record(s, "Prêmio", r.cash, "Trilha " + level);
 }
 export const eventList=(s,now=Date.now())=>betaEvents(s,now);
@@ -594,6 +625,7 @@ export function spawnAuction(s, delay = 0, exclusive = false, forcedCar = null, 
   });
 }
 export function listAuction(s, id) {
+  requireFeature(s,"auctions");
   const held = s.inventory.find(u => u.id === id);
   if (held && getItem(held.modelId).category === "Supercoleção") throw Error("Supercolecionáveis só podem ser revendidos pelo chat social.");
   ensureQuota(s,"sale");
@@ -627,16 +659,17 @@ export const nextBid = (a) =>
   a.leader
     ? Math.min(a.base * 15, a.bid + Math.max(100, money(a.bid * 0.035)))
     : a.bid;
-export function bidAuction(s, id, amount, now = Date.now()) {
+export function bidAuction(s, id, amount, now = Date.now(), autoMinimum=false) {
+  requireFeature(s,"auctions",now);
   const a = s.auctions.find((x) => x.id === id);
   if (!a || a.settled || a.ends <= now) throw Error("Leilão encerrado.");
   if (a.seller === "player")
     throw Error("Você não pode dar lance no próprio veículo.");
   if (a.leader === "player") throw Error("Você já lidera este lote.");
   ensureQuota(s,"purchase"); requireSpace(s);
-  amount = money(Number(amount));
-  if (!Number.isFinite(amount) || amount < nextBid(a) || amount > a.base * 15)
-    throw Error("Lance fora do intervalo permitido.");
+  amount = autoMinimum?nextBid(a):money(Number(amount));
+  if (!Number.isFinite(amount) || amount > a.base*15)throw Error("Lance fora do intervalo permitido.");
+  if(amount<nextBid(a))throw Error("O lance mínimo mudou para R$ "+nextBid(a).toLocaleString("pt-BR")+". Abra o lote novamente.");
   requireFunds(s, amount);
   s.cash -= amount;
   a.bid = amount;
@@ -716,7 +749,8 @@ export function settleAuction(s, a, now = Date.now()) {
 // Uma pulsação avança o mundo. O tempo é limitado ao período ativo; não existe
 // servidor rodando quando o navegador está fechado.
 export function tick(s, now = Date.now(), force = false) {
-  if (now - s.lastTick < 12000 && !force) return false;
+  const researchFinished=finishResearch(s,now);
+  if (now - s.lastTick < 12000 && !force) return researchFinished;
   s.lastTick = now; refreshLimits(s,now); updateEventBaselines(s,now);
   const day = today(now);
   if (day !== s.day) {
@@ -745,6 +779,7 @@ export function tick(s, now = Date.now(), force = false) {
   while (s.auctions.filter((a) => !a.settled && !["Supercoleção","VIP"].includes(getItem(a.modelId).category)).length < 5) spawnAuction(s, 0, false, null, now);
   grantPassCars(s,now);
   updateAds(s, now);
+  autoTeamSale(s,now);
   for (let i = 0; i < 3; i++) {
     const r = pick(s.rivals),
       car = pick(regularCars.filter(c=>auctionNPCAllowed(c,now)));
@@ -827,7 +862,7 @@ export function tick(s, now = Date.now(), force = false) {
 
 // Compatibilidade de saves antigos: os bônus só são concedidos uma vez por modelo.
 export function migrate(s) {
-  if(!s)return s;s.vip??=false;s.passGrants??=[];s.vipGrants??=[];s.ads??=[];s.campaigns??=[];s.favoriteCars??=[];
+  if(!s)return s;s.researchDone??=[];s.researchActive??=null;s.marchGrants??=[];finishResearch(s);grantClubCollector(s);s.vip??=false;s.passGrants??=[];s.vipGrants??=[];s.ads??=[];s.campaigns??=[];s.favoriteCars??=[];
   // Preserva os IDs e negócios antigos e completa exatamente quinze por liga.
   if((s.rivals||[]).length<leagueNames.length){
     s.rivals??=[];const existing=new Set(s.rivals.map(r=>r.id)),count=Array(7).fill(0);
@@ -840,6 +875,8 @@ export function migrate(s) {
 }
 export function grantPassCars(s,now=Date.now()){
   refreshLimits(s,now);let count=0;
+  s.marchGrants??=[];const vipMarch=(s.vipHistory||[]).some(x=>x.start<=MARCH_RELEASE&&x.end>MARCH_RELEASE)||(activeVIP(s,now)&&(s.vipStartedAt||0)<=MARCH_RELEASE);
+  if(now>=MARCH_RELEASE&&(s.pass||vipMarch)){const missing=cars.filter(c=>c.season===3&&!s.marchGrants.includes(c.id));s.capacity=Math.max(s.capacity,s.inventory.length+reservedSlots(s)+missing.length);for(const c of missing){s.inventory.push(unit(c.id,0));s.marchGrants.push(c.id);record(s,"Temporada Março",0,c.model+" • presente");count++;}}
   const vipAtLaunch=(s.vipHistory||[]).some(x=>x.start<=EARLY_RELEASE&&x.end>EARLY_RELEASE);
   for(const [enabled,key] of [[s.pass,"passGrants"],[activeVIP(s,now)||vipAtLaunch,"vipGrants"]]){
     if(!enabled)continue;s[key]??=[];
@@ -854,8 +891,7 @@ export function ensureSpecialAuctions(s, now = Date.now()) {
     if (!s.auctions.some(a => !a.settled && a.modelId === c.id && a.seller === "Casa de Leilões 44K"))
       spawnAuction(s, 0, false, c, now);
   }
-  if (!s.auctions.some(a => !a.settled && getItem(a.modelId).category === "VIP"))
-    spawnAuction(s, 0, false, pick(cars.filter(c => c.category === "VIP"&&auctionNPCAllowed(c,now))), now);
+  // VIP exclusivos entram no leilão apenas quando outro jogador anuncia.
 }
 export const adPlans = [
   {id:"social", name:"Rede social", cost:2500, duration:90000, reach:500},
@@ -877,6 +913,7 @@ export function contactListing(s,rivalId,modelId) {
   return openSocialChat(s,{name:r.owner,style:r.style,type:"buy",modelId,unitId:null,rivalId,target,floor:money(target*0.83),ceiling:money(target*1.15),condition:92,created:Date.now()});
 }
 export function publishAd(s,id,planId,asking,now=Date.now()) {
+  if(s.tutorialComplete&&!s.club)throw Error("Anunciar no Connect exige Super Concessionária.");
   const u=s.inventory.find(u=>u.id===id), plan=adPlans.find(p=>p.id===planId);
   if(!u || !plan)throw Error("Veículo ou campanha indisponível.");
   const c=getItem(u.modelId);
@@ -895,7 +932,7 @@ function adLead(s,a,u) {
   const car=getItem(u.modelId);
   const fit=money(Math.min(a.asking,car.price*rand(0.9, a.planId==="campaign"?1.5:1.18)));
   a.leads++; a.views+=Math.floor(rand(15,80));
-  return openSocialChat(s,{name:pick(npcNames),style:car.category==="Supercoleção"?"colecionador":"flexível",type:"sell",lockedUnit:true,modelId:car.id,unitId:u.id,target:fit,floor:money(fit*.8),ceiling:money(fit*1.12),condition:u.condition,created:Date.now()});
+  return openSocialChat(s,{name:pick(npcNames),style:car.category==="Supercoleção"?"colecionador":"flexível",type:"sell",lockedUnit:true,connect:true,defaultRisk:2,modelId:car.id,unitId:u.id,target:fit,floor:money(fit*.8),ceiling:money(fit*1.12),condition:u.condition,created:Date.now()});
 }
 export function updateAds(s,now) {
   s.ads ??= [];
@@ -905,4 +942,20 @@ export function updateAds(s,now) {
     a.views+=Math.floor(rand(10,Math.max(20,a.reach/20)));
     if(!s.chat.some(c=>c.status==="open" && c.unitId===u.id) && Math.random()<.5) adLead(s,a,u);
   }
+}
+
+export function autoTeamSale(s,now=Date.now()){
+ if(!s.club||!s.autoSales||now-(s.lastAutoSale||0)<600000)return false;
+ const u=s.inventory.find(v=>getItem(v.modelId)?.price<=150000&&!s.chat.some(c=>c.status==="open"&&c.unitId===v.id));
+ if(!u)return false;const c=getItem(u.modelId),price=money(Math.max(u.cost,c.price*u.condition/100)*1.025);
+ removeUnit(s,u.id);const total=price+Math.max(0,price-u.cost);s.cash+=total;s.sales++;s.dailySales++;s.weekSales++;s.revenue+=total;s.profit+=total-u.cost;
+ if(c.category==="Populares")s.popularSales++;noteSale(s,total,u.cost);gain(s,75);s.lastAutoSale=now;record(s,"Equipe automática",total,c.model);fillProposals(s);return true;
+}
+export function contactBroadcastNPC(s,rivalId,modelId,intent){
+ requireFeature(s,"connect");const r=s.rivals.find(x=>x.id===rivalId);if(!r)throw Error("Loja virtual indisponível.");
+ if(intent==="sell"||(!intent&&r.garage.some(u=>u.modelId===modelId)))return contactListing(s,r.id,modelId);
+ const u=s.inventory.find(v=>(!modelId||v.modelId===modelId)&&!s.chat.some(c=>c.status==="open"&&c.unitId===v.id));
+ if(!u)throw Error("Você não tem um veículo disponível para oferecer.");
+ const target=money(getItem(u.modelId).price*u.condition/100*1.04);
+ return openSocialChat(s,{name:r.owner,style:r.style,type:"sell",lockedUnit:true,connect:true,defaultRisk:2,modelId:u.modelId,unitId:u.id,target,floor:money(target*.8),ceiling:money(target*1.15),condition:u.condition,created:Date.now()});
 }

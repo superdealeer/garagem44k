@@ -52,6 +52,7 @@ try{
  assert(!c.state.inventory.some(x=>x.id===own.id));
  assert.equal(c.state.chat.find(x=>x.id===cid).modelBonusReceived,4000);
 
+ await a.admin({operation:'resources',uid:a.user.uid,level:5});await a.admin({operation:'resources',uid:b.user.uid,level:5});await a.command('sync');
  const u=a.state.inventory[0],price=55000;
  const l=await a.exchange({operation:'offerCar',model:u.modelId,unit:u.id,price});
  await b.exchange({operation:'makeOffer',id:l.id,price});

@@ -26,10 +26,9 @@ export const compact = (n) =>
         (n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) +
         " mil"
       : BRL(n);
-export const clock = (ms) => {
-  let n = Math.max(0, Math.ceil(ms / 1000));
-  const days=Math.floor(n/86400),hours=Math.floor(n/3600)%24,minutes=Math.floor(n/60)%60,seconds=String(n%60).padStart(2,"0");
-  return (days?days+"d ":"")+(days||hours?String(hours).padStart(2,"0")+":":"")+String(minutes).padStart(2,"0")+":"+seconds;
+export const clock = ms => {
+ const n=Math.max(0,Math.ceil(Number(ms||0)/1000)),pad=x=>String(x).padStart(2,"0");
+ return Math.floor(n/86400)+"d "+pad(Math.floor(n/3600)%24)+"h "+pad(Math.floor(n/60)%60)+"m "+pad(n%60)+"s";
 };
 export const btn = (text, action, attrs = "", tone = "") =>
   '<button class="btn ' +

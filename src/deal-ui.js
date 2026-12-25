@@ -33,7 +33,7 @@ export function salesDesk(s) {
     body='<div class="sales-swipe-wrap"><div class="swipe-stage"><div class="swipe-ghost"></div>'+
       '<article class="swipe-card client-request-card" id="swipe-card" data-id="'+esc(p.id)+'" tabindex="0" aria-label="Arraste para a esquerda para dispensar, direita para atender.">'+
       '<div class="swipe-stamp" id="swipe-stamp"></div><div class="request-head">'+avatar(p.name)+
-      '<div class="request-name"><span class="eyebrow">'+(sell?"CLIENTE · QUER COMPRAR":"CLIENTE · QUER VENDER")+'</span><h2>'+esc(p.name)+'</h2></div>'+profileTag(p)+'</div>'+
+      '<div class="request-name"><span class="eyebrow">'+(sell?"CLIENTE · QUER COMPRAR":"CLIENTE · QUER VENDER")+'</span><h2>'+esc(p.name)+'</h2></div>'+profileTag(p)+(s.lastDiscarded&&(s.club||s.undoDay!==new Date().toISOString().slice(0,10))?btn("↶ Voltar","undo","","outline small"):"")+'</div>'+
       '<section class="request-main"><div class="request-criteria"><div class="request-label">'+(sell?"O que o cliente procura":"Veículo oferecido")+'</div><ul>'+reqs+'</ul>'+
       (p.tradeId?'<p class="request-trade">Aceita troca: '+esc(getItem(p.tradeId).model)+' · '+compact(p.tradeValue)+'</p>':'')+'</div>'+
       (sell?preference:'<div class="request-vehicle">'+img(car)+'</div>')+'</section>'+

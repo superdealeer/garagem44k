@@ -9,7 +9,7 @@ import {chooseLottery} from '../src/lottery.js';
 import {readFileSync} from 'node:fs';
 test('Divo é o mais caro, calendário e presentes independentes sem duplicar',()=>{
  const future=cars.filter(c=>c.season===2),divo=future.find(c=>c.brand==='Bugatti');
- assert.equal(future.length,16);assert.equal(divo.price,Math.max(...cars.map(c=>c.price)));
+ assert.equal(future.length,15);assert.equal(divo.price,Math.max(...cars.map(c=>c.price)));
  const s=E.newGame('beta');s.pass=true;s.vip=true;s.vipUntil=EARLY_RELEASE+30*DAY;
  assert(!auctionNPCAllowed(divo,SEASON_RELEASE+14*DAY));assert(auctionNPCAllowed(divo,SEASON_RELEASE+15*DAY));
  assert(purchaseBlock(divo,s,EARLY_RELEASE-1));

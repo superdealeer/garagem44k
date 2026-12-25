@@ -34,7 +34,7 @@ test('período seguinte começa sem repetir métrica acumulada e mostra tempo le
  const p=betaEvents(s,t).find(e=>e.group==='Periódico');
  assert.equal(p.start+7200000,p.end);
  if(['sales','revenue','profit','purchases','popularSales','safeSales'].includes(p.metric))assert.equal(p.progress,0);
- assert.equal(clock(86400000+61000),'1d 00:01:01');
+ assert.equal(clock(86400000+61000),'1d 00h 01m 01s');
 });
 test('VIP não reinicia quando já ativo; após expirar novo pacote dura 30 dias',()=>{
  const s=E.newGame();E.simPurchase(s,'vip');const expires=s.vipUntil;

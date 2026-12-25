@@ -4,6 +4,7 @@ import { media } from "./media.js";
 import { expansionMedia } from "./expansion-media.js";
 import { expansion } from "./expansion.js";
 import { seasonRows, marketPrice, SEASON_RELEASE } from "./season.js";
+import { marchCars, MARCH_RELEASE } from "./march.js";
 import { renderAtlas } from "./render-atlas.js";
 const rows = [
   // Marca, modelo, ano, valor BRL, categoria, potência cv, combustível, mídia
@@ -437,11 +438,16 @@ export const cars = rows.map((r, i) => ({
 }));
 // Acrescenta sem renumerar os 142 modelos existentes.
 for (const [i,r] of seasonRows.entries()) cars.push({id:"v"+(143+i),brand:r[0],model:r[1],year:r[2],price:r[3],category:r[4],power:r[5],fuel:r[6],season:2,releaseAt:SEASON_RELEASE,fragments:r[4]==="Fragmentos"?30+i:0,transmission:"Automática",seats:i===0?2:4,media:{render:{file:"assets/season-2027.webp",index:i,rows:4,cols:4},illustrative:true}});
+// A edição Revuelto SV mantém o ID original; os sete novos modelos são acrescentados.
+for(const [i,entry] of marchCars.entries()){
+ const car={...entry,season:3,releaseAt:MARCH_RELEASE,transmission:entry.specs.gearbox||"Automática",fragments:0,baseSpecs:entry.specs,media:{render:{file:"assets/march-2027.webp",index:i,rows:2,cols:4},illustrative:true}};
+ const idx=cars.findIndex(c=>c.id===entry.id);if(idx===-1)cars.push(car);else cars[idx]=car;
+}
 // Os dois modelos anteriormente sem data também ganham um lançamento automático.
 for(const c of cars.filter(c=>c.category==="Em breve")){c.releaseAt=SEASON_RELEASE;c.futureCategory=c.brand==="Ford"?"CarPass":"Esportivos";}
 for(const c of cars) { c.basePrice=c.price; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category}; }
 export function applyCatalog(now=Date.now(),overrides={}) {
-  for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);if(c.futureCategory&&now>=c.releaseAt)c.category=c.futureCategory;c.specs=o.specs||{}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.price=marketPrice(c,now,typeof o.price==="number"?o.price:c.basePrice);}
+  for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);if(c.futureCategory&&now>=c.releaseAt)c.category=c.futureCategory;c.specs={...(c.baseSpecs||{}),...(o.specs||{})};c.variant={name:"Configuração alternativa",price:Math.round(c.basePrice*1.08),level:Math.max(2,Math.min(50,Math.ceil(Math.log2(Math.max(1,c.basePrice/85000))*2.3)+2)),...(o.variant||{}),specs:{...c.specs,...(o.variant?.specs||{})},illustrative:true}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.editableBasePrice=typeof o.price==="number"?o.price:c.basePrice;c.price=marketPrice(c,now,c.editableBasePrice);}
   const divo=cars.find(c=>c.id==="v143"); divo.price=Math.max(divo.price,Math.max(...cars.filter(c=>c!==divo).map(c=>c.price))+1000000);
 }
 const collectiblesData = [
@@ -547,6 +553,9 @@ const firstNames=["Helena","Lucas","Sofia","Rafael","Alice","Miguel","Isabela","
 const surnames=["Santana","Borges","Klein","Castro","Almeida","Ferraz","Mendes"];
 export const leagueNames=divisions.flatMap((d,l)=>firstNames.map((n,i)=>({name:n+" "+surnames[l],league:l,id:"rival-"+l+"-"+i})));
 export const staffCatalog = [
+  {id:"analyst",name:"Analista de mercado",desc:"Melhora a chance de venda em 2 p.p.",wage:950,fee:8500},
+  {id:"detailer",name:"Preparador de veículos",desc:"Reduz custos de manutenção em 10%.",wage:700,fee:6000},
+  {id:"advisor",name:"Consultor de crédito",desc:"Reduz inadimplência em 2 p.p.",wage:950,fee:9500},
   {
     id: "seller",
     name: "Consultor de vendas",
@@ -570,36 +579,35 @@ export const staffCatalog = [
   },
 ];
 export const packs = [
-  {id:"ipva",name:"10 bônus IPVA",price:0,ipvaTokens:10},
-  {id:"super-sale",name:"5 Super Vendas",price:0,superTokens:5},
-  {id:"megaphone",name:"20 megafones",price:0,megaphones:20},
+  {id:"collector",name:"Super Colecionador",pistonCost:600000,collector:true},
+  {id:"dual",name:"44K Duplo · CarPass + Passe VIP",pistonCost:14000,pass:true,vip:true,fragments:2,megaphones:5},
+  {id:"ipva",name:"10 bônus IPVA",pistonCost:1800,ipvaTokens:10},
+  {id:"super-sale",name:"5 Super Vendas",pistonCost:3000,superTokens:5},
+  {id:"megaphone",name:"20 megafones",pistonCost:900,megaphones:20},
   { id: "pistons4", name: "1 milhão de pistões", price: 99.9, pistons: 1000000 },
   { id: "pistons5", name: "10 milhões de pistões", price: 399.9, pistons: 10000000 },
   { id: "pistons6", name: "100 milhões de pistões", price: 999.9, pistons: 100000000 },
-  { id: "fragment20", name: "20 fragmentos", price: 69.9, fragments: 20 },
-  { id: "fragment100", name: "100 fragmentos", price: 199.9, fragments: 100 },
-  { id: "fragment500", name: "500 fragmentos", price: 599.9, fragments: 500 },
-  { id: "vip", name: "VIP Platinum 44K", price: 59.9, vip: true, pistons: 300000, fragments: 10 },
+  { id: "fragment20", name: "20 fragmentos", pistonCost: 10000, fragments: 20 },
+  { id: "fragment100", name: "100 fragmentos", pistonCost: 50000, fragments: 100 },
+  { id: "fragment500", name: "500 fragmentos", pistonCost: 250000, fragments: 500 },
+  { id: "vip", name: "Passe VIP", pistonCost: 6000, vip: true },
 
   { id: "pistons1", name: "30.000 pistões", price: 12.9, pistons: 30000 },
   { id: "pistons2", name: "75.000 pistões", price: 24.9, pistons: 75000 },
   { id: "pistons3", name: "250.000 pistões", price: 49.9, pistons: 250000 },
-  { id: "fragment1", name: "1 fragmento", price: 4.9, fragments: 1 },
-  { id: "fragment3", name: "3 fragmentos", price: 12.9, fragments: 3 },
-  { id: "fragment6", name: "6 fragmentos", price: 22.9, fragments: 6 },
+  { id: "fragment1", name: "1 fragmento", pistonCost: 500, fragments: 1 },
+  { id: "fragment3", name: "3 fragmentos", pistonCost: 1500, fragments: 3 },
+  { id: "fragment6", name: "6 fragmentos", pistonCost: 3000, fragments: 6 },
   {
     id: "club",
-    name: "Membro Gold 44K",
-    price: 19.9,
+    name: "Super Concessionária",
+    pistonCost: 48000,
     club: true,
-    pistons: 15000,
   },
   {
     id: "pass",
-    name: "CarPass • Temporada 01",
-    price: 29.9,
+    name: "CarPass",
+    pistonCost: 10000,
     pass: true,
-    pistons: 25000,
-    fragments: 2,
   },
 ];

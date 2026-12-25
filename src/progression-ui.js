@@ -1,0 +1,46 @@
+import { cars,getItem,packs } from "./catalog.js";
+import { careerLevel,careerTitle,xpForLevel,MAX_CAREER_LEVEL,researchNodes,researchBlock,researchPrice,techBonus,reputation,featureLevels } from "./progression.js";
+import { requiredLevel,activeVIP,availableAt } from "./season.js";
+import { MARCH_RELEASE,MARCH_PASS,MARCH_VIP } from "./march.js";
+import { esc,img,BRL,clock,compact,btn,num,progress,head } from "./ui.js";
+export function countdown(at,label=""){
+ return '<div class="season-countdown"><small>'+esc(label)+'</small><strong data-countdown="'+at+'">'+clock(at-Date.now())+'</strong></div>';
+}
+export function marchBanner(s){
+ const at=s.pass?MARCH_PASS:activeVIP(s)?MARCH_VIP:MARCH_RELEASE;
+ return '<section class="march-hero"><div class="march-copy"><span class="eyebrow neon">TEMPORADA MARÇO 2027</span><h2>O futuro chegou à Garagem.</h2><p>8 lançamentos em 01/03/2027. CarPass antecipa em 15 dias, Passe VIP em 10 dias. Uma unidade de cada modelo aos membros elegíveis no lançamento.</p>'+countdown(at,Date.now()>=at?"Acesso disponível":"Seu acesso antecipado / lançamento")+'<div class="season-dates">CarPass · 14/02 &nbsp; VIP · 19/02 &nbsp; Geral · 01/03 (BRT)</div>'+btn("Explorar lançamentos","market-tab-go",'data-tab="upcoming"',"primary")+'</div><div class="march-art">'+img(getItem("v160"))+'</div></section>';
+}
+export function careerBadge(s){
+ const l=careerLevel(s),curr=xpForLevel(l),next=xpForLevel(Math.min(MAX_CAREER_LEVEL,l+1));
+ return '<button type="button" class="career-badge" data-action="nav" data-page="progression"><span><b>Nível '+l+'</b> · '+esc(careerTitle(s))+'</span>'+progress(Math.max(0,s.xp-curr),Math.max(1,next-curr))+'<small>'+(l===MAX_CAREER_LEVEL?"Nível máximo":num(Math.max(0,next-s.xp))+" XP até nível "+(l+1))+'</small></button>';
+}
+export function progressionPage(s){
+ const l=careerLevel(s),active=s.researchActive;
+ const upcoming=cars.filter(c=>requiredLevel(c)>l&&!["Leilão","Supercoleção","Coleção","VIP","CarPass","Fragmentos"].includes(c.category)).sort((a,b)=>requiredLevel(a)-requiredLevel(b)||a.price-b.price).slice(0,8);
+ return head("Árvore de evolução","Carreira, tecnologias e expansão da sua concessionária.")+
+ '<div class="panel career-hero"><div><span class="eyebrow neon">CARREIRA 44K</span><h2>'+esc(careerTitle(s))+' · nível '+l+'</h2>'+careerBadge(s)+'</div><div><small>Reputação</small><strong>'+reputation(s)+'/100</strong>'+progress(reputation(s),100)+'</div><div><small>Chance adicional de venda</small><strong>+'+techBonus(s,"chance")+' p.p.</strong></div></div>'+
+ '<h2 class="section-title">Desbloqueios da carreira</h2><div class="unlock-grid">'+Object.entries(featureLevels).map(([k,v])=>'<div class="panel"><b>'+({auctions:"Leilão",connect:"Connect",fragments:"Fragmentos",vip:"Mercado VIP"}[k])+'</b><small>'+ (l>=v?"Disponível":"Nível "+v)+'</small></div>').join("")+'</div>'+
+ '<h2 class="section-title">Próximos veículos</h2><div class="unlock-grid">'+upcoming.map(c=>'<article class="panel unlock-car">'+img(c)+'<b>'+esc(c.brand+" "+c.model)+'</b><small>🔒 Nível '+requiredLevel(c)+' · '+compact(c.price)+'</small></article>').join("")+'</div>'+
+ '<h2 class="section-title">Tecnologias & equipamentos</h2>'+(active?'<div class="panel research-active"><b>Em pesquisa: '+esc(researchNodes.find(n=>n.id===active.id)?.name||active.id)+'</b>'+countdown(active.end,"Tempo restante")+'</div>':"")+
+ '<div class="research-tree">'+["Comercial","Oficina","Reputação"].map(branch=>'<section class="research-branch"><h3>'+branch+'</h3>'+researchNodes.filter(n=>n.branch===branch).map((n,i)=>{const done=s.researchDone?.includes(n.id),working=active?.id===n.id,block=researchBlock(s,n),p=researchPrice(s,n);return '<article class="research-node '+(done?"done":working?"working":block?"locked":"ready")+'"><div class="research-node-title"><small>'+esc(n.kind)+' · Nível '+n.level+'</small><h3>'+esc(n.name)+'</h3></div><p>'+esc(n.description)+'</p>'+(n.needs.length?'<small>Pré-requisitos: '+n.needs.map(id=>researchNodes.find(x=>x.id===id).name).join(", ")+'</small>':"")+'<div class="research-cost">'+compact(p.cash)+' · '+num(p.pistons)+' ◉ · '+clock(n.seconds*1000)+'</div>'+btn(done?"Concluída":working?"Em andamento":block||"Iniciar", "research",'data-id="'+n.id+'" '+(block?"disabled":""),block?"outline":"primary")+'</article>';}).join("")+'</section>').join("")+'</div>';
+}
+export const garageOptions={floor:["Concreto","Cerâmica grafite","Mármore"],walls:["Grafite","Painel madeira","Branco gelo"],light:["Neutro","Neon azul","Dourado"],furniture:["Minimalista","Lounge","Exposição"]};
+export function vipGarage(s){
+ if(!activeVIP(s))return head("Showroom VIP","Personalize sua exposição particular.")+'<div class="march-hero"><div class="march-copy"><h2>Seu acervo merece um showroom.</h2><p>Disponível para membros do Passe VIP.</p>'+btn("Ver benefícios","nav",'data-page="club"',"primary")+'</div><div class="march-art">'+img(getItem("v160"))+'</div></div>';
+ const g=s.garageStyle||{},stock=s.inventory.slice(0,6);
+ return head("Showroom VIP","Espaço visual em perspectiva para exibir os veículos do estoque.")+
+ '<div class="vip-garage" data-floor="'+esc(g.floor||"Concreto")+'" data-walls="'+esc(g.walls||"Grafite")+'" data-light="'+esc(g.light||"Neutro")+'" data-furniture="'+esc(g.furniture||"Minimalista")+'"><div class="garage-sign">GARAGEM 44K · '+esc(s.name)+'</div><div class="garage-cars">'+stock.map(u=>'<div class="garage-slot">'+img(getItem(u.modelId))+'<span>'+esc(getItem(u.modelId).model)+'</span></div>').join("")+'</div><div class="garage-floor"></div></div><div class="feature-grid">'+Object.entries(garageOptions).map(([k,opts])=>'<div class="panel"><h3>'+({floor:"Piso",walls:"Paredes",light:"Iluminação",furniture:"Móveis"}[k])+'</h3>'+opts.map((o,i)=>btn(esc(o)+(g[k]===o?" · equipado":i?" · "+(i*150)+" ◉":""),"garage-style",'data-key="'+k+'" data-id="'+esc(o)+'"',"outline")).join("")+'</div>').join("")+'</div>';
+}
+export function lockedFeature(s,key){
+ const label={auctions:"Leilão",connect:"Connect",fragments:"Mercado de fragmentos",vip:"Mercado VIP"}[key];
+ return '<div class="feature-lock-art">'+img(getItem(key==="auctions"?"v143":"v160"))+'</div><h2>🔒 '+label+'</h2><p>Desbloqueia no nível '+featureLevels[key]+'. Seu nível atual é '+careerLevel(s)+'.</p>'+btn("Ver árvore de evolução","nav",'data-page="progression"',"primary")+' '+btn("Conhecer benefícios","nav",'data-page="club"',"outline");
+}
+export function packDescription(p,s){
+ const pass=cars.filter(c=>c.category==="CarPass"&&availableAt(c,s)),all=cars.length,wealth=list=>compact(list.reduce((sum,c)=>sum+c.price,0));
+ if(p.collector)return "5 unidades de cada modelo, inclusive exclusivos e lançamentos: "+num(all*5)+" veículos · patrimônio estimado "+compact(cars.reduce((sum,c)=>sum+c.price*5,0))+".";
+ if(p.pass&&p.vip)return "CarPass completo + Passe VIP por 30 dias. Acesso 15 dias antes em março, +20% XP total e recompensas VIP 30% maiores.";
+ if(p.pass)return "Receba "+pass.length+" veículos CarPass já disponíveis (patrimônio estimado "+wealth(pass)+") e futuros lançamentos. +10% de XP e acesso 15 dias antes em março.";
+ if(p.vip)return "Acesso exclusivo ao Mercado VIP durante 30 dias, até 100 vendas/compras diárias, showroom personalizável, +30% nas recompensas comuns e 10 dias antecipados em março.";
+ if(p.club)return "Vendas e voltar ilimitados, 2× lucro positivo, +10% XP, Connect para anunciar (+20% sobre lucro dobrado e risco máximo de 2% em NPC), equipe automática opcional, +30.000 pistões, 7 dias de Le Mans e 50% de desconto em pacotes de pistões selecionados. Um lançamento de presente.";
+ if(p.fragments)return num(p.fragments)+" fragmentos";if(p.ipvaTokens)return num(p.ipvaTokens)+" bônus IPVA";if(p.superTokens)return num(p.superTokens)+" Super Vendas";if(p.megaphones)return num(p.megaphones)+" megafones";return num(p.pistons)+" pistões.";
+}

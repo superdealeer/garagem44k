@@ -10,9 +10,9 @@ test("estado inicial, estoque e catálogo coerentes", () => {
   assert.equal(s.inventory.length, 2);
   assert.equal(s.proposals.length, 5);
   assert.equal(s.rivals.length, 105);
-  assert.equal(s.auctions.length, 9);
+  assert.equal(s.auctions.length, 8);
   assert.equal(getItem(s.auctions[0].modelId).category, "Leilão");
-  assert.equal(cars.length, 158);
+  assert.equal(cars.length, 165);
   assert.equal(collectibles.length, 17);
   assert(cars.every((c) => c.media.local || c.media.render || c.media.image || c.media.wiki));
   assert(s.rivals.every((r) => r.stock === r.garage.length));
@@ -220,11 +220,10 @@ test("CarPass concede todo o catálogo exatamente uma vez e preserva vagas", () 
  s.passGrants=s.passGrants.filter(id=>id!==pass.at(-1).id); // simulates a newly released model
  s.inventory=s.inventory.filter(u=>u.modelId!==pass.at(-1).id); assert.equal(E.grantPassCars(s),1);
 });
-test("VIP exige assinatura no mercado, mas aceita lance de jogador normal",()=>{
+test("VIP exige assinatura no mercado e não aparece em novos lotes do sistema",()=>{
  const s=game();s.cash=1e9;const c=cars.find(c=>c.category==="VIP");
  assert.throws(()=>E.buyCar(s,c.id),/VIP/);
- const a=s.auctions.find(a=>getItem(a.modelId).category==="VIP"); E.bidAuction(s,a.id,E.nextBid(a));
- E.settleAuction(s,a,a.ends+1); assert(s.inventory.some(u=>u.modelId===a.modelId));
+ assert(!s.auctions.some(a=>getItem(a.modelId).category==="VIP"));
  E.simPurchase(s,"vip");assert(s.vip);E.buyCar(s,c.id);
  const until=s.vipUntil; assert.throws(()=>E.simPurchase(s,"vip"),/ativo/); assert.equal(s.vipUntil,until); assert(s.vipUntil>Date.now()+29*86400000);
 });

@@ -15,8 +15,9 @@ const technicalExtras = {
     speed: "280 km/h", body: "Liftback",
   },
 };
-const spec = (label, value, wide = false) =>
-  '<div class="vehicle-spec'+(wide?' wide':'')+'"><small>'+esc(label)+'</small><b>'+esc(value || "Não catalogado")+'</b></div>';
+// O valor bruto é separado do valor formatado; somente administradores podem abrir o editor.
+const spec = (label, value, wide = false, edit = null) =>
+  '<div class="vehicle-spec'+(wide?' wide':'')+'"><small>'+esc(label)+'</small><b'+(edit?' class="inline-spec" tabindex="0" role="button" title="Editar campo" data-inline-model="'+esc(edit.id)+'" data-inline-key="'+esc(edit.key)+'" data-inline-value="'+esc(edit.raw??"")+'" data-inline-variant="'+!!edit.variant+'"':"")+'>'+esc(value ?? "Não catalogado")+'</b></div>';
 export const isFavorite = (s, id) => Array.isArray(s.favoriteCars) && s.favoriteCars.includes(id);
 export function toggleFavorite(s, id) {
   const ids = new Set(Array.isArray(s.favoriteCars) ? s.favoriteCars : []);
@@ -27,28 +28,41 @@ export function toggleFavorite(s, id) {
 export const favoriteFilter = (active, action) =>
   '<button type="button" class="btn outline favorite-filter'+(active?' active':'')+'" data-action="'+esc(action)+'" aria-pressed="'+active+'">'+(active?'♥':'♡')+' Favoritos</button>';
 
-function specifications(c) {
-  const t = {...(technicalExtras[c.id] || {}),...(c.specs||{})};
-  const quick = spec("Potência", c.power ? c.power+" cv" : null) +
-    (t.speed ? spec("Velocidade máxima", t.speed) : spec("Combustível", c.fuel));
-  const all = [
-    ["Motor", t.engine, true], ["Cilindrada", t.displacement], ["Cilindros", t.cylinders],
-    ["Potência", c.power ? c.power+" cv" : null], ["Torque", t.torque],
-    ["Câmbio", t.gearbox || c.transmission, true], ["Tração", t.drive],
-    ["Combustível", c.fuel], ["Peso", t.weight], ["0–100 km/h", t.acceleration],
-    ["Velocidade máxima", t.speed], ["Ano", c.year], ["Carroceria", t.body],
-    ["Lugares", c.seats], ["Categoria", c.category, true],
-  ].map(([label,value,wide])=>spec(label,value,wide)).join("");
-  return '<div class="vehicle-spec-grid" data-spec-quick>'+quick+'</div>'+
-    '<div class="vehicle-full-spec" data-spec-full hidden><div class="vehicle-spec-grid">'+all+'</div>'+
-    '<p class="vehicle-spec-note">Ficha ilustrativa. Campos sem dados permanecem não catalogados.</p>'+
-    (c.media?.wiki ? '<a class="vehicle-source" href="'+esc(c.media.wiki)+'" target="_blank" rel="noopener noreferrer">Consultar referência do modelo</a>' : '')+
-    '</div><button type="button" class="vehicle-expand" data-flip-control="expand" aria-expanded="false">Ficha completa <span aria-hidden="true">⌄</span></button>';
+const fieldRows=(c,t)=>[
+ ["Motor",t.engine,true,"engine"],["Cilindrada",t.displacement,false,"displacement"],["Cilindros",t.cylinders,false,"cylinders"],
+ ["Potência",c.power?c.power+" cv":null,false,"power",c.power],["Torque",t.torque,false,"torque"],
+ ["Câmbio",t.gearbox||c.transmission,true,"gearbox"],["Tração",t.drive,false,"drive"],["Combustível",c.fuel,false,"fuel"],
+ ["Peso",t.weight,false,"weight"],["0–100 km/h",t.acceleration,false,"acceleration"],["Velocidade máxima",t.speed,false,"speed"],
+ ["Ano",c.year,false,"year"],["Carroceria",t.body,false,"body"],["Lugares",c.seats,false,"seats"],["Categoria",c.category,true,null],
+ ...[["Porta-malas","trunk"],["Consumo","consumption"],["Bateria","battery"],["Autonomia elétrica","range"],["Produção","production"],["Dimensões","dimensions"],["Notas","notes"]].filter(([,k])=>t[k]).map(([l,k])=>[l,t[k],true,k])
+];
+export function technicalPanel(c,s={},variant=false){
+ const t=variant?(c.variant?.specs||{}):{...(technicalExtras[c.id]||{}),...(c.baseSpecs||{}),...(c.specs||{})};
+ const rows=fieldRows(c,t).filter(r=>!variant||!["power","fuel","year","seats",null].includes(r[3]));
+ return '<div class="vehicle-spec-grid">'+rows.map(([label,value,wide,key,raw])=>spec(label,value,wide,s.uiRole==="admin"&&key?{id:c.id,key,raw:raw??value,variant}:null)).join("")+'</div>';
 }
-
+function specifications(c,s) {
+ const t={...(technicalExtras[c.id]||{}),...(c.specs||{})};
+ const quick=spec("Potência",c.power?c.power+" cv":null,false,s.uiRole==="admin"?{id:c.id,key:"power",raw:c.power}:null)+
+ (t.speed?spec("Velocidade máxima",t.speed,false,s.uiRole==="admin"?{id:c.id,key:"speed",raw:t.speed}:null):spec("Combustível",c.fuel,false,s.uiRole==="admin"?{id:c.id,key:"fuel",raw:c.fuel}:null));
+ return '<div class="vehicle-spec-grid" data-spec-quick>'+quick+'</div>'+
+ '<div class="vehicle-full-spec" data-spec-full hidden>'+technicalPanel(c,s)+
+ '<p class="vehicle-spec-note">Ficha ilustrativa; campos ausentes não foram catalogados. Modelos futuros podem ter dados preliminares.</p>'+
+ (c.media?.wiki?'<a class="vehicle-source" href="'+esc(c.media.wiki)+'" target="_blank" rel="noopener noreferrer">Consultar referência do modelo</a>':'')+
+ '</div><button type="button" class="vehicle-expand" data-flip-control="expand" aria-expanded="false">Ficha completa <span aria-hidden="true">⌄</span></button>';
+}
+export function variantInfo(c,s={}){
+ const v=c.variant||{name:"Configuração alternativa",price:Math.round(c.price*1.08),level:Math.max(2,requiredLevel(c)+1),specs:{}};
+ const e=(key,raw)=>s.uiRole==="admin"?{id:c.id,key,raw,variant:true}:null;
+ return '<div class="detail-image">'+img(c)+'</div><h2>Configuração em desenvolvimento</h2><p>Variante ilustrativa; não está à venda nem pode ser entregue como uma unidade.</p><div class="vehicle-spec-grid">'+spec("Versão",v.name,true,e("name",v.name))+spec("Valor estimado",compact(v.price),false,e("price",v.price))+spec("Nível sugerido",v.level,false,e("level",v.level))+'</div>'+technicalPanel(c,s,true);
+}
+function variantCard(c,s){
+ const v=c.variant||{name:"Configuração alternativa",price:Math.round(c.price*1.08),level:Math.max(2,requiredLevel(c)+1)};
+ return '<article class="car-card variant-card"><button type="button" class="variant-view" data-action="variant-detail" data-id="'+esc(c.id)+'"><span class="variant-art">'+img(c)+'</span><span class="variant-label">◈ VERSÃO 02 · BLOQUEADA</span><span class="variant-copy"><small>'+esc(c.brand+" · "+c.model)+'</small><strong>'+esc(v.name)+'</strong><span>Estimativa '+compact(v.price)+' · Nível '+v.level+'</span><span>Consultar ficha ↗</span></span></button></article>';
+}
 // Uma única apresentação serve mercado, estoque, CarPass, VIP e leilão.
 export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jogo", badge=c.category,
-  action="", frontMeta="", backMeta="", extraActions="", status="" }={}) {
+  action="", frontMeta="", backMeta="", extraActions="", status="", frontAction="" }={}) {
   const favorite = isFavorite(s,c.id);
   const name = c.brand+" "+c.model;
   return '<article class="car-card vehicle-flip-card" data-vehicle-key="'+esc(key || "market:"+c.id)+'" data-model-id="'+esc(c.id)+'">'+
@@ -67,16 +81,16 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
           '<div class="vehicle-back-controls"><button type="button" class="vehicle-round vehicle-favorite" data-flip-control="favorite" aria-pressed="'+favorite+'" aria-label="'+(favorite?'Remover dos favoritos':'Adicionar aos favoritos')+'">'+(favorite?'♥':'♡')+'</button>'+
           '<button type="button" class="vehicle-round" data-flip-control="close" aria-label="Voltar à frente do cartão">×</button></div></header>'+
         '<div class="vehicle-back-price"><div><small>'+esc(priceLabel)+'</small><strong>'+compact(price)+'</strong></div>'+action+'</div>'+
-        '<div class="vehicle-back-scroll" data-flip-scroll>'+backMeta+extraActions+(s.uiRole&&["admin","gm"].includes(s.uiRole)?btn("Editar ficha","admin-catalog",'data-id="'+esc(c.id)+'"',"outline"):"")+specifications(c)+'</div>'+
+        '<div class="vehicle-back-scroll" data-flip-scroll>'+backMeta+extraActions+(s.uiRole==="admin"?spec("Preço-base do modelo",compact(c.editableBasePrice??c.basePrice??c.price),true,{id:c.id,key:"price",raw:c.editableBasePrice??c.basePrice??c.price}):"")+(s.uiRole&&["admin","gm"].includes(s.uiRole)?btn("Editar ficha","admin-catalog",'data-id="'+esc(c.id)+'"',"outline"):"")+specifications(c,s)+'</div>'+
       '</section>'+
-    '</div></article>';
+    '</div>'+(frontAction?'<div class="vehicle-quick-action">'+frontAction+'</div>':'')+'</article>'+variantCard(c,s);
 }
 
 export function marketVehicleCard(c,s) {
   let label="Comprar veículo", action="buy", id=c.id, status="";
-  if(!availableAt(c,s)||c.category==="Em breve") { label="Em breve · indisponível"; action="";status=c.season===2? "Temporada 2 · 01/01/2027 (BRT)":c.releaseAt?"Lançamento · "+new Date(c.releaseAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}):"Lançamento futuro"; }
-  else if(c.category==="CarPass" && !s.pass) { label="Chamar no WhatsApp · CarPass"; action="pack"; id="pass"; }
-  else if(c.category==="VIP" && !s.vip) { label="Chamar no WhatsApp · VIP"; action="pack"; id="vip"; }
+  if(!availableAt(c,s)) { label="Em breve · indisponível"; action="";status=c.season===2? "Temporada 2 · 01/01/2027 (BRT)":c.releaseAt?"Lançamento · "+new Date(c.releaseAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}):"Lançamento futuro"; }
+  else if(c.category==="CarPass" && !s.pass) { label="Desbloquear CarPass"; action="pack"; id="pass"; }
+  else if(c.category==="VIP" && !s.vip) { label="Ativar Passe VIP"; action="pack"; id="vip"; }
   else if(purchaseBlock(c,s)&&s.tutorialComplete) {label=purchaseBlock(c,s);action="";}
   else if(c.category==="Fragmentos") { label="Resgatar · "+c.fragments+" ◆"; status=c.fragments+" fragmentos"; }
   else if(c.category==="CarPass" && s.passGrants.includes(c.id)) { label="Comprar outra unidade"; status="Presente entregue"; }
@@ -101,6 +115,7 @@ export function auctionVehicleCard(c,s,a) {
   return vehicleCard(c,s,{key:"auction:"+a.id,price:a.bid,priceLabel:"Lance atual",badge:c.category==="Leilão"?"Edição exclusiva":c.category,
     frontMeta:'<span class="vehicle-front-meta">'+timer+' · '+a.bids.length+(a.bids.length===1?' lance':' lances')+'</span>',
     status:Math.round(a.bid/a.base*100)+"% do valor-base",
+    frontAction:!a.settled&&a.seller!=="player"&&a.leader!=="player"?btn("Dar lance","auction-detail",'data-id="'+esc(a.id)+'"',"primary"):"",
     action:btn(label,"auction-detail",'data-id="'+esc(a.id)+'"',a.settled||a.seller==="player"?"outline":"primary"),
     backMeta:'<div class="vehicle-auction-info"><div><span>Tempo restante</span><b>'+timer+'</b></div><div><span>Vendedor</span><b>'+seller+'</b></div><div><span>Líder</span><b>'+leader+'</b></div><div><span>Lances</span><b>'+a.bids.length+'</b></div><div><span>Condição</span><b>'+a.condition+'%</b></div>'+
       (!a.settled && a.seller!=="player" && a.leader!=="player"?'<div><span>Próximo lance</span><b>'+compact(nextBid(a))+'</b></div>':'')+'</div>'});

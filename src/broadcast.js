@@ -14,5 +14,5 @@ export function virtualReply(message,state,now=Date.now()){
  const r=buy?pool.find(r=>r.garage?.some(u=>u.modelId===c.id)):pool.find(r=>r.cash>=c.price*.8);
  if(!r)return null;
  const model=c.brand+" "+c.model;
- return {name:r.name,text:buy?"Tenho "+model+" no estoque. Consulte os anúncios no Connect.":"Posso avaliar seu "+model+". Qual é a condição e o preço?",virtual:true,at:now+1,modelId:c.id};
+ return {name:r.name,rivalId:r.id,intent:buy?"sell":"buy",text:buy?"Tenho "+model+" no estoque. Consulte os anúncios no Connect.":"Posso avaliar seu "+model+". Qual é a condição e o preço?",virtual:true,at:now+1,modelId:c.id};
 }

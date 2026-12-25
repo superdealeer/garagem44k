@@ -1,4 +1,4 @@
-# Garagem 44K — Spark 3.3 · edição de homologação
+# Garagem 44K — Spark 3.4 · Carreira e temporada março 2027
 
 Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebase Authentication e Cloud Firestore**. O aplicativo Web já está configurado para o projeto público Web garagem44k fornecido pelo proprietário. Não utiliza Cloud Functions, Cloud Scheduler, Admin SDK, Storage ou dependências npm de backend. Os módulos Firebase Web 12.6.0 são distribuídos localmente, com licença e cabeçalhos originais, para não depender de uma CDN externa durante o login.
 
@@ -20,7 +20,7 @@ Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebas
 | src/lottery.js | Sorteio de créditos virtuais |
 | src/engine.js | Motor de compra, venda, leilões, funcionários, coleção, progresso |
 | src/season.js / src/beta.js | Calendário, cotação, VIP, limites, ligas e eventos |
-| src/catalog.js | 158 veículos e 17 colecionáveis, 105 concorrentes virtuais |
+| src/catalog.js | 165 veículos e 17 colecionáveis, 105 concorrentes virtuais |
 | src/views.js / src/beta-ui.js | Interface de jogador e administração |
 | src/app.js | Navegação, toque, swipe, modais, comandos |
 | src/negotiation.js / src/deal-ui.js | Perfis, teto, probabilidades, estoque |
@@ -39,6 +39,10 @@ Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebas
 - Divo Edição 2027 é um conceito fictício do jogo, preço-base R$ 125 milhões. A temporada tem 16 modelos/edições selecionados, não todos os lançamentos mundiais. As imagens são ilustrações, não fotos oficiais.
 - Loteria a cada período de 12 horas, premiando com créditos virtuais 5–25% do fundo, sem compra necessária, sem dinheiro real, sorteio de confiança (não criptográfico).
 - O projeto não implementa acesso por convite: qualquer pessoa que conheça a URL e consiga se autenticar pode criar conta se Authentication permitir. Compartilhe de forma privada; se precisar de restrição real, use lista de UIDs/convites em regras e console, a ser adaptada separadamente.
+
+## Novidades da Spark 3.4
+
+Carreira por XP, árvore de pesquisas, temporada de março, benefícios resgatáveis por pistões, contatos de megafone e administração ampliada. Consulte [ATUALIZACAO-3.4.md](ATUALIZACAO-3.4.md).
 
 ## Novidades da Spark 3.3
 - Preferência opcional por modelo específico, imagem do mesmo showroom e bônus de 4% a 15% aplicado ao valor negociado somente quando a unidade escolhida corresponde ao favorito.

@@ -5,7 +5,7 @@ import { cars } from "../src/catalog.js";
 
 // Impede que uma atualização do catálogo volte a misturar fotos e showroom.
 test("todos os veículos têm uma imagem de showroom WebP válida e local", () => {
-  assert.equal(cars.length, 158);
+  assert.equal(cars.length, 165);
   const checked = new Set();
   for (const car of cars) {
     const r = car.media.render;

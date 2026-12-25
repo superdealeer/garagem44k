@@ -1,3 +1,4 @@
+import { startResearch } from "./progression.js";
 /* API de domínio simulada no cliente. Regras Firestore protegem UID e papel, não a economia. */
 import * as E from "./engine.js";
 import { getItem,cars,packs } from "./catalog.js";
@@ -25,11 +26,17 @@ export function execute(s,command,args={},role=null){
    case "buy":return E.buyCar(s,id(args.id));
    case "repair":return E.repair(s,id(args.id));
    case "auction":return E.listAuction(s,id(args.id));
-   case "bid":return E.bidAuction(s,id(args.id),amount(args.amount));
+   case "bid":return E.bidAuction(s,id(args.id),amount(args.amount),Date.now(),args.autoMinimum===true);
    case "upgrade":return E.upgrade(s);
    case "staff":return s.staff.includes(args.id)?E.fire(s,id(args.id)):E.hire(s,id(args.id));
    case "bills":return E.payBills(s);
    case "event":return E.claimEvent(s,id(args.id));
+   case "garageStyle":{if(!(s.vipUntil>Date.now()))throw Error("Passe VIP necessário.");const options={floor:["Concreto","Cerâmica grafite","Mármore"],walls:["Grafite","Painel madeira","Branco gelo"],light:["Neutro","Neon azul","Dourado"],furniture:["Minimalista","Lounge","Exposição"]};const idx=options[args.key]?.indexOf(args.id)??-1;if(idx<0)throw Error("Opção inválida.");s.garageStyle??={};s.garageOwned??=[];const k=args.key+":"+idx;if(!s.garageOwned.includes(k)){const cost=idx*150;if(s.pistons<cost)throw Error("Pistões insuficientes.");s.pistons-=cost;s.garageOwned.push(k);}s.garageStyle[args.key]=args.id;return true;}
+   case "research":return startResearch(s,id(args.id));
+   case "undo":return E.undoDiscard(s);
+   case "autoSales":if(!s.club)throw Error("Super Concessionária necessária.");s.autoSales=!!args.enabled;return s.autoSales;
+   case "purchasePack":return E.buyPack(s,id(args.id));
+   case "contactBroadcast":return E.contactBroadcastNPC(s,id(args.rival),args.model||null,args.intent).id;
    case "pack":if(role!=="admin")throw Error("Solicite o pacote pelo WhatsApp.");return E.simPurchase(s,id(args.id));
    case "redeem":return E.redeemPistons(s,amount(args.amount));
    case "cosmetic":case "equip":{

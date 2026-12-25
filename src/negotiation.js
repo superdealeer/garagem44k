@@ -23,7 +23,7 @@ export function chance(c,amount,boost=false) {
   const p=profileFor(c), adverse=(amount/c.target-1)*100*(c.type==="sell"?1:-1);
   if(c.type==="sell"&&amount>c.ceiling||c.type==="buy"&&amount<c.floor)return 0;
   const pressure=Math.min(8, Math.max(0,Number(c.attempts||0))*2);
-  return round(clamp(p.base - p.slope*adverse - pressure + (boost?IPVA_BONUS:0),1,99));
+  return round(clamp(p.base + Number(c.salesBoost||0) - p.slope*adverse - pressure + (boost?IPVA_BONUS:0),1,99));
 }
 
 export function requestFor(p,scope="model") {
@@ -108,7 +108,8 @@ export function negotiationMetrics(s,c,amount,boost=false,trade=false,superSale=
   const stockAvailable=!sell||!!u;
   const bonus=sell&&u?modelBonus(c,u.modelId,amount):0;
   const multiplier=sell&&superSale?2:1;
-  const gross=stockAvailable?(amount+bonus)*multiplier:0;
+  const baseGross=stockAvailable?(amount+bonus)*multiplier:0;
+  const gross=baseGross+(sell&&s.club&&stockAvailable?round(Math.max(0,baseGross-cost)*(c.connect?1.4:1)):0);
   const margin=sell?(stockAvailable?gross-cost:0):reference-amount;
   const delta=c.target>0?round((amount/c.target-1)*100):0;
   const exchange=trade&&sell&&c.tradeId?c.tradeValue:0;

@@ -1,3 +1,5 @@
+import { MARCH_RELEASE,MARCH_PASS,MARCH_VIP } from "./march.js";
+import { careerLevel } from "./progression.js";
 /* Calendário da temporada 2 (horário de Brasília). Datas e preços são do jogo.
  * Divo 2027 é edição conceitual fictícia, não anúncio de fabricação. */
 export const EARLY_RELEASE = Date.parse("2026-12-31T23:59:00-03:00");
@@ -23,15 +25,17 @@ export const seasonRows = [
 ];
 export const releaseAt = c => c.season===2 ? SEASON_RELEASE : c.releaseAt || 0;
 export const activeVIP = (s,now=Date.now()) => Number(s.vipUntil||0)>now;
-export const availableAt = (c,s,now=Date.now()) => now >= (c.season===2 && activeVIP(s,now)?EARLY_RELEASE:releaseAt(c));
-export const auctionNPCAllowed = (c,now=Date.now()) => c.season===2 ? now>=SEASON_RELEASE+15*DAY : !c.releaseAt||now>=c.releaseAt;
+export const playerReleaseAt=(c,s,now=Date.now())=>c.season===3?(s.pass?MARCH_PASS:activeVIP(s,now)?MARCH_VIP:MARCH_RELEASE):(c.season===2&&activeVIP(s,now)?EARLY_RELEASE:releaseAt(c));
+export const availableAt = (c,s,now=Date.now()) => now>=playerReleaseAt(c,s,now);
+export const auctionNPCAllowed = (c,now=Date.now()) => c.season===3 ? now>=MARCH_RELEASE : c.season===2 ? now>=SEASON_RELEASE+15*DAY : !c.releaseAt||now>=c.releaseAt;
 export const requiredLevel = c => c.levelRequired || ((c.basePrice??c.price)<85000 ? 1 : Math.min(30,Math.max(2,Math.ceil(Math.log2((c.basePrice??c.price)/85000)*2.3))));
 export function purchaseBlock(c,s,now=Date.now()){
   if(!availableAt(c,s,now)) return "Em breve";
+  if(c.season===3&&now<MARCH_RELEASE&&(s.pass||activeVIP(s,now)))return "";
   if(c.category==="CarPass"&&!s.pass) return "CarPass necessário";
   if(c.category==="VIP"&&!activeVIP(s,now)) return "VIP necessário";
   if(["Leilão","Supercoleção","Coleção","Em breve"].includes(c.category)) return "Disponível por outra categoria";
-  if(!(s.pass&&c.category==="CarPass")&&!(activeVIP(s,now)&&c.category==="VIP")&&s.level<requiredLevel(c)) return "Nível "+requiredLevel(c)+" necessário";
+  if(!(s.pass&&c.category==="CarPass")&&!(activeVIP(s,now)&&c.category==="VIP")&&careerLevel(s)<requiredLevel(c)) return "Nível "+requiredLevel(c)+" necessário";
   return "";
 }
 export const marketBucket = now => Math.floor(now/SLOT);
