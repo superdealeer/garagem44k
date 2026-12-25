@@ -5,7 +5,7 @@ import { cars, getItem } from "../src/catalog.js";
 import { marketVehicleCard, stockVehicleCard, auctionVehicleCard, toggleFavorite } from "../src/vehicle-cards.js";
 import { market, auctions } from "../src/views.js";
 
-test("todos os 142 modelos usam a estrutura frente/verso sem alterar preço ou ID",()=>{
+test("todos os 158 modelos usam a estrutura frente/verso sem alterar preço ou ID",()=>{
   const s=newGame();
   for(const c of cars) {
     const html=marketVehicleCard(c,s);

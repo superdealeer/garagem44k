@@ -1,62 +1,42 @@
-"""Teste opcional. Instale playwright no Python e execute com o servidor HTTP ativo."""
+"""Smoke do frontend em Chromium local. Não autentica nem altera Firebase.
+Executar com servidor HTTP ativo e Playwright/Chromium instalados.
+A fase após tutorial monta somente HTML de fixtures, sem modo de jogo offline.
+"""
 from playwright.sync_api import sync_playwright
-import time, json, os
-os.makedirs('test-artifacts',exist_ok=True)
+import os
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
- page=browser.new_page(viewport={'width':1440,'height':900})
- errs=[];page.on('pageerror',lambda err:errs.append(str(err)))
- page.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/'),wait_until='networkidle')
- page.screenshot(path='test-artifacts/44-landing.png',full_page=True)
- page.get_by_role('button',name='Começar minha garagem').click()
- for i in range(2):page.get_by_role('button',name='Continuar →').click()
- page.get_by_role('button',name='Abrir minha concessionária').click()
- page.screenshot(path='test-artifacts/44-tutorial.png',full_page=True)
- # Real pointer drag to reject then accept.
- box=page.locator('#swipe-card').bounding_box();x=box['x']+box['width']/2;y=box['y']+box['height']/2
- page.mouse.move(x,y);page.mouse.down();page.mouse.move(x-180,y+10,steps=12);page.mouse.up()
- page.wait_for_timeout(150)
- box=page.locator('#swipe-card').bounding_box();x=box['x']+box['width']/2;y=box['y']+box['height']/2
- page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+170,y+10,steps=12);page.mouse.up()
- page.wait_for_timeout(150)
- page.screenshot(path='test-artifacts/44-chat.png',full_page=True)
- page.locator('#offer-input').fill('100000')
- page.get_by_role('button',name='Enviar contraproposta').click()
- assert page.get_by_role('heading',name='Mercado de veículos').is_visible()
- page.get_by_role('button',name='Próximo →').click()
- page.locator('.vehicle-flip-card').first.locator('[data-flip-control=open]').click()
- page.locator('.vehicle-flip-card.is-flipped').get_by_role('button',name='Comprar veículo').click()
- page.get_by_role('button',name='Confirmar',exact=True).click()
- page.get_by_role('button',name='Pular',exact=True).click()
- page.get_by_role('button',name='Confirmar',exact=True).click()
- page.locator('.nav-item[data-page=market]').click()
- page.screenshot(path='test-artifacts/44-market.png',full_page=True)
- for name in ['sales','chat','market','auctions','store','rank','events','club','rewards','profile']:
-  page.locator('.nav-item[data-page='+name+']').click()
-  page.wait_for_timeout(110)
-  assert page.locator('main.content h1').count()
-  print(name,'OK',flush=True)
-  if name in ['auctions','club','profile','rewards']:page.screenshot(path='test-artifacts/44-'+name+'.png',full_page=True)
- page.get_by_role('button',name='Registrar / entrar').click()
- page.locator('input[name=name]').fill('Estudo 44K')
- page.locator('input[name=email]').fill('test@example.test')
- page.locator('input[name=password]').fill('teste-44K')
- page.get_by_role('button',name='Registrar e salvar progresso').click()
- page.wait_for_timeout(800)
- assert page.get_by_text('Conta registrada',exact=True).is_visible()
- page.locator('.nav-item[data-page=club]').click()
- page.locator('.pack').filter(has_text='CarPass').get_by_role('button',name='Simular compra').click()
- page.get_by_role('button',name='Confirmar simulação').click()
- page.locator('.nav-item[data-page=market]').click()
- page.get_by_role('button',name='CarPass',exact=True).click()
- assert page.get_by_role('button',name='CarPass ativo').is_visible()
- page.reload(wait_until='networkidle')
- assert page.get_by_text('Conta registrada',exact=True).is_visible()
- print('auth, save, reload, simulated purchase passed',flush=True)
- # Verify responsive layout
- page.set_viewport_size({'width':390,'height':844}); page.wait_for_timeout(400)
- page.screenshot(path='test-artifacts/44-mobile.png',full_page=True)
- print('mobile overflow',page.evaluate('document.documentElement.scrollWidth - innerWidth'))
- print('errors',errs)
- assert not errs
- browser.close()
+    browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+    page = browser.new_page(viewport={'width':1440,'height':900})
+    errors=[]
+    page.on('pageerror',lambda err:errors.append(str(err)))
+    page.route('**/firebasejs/**',lambda route:route.abort()) # nunca chama o projeto real
+    page.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/'),wait_until='networkidle')
+    page.get_by_role('button',name='Começar minha garagem').click()
+    for _ in range(2):page.get_by_role('button',name='Continuar →').click()
+    page.get_by_role('button',name='Abrir minha concessionária').click()
+    assert page.locator('#swipe-card').is_visible()
+    page.get_by_role('button',name='Pular',exact=True).click()
+    page.get_by_role('button',name='Confirmar',exact=True).click()
+    assert page.get_by_role('heading',name='Sua concessionária começa agora').is_visible()
+    page.reload(wait_until='networkidle')
+    assert page.get_by_role('heading',name='Sua concessionária começa agora').is_visible()
+    page.get_by_role('button',name='Criar conta',exact=True).click()
+    assert page.get_by_text('Firebase não configurado.',exact=False).is_visible()
+    page.reload(wait_until='networkidle')
+    print('Tutorial, gate, reload, registro sem configuração: OK')
+    # Fixture isolada: apenas verifica renderização, não executa transações.
+    for w in [1440,390,360]:
+      page.set_viewport_size({'width':w,'height':900 if w==1440 else 844})
+      for screen in ['sales','chat','market','auctions','store','rank','events','club','rewards','profile','favorites','admin']:
+        result=page.evaluate('''async page => {
+          const v=await import('./src/views.js'), b=await import('./src/beta-ui.js'), e=await import('./src/engine.js');
+          const s=e.newGame('Concessionária teste');s.tutorialComplete=true;s.uiRole='admin';const u={uid:'fixture',email:'fixture@example.test'};
+          const screens={sales:()=>v.sales(s)+b.broadcastPanel({},s),chat:()=>v.chats(s,null,'real')+b.socialReal(s,{},u),market:()=>v.market(s,'all','Todas','',1,false,{}),auctions:()=>v.auctions(s,'active')+b.sharedAuctions(s,{},u),store:()=>v.store(s,'overview'),rank:()=>v.ranking(s,[],'all',u),events:()=>v.events(s,{}),club:()=>v.club(s,'all','admin'),rewards:()=>v.rewards(s,1),profile:()=>v.profile(s,u,'overview','Todas'),favorites:()=>b.favoritesPage(s),admin:()=>b.adminPage(s,'admin',{players:[]},{})};
+          document.querySelector('#app').innerHTML=v.shell(s,page,screens[page](),'firebase',u,'','admin');
+          return {width:document.documentElement.scrollWidth-innerWidth,heading:!!document.querySelector('main.content h1')};
+        }''',screen)
+        assert result['heading'],(screen,w,result)
+        assert result['width']<=2,(screen,w,result)
+      print(f'12 telas, largura {w}px: OK')
+    assert not errors,errors
+    browser.close()
