@@ -68,7 +68,7 @@ test("aceitação, troca de entrada e venda conciliam caixa, custo e estoque", (
   assert.equal(s.cash, cash + 60000);
   assert.equal(s.inventory.length, 2);
   assert.equal(s.sales, 1);
-  assert.equal(s.profit, 90000 - u.cost);
+  assert.equal(s.profit, 60000 - u.cost);
   assert(!s.inventory.some((i) => i.id === u.id));
   assert.throws(() => E.negotiate(s, c.id, 90000), /encerrada/);
 });

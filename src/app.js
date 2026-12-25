@@ -17,7 +17,7 @@ import {editImagesModal} from "./visual-admin-ui.js";
 import {announcementBanner} from "./announcement-ui.js";
 import {normalizeFrame} from "./visual-assets.js";
 import {optimizeVehicleImage,originalCanvas} from "./vehicle-image.js";
-import {priceForChance} from "./negotiation.js";
+import {priceForChance, offerTrade, negotiationBounds} from "./negotiation.js";
 import {packPrice} from "./catalog.js";
 import { featureUnlocked } from "./progression.js";
 import { lockedFeature,marchBanner } from "./progression-ui.js";
@@ -425,7 +425,7 @@ function activeDeal(id) {
   const root=modalKind==="negotiation"?modalRoot:app;
   return [...root.querySelectorAll("[data-deal-id]")].find(x=>x.dataset.dealId===id);
 }
-function syncDeal(desk) {
+function syncDeal(desk,activeControl=null) {
   if(!desk) return;
   const c=s.chat.find(x=>x.id===desk.dataset.dealId);
   if(!c) return;
@@ -434,16 +434,24 @@ function syncDeal(desk) {
   const boost=desk.querySelector("[data-deal-boost]");
   const trade=desk.querySelector("[data-deal-trade]");
   const amount=Number(input.value);
+  const bounds=negotiationBounds(c,!!trade?.checked);
+  const min=Math.min(bounds.min,amount>0?amount:bounds.min),max=Math.max(bounds.max,amount<=Number(input.max)?amount:bounds.max,min+1);
+  if(activeControl!==slider){if(Number(slider.min)!==min)slider.min=min;if(Number(slider.max)!==max)slider.max=max;slider.value=amount;}
   const m=E.negotiationMetrics(s,c,amount,!!boost?.checked,!!trade?.checked,!!desk.querySelector("[data-deal-super]")?.checked);
   const put=(sel,txt)=>{const el=desk.querySelector(sel); if(el)el.textContent=txt;};
   put("[data-deal-delta]",(m.delta>0?"+":"")+m.delta+"%");
   put("[data-deal-chance]",m.probability+"%");
   put("[data-mobile-chance]",m.probability+"%");
-  const probabilitySlider=desk.querySelector("[data-probability-slider]");if(probabilitySlider){probabilitySlider.value=m.probability;probabilitySlider.setAttribute("aria-valuetext",m.probability+"%");probabilitySlider.disabled=!m.stockAvailable;}
+  const probabilitySlider=desk.querySelector("[data-probability-slider]");if(probabilitySlider){if(activeControl!==probabilitySlider)probabilitySlider.value=m.probability;probabilitySlider.setAttribute("aria-valuetext",m.probability+"%");probabilitySlider.disabled=!m.stockAvailable;probabilitySlider.style.setProperty("--range",m.probability+"%");}
   put("[data-mobile-margin]",compact(m.margin));
   put("[data-deal-formatted]",compact(amount));
   put("[data-deal-bonus]",m.bonus?("+"+compact(m.bonus)):"—");
   put("[data-deal-gross]",compact(m.gross));
+  put("[data-deal-exchange]",compact(m.exchange));
+  put("[data-deal-due]",compact(m.customerDue));
+  put("[data-deal-game-bonus]",compact(m.gameBonus));
+  put("[data-deal-asset-margin]",compact(m.assetMargin));
+  put("[data-deal-payment]",trade?.checked?"O cliente paga somente a diferença.":"Sem entrada: cliente precisa pagar o total; chance diminui.");
   put("[data-deal-risk]",m.probability>=75?"Alta chance":m.probability>=45?"Chance moderada":"Baixa chance");
   put("[data-deal-margin]",compact(m.margin));
   put("[data-deal-cash]",compact(m.cash));
@@ -461,16 +469,22 @@ function syncDeal(desk) {
   slider.style.setProperty("--range",Math.max(0,Math.min(100,(Number(slider.value)-Number(slider.min))/(Number(slider.max)-Number(slider.min))*100))+"%");
   const valid=m.stockAvailable&&Number.isFinite(amount)&&amount>0&&amount<=Number(input.max)&&(!m.exchange||amount>=m.exchange);
   desk.querySelector('[data-action="negotiate"]').disabled=!valid;
-  desk.querySelector('[data-action="accept-price"]').disabled=!m.stockAvailable||!!(m.exchange&&c.offer<m.exchange);
+  const accept=desk.querySelector('[data-action="accept-price"]');
+  const changed=!!trade?.checked!==offerTrade(c);
+  accept.disabled=!m.stockAvailable||changed||!!(m.exchange&&c.offer<m.exchange);
+  accept.title=changed?"A forma de pagamento mudou. Envie uma contraproposta.":"Aceitar as condições atuais do cliente.";
+  accept.textContent=changed?"Envie a nova condição":"Aceitar oferta do cliente";
 }
 function bindDealInputs(root) {
   for(const desk of root.querySelectorAll("[data-deal-id]")) {
     const input=desk.querySelector("[data-deal-input]"),slider=desk.querySelector("[data-deal-slider]");
-    input.addEventListener("input",()=>{slider.value=input.value;syncDeal(desk);});
-    slider.addEventListener("input",()=>{input.value=slider.value;syncDeal(desk);});
+    input.addEventListener("input",()=>{syncDeal(desk,input);});
+    slider.addEventListener("input",()=>{input.value=slider.value;syncDeal(desk,slider);});
     desk.querySelector("[data-probability-slider]")?.addEventListener("input",e=>{
      const c=s.chat.find(x=>x.id===desk.dataset.dealId);if(!c)return;
-     input.value=priceForChance(c,Number(e.target.value),!!desk.querySelector("[data-deal-boost]")?.checked,Number(slider.min),Number(slider.max));slider.value=input.value;syncDeal(desk);
+     const trade=!!desk.querySelector("[data-deal-trade]")?.checked,bounds=negotiationBounds(c,trade);
+     input.value=priceForChance(c,Number(e.target.value),!!desk.querySelector("[data-deal-boost]")?.checked,bounds.min,Math.max(bounds.max,Number(slider.max)),trade);
+     syncDeal(desk,e.target);
     });
     for(const toggle of desk.querySelectorAll("[data-deal-boost],[data-deal-trade],[data-deal-super]"))toggle.addEventListener("change",()=>syncDeal(desk));
     syncDeal(desk);
@@ -812,7 +826,7 @@ function actionLocal(name,d) {
       const boost=!acceptCurrent&&!!desk?.querySelector("[data-deal-boost]")?.checked;
       const inTutorial=!s.tutorialComplete&&s.tutorial===2;
       const wasModal=modalKind==="negotiation";
-      const success=E.negotiate(s,d.id,amount,trade,inTutorial,{acceptCurrent,boost});
+      const success=E.negotiate(s,d.id,amount,trade,inTutorial,{acceptCurrent,boost,superSale:!!desk?.querySelector("[data-deal-super]")?.checked});
       save();
       if(success) {
         closeModal();
@@ -1139,17 +1153,38 @@ function actionLocal(name,d) {
   }
 }
 function bindSwipe() {
- const card=$("#swipe-card"),stamp=$("#swipe-stamp");if(!card||!stamp)return;
- let pointer=null,x=0,y=0,dx=0,dy=0,axis=null,frame=0,start=0;
+ const card=$("#swipe-card"),stamp=$("#swipe-stamp"),stage=card?.closest(".swipe-stage");if(!card||!stamp||!stage)return;
+ let pointer=null,x=0,y=0,dx=0,axis=null,frame=0,start=0;
  const canAccept=()=>!card.closest(".sales-swipe-wrap")?.querySelector('[data-action="accept"]')?.disabled;
- const draw=()=>{frame=0;if(axis!=="x")return;const rotation=Math.max(-13,Math.min(13,dx/21));card.style.transform="translate3d("+dx+"px,"+(dy*.08)+"px,0) rotate("+rotation+"deg)";stamp.textContent=dx>0?(canAccept()?"ATENDER":"SEM ESTOQUE"):"DISPENSAR";stamp.className="swipe-stamp "+(dx>0?"stamp-accept":"stamp-reject");stamp.style.opacity=Math.min(1,Math.abs(dx)/55);};
- const reset=()=>{if(frame)cancelAnimationFrame(frame);frame=0;pointer=null;axis=null;swipeActive=false;card.classList.remove("dragging");card.style.transform="";stamp.style.opacity=0;};
- card.addEventListener("pointerdown",e=>{if(serverBusy||pointer!==null||e.button!==0||!e.isPrimary||e.target.closest("button,a,input,select,textarea"))return;pointer=e.pointerId;x=e.clientX;y=e.clientY;dx=dy=0;axis=null;start=performance.now();swipeActive=true;});
- card.addEventListener("pointermove",e=>{if(e.pointerId!==pointer)return;dx=e.clientX-x;dy=e.clientY-y;
- if(!axis&&Math.max(Math.abs(dx),Math.abs(dy))>9){axis=Math.abs(dx)>Math.abs(dy)*1.1?"x":"y";if(axis==="x"){card.classList.add("dragging");try{card.setPointerCapture(pointer);}catch{}}else{reset();return;}}
- if(axis==="x"&&!frame)frame=requestAnimationFrame(draw);});
- card.addEventListener("pointerup",e=>{if(pointer!==e.pointerId)return;const velocity=Math.abs(dx)/Math.max(1,performance.now()-start),threshold=Math.min(72,card.clientWidth*.20);const complete=axis==="x"&&(Math.abs(dx)>=threshold||Math.abs(dx)>30&&velocity>.48);const right=dx>0;reset();if(!complete)return;if(right&&!canAccept()){notify("Compre um veículo compatível antes de atender.",true);return;}try{action(right?"accept":"reject",{id:card.dataset.id});}catch(err){notify(err.message,true);}});
- card.addEventListener("pointercancel",reset);card.addEventListener("lostpointercapture",()=>{if(pointer!==null)reset();});card.addEventListener("pointerleave",()=>{if(axis!=="x")reset();});
+ const draw=()=>{frame=0;if(axis!=="x")return;const move=Math.max(-card.clientWidth,Math.min(card.clientWidth,dx));
+   card.style.transform="translate3d("+move+"px,0,0) rotate("+Math.max(-8,Math.min(8,move/26))+"deg)";
+   const label=dx>0?(canAccept()?"ATENDER":"SEM ESTOQUE"):"DISPENSAR",cls="swipe-stamp "+(dx>0?"stamp-accept":"stamp-reject");
+   if(stamp.textContent!==label)stamp.textContent=label;if(stamp.className!==cls)stamp.className=cls;
+   stamp.style.opacity=Math.min(1,Math.abs(dx)/65);
+ };
+ const reset=()=>{const id=pointer;pointer=null;axis=null;if(frame)cancelAnimationFrame(frame);frame=0;swipeActive=false;
+   card.classList.remove("dragging");card.style.transform="";stamp.style.opacity=0;
+   if(id!==null&&stage.hasPointerCapture(id))stage.releasePointerCapture(id);
+ };
+ stage.addEventListener("pointerdown",e=>{if(serverBusy||pointer!==null||e.button!==0||!e.isPrimary||!card.contains(e.target)||e.target.closest("button,a,input,select,textarea,summary"))return;
+   pointer=e.pointerId;x=e.clientX;y=e.clientY;dx=0;axis=null;start=performance.now();swipeActive=true;
+   try{stage.setPointerCapture(pointer);}catch{}
+ });
+ stage.addEventListener("pointermove",e=>{if(e.pointerId!==pointer)return;dx=e.clientX-x;const dy=e.clientY-y;
+   if(!axis&&Math.max(Math.abs(dx),Math.abs(dy))>12){
+     if(Math.abs(dx)>Math.abs(dy)*1.25){axis="x";card.classList.add("dragging");}
+     else if(Math.abs(dy)>Math.abs(dx)*1.15){reset();return;}
+   }
+   if(axis==="x"&&!frame)frame=requestAnimationFrame(draw);
+ });
+ stage.addEventListener("pointerup",e=>{if(pointer!==e.pointerId)return;dx=e.clientX-x;
+   const velocity=Math.abs(dx)/Math.max(1,performance.now()-start),threshold=Math.min(90,Math.max(48,card.clientWidth*.21));
+   const complete=axis==="x"&&(Math.abs(dx)>=threshold||Math.abs(dx)>42&&velocity>.55),right=dx>0;
+   reset();if(!complete)return;if(right&&!canAccept()){notify("Compre um veículo compatível antes de atender.",true);return;}
+   try{action(right?"accept":"reject",{id:card.dataset.id});}catch(err){notify(err.message,true);}
+ });
+ stage.addEventListener("pointercancel",e=>{if(e.pointerId===pointer)reset();});
+ stage.addEventListener("lostpointercapture",e=>{if(e.pointerId===pointer)reset();});
  card.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight"].includes(e.key)||e.target!==card||serverBusy)return;e.preventDefault();if(e.key==="ArrowRight"&&!canAccept())return;try{action(e.key==="ArrowRight"?"accept":"reject",{id:card.dataset.id});}catch(err){notify(err.message,true);}});
 }
 function bindInputs() {
@@ -1399,7 +1434,7 @@ setInterval(()=>{
  if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&!modalRoot.firstChild&&Date.now()-lastVisibilityCheck>=5000){lastVisibilityCheck=Date.now();const sign=cars.filter(c=>marketListed(c)).map(c=>c.id).join("|")+":"+unreadMail(storage.world,s)+":"+(storage.world.mail||[]).filter(m=>m.start<=Date.now()&&Date.now()<m.end).map(m=>m.id).join("|");if(visibilitySignature&&sign!==visibilitySignature&&!editingNewModel()&&![ "INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))render();visibilitySignature=sign;}
  if(document.hidden)return;
  const now=Date.now();document.querySelectorAll("[data-countdown]").forEach(x=>{if(x.closest("details:not([open])"))return;const value=clock(Number(x.dataset.countdown)-now);if(x.textContent!==value)x.textContent=value;});
- if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&(Date.now()-lastSync>60000||transportDue(s||{},Date.now())||s?.inventory?.some(u=>u.service&&u.service.end<=Date.now()&&u.service.end>lastSync)||(storage.world.announcements||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=Date.now()))||cars.some(c=>c.dynamic&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=Date.now()))||s?.researchActive&&s.researchActive.end<=Date.now()||s?.marchGrants?.length<8&&Date.now()>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&Date.now()-lastSync>5000)){lastSync=Date.now();serverCommand("sync",{}).then(()=>{if(!editingNewModel()&&!modalRoot.firstChild&&!document.querySelector(".menu-open")&&!["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))render();}).catch(e=>console.warn("Sincronização:",e.message));}
+ if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&(Date.now()-lastSync>60000||transportDue(s||{},Date.now())||s?.inventory?.some(u=>u.service&&u.service.end<=Date.now()&&u.service.end>lastSync)||(storage.world.announcements||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=Date.now()))||cars.some(c=>c.dynamic&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=Date.now()))||s?.researchActive&&s.researchActive.end<=Date.now()||s?.marchGrants?.length<8&&Date.now()>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&Date.now()-lastSync>5000)){lastSync=Date.now();serverCommand("sync",{}).then(()=>{if(!swipeActive&&!editingNewModel()&&!modalRoot.firstChild&&!document.querySelector(".menu-open")&&!["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))render();}).catch(e=>console.warn("Sincronização:",e.message));}
 },1000);
 
 // Exportação da arte original inteira. Para atlas, isola apenas a célula do modelo.

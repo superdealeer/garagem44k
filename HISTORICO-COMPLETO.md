@@ -2,7 +2,9 @@
 
 **Versão de referência do inventário abaixo:** Black Edition / Spark 3.9.0
 
-**Versão atual:** [Spark 4.2 — Mobile](ATUALIZACAO-4.2.md), filtros recolhidos, navegação e listas compactas.
+**Versão atual:** [Spark 4.3 — Aurora legível](ATUALIZACAO-4.3.md), contraste, gesto estável e negociação com entrada.
+
+**Spark 4.2 — Mobile:** filtros recolhidos, navegação e listas compactas. [Notas](ATUALIZACAO-4.2.md).
 **Atualização anterior:** [Spark 4.1 — Natal 2026](ATUALIZACAO-4.1.md), com logística, variantes, compra rápida, administração em categorias e tema claro.  
 **Atualização posterior ao inventário:** Spark 4.0 — [Studio 44K, editor de tema e catálogo, correio e painéis flutuantes](STUDIO-44K.md). O catálogo base permanece o mesmo.  
 **Data do registro:** 25/12/2026 (horário de Brasília)  

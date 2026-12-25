@@ -18,7 +18,7 @@ import { MARCH_RELEASE } from "./march.js";
 import { careerLevel, xpMultiplier, techBonus, salesBonus, riskReduction, finishResearch, requireFeature, rewardMultiplier, featureUnlocked } from "./progression.js";
 import { activeVIP, purchaseBlock, availableAt, auctionNPCAllowed, EARLY_RELEASE, DAY } from "./season.js";
 import { refreshLimits, ensureQuota, noteBuy, noteSale, betaEvents, updateEventBaselines, rankingScore, dayKey } from "./beta.js";
-import { chance, requestFor, quoteBasis, compatibleUnits, selectUnit, selectedStock, modelBonus, modelBonusPercent, preferredModelId, IPVA_COST } from "./negotiation.js";
+import { chance, requestFor, quoteBasis, compatibleUnits, selectUnit, selectedStock, modelBonus, modelBonusPercent, preferredModelId, IPVA_COST, tradeCredit, offerTrade, saleSettlement, negotiationBounds, priceForChance } from "./negotiation.js";
 export { chance, requestFor, compatibleUnits, quoteFor, profileFor, negotiationMetrics, selectedStock, matchesRequest, preferredModelId, modelBonus, modelBonusPercent, IPVA_COST, IPVA_BONUS } from "./negotiation.js";
 export const VERSION = 4;
 export const REWARD_PAGES = 77,
@@ -281,7 +281,7 @@ export function acceptProposal(s, id) {
   const options = p.type==="sell" ? compatibleUnits(s,p) : [];
   if (p.type==="sell" && !options.length) throw Error("Compre um veículo compatível antes de atender — consulte as sugestões.");
   s.proposals=s.proposals.filter(x=>x.id!==id);
-  const c={...p, offer:p.target, trade:!!p.tradeId, status:"open", messages:[], attempts:0};
+  const c={...p, offer:p.target, trade:!!p.tradeId, offerTrade:!!p.tradeId, status:"open", messages:[], attempts:0};
   if(c.type==="sell") {
     c.request=requestFor(p);
     c.quoteBasis=quoteBasis(p);
@@ -331,7 +331,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
   )
     throw Error("Informe uma proposta válida.");
   trade = !!trade && !!c.tradeId && c.type === "sell";
-  const value = trade ? c.tradeValue : 0;
+  const value = trade ? tradeCredit(c) : 0;
   if (trade && amount < value)
     throw Error("O valor total deve cobrir o veículo de entrada.");
   const freight=c.type==="buy"&&requiresDelivery(getItem(c.modelId))?deliveryQuote(getItem(c.modelId),amount).fee:0;
@@ -346,50 +346,49 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
     throw Error("Este anúncio já foi vendido pelo NPC.");
   // Aceitar a oferta já declarada é uma confirmação, diferente de uma nova
   // contraproposta. Mantemos o comportamento legado da API sem opções.
-  const acceptCurrent=options.acceptCurrent!==false && amount===c.offer;
+  const acceptCurrent=options.acceptCurrent!==false && amount===c.offer && trade===offerTrade(c);
   const boosted=!!options.boost && c.type==="sell" && !forceTutorial && !acceptCurrent;
   const superSale=!!options.superSale&&c.type==="sell"&&!forceTutorial;
   if(boosted && (s.ipvaTokens||0)<1 && s.pistons<IPVA_COST) throw Error("Pistões insuficientes ou bônus IPVA indisponível.");
   if(superSale&&(s.superTokens||0)<1)throw Error("Super Venda indisponível.");
-  const probability=chance(c,amount,boosted);
+  const probability=chance(c,amount,boosted,trade);
   if(boosted){if(s.ipvaTokens>0)s.ipvaTokens--;else s.pistons-=IPVA_COST;}
   if(superSale)s.superTokens--;
-  const allowed=c.type==="sell"?amount<=c.ceiling:amount>=c.floor;
   c.trade=trade;
   c.messages.push({
     by: "you",
     text:
       "Minha proposta: " +
       amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) +
-      (trade ? " (inclui veículo na troca)." : ".") + (boosted?" Bônus IPVA aplicado.":""),
+      (trade ? " (com entrada de R$ "+value.toLocaleString("pt-BR")+", diferença de R$ "+Math.max(0,amount-value).toLocaleString("pt-BR")+", antes do bônus de preferência)." : tradeCredit(c)?" (sem veículo de entrada).":".") + (boosted?" Bônus IPVA aplicado.":""),
   });
   c.attempts++;
   if (
     forceTutorial ||
     acceptCurrent ||
-    (allowed && Math.random() * 100 < probability)
+    (Math.random() * 100 < probability)
   ) {
     if (c.type === "sell") {
       const u = removeUnit(s, c.unitId);
-      const bonus=modelBonus(c,u.modelId,amount); c.modelBonusReceived=bonus;
-      const expected=amount+bonus, shortfall=!forceTutorial&&c.defaultRisk>0&&Math.random()*100<c.defaultRisk?money((amount-value)*rand(.2,.65)):0;
-      const received=expected-shortfall, multiplier=superSale?2:1;
-      const gross=received*multiplier, profitBonus=s.club?Math.max(0,gross-u.cost)*(c.connect?1.4:1):0;
-      const total=gross+money(profitBonus);
-      s.cash += total-value; // entrada é um bem único; bônus dobra o recebimento total, sem duplicar o carro.
-      noteSale(s,total,u.cost,shortfall);c.defaultLoss=shortfall;c.received=total;c.superSale=superSale;
+      const preview=saleSettlement(s,c,u,amount,trade,superSale);
+      const shortfall=!forceTutorial&&c.defaultRisk>0&&Math.random()*100<c.defaultRisk?money(preview.customerDue*rand(.2,.65)):0;
+      const settlement=saleSettlement(s,c,u,amount,trade,superSale,shortfall),bonus=settlement.bonus;
+      s.cash+=settlement.cash;
+      noteSale(s,settlement.gross,u.cost+settlement.exchange,shortfall);
+      Object.assign(c,{defaultLoss:shortfall,received:settlement.gross,cashReceived:settlement.cash,customerDue:settlement.customerDue,
+        tradeCredit:settlement.exchange,realizedProfit:settlement.margin,assetMargin:settlement.assetMargin,gameBonus:settlement.gameBonus,modelBonusReceived:bonus,superSale});
       if (trade) {const tc=getItem(c.tradeId),tu=unit(c.tradeId,value,82);if(requiresDelivery(tc))enqueueDelivery(s,tu,tc,{source:"Troca"});else s.inventory.push(tu);}
       s.sales++;
       s.dailySales++;
       s.weekSales++;
       if (getItem(u.modelId).category === "Populares") s.popularSales++;
       s.revenue += c.received;
-      s.profit += c.received - u.cost;
+      s.profit += settlement.margin;
       gain(s, 75);
       record(
         s,
         "Venda",
-        (c.received-value),
+        settlement.cash,
         getItem(u.modelId).model + (trade ? " + troca" : "") + (bonus? " · bônus de preferência "+modelBonusPercent(c,u.modelId)+"%":""),
       );
     } else {
@@ -406,7 +405,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
       record(s, "Compra negociada", -amount-freight, getItem(c.modelId).model);
     }
     c.status = "done";
-    c.offer = amount;
+    c.offer = amount; c.offerTrade=trade;
     c.messages.push({
       by: "npc",
       text: c.defaultLoss>0?"Pagamento parcial recebido. Falta R$ "+c.defaultLoss.toLocaleString("pt-BR")+".":pick([
@@ -419,7 +418,10 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
     return true;
   }
   if(c.attempts>=4){c.status="closed";c.messages.push({by:"npc",text:"Não chegamos a um acordo. Obrigado pela atenção."});fillProposals(s);return false;}
-  c.offer = money(clamp((amount + c.target) / 2, c.floor, c.ceiling));
+  const bounds=negotiationBounds(c,trade), affordable=priceForChance(c,85,false,bounds.min,bounds.max,trade);
+  const middle=money((amount+c.target)/2);
+  c.offer=money(clamp(c.type==="sell"?Math.min(middle,affordable):Math.max(middle,affordable),bounds.min,bounds.max));
+  c.offerTrade=trade;
   c.messages.push({
     by: "npc",
     text:
@@ -942,7 +944,7 @@ export const adPlans = [
 function openSocialChat(s, p) {
   const existing = s.chat.find(c=>c.status==="open" && c.unitId && p.unitId===c.unitId);
   if(existing) return existing;
-  const c={...p, id:uid(), offer:p.target, trade:!!p.tradeId, status:"open", attempts:0, messages:[{by:"npc",text:greeting(p)}]};
+  const c={...p, id:uid(), offer:p.target, trade:!!p.tradeId, offerTrade:!!p.tradeId, status:"open", attempts:0, messages:[{by:"npc",text:greeting(p)}]};
   s.chat.unshift(c); s.chat=s.chat.slice(0,50); return c;
 }
 export function contactListing(s,rivalId,modelId) {

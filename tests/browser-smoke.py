@@ -22,6 +22,21 @@ with sync_playwright() as p:
     page.mouse.move(box['x']+box['width']/2-120,box['y']+box['height']/2,steps=8)
     page.mouse.up()
     assert page.locator('#swipe-card').is_visible()
+    # Toque real por CDP no Chromium, com captura em superfície imóvel.
+    page.set_viewport_size({'width':390,'height':844})
+    page.locator('#swipe-card').scroll_into_view_if_needed()
+    old=page.locator('#swipe-card').get_attribute('data-id')
+    box=page.locator('#swipe-card').bounding_box()
+    x=round(box['x']+box['width']*.65); y=round(max(90, min(760,box['y']+box['height']*.42)))
+    cdp=page.context.new_cdp_session(page)
+    cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+    for distance in range(12,145,12):
+      cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x-distance,'y':y+2}]})
+      page.wait_for_timeout(17)
+    cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    assert page.locator('#swipe-card').get_attribute('data-id')!=old
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2')
+    page.set_viewport_size({'width':1440,'height':900})
     page.get_by_role('button',name='Pular',exact=True).click()
     page.get_by_role('button',name='Confirmar',exact=True).click()
     assert page.get_by_role('heading',name='Sua concessionária começa agora').is_visible()
@@ -40,12 +55,22 @@ with sync_playwright() as p:
           const s=e.newGame('Concessionária teste');s.tutorialComplete=true;
           const unit=s.inventory[0];s.proposals.unshift({id:'fixture-pref',name:'Eduardo Guimarães',style:'flexível',type:'sell',modelId:unit.modelId,desiredModelId:unit.modelId,exactBonus:8,unitId:unit.id,target:50000,floor:40000,ceiling:65000,condition:unit.condition,defaultRisk:5});
           s.uiRole='admin';s.vipUntil=Date.now()+86400000;s.vip=true;const u={uid:'fixture',email:'fixture@example.test'};
-          const screens={sales:()=>v.sales(s)+b.broadcastPanel({},s),chat:()=>v.chats(s,null,'real')+b.socialReal(s,{},u),market:()=>v.market(s,'all','Todas','',1,false,{},innerWidth<=720?8:12),stock:()=>v.market(s,'stock','Todas','',1,false,{},8,innerWidth<=720?8:24),auctions:()=>v.auctions(s,'active',false,{},1,innerWidth<=720?8:12)+b.sharedAuctions(s,{},u),store:()=>v.store(s,'overview'),rank:()=>v.ranking(s,[],'all',u),events:()=>v.events(s,{}),club:()=>v.club(s,'all','admin'),rewards:()=>v.rewards(s,1),profile:()=>v.profile(s,u,'overview','Todas'),favorites:()=>b.favoritesPage(s),admin:()=>b.adminPage(s,'admin',{players:[]},{}),progression:()=>v.progressionPage(s),garage:()=>v.vipGarage(s)};
+          const screens={sales:()=>v.sales(s)+b.broadcastPanel({},s),chat:()=>v.chats(s,null,'real')+b.socialReal(s,{},u),market:()=>v.market(s,'all','Todas','',1,false,{},innerWidth<=720?8:12),stock:()=>v.market(s,'stock','Todas','',1,false,{},8,innerWidth<=720?8:24),auctions:()=>v.auctions(s,'active',false,{},1,innerWidth<=720?8:12)+b.sharedAuctions(s,{},u),store:()=>v.store(s,'overview'),rank:()=>v.ranking(s,[],'all',u),events:()=>v.events(s,{}),club:()=>v.club(s,'all','admin'),rewards:()=>v.rewards(s,1),profile:()=>v.profile(s,u,'overview','Todas'),favorites:()=>b.favoritesPage(s),admin:()=>b.adminPage(s,'admin',{players:[],state:s,target:'fixture'},{}),progression:()=>v.progressionPage(s),garage:()=>v.vipGarage(s)};
           document.querySelector('#app').innerHTML=v.shell(s,page,screens[page](),'firebase',u,'','admin');
           return {width:document.documentElement.scrollWidth-innerWidth,heading:!!document.querySelector('main.content h1')};
         }''',screen)
         assert result['heading'],(screen,w,result)
         assert result['width']<=2,(screen,w,result)
+        if screen=='admin':
+          assert page.get_by_label('Caixa (R$)').is_visible()
+          contrast=page.locator('.admin-form input[name=cash]').evaluate('''el=>{
+            const rgb=v=>v.match(/[\d.]+/g).slice(0,3).map(Number);
+            const lum=v=>rgb(v).map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((a,n,i)=>a+n*[.2126,.7152,.0722][i],0);
+            const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+            const c=getComputedStyle(el),lab=getComputedStyle(el.parentElement);
+            return [ratio(c.color,c.backgroundColor),ratio(lab.color,'rgb(255,255,255)')];
+          }''')
+          assert min(contrast)>=4.5,(w,contrast)
         if screen=='sales':
           assert page.locator('[data-preferred-model]').is_visible()
           assert page.locator('.preference-art [data-model-image]').is_visible()

@@ -3729,3 +3729,100 @@ input::placeholder,textarea::placeholder{color:#74859d}
   .chat-inbox-items .chat-item{width:100%;min-height:48px}
   .chat-layout>.chat-list.quick-disclosure[open]{max-height:none}
 }
+
+/* Spark 4.3 — contraste por superfície. O tema histórico misturava texto claro
+   com cartões brancos e controles escuros com texto escuro. Mantém as artes. */
+:root{
+  --ink:#162035;--subink:#465b75;--accent-ink:#1558b7;--positive-ink:#08704b;--negative-ink:#a4243f;
+  --control-bg:#f7faff;--control-ink:#162035;--control-border:#a1b5cf;--control-focus:#1767ed;
+}
+:where(.panel,.stat,.modal,.modal-body,.floating-panel,.floating-header,.topbar,.admin-subnav,.car-card:not(.vehicle-flip-card),.purchase-choice,.mission-track-card,.mission-milestone,.mission-track-nav,.research-node,.campaign-reward-fields,.variant-entry,.broadcast-feed>div,.deal-form,.deal-stock-item,.deal-toggle,.chat-layout,.chat-item,.chat-main,.chat-list,.chat-compose,.chat-header,.connect-address,.chat-car,.studio-preview){
+  --ink:#162035;--subink:#465b75;--accent-ink:#1558b7;--positive-ink:#08704b;--negative-ink:#a4243f;
+  --control-bg:#f7faff;--control-ink:#162035;--control-border:#a1b5cf;--control-focus:#1767ed;
+  color:var(--ink);color-scheme:light;
+}
+/* Ilhas cinematográficas e superfícies que realmente continuam escuras. */
+:where(.landing,.sidebar,.mobile-menu,.workspace:not([data-screen="profile"]) .content>.page-heading,.panel.profile-banner,.promo-banner,.launch-banner,.announcement-banner,.march-hero,.career-hero,.rank-hero,.vip-progress,.mission-board-hero,.transport-status,.transport-strip,.category-cover,.vehicle-flip-card,.variant-view,.collection-copy,.event-overlay,.pack-visual,.deal-outcome,.deal-mobile-preview,.studio-body,.studio-top,.studio-left,.studio-right,.studio-catalog-list,#studio-status,.studio-controls,.studio-preview-bar){
+  --ink:#f2f7ff;--subink:#c3d5eb;--accent-ink:#a8d2ff;--positive-ink:#9af0bd;--negative-ink:#ffb7c0;
+  --control-bg:#17263c;--control-ink:#f2f7ff;--control-border:#829fbe;--control-focus:#92c9ff;
+  color:var(--ink);color-scheme:dark;
+}
+.studio-body :where(.panel,.studio-preview),.studio-body .catalog-editor .panel{
+  --ink:#162035;--subink:#465b75;--accent-ink:#1558b7;--positive-ink:#08704b;--negative-ink:#a4243f;
+  --control-bg:#f7faff;--control-ink:#162035;--control-border:#a1b5cf;--control-focus:#1767ed;
+  color:var(--ink);color-scheme:light;
+}
+:where(body) :is(label,legend){color:var(--subink)!important}
+:where(body) :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="hidden"]),select,textarea){
+  background:var(--control-bg)!important;color:var(--control-ink)!important;
+  -webkit-text-fill-color:var(--control-ink);border-color:var(--control-border)!important;
+  opacity:1;min-width:0;
+}
+:where(body) :is(input,textarea)::placeholder{color:var(--subink)!important;-webkit-text-fill-color:var(--subink);opacity:1}
+:where(body) :is(input,textarea,select):focus-visible{outline:2px solid var(--control-focus)!important;outline-offset:2px;border-color:var(--control-focus)!important}
+select option{background:var(--control-bg);color:var(--control-ink)}
+:where(body) :is(input,textarea,select):disabled{opacity:.75;cursor:not-allowed}
+:where(body) input[type="file"]{color:var(--subink)!important}
+:where(body) input[type="file"]::file-selector-button{color:#16375f;background:#e7f0ff;border:1px solid #a1b5cf;padding:7px 10px;border-radius:7px;font:inherit}
+:where(body) :is(.muted,.eyebrow,.request-label,.goal-label span,.deal-stock-item small,.deal-section-head h3,.deal-amount-caption,.deal-empty,.deal-reply,.sales-queue,.sales-kpis small,.deal-swipe-controls>span){color:var(--subink)!important}
+:where(body) :is(.eyebrow.orange,.orange,.campaign-cash,.launch-clock,.deal-profile-tag,.chat-deal-price,.car-price strong,.beta-lottery strong,.text-button){color:var(--accent-ink)!important}
+:where(body) :is(.positive,.deal-toggle em){color:var(--positive-ink)!important}
+:where(body) .negative{color:var(--negative-ink)!important}
+:where(body) :is(.tag,.tag.good,.tag.bad){color:#29518a!important}
+:where(body) .tag.good{color:#086241!important}
+:where(body) .tag.bad{color:#a4243f!important}
+:where(body) .tag:not(.good):not(.bad){background:#e8f1fe!important;border-color:#b0c8ed!important}
+:where(body) :is(.panel,.modal,.chat-main,.mission-track-card,.car-card:not(.vehicle-flip-card),.deal-form) :is(h1,h2,h3,h4){color:var(--ink)}
+:where(body) :is(.panel,.modal,.chat-main,.mission-track-card,.car-card:not(.vehicle-flip-card),.deal-form) :is(p,small):not(.tag):not(.orange):not(.positive):not(.negative){color:var(--subink)}
+/* Corrige componentes legados que tinham texto e fundo de temas distintos. */
+.sales-goal,.guide,.empty,.negotiate,.spec-grid>div,.reward-cell,.status-block,.chance,.car-spec span,.garage-slot,.chat-deal-stats>div,.message,.message.you{
+  background:#f0f5fc;color:#162035;border-color:#c4d5eb;box-shadow:none;
+}
+.status-block,.chance{background:#e9f8ef;border-color:#96cbb0}
+.reward-cell.premium{background:#eaf2ff;border-color:#abc7f3}
+.guide{background:#fff;border:1px solid #9bbce9;box-shadow:0 6px 24px #193b6d25}
+.guide p,.guide-actions small,.empty p,.spec-grid>div small,.reward-cell small,.chance small,.chat-deal-stats small,.message small{color:#465b75}
+.message.you{background:#e1eeff;border-color:#accaf0;color:#153b70}
+.sales-goal .goal-label b,.sales-kpis b{color:#162035}
+.sales-goal .progress{background:#d9e4f3}.sales-goal .progress i{background:linear-gradient(90deg,#1767ed,#67bcff)}
+.sales-swipe-wrap .swipe-ghost{background:#dce7f4;border-color:#c5d6ec}
+.swipe-stage .client-request-card{color:#162035;background:linear-gradient(145deg,#fff,#f3f7ff);border-color:#8baed9;box-shadow:0 10px 25px #17396220}
+.swipe-stage .client-request-card.dragging{border-color:#1767ed}
+.request-criteria,.request-insights>div{background:#f1f6ff;border-color:#cbdcf0;color:#162035}
+.request-criteria li,.request-insights strong{color:#162035}
+.request-criteria li span{color:#1558b7}
+.request-criteria li+li,.request-trade{border-color:#d0deef}
+.request-trade,.request-insights span,.request-insights small{color:#465b75}
+.deal-swipe-controls .dismiss-deal{color:#a4243f;border-color:#d6a6b1;background:#fff}
+.deal-swipe-controls .dismiss-deal:hover{background:#fff0f3;color:#a4243f}
+.deal-profile-tag{background:#eaf2ff;border-color:#aec7e9}
+.deal-outcome .deal-profile-tag{background:#223e62;border-color:#759ac6}
+.deal-modal>header{background:#fff;color:#162035;border-color:#dce6f2}
+.deal-stock-item.selected{background:#e8f2ff;border-color:#5695ed;color:#162035}
+.deal-stock-item.selected .deal-stock-check{color:#1558b7}
+.deal-stock-warning{background:#fff0f3;color:#a4243f;border-color:#e2a5b2}
+.deal-delta{background:#e9f2ff;color:#1558b7;border-color:#aec8ef}
+.deal-amount-caption b{color:#162035}
+.deal-form .deal-toggle b,.deal-form .deal-toggle small{color:#344e6c}
+.deal-reply{border-color:#82aee8}
+.deal-accounting-note{font-size:11px;line-height:1.45;display:block}
+.deal-metrics>div{min-width:0}
+.deal-metrics b{white-space:normal;overflow-wrap:anywhere;text-align:right;flex-shrink:0;max-width:56%}
+.deal-outcome .deal-metrics span,.deal-outcome .deal-accounting-note{color:#d3e3fa}
+.deal-outcome .deal-metrics b{color:#f2f7ff}
+.deal-amount input[type="range"]{--track-color:#d5e0ef;background:linear-gradient(to right,#1767ed var(--range,40%),var(--track-color) var(--range,40%)) center/100% 5px no-repeat;touch-action:none;min-height:40px}
+.deal-amount input[data-probability-slider]{--range:0%;border-radius:9px}
+.deal-amount input[type="range"]::-webkit-slider-thumb{background:#1767ed;border-color:#fff;box-shadow:0 2px 6px #163d7470}
+.deal-amount input[type="range"]::-moz-range-thumb{background:#1767ed;border-color:#fff}
+.favorite-filter.active{background:#e7f0ff;color:#1558b7;border-color:#a1bde8}
+.swipe-stage{touch-action:pan-y pinch-zoom;overscroll-behavior-x:contain;overflow:clip;overflow-clip-margin:12px}
+.swipe-stage .swipe-card{touch-action:pan-y pinch-zoom;will-change:auto;transform-origin:center center}
+.swipe-stage .client-request-card.dragging{transition:none!important;will-change:transform}
+.swipe-stamp{pointer-events:none}
+.swipe-stage .swipe-card button,.swipe-stage .swipe-card a{touch-action:manipulation}
+@media(max-width:720px){
+  :where(body) :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="hidden"]),select,textarea){font-size:max(16px,1em);min-height:44px}
+  .admin-form label,.admin-section label{font-size:13px}
+  .deal-amount-row input{font-size:24px!important}
+  .deal-amount input[type="range"]{min-height:44px}
+}

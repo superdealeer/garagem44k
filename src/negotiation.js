@@ -16,35 +16,43 @@ export const profiles = Object.freeze({
 });
 export const profileFor = c=>profiles[c.style] || profiles["flexível"];
 
-// 90% no valor inicial e 52% em +16% para um comprador flexível.
-// O sinal é invertido quando o jogador compra: pagar menos reduz a chance.
-export function chance(c,amount,boost=false) {
+// A condição de pagamento faz parte da oferta, inclusive em partidas antigas.
+export const tradeCredit=c=>c.type==="sell"&&c.tradeId?Math.max(0,Math.round(Number(c.tradeValue)||0)):0;
+export const offerTrade=c=>!!tradeCredit(c)&&!!(c.offerTrade??c.trade??true);
+export function negotiationBounds(c,trade=offerTrade(c),carPrice=getItem(c.modelId)?.price||c.target){
+  const min=Math.max(1,trade?tradeCredit(c):1,Math.floor(c.target*.25));
+  const max=Math.max(min,Math.min(carPrice*15,Math.ceil(Math.max(c.target*2.25,c.offer||0,c.ceiling||0,trade?tradeCredit(c):0))));
+  return {min,max};
+}
+// Curva contínua: orçamento é uma referência de tolerância, não um corte abrupto.
+// Recusar a entrada aumenta a pressão de caixa do comprador.
+export function chance(c,amount,boost=false,trade=offerTrade(c)) {
   if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(c.target)||c.target<=0) return 0;
-  const p=profileFor(c), adverse=(amount/c.target-1)*100*(c.type==="sell"?1:-1);
+  const credit=tradeCredit(c);
+  if(trade&&amount<credit)return 0;
+  const p=profileFor(c), adverse=(amount/c.target-1)*100*(c.type==="sell"?1:-1)+(credit&&!trade?credit/c.target*65:0);
   const pressure=Math.min(8, Math.max(0,Number(c.attempts||0))*2);
   const base=p.base+Number(c.salesBoost||0)-pressure+(boost?IPVA_BONUS:0);
   let value=base-p.slope*adverse;
   const limit=c.type==="sell"?(Number(c.ceiling)/c.target-1)*100:(1-Number(c.floor)/c.target)*100;
-  if(Number.isFinite(limit)&&limit>0){
-    if(adverse>=limit)return 0;
-    // A hard budget is reached gradually, rather than jumping from 60% to 0%.
-    // Preserve the original profile over the first 65% of its tolerance.
-    const start=limit*.65;
-    if(adverse>start)value=Math.min(value,Math.max(0,base-p.slope*start)*(limit-adverse)/(limit-start));
-  }else if(Number.isFinite(limit)&&adverse>=limit)return 0;
+  if(Number.isFinite(limit)){
+    const start=Math.max(0,limit*.65),end=Math.max(start+32,limit+20);
+    if(adverse>start)value=Math.min(value,Math.max(0,base-p.slope*start)*(end-adverse)/(end-start));
+  }
   return round(clamp(value,0,100));
 }
 
-// Binary search on monotone acceptance curve to select a specific integer %.
-export function priceForChance(c,percent,boost,min,max){
- let lo=Math.max(1,Math.ceil(min)),hi=Math.max(lo,Math.floor(max));
- const target=clamp(Math.round(percent),0,100),sell=c.type==="sell";
+// Busca monotônica da proposta correspondente a uma chance inteira.
+export function priceForChance(c,percent,boost,min,max,trade=offerTrade(c)){
+ let lo=Math.max(1,Math.ceil(min),trade?tradeCredit(c):0),hi=Math.max(lo,Math.floor(max));
+ const target=clamp(Math.round(percent),0,100),sell=c.type==="sell",p=amount=>chance(c,amount,boost,trade);
+ const lower=lo;
  if(target===100&&sell||target===0&&!sell){
-  while(lo<hi){const mid=Math.ceil((lo+hi)/2),p=chance(c,mid,boost);if(sell?p>=target:p<=target)lo=mid;else hi=mid-1;}return lo;
+  while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(sell?p(mid)>=target:p(mid)<=target)lo=mid;else hi=mid-1;}return lo;
  }
- while(lo<hi){const mid=Math.floor((lo+hi)/2),p=chance(c,mid,boost);if(sell?p>target:p<target)lo=mid+1;else hi=mid;}
- const candidates=[lo,Math.max(Math.ceil(min),lo-1)];
- return candidates.reduce((a,b)=>Math.abs(chance(c,a,boost)-target)<=Math.abs(chance(c,b,boost)-target)?a:b);
+ while(lo<hi){const mid=Math.floor((lo+hi)/2);if(sell?p(mid)>target:p(mid)<target)lo=mid+1;else hi=mid;}
+ const candidates=[lo,Math.max(lower,lo-1)];
+ return candidates.reduce((a,b)=>Math.abs(p(a)-target)<=Math.abs(p(b)-target)?a:b);
 }
 
 export function requestFor(p,scope="model") {
@@ -103,7 +111,9 @@ export function compatibleUnits(s,p) {
   return s.inventory.filter(u=>!u.service&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
 }
 export function selectedStock(s,p){
-  return p.type==="sell"?compatibleUnits(s,p).find(u=>u.id===p.unitId&&u.modelId===p.modelId):null;
+  if(p.type!=="sell")return null;
+  const u=s.inventory.find(u=>u.id===p.unitId&&u.modelId===p.modelId);
+  return u&&!u.service&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id)?u:null;
 }
 
 export function selectUnit(s,c,id) {
@@ -116,25 +126,31 @@ export function selectUnit(s,c,id) {
   c.desiredModelId=preferredModelId(c);
   const q=quoteFor(c,u);
   c.unitId=u.id; c.modelId=u.modelId; c.condition=u.condition;
-  c.target=q.target; c.floor=q.floor; c.ceiling=q.ceiling; c.offer=q.target;
+  c.target=q.target; c.floor=q.floor; c.ceiling=q.ceiling; c.offer=q.target;c.offerTrade=offerTrade(c);
   c.messages.push({by:"npc",text:"Este "+getItem(c.modelId).model+" também atende ao que procuro. Podemos negociar pelo valor indicado."});
   return c;
 }
-export function negotiationMetrics(s,c,amount,boost=false,trade=false,superSale=false) {
+// Dinheiro e patrimônio são registrados separadamente; o bônus de Super Venda
+// é pago pelo jogo, não pelo cliente, e nunca duplica o carro de entrada.
+export function saleSettlement(s,c,u,amount,trade=offerTrade(c),superSale=false,shortfall=0){
+  const exchange=trade?tradeCredit(c):0,bonus=modelBonus(c,u.modelId,amount);
+  const customerDue=Math.max(0,amount+bonus-exchange);
+  const paid=Math.max(0,customerDue-shortfall);
+  const superBonus=superSale?paid+exchange:0;
+  const beforeClub=paid+superBonus;
+  const clubBonus=s.club?round(Math.max(0,beforeClub-u.cost)*(c.connect?1.4:1)):0;
+  const gameBonus=superBonus+clubBonus,cash=paid+gameBonus,gross=cash+exchange;
+  return {exchange,bonus,customerDue,paid,gameBonus,cash,gross,margin:cash-u.cost,assetMargin:gross-u.cost};
+}
+export function negotiationMetrics(s,c,amount,boost=false,trade=offerTrade(c),superSale=false) {
   amount=Number(amount);
   if(!Number.isFinite(amount)||amount<=0)amount=0;
   const car=getItem(c.modelId),u=selectedStock(s,c),sell=c.type==="sell";
   const reference=round(car.price*(c.condition||100)/100);
   const cost=sell?(u?.cost??reference):reference;
   const stockAvailable=!sell||!!u;
-  const bonus=sell&&u?modelBonus(c,u.modelId,amount):0;
-  const multiplier=sell&&superSale?2:1;
-  const baseGross=stockAvailable?(amount+bonus)*multiplier:0;
-  const gross=baseGross+(sell&&s.club&&stockAvailable?round(Math.max(0,baseGross-cost)*(c.connect?1.4:1)):0);
-  const margin=sell?(stockAvailable?gross-cost:0):reference-amount;
+  const settlement=sell&&u?saleSettlement(s,c,u,amount,trade,superSale):{exchange:0,bonus:0,customerDue:0,gameBonus:0,gross:0,cash:sell?0:amount,margin:sell?0:reference-amount,assetMargin:0};
   const delta=c.target>0?round((amount/c.target-1)*100):0;
-  const exchange=trade&&sell&&c.tradeId?c.tradeValue:0;
-  return {probability:stockAvailable?chance(c,amount,boost):0,delta,margin,reference,cost,
-    cash:stockAvailable?gross-exchange:0,exchange,bonus,gross,stockAvailable,bonusPercent:u?modelBonusPercent(c,u.modelId):0,
-    label:sell?"Lucro potencial":"Diferença para referência"};
+  return {...settlement,probability:stockAvailable?chance(c,amount,boost,trade):0,delta,reference,cost,stockAvailable,
+    bonusPercent:u?modelBonusPercent(c,u.modelId):0,label:sell?"Lucro em dinheiro":"Diferença para referência"};
 }
