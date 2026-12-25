@@ -1,3 +1,4 @@
+import {listPage,listPager,disclosure} from "./list-ui.js";
 import {collapseColorCards} from "./variants.js";
 import {transportSummary} from "./transport-ui.js";
 import {transitCount,auctionQuote,auctionFee} from "./transport.js";
@@ -186,7 +187,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
     num(s.pistons) +
     "</strong></div><div><small>FRAG. LIVRES</small><strong><img class=\"resource-inline-icon\" src=\"assets/reward-fragment.webp\" alt=\"\"> " +
     num(s.fragments) +
-    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div>'+careerBadge(s)+'<button class="btn outline small desktop-only" data-action="nav" data-page="store">Minha loja</button><button class="btn outline small desktop-only" data-action="nav" data-page="club">✦ Clube</button></header><main class="content">'+
+    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="balance-more" data-action="toggle-balances" aria-label="Mostrar mais saldos" aria-expanded="false">⌄</button>'+careerBadge(s)+'<button class="btn outline small desktop-only" data-action="nav" data-page="store">Minha loja</button><button class="btn outline small desktop-only" data-action="nav" data-page="club">✦ Clube</button></header><main class="content">'+
     body +
     "</main></section>" +
     guide +
@@ -194,20 +195,19 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
   );
 }
 export function sales(s) { return salesDesk(s)+(s.club?'<div class="panel auto-team"><b>Equipe de vendedores automática</b>'+btn(s.autoSales?"Pausar equipe":"Ativar equipe","auto-sales",'data-enabled="'+(!s.autoSales)+'"',"outline")+'</div>':""); }
-export function chats(s, selected, tab = "messages") {
+export function chats(s, selected, tab = "messages",compactMode=false) {
   if (tab !== "messages") return socialBrowser(s, tab);
   let list = s.chat,
     c = list.find((x) => x.id === selected) || list[0],
     car = c && getItem(c.modelId);
+  const openCount=list.filter(x=>x.status==="open").length;
   return (
     head(
       "44K Connect",
       "Seu navegador interno de negócios, clientes e classificados.",
     ) + connectTabs("messages") +
     (c
-      ? '<div class="chat-layout panel"><div class="chat-list"><h3>Caixa de entrada <span>' +
-        list.filter((x) => x.status === "open").length +
-        "</span></h3>" +
+      ? '<div class="chat-layout panel">'+(compactMode?'<details class="chat-list quick-disclosure panel" data-quick-disclosure="chat-inbox"><summary><span>Conversas</span><small>'+openCount+' abertas</small><span class="disclosure-arrow" aria-hidden="true">⌄</span></summary><div class="chat-inbox-items">':'<div class="chat-list"><h3>Caixa de entrada <span>'+openCount+'</span></h3>') +
         list
           .map(
             (x) =>
@@ -233,7 +233,7 @@ export function chats(s, selected, tab = "messages") {
               "</button>",
           )
           .join("") +
-        '</div><div class="chat-main"><header class="chat-header">' +
+        (compactMode?'</div></details>':'</div>')+'<div class="chat-main"><header class="chat-header">' +
         avatar(c.name) +
         "<div><h2>" +
         esc(c.name) +
@@ -281,7 +281,7 @@ export function chats(s, selected, tab = "messages") {
         ))
   );
 }
-export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
+export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pageSize=12,stockSize=24) {
   const tabs = [
     ["all", "Mercado"],
     ["stock", "Estoque (" + s.inventory.length + ")"],
@@ -293,9 +293,9 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
   ];
   let top =
     head(
-      "Mercado de veículos",
-      "Encontre o próximo ativo da sua concessionária.",
-      btn("Ver meu estoque", "market-tab", 'data-tab="stock"', "outline"),
+      tab==="stock"?"Meu estoque":"Mercado de veículos",
+      tab==="stock"?"Gerencie seus veículos e acompanhe as entregas.":"Encontre o próximo ativo da sua concessionária.",
+      tab==="stock"?btn("Comprar veículos","market-tab",'data-tab="all"',"outline"):btn("Ver meu estoque", "market-tab", 'data-tab="stock"', "outline"),
     ) +
     '<div class="tabs">' +
     tabs
@@ -311,30 +311,25 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
     "</div>";
   if (tab === "stock") {
     const inventory = sortVehicles(s.inventory.filter(u=>(!favoritesOnly || isFavorite(s,u.modelId))&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId));
-    return top + (s.tutorialComplete?transportSummary(s):"")+
-      '<div class="panel summary-strip"><div><small>Capacidade</small><h2>' +
-      (s.inventory.length + reservedSlots(s)) + " / " + s.capacity +
-      '</h2><small>'+reservedSlots(s)+' em leilão / reserva / transporte</small></div>' +
-      progress(s.inventory.length + reservedSlots(s), s.capacity) +
-      btn("Expandir loja","upgrade","","outline")+"</div>"+
-      filtersPanel("market",f)+'<div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"market-favorites")+'</div>'+
-      (inventory.length ? '<div class="car-grid vehicle-flip-grid">'+
-        inventory.slice((page-1)*24,page*24).map(u=>stockVehicleCard(getItem(u.modelId),s,u)).join("")+'</div>' :
-        empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."))+(inventory.length>24?'<div class="pagination">'+btn("←","market-page",'data-page="'+Math.max(1,page-1)+'"',"outline")+'<span>'+page+' / '+Math.ceil(inventory.length/24)+'</span>'+btn("→","market-page",'data-page="'+Math.min(Math.ceil(inventory.length/24),page+1)+'"',"outline")+'</div>':'');
+    const result=listPage(inventory,page,stockSize),reserved=reservedSlots(s);
+    const capacity='<div class="summary-strip stock-capacity"><div><small>Capacidade</small><h2>'+(s.inventory.length+reserved)+' / '+s.capacity+'</h2><small>'+reserved+' em leilão / reserva / transporte</small></div>'+progress(s.inventory.length+reserved,s.capacity)+btn("Expandir loja","upgrade","","outline")+'</div>';
+    return top+disclosure("stock-overview","Garagem e entregas",capacity+(s.tutorialComplete?transportSummary(s):""),(s.inventory.length+reserved)+" / "+s.capacity+" vagas","stock-overview")+
+      filtersPanel("stock",f)+'<div class="vehicle-list-tools" data-list-start="stock">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+result.count+' veículos</span></div>'+
+      (inventory.length?'<div class="car-grid vehicle-flip-grid">'+result.rows.map(u=>stockVehicleCard(getItem(u.modelId),s,u)).join("")+'</div>'+listPager(result,"market-page"):
+        empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."));
+
   }
-  if(tab==="upcoming")top+=marchBanner(s)+launchBanner(s);
+  if(tab==="upcoming")top+=disclosure("upcoming","Calendário de lançamentos",marchBanner(s)+launchBanner(s),"Ver campanhas");
   const category=customSegments.find(x=>x.name===f.category);
   if(category)top+='<div class="category-cover"><img src="'+esc(category.image||getBackground(category.background)?.file||"assets/hero-market.webp")+'" alt=""><div><h2>'+esc(category.name)+'</h2><p>'+esc(category.description||"")+'</p></div></div>';
   let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
   if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
   data=sortVehicles(data.filter(c=>filtersMatch(c,f)||variantsOf(c,cars).some(v=>!variantHidden(v)&&!variantLocked(v)&&!v.variantListed&&filtersMatch(v,f))),f.sort);
   if(tab!=="favorites"&&tab!=="upcoming")data=collapseColorCards(data);
-  const count = data.length,
-    pages = Math.max(1, Math.ceil(count / 12));
-  page = Math.min(page, pages);
-  let visible = data.slice((page - 1) * 12, page * 12);
+  const result=listPage(data,page,pageSize),count=result.count,visible=result.rows;
+  let benefits="";
   if (tab === "pass")
-    top +=
+    benefits +=
       '<div class="promo-banner pass-banner"><div><div class="eyebrow orange">TEMPORADA 01 · ACESSO ESPECIAL</div><h2>CarPass 44K</h2><p>Receba uma unidade de cada CarPass atual e de futuros lançamentos elegíveis. Cada benefício concede uma unidade por modelo.</p>' +
       btn(
         s.pass ? "CarPass ativo" : "Resgatar CarPass · pistões",
@@ -345,9 +340,9 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
       "</div>" +
       img(cars.find(c=>!variantLocked(c)&&c.category==="CarPass"&&c.media.render) || getItem("v31")) +
       "</div>";
-  if (tab === "vip") top += vipProgress(s)+ '<div class="promo-banner vip-banner"><div><div class="eyebrow orange">PASSE VIP</div><h2>Seleção de acesso restrito</h2><p>Compra direta exclusiva: não-VIP pode encontrar esses carros no leilão de jogadores.</p>' + btn(s.vip?"VIP ativo":"Resgatar Passe VIP · pistões","pack",'data-id="vip"',"primary") + '</div>' + img(cars.find(c=>!variantLocked(c)&&c.category==="VIP")) + "</div>";
+  if (tab === "vip") benefits += vipProgress(s)+ '<div class="promo-banner vip-banner"><div><div class="eyebrow orange">PASSE VIP</div><h2>Seleção de acesso restrito</h2><p>Compra direta exclusiva: não-VIP pode encontrar esses carros no leilão de jogadores.</p>' + btn(s.vip?"VIP ativo":"Resgatar Passe VIP · pistões","pack",'data-id="vip"',"primary") + '</div>' + img(cars.find(c=>!variantLocked(c)&&c.category==="VIP")) + "</div>";
   if (tab === "fragments")
-    top +=
+    benefits +=
       '<div class="promo-banner fragment-banner"><div><div class="eyebrow orange">COLEÇÃO RARA</div><h2><img class="reward-icon" src="assets/reward-fragment.webp" alt=""> Supercarros por fragmentos</h2><p>Seu saldo: ' +
       s.fragments +
       " fragmentos. Troque por veículos exclusivos.</p>" +
@@ -356,38 +351,20 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
       img(cars.find(c=>!variantLocked(c)&&c.custom) || getItem("v34")) +
       "</div>";
   return (
-    top +
-    filtersPanel("market",f)+'<div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
+    top + (benefits?disclosure("market-benefits:"+tab,"Benefícios e informações",benefits):"")+
+    filtersPanel("market",f)+'<div class="vehicle-list-tools" data-list-start="market">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
     count + ' veículos</span></div><div class="car-grid vehicle-flip-grid">' +
     visible.map(c=>marketVehicleCard(c,s)).join("") +
     "</div>" +
     (count
-      ? '<div class="pagination">' +
-        btn(
-          "←",
-          "market-page",
-          'data-page="' + Math.max(1, page - 1) + '"',
-          "outline",
-        ) +
-        "<span>Página " +
-        page +
-        " de " +
-        pages +
-        "</span>" +
-        btn(
-          "→",
-          "market-page",
-          'data-page="' + Math.min(pages, page + 1) + '"',
-          "outline",
-        ) +
-        "</div>"
+      ? listPager(result,"market-page")
       : empty(
           "Nenhum modelo encontrado",
           "Altere os filtros para ver mais veículos.",
         ))
   );
 }
-export function auctions(s, tab, favoritesOnly=false, f={}) {
+export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
   let list = s.auctions.filter((a) =>
     tab === "ended"
       ? a.settled
@@ -397,6 +374,7 @@ export function auctions(s, tab, favoritesOnly=false, f={}) {
   );
   if (favoritesOnly) list=list.filter(a=>isFavorite(s,a.modelId));
   list=sortVehicles(list.filter(a=>filtersMatch({...getItem(a.modelId),price:a.bid},f)),f.sort,a=>({...getItem(a.modelId),price:a.bid}));
+  const result=listPage(list,page,size);
   return (
     head(
       "Leilão ao vivo",
@@ -425,11 +403,11 @@ export function auctions(s, tab, favoritesOnly=false, f={}) {
         ),
       )
       .join("") +
-    '</div>'+filtersPanel("auction",f)+'<div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"auction-favorites")+'</div><div class="car-grid auction-grid vehicle-flip-grid">' +
-    list.map(a=>auctionVehicleCard(getItem(a.modelId),s,a)).join("") +
+    '</div>'+filtersPanel("auction",f)+'<div class="vehicle-list-tools" data-list-start="auction">'+favoriteFilter(favoritesOnly,"auction-favorites")+'<span class="muted">'+result.count+' lotes</span></div><div class="car-grid auction-grid vehicle-flip-grid">' +
+    result.rows.map(a=>auctionVehicleCard(getItem(a.modelId),s,a)).join("") +
     "</div>" +
     (list.length
-      ? ""
+      ? listPager(result,"auction-page")
       : empty(
           "Nenhum lote nesta categoria",
           "Novos lotes aparecem durante a simulação.",

@@ -34,13 +34,13 @@ with sync_playwright() as p:
     # Fixture isolada: apenas verifica renderização, não executa transações.
     for w in [1440,390,360]:
       page.set_viewport_size({'width':w,'height':900 if w==1440 else 844})
-      for screen in ['sales','chat','market','auctions','store','rank','events','club','rewards','profile','favorites','admin','progression','garage']:
+      for screen in ['sales','chat','market','stock','auctions','store','rank','events','club','rewards','profile','favorites','admin','progression','garage']:
         result=page.evaluate('''async page => {
           const v=await import('./src/views.js'), b=await import('./src/beta-ui.js'), e=await import('./src/engine.js');
           const s=e.newGame('Concessionária teste');s.tutorialComplete=true;
           const unit=s.inventory[0];s.proposals.unshift({id:'fixture-pref',name:'Eduardo Guimarães',style:'flexível',type:'sell',modelId:unit.modelId,desiredModelId:unit.modelId,exactBonus:8,unitId:unit.id,target:50000,floor:40000,ceiling:65000,condition:unit.condition,defaultRisk:5});
           s.uiRole='admin';s.vipUntil=Date.now()+86400000;s.vip=true;const u={uid:'fixture',email:'fixture@example.test'};
-          const screens={sales:()=>v.sales(s)+b.broadcastPanel({},s),chat:()=>v.chats(s,null,'real')+b.socialReal(s,{},u),market:()=>v.market(s,'all','Todas','',1,false,{}),auctions:()=>v.auctions(s,'active')+b.sharedAuctions(s,{},u),store:()=>v.store(s,'overview'),rank:()=>v.ranking(s,[],'all',u),events:()=>v.events(s,{}),club:()=>v.club(s,'all','admin'),rewards:()=>v.rewards(s,1),profile:()=>v.profile(s,u,'overview','Todas'),favorites:()=>b.favoritesPage(s),admin:()=>b.adminPage(s,'admin',{players:[]},{}),progression:()=>v.progressionPage(s),garage:()=>v.vipGarage(s)};
+          const screens={sales:()=>v.sales(s)+b.broadcastPanel({},s),chat:()=>v.chats(s,null,'real')+b.socialReal(s,{},u),market:()=>v.market(s,'all','Todas','',1,false,{},innerWidth<=720?8:12),stock:()=>v.market(s,'stock','Todas','',1,false,{},8,innerWidth<=720?8:24),auctions:()=>v.auctions(s,'active',false,{},1,innerWidth<=720?8:12)+b.sharedAuctions(s,{},u),store:()=>v.store(s,'overview'),rank:()=>v.ranking(s,[],'all',u),events:()=>v.events(s,{}),club:()=>v.club(s,'all','admin'),rewards:()=>v.rewards(s,1),profile:()=>v.profile(s,u,'overview','Todas'),favorites:()=>b.favoritesPage(s),admin:()=>b.adminPage(s,'admin',{players:[]},{}),progression:()=>v.progressionPage(s),garage:()=>v.vipGarage(s)};
           document.querySelector('#app').innerHTML=v.shell(s,page,screens[page](),'firebase',u,'','admin');
           return {width:document.documentElement.scrollWidth-innerWidth,heading:!!document.querySelector('main.content h1')};
         }''',screen)
@@ -54,6 +54,19 @@ with sync_playwright() as p:
           assert row.locator('.mission-free').is_visible() and row.locator('.mission-premium').is_visible()
           assert row.locator('.mission-free').bounding_box()['x'] < row.locator('.mission-milestone').bounding_box()['x'] < row.locator('.mission-premium').bounding_box()['x']
           assert row.get_by_role('button',name='Editar prêmio').count()==2
+        if screen in ('market','stock','auctions'):
+          d=page.locator('.beta-filters')
+          assert d.count()==1 and not d.evaluate('(el)=>el.open'),(screen,w)
+          assert not d.locator('[data-filter-key=query]').is_visible(),(screen,w)
+          d.locator('summary').tap()
+          assert d.locator('[data-filter-key=query]').is_visible(),(screen,w)
+          d.locator('summary').tap()
+          assert not d.locator('[data-filter-key=query]').is_visible(),(screen,w)
+          if w<=390:
+            page.evaluate('window.scrollTo(0,0)')
+            front_card=page.locator('.vehicle-flip-card').first
+            if front_card.count():
+              assert front_card.bounding_box()['y']<page.viewport_size['height']*.65,(screen,w,front_card.bounding_box())
         if screen=='market':
           front=page.locator('[data-flip-control="open"]').first
           front.tap()

@@ -3640,3 +3640,92 @@ input::placeholder,textarea::placeholder{color:#74859d}
 .event-custom-image,.announcement-art>img{width:100%;height:100%;object-fit:cover;display:block}
 .admin-section details,.mail-edit-form{margin-top:12px}.admin-section details>summary,.studio-mail details>summary{cursor:pointer;color:#1458b7;font-weight:650;padding:9px 0}
 .deal-modal .deal-toggle b,.deal-modal .deal-toggle small,.deal-modal .deal-amount-caption{color:#31517a}
+
+/* Spark 4.2 · navegação compacta e carregamento sob demanda.
+   Details oferece abertura/fechamento nativo por toque, teclado e leitor de tela. */
+.quick-disclosure.panel{display:block;margin:0 0 10px;padding:0;border:1px solid var(--line);border-radius:12px;overflow:clip;box-shadow:none}
+.quick-disclosure>summary{display:flex;align-items:center;gap:9px;min-height:44px;padding:10px 13px;list-style:none;cursor:pointer;color:var(--text);font-weight:700;touch-action:manipulation}
+.quick-disclosure>summary::-webkit-details-marker{display:none}
+.quick-disclosure>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.quick-disclosure>summary>span:first-child{flex:1;min-width:0}
+.quick-disclosure>summary>small{color:var(--muted);font-size:12px;font-weight:500;text-align:right}
+.quick-disclosure>summary .disclosure-arrow{flex:none;font-size:20px;line-height:1;color:var(--accent);transition:transform .16s}
+.quick-disclosure[open]>summary .disclosure-arrow{transform:rotate(180deg)}
+.quick-disclosure[open]>summary{border-bottom:1px solid var(--line)}
+.quick-disclosure:not([open])>:not(summary){display:none!important}
+.quick-disclosure-body,.filter-form{padding:12px;min-width:0}
+.filter-label{display:flex;align-items:center;gap:8px}.filter-label>span{color:var(--accent);font-size:20px}
+.filter-form .filter-fields{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px}
+.filter-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.filter-actions>.btn{min-height:44px}
+.quick-disclosure-body>.panel:last-child,.quick-disclosure-body>.transport-strip:last-child,.quick-disclosure-body>.promo-banner:last-child{margin-bottom:0}
+.stock-overview .stock-capacity{padding:0;border:0;box-shadow:none;margin-bottom:10px}.stock-capacity h2{margin:3px 0}
+.stock-overview .transport-strip{padding:12px}
+.vehicle-list-tools{align-items:center;justify-content:space-between;gap:8px;min-height:40px;margin:8px 0 10px;scroll-margin-top:90px}
+.vehicle-list-tools .muted{font-size:12px}
+.compact-pagination{gap:10px}.compact-pagination button{min-width:44px;min-height:44px}.compact-pagination small{color:var(--muted);font-size:11px}
+#shared-auctions-list{scroll-margin-top:90px}
+.balance-more{display:none}
+/* A imagem de fundo do atlas só é requisitada quando o cartão se aproxima da tela. */
+.lazy-card-art .vehicle-flip-card:not(.art-visible) .car-render>span{background-image:none!important}
+@media(max-width:720px){
+  body{background-attachment:scroll}
+  .topbar{position:sticky;top:0;min-height:58px;padding:6px 8px;gap:5px;backdrop-filter:none;box-shadow:0 2px 8px #172a4412}
+  .topbar .career-badge{display:none}
+  .topbar .top-balances{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;gap:4px}
+  .topbar:not(.balances-expanded) .top-balances>div:nth-child(n+4){display:none}
+  .topbar.balances-expanded .top-balances{grid-template-rows:auto auto}
+  .top-balances>div{padding:0 3px}.top-balances strong{font-size:clamp(10px,3vw,13px)}.top-balances small{font-size:8px}
+  .topbar .balance-more{display:grid;place-items:center;flex:0 0 35px;height:44px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--accent);font-size:22px;cursor:pointer}
+  .balances-expanded .balance-more{transform:rotate(180deg)}
+  .content{padding:10px 10px max(18px,env(safe-area-inset-bottom))}
+  .workspace:not(.floating-panel):not([data-screen="profile"]) .content>.page-heading{min-height:0!important;max-height:none;padding:12px!important;margin:0 0 10px;border-radius:12px;box-shadow:none;gap:8px;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .workspace .content>.page-heading h1{font-size:clamp(20px,6vw,29px);line-height:1.13;letter-spacing:-.035em}
+  .workspace .content>.page-heading p{font-size:11px;margin:3px 0 0;line-height:1.35}
+  .workspace .content>.page-heading>.btn{font-size:11px;min-height:40px;padding:8px 10px;white-space:normal;width:auto;max-width:100%}
+  /* O estoque já tem sua própria aba; evita botão redundante e duas linhas no topo. */
+  .workspace[data-screen="market"] .page-heading:has(+.tabs)>.btn,.workspace[data-screen="stock"] .page-heading:has(+.tabs)>.btn{display:none}
+  .workspace[data-screen="market"] .page-heading:has(+.tabs) p,.workspace[data-screen="stock"] .page-heading:has(+.tabs) p,.workspace[data-screen="auctions"] .page-heading p{display:none}
+  .tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;margin-bottom:10px;padding:4px;gap:4px;border-radius:10px}
+  .tabs .btn{flex:0 0 auto;min-height:42px;font-size:12px;padding:8px 12px;white-space:nowrap}
+  .quick-disclosure>summary{min-height:44px;padding:8px 10px;font-size:13px}
+  .quick-disclosure>summary>small{max-width:48%;font-size:11px}
+  .filter-form .filter-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .filter-form .filter-fields>label:first-child,.filter-form .filter-fields>label:last-child{grid-column:1/-1}
+  .filter-form input,.filter-form select{font-size:16px;min-height:44px}
+  .filter-actions>.btn{flex:1}
+  .vehicle-list-tools{margin:3px 0 8px;min-height:38px;scroll-margin-top:72px}
+  .favorite-filter{font-size:12px;min-height:40px}
+  .vehicle-flip-grid{gap:10px}
+  .car-card.vehicle-flip-card{height:clamp(340px,91vw,425px);min-height:0}
+  .vehicle-face{border-radius:12px;box-shadow:0 3px 10px #14233725}
+  .vehicle-front{padding:12px}.vehicle-front-content{gap:4px}
+  .vehicle-name{font-size:clamp(19px,5.5vw,25px);line-height:1.12}
+  .vehicle-front-price b{font-size:21px}
+  .vehicle-front-hint{font-size:12px;padding-top:6px;margin-top:2px}
+  .vehicle-flip-card:has(.vehicle-quick-action) .vehicle-front-content{padding-bottom:47px}
+  .vehicle-quick-action{left:9px;right:9px;bottom:9px}
+  .vehicle-quick-action .btn{min-height:42px;font-size:13px;padding:7px;white-space:normal}
+  .vehicle-back-art{filter:none;opacity:.08}
+  .vehicle-flip-inner{transition-duration:.32s}
+  .category-cover{max-height:104px;overflow:hidden;margin-bottom:9px}
+  .category-cover img{max-height:104px;object-fit:cover}
+  .stock-overview .transport-strip{gap:8px;font-size:12px}
+  .compact-pagination{margin:12px 0}
+  #shared-auctions-list{scroll-margin-top:72px}
+  .floating-panel.workspace .floating-content{padding:10px}
+  .floating-panel .page-heading{padding:8px 0;margin-bottom:8px}
+  .floating-panel .page-heading h1{font-size:23px}
+  .nav-alert{animation:none}.event-ready .btn.primary,.transport-trip.current .transport-clock{animation:none}
+}
+/* Duas colunas em celulares maiores no modo paisagem/tablets, mantendo a ficha legível. */
+@media(min-width:520px) and (max-width:720px){
+  .car-grid.vehicle-flip-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .car-card.vehicle-flip-card{height:365px}
+}
+@media(max-width:350px){.quick-disclosure>summary>small{font-size:10px}.topbar .balance-more{flex-basis:29px}.top-balances small{font-size:7.5px}}
+@media(max-width:720px){
+  .chat-layout>.chat-list.quick-disclosure{display:block;max-height:none;margin:0;border-radius:9px}
+  .chat-inbox-items{max-height:230px;overflow:auto;overscroll-behavior:contain;padding:5px}
+  .chat-inbox-items .chat-item{width:100%;min-height:48px}
+  .chat-layout>.chat-list.quick-disclosure[open]{max-height:none}
+}

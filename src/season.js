@@ -63,8 +63,9 @@ export function marketPrice(c,now=Date.now(),base=c.basePrice??c.price){
   return Math.max(1,Math.round(base*(1+variation)));
 }
 export function sortVehicles(rows,sort="year-price",get=x=>x){
- const cmp=(a,b)=>{a=get(a);b=get(b);return sort==="price-asc"?a.price-b.price||a.year-b.year:sort==="price-desc"?b.price-a.price||b.year-a.year:sort==="year-desc"?b.year-a.year||b.price-a.price:a.year-b.year||a.price-b.price||a.model.localeCompare(b.model);};
- return [...rows].sort(cmp);
+ // O estoque pode ter centenas de unidades; resolva cada modelo uma vez.
+ const cmp=(a,b)=>sort==="price-asc"?a.price-b.price||a.year-b.year:sort==="price-desc"?b.price-a.price||b.year-a.year:sort==="year-desc"?b.year-a.year||b.price-a.price:a.year-b.year||a.price-b.price||a.model.localeCompare(b.model);
+ return rows.map(row=>({row,car:get(row)})).sort((a,b)=>cmp(a.car,b.car)).map(x=>x.row);
 }
 export function filtersMatch(c,f={}) {
  const q=String(f.query||"").toLowerCase();

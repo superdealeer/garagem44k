@@ -41,7 +41,12 @@ export function purchaseFamily(c,cars){
 export function colorConfig(value){const s=String(value??"").trim().replace(/\s+/g," ");if(s.length>45||/[<>]/.test(s))throw Error("Nome de cor inválido.");return s;}
 
 export function collapseColorCards(rows){
- const seen=new Set(),out=[];
- for(const c of rows){const group=colorGroup(c,rows);if(group.length<2||c.variantListed){out.push(c);continue;}const k=identity(c);if(!seen.has(k)){seen.add(k);out.push(group.find(v=>!colorName(v)&&!v.variantListed)||group.find(v=>!v.variantListed)||c);}}
+ const groups=new Map(),seen=new Set(),out=[];
+ // Agrupe uma única vez, em vez de buscar o catálogo inteiro para cada card.
+ for(const c of rows){if(variantLocked(c))continue;const k=identity(c);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c);}
+ for(const c of rows){const k=identity(c),group=groups.get(k)||[];
+  if(group.length<2||!group.some(v=>colorName(v))||c.variantListed){out.push(c);continue;}
+  if(!seen.has(k)){seen.add(k);out.push(group.find(v=>!colorName(v)&&!v.variantListed)||group.find(v=>!v.variantListed)||c);}
+ }
  return [...new Map(out.map(x=>[x.id,x])).values()];
 }

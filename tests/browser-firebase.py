@@ -33,8 +33,10 @@ try:
         except Exception:
             print(a.locator('body').inner_text(),flush=True);raise
         a.locator('[data-action=nav][data-page=market]').first.click()
+        a.locator('[data-filter-scope=market] > summary').click()
         a.locator('[data-filter-key=query]').fill('Uno Way')
-        a.locator('[data-filter-key=query]').press('Tab')
+        a.locator('.filter-form button[type=submit]').click()
+        assert not a.locator('[data-filter-scope=market]').evaluate('(el) => el.open')
         a.locator('[data-vehicle-key="market:v1"] [data-flip-control=open]').click()
         a.locator('[data-vehicle-key="market:v1"] .vehicle-back [data-action=buy]').click()
         a.get_by_role('button',name='Confirmar',exact=True).click()
