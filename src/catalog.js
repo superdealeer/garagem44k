@@ -1,3 +1,4 @@
+import {variantLocked,variantsOf} from "./variants.js";
 import {applyStudioConfig} from "./studio.js";
 import { materializeMedia } from "./visual-assets.js";
 import { launchPriceAt } from "./launches.js";
@@ -448,20 +449,21 @@ for(const [i,entry] of marchCars.entries()){
 }
 // Os dois modelos anteriormente sem data também ganham um lançamento automático.
 for(const c of cars.filter(c=>c.category==="Em breve")){c.releaseAt=SEASON_RELEASE;c.futureCategory=c.brand==="Ford"?"CarPass":"Esportivos";}
-for(const c of cars) { c.basePrice=c.price; c.baseMedia={...c.media}; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category}; }
+for(const c of cars) { c.basePrice=c.price; c.baseMedia={...c.media}; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category,brand:c.brand,model:c.model,releaseAt:c.releaseAt||0,announceAt:c.announceAt||0,customRelease:false,launchPrice:null,normalPrice:c.basePrice,variantOf:null,variantVisibility:"visible",variantListed:false,levelRequired:c.levelRequired||null,fragments:c.fragments,segment:c.segment||c.category,collection:c.collection||c.category}; }
 export function applyCatalog(now=Date.now(),overrides={}) {
   applyStudioConfig(overrides);
   // Stable IDs keep saves, listings, favorites and admin overrides valid.
   for(let i=cars.length-1;i>=0;i--)if(cars[i].dynamic&&!overrides[cars[i].id]?.definition)cars.splice(i,1);
   for(const [id,o] of Object.entries(overrides))if(id.startsWith("custom-")&&o.definition?.dynamic){
-    const d=o.definition,entry={...d,id,baseMedia:{...d.media},original:{price:d.normalPrice,power:d.power,fuel:d.fuel,year:d.year,transmission:d.transmission,seats:d.seats,category:d.category}};
+    const d=o.definition,entry={...d,id,baseMedia:{...d.media},original:{...d,customRelease:false,variantOf:d.variantOf||null,variantVisibility:d.variantVisibility||"visible",variantListed:!!d.variantListed}};
     const i=cars.findIndex(c=>c.id===id);if(i<0)cars.push(entry);else Object.assign(cars[i],entry);
   }
-  for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);c.media=materializeMedia(c.baseMedia,o.media||{});if(c.futureCategory&&now>=c.releaseAt)c.category=c.futureCategory;c.specs={...(c.baseSpecs||{}),...(o.specs||{})};c.variant={name:"Configuração alternativa",price:Math.round(c.basePrice*1.08),level:Math.max(2,Math.min(50,Math.ceil(Math.log2(Math.max(1,c.basePrice/85000))*2.3)+2)),...(o.variant||{}),specs:{...c.specs,...(o.variant?.specs||{})},illustrative:true}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.editableBasePrice=typeof o.price==="number"?o.price:c.basePrice;c.price=c.dynamic?launchPriceAt(c,now,c.editableBasePrice,marketPrice):marketPrice(c,now,c.editableBasePrice);}
+  for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);Object.assign(c,o.config||{});c.media=materializeMedia(c.baseMedia,o.media||{});if(c.futureCategory&&!o.config?.category&&now>=c.releaseAt)c.category=c.futureCategory;c.specs={...(c.baseSpecs||{}),...(o.specs||{})};c.variant={name:"Configuração alternativa",price:Math.round(c.basePrice*1.08),level:Math.max(2,Math.min(50,Math.ceil(Math.log2(Math.max(1,c.basePrice/85000))*2.3)+2)),...(o.variant||{}),specs:{...c.specs,...(o.variant?.specs||{})},illustrative:true}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.editableBasePrice=typeof o.price==="number"?o.price:c.basePrice;c.price=(c.dynamic||c.customRelease)&&c.launchPrice?launchPriceAt(c,now,c.editableBasePrice,marketPrice):marketPrice(c,now,c.editableBasePrice);}
   const divo=cars.find(c=>c.id==="v143"); divo.price=Math.max(divo.price,Math.max(...cars.filter(c=>c!==divo).map(c=>c.price))+1000000);
   for(const c of collectibles)c.media=materializeMedia(c.baseMedia,overrides[c.id]?.media||{});
   items.splice(0,items.length,...cars,...collectibles);
-  regularCars.splice(0,regularCars.length,...cars.filter(c=>!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.futureCategory||c.category)&&(!c.dynamic||now>=c.releaseAt)));
+  for(const c of cars){c.variantIds=variantsOf(c,cars).map(v=>v.id);c.variantId=c.variantIds[0]||null;}
+  regularCars.splice(0,regularCars.length,...cars.filter(c=>!variantLocked(c)&&!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes((overrides[c.id]?.config?.category||c.futureCategory||c.category))&&(!c.dynamic&&!c.customRelease||now>=c.releaseAt)));
 }
 const collectiblesData = [
   [

@@ -1,10 +1,11 @@
-import {colorById,TUNING,COLORS,civilDay} from "./garage-evolution.js";
+import {TUNING} from "./garage-evolution.js";
+import {variantLocked,variantHidden,variantsOf} from "./variants.js";
 import {vipRequired,fragmentLevel} from "./season.js";
 import { purchaseBlock, availableAt, requiredLevel, releaseAt } from "./season.js";
 /* Cartões de duas faces. Não executam compras nem lances: as ações continuam
    passando pelo controlador e pelo motor existentes. A chave distingue unidades
    de estoque e lotes diferentes do mesmo modelo. */
-import {getItem} from "./catalog.js";
+import {getItem,cars} from "./catalog.js";
 import { esc, img, compact, clock, btn, progress } from "./ui.js";
 import { nextBid } from "./engine.js";
 
@@ -54,23 +55,27 @@ function specifications(c,s) {
  (c.media?.wiki?'<a class="vehicle-source" href="'+esc(c.media.wiki)+'" target="_blank" rel="noopener noreferrer">Consultar referência do modelo</a>':'')+
  '</div><button type="button" class="vehicle-expand" data-flip-control="expand" aria-expanded="false">Ficha completa <span aria-hidden="true">⌄</span></button>';
 }
+function variantPreview(item,s){
+ const admin=s.uiRole==="admin";
+ if(variantHidden(item)&&!admin)return "";
+ if(variantLocked(item)&&!admin)return '<article class="variant-entry"><div class="detail-image variant-obscured">'+img({...item,brand:"Garagem 44K",model:"Versão bloqueada"})+'<span class="variant-lock">VERSÃO BLOQUEADA</span></div><h3>Versão em preparação</h3><p>Disponibilidade será anunciada pela Garagem.</p></article>';
+ const block=purchaseBlock(item,s);
+ const action=!availableAt(item,s)?'<p class="muted">Lançamento em '+esc(new Date(releaseAt(item)).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}))+' BRT</p>':variantLocked(item)?'<p class="muted">Modelo bloqueado pela administração</p>':item.category==="CarPass"&&!s.pass?btn("Desbloquear CarPass","pack",'data-id="'+esc("pass")+'"',"primary"):item.category==="VIP"&&!s.vip?btn("Ativar Passe VIP","vip-info",'data-id="'+esc(item.id)+'"',"primary"):block?'<p class="muted">'+esc(block)+'</p>':btn(item.category==="Fragmentos"?"Resgatar · "+item.fragments+" fragmentos":"Comprar variante","buy",'data-id="'+esc(item.id)+'"',"primary");
+ return '<article class="variant-entry"><div class="detail-image">'+img(item)+'</div><span class="tag">'+(variantHidden(item)?"Oculta · Admin":variantLocked(item)?"Bloqueada · Admin":"Variante cadastrada")+'</span><h2>'+esc(item.brand+" "+item.model)+'</h2><strong class="orange">'+compact(item.price)+'</strong><details><summary>Ficha técnica da versão</summary>'+technicalPanel(item,s)+'</details>'+action+(admin?btn("Gerenciar variante","admin-vehicle-config",'data-id="'+esc(item.id)+'"',"outline")+btn("Editar imagens da variante","admin-images",'data-id="'+esc(item.id)+'"',"outline"):"")+'</article>';
+}
 export function variantInfo(c,s={}){
- const actual=c.variantId?getItem(c.variantId):null;
- if(actual){
-  const item=actual,block=purchaseBlock(item,s);
-  const action=!availableAt(item,s)?'<p class="muted">Lançamento em '+esc(new Date(item.releaseAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}))+'</p>':item.category==="CarPass"&&!s.pass?btn("Desbloquear CarPass","pack",'data-id="pass"',"primary"):item.category==="VIP"&&!s.vip?btn("Ativar Passe VIP","pack",'data-id="vip"',"primary"):block?'<p class="muted">'+esc(block)+'</p>':btn(item.category==="Fragmentos"?"Resgatar · "+item.fragments+" fragmentos":"Comprar variante","buy",'data-id="'+esc(item.id)+'"',"primary");
-  return '<div class="detail-image">'+img(item)+'</div><span class="tag">Variante cadastrada</span><h2>'+esc(item.brand+" "+item.model)+'</h2><strong class="orange">'+compact(item.price)+'</strong>'+technicalPanel(item,s)+action+(s.uiRole==="admin"?btn("Editar imagens da variante","admin-images",'data-id="'+esc(item.id)+'"',"outline"):"");
- }
- const v=c.variant||{name:"Configuração alternativa",price:Math.round(c.price*1.08),level:Math.max(2,requiredLevel(c)+1),specs:{}};
- const e=(key,raw)=>s.uiRole==="admin"?{id:c.id,key,raw,variant:true}:null;
- return '<div class="detail-image variant-obscured">'+img(c)+'<span class="variant-lock">VERSÃO EM DESENVOLVIMENTO</span></div><h2>Configuração em desenvolvimento</h2><p>Variante ilustrativa; não está à venda nem pode ser entregue como uma unidade.</p><div class="vehicle-spec-grid">'+spec("Versão",v.name,true,e("name",v.name))+spec("Valor estimado",compact(v.price),false,e("price",v.price))+spec("Nível sugerido",v.level,false,e("level",v.level))+'</div>'+technicalPanel(c,s,true);
+ const parent=c.variantOf?getItem(c.variantOf)||c:c;
+ const family=[parent,...variantsOf(parent,cars)].filter(v=>v.id!==c.id&&(s.uiRole==="admin"||!variantHidden(v)));
+ return family.length?'<div class="variant-family">'+family.map(v=>variantPreview(v,s)).join("")+'</div>':'<p>Nenhuma outra versão publicada.</p>';
 }
 // Uma única apresentação serve mercado, estoque, CarPass, VIP e leilão.
 export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jogo", badge=c.category,
-  action="", frontMeta="", backMeta="", extraActions="", status="", frontAction="", color="original" }={}) {
+  action="", frontMeta="", backMeta="", extraActions="", status="", frontAction="" }={}) {
   const favorite = isFavorite(s,c.id);
-  const name = c.brand+" "+c.model,paint=c.media?.paintImages?.[color],artItem=paint?{...c,media:{...c.media,render:null,local:null,image:paint,layered:false,custom:true}}:c;
-  return '<article class="car-card vehicle-flip-card" data-vehicle-key="'+esc(key || "market:"+c.id)+'" data-model-id="'+esc(c.id)+'" data-paint="'+(paint?"original":colorById(color).id)+'">'+
+  const name = c.brand+" "+c.model,artItem=c;
+  const parent=c.variantOf?getItem(c.variantOf):c;
+  const related=parent?[parent,...variantsOf(parent,cars)].filter(v=>v.id!==c.id&&(s.uiRole==="admin"||!variantHidden(v))):[];
+  return '<article class="car-card vehicle-flip-card" data-vehicle-key="'+esc(key || "market:"+c.id)+'" data-model-id="'+esc(c.id)+'">'+
     '<div class="vehicle-flip-inner">'+
       '<button type="button" class="vehicle-face vehicle-front" data-flip-control="open" aria-expanded="false" aria-label="Girar cartão: '+esc(name)+'">'+
         '<span class="vehicle-front-art">'+img(artItem)+'</span>'+
@@ -86,14 +91,16 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
           '<div class="vehicle-back-controls"><button type="button" class="vehicle-round vehicle-favorite" data-flip-control="favorite" aria-pressed="'+favorite+'" aria-label="'+(favorite?'Remover dos favoritos':'Adicionar aos favoritos')+'">'+(favorite?'♥':'♡')+'</button>'+
           '<button type="button" class="vehicle-round" data-flip-control="close" aria-label="Voltar à frente do cartão">×</button></div></header>'+
         '<div class="vehicle-back-price"><div><small>'+esc(priceLabel)+'</small><strong>'+compact(price)+'</strong></div>'+action+'</div>'+
-        '<div class="vehicle-back-scroll" data-flip-scroll>'+backMeta+extraActions+(s.uiRole==="admin"?spec("Preço-base do modelo",compact(c.editableBasePrice??c.basePrice??c.price),true,{id:c.id,key:"price",raw:c.editableBasePrice??c.basePrice??c.price}):"")+(s.uiRole&&["admin","gm"].includes(s.uiRole)?btn("Editar ficha","admin-catalog",'data-id="'+esc(c.id)+'"',"outline"):"")+(s.uiRole==="admin"?btn("Editar imagens","admin-images",'data-id="'+esc(c.id)+'"',"outline"):"")+specifications(c,s)+btn(c.variantId?"Ver versão alternativa":"Ver versão alternativa · bloqueada","variant-detail",'data-id="'+esc(c.id)+'"',"outline")+'</div>'+
+        '<div class="vehicle-back-scroll" data-flip-scroll>'+backMeta+extraActions+(s.uiRole==="admin"?spec("Preço-base do modelo",compact(c.editableBasePrice??c.basePrice??c.price),true,{id:c.id,key:"price",raw:c.editableBasePrice??c.basePrice??c.price}):"")+(s.uiRole&&["admin","gm"].includes(s.uiRole)?btn("Editar ficha","admin-catalog",'data-id="'+esc(c.id)+'"',"outline"):"")+(s.uiRole==="admin"?btn("Editar imagens","admin-images",'data-id="'+esc(c.id)+'"',"outline"):"")+specifications(c,s)+(related.length?btn("Ver versões · "+related.length,"variant-detail",'data-id="'+esc(c.id)+'"',"outline"):"")+(s.uiRole==="admin"&&cars.includes(c)?btn("Gerenciar modelo e variantes","admin-vehicle-config",'data-id="'+esc(c.id)+'"',"outline"):"")+'</div>'+
       '</section>'+
     '</div>'+(frontAction?'<div class="vehicle-quick-action">'+frontAction+'</div>':'')+'</article>';
 }
 
 export function marketVehicleCard(c,s) {
+  if(variantLocked(c)&&s.uiRole!=="admin")return '<article class="car-card locked-variant-card"><div class="detail-image variant-obscured">'+img({...c,brand:"Garagem 44K",model:"Versão bloqueada"})+'<span class="variant-lock">VERSÃO BLOQUEADA</span></div><div class="variant-teaser-copy"><h3>Versão em preparação</h3><p>Aguarde a liberação.</p></div></article>';
   let label="Comprar veículo", action="buy", id=c.id, status="";
-  if(!availableAt(c,s)) { label="Em breve · indisponível"; action="";status=c.season===2? "Temporada 2 · 01/01/2027 (BRT)":c.releaseAt?"Lançamento · "+new Date(c.releaseAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}):"Lançamento futuro"; }
+  if(variantLocked(c)){label="Bloqueado pela administração";action="";status=variantHidden(c)?"Oculto · Admin":"Bloqueado · Admin";}
+  else if(!availableAt(c,s)) { label="Em breve · indisponível"; action="";status=c.season===2? "Temporada 2 · 01/01/2027 (BRT)":c.releaseAt?"Lançamento · "+new Date(c.releaseAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}):"Lançamento futuro"; }
   else if(c.category==="CarPass" && !s.pass) { label="Desbloquear CarPass"; action="pack"; id="pass"; }
   else if(c.category==="VIP" && !s.vip) { label="Conhecer Passe VIP"; action="vip-info"; id=c.id; }
   else if(purchaseBlock(c,s)&&s.tutorialComplete) {label=purchaseBlock(c,s);action="";}
@@ -101,20 +108,19 @@ export function marketVehicleCard(c,s) {
   else if(c.category==="CarPass" && s.passGrants.includes(c.id)) { label="Comprar outra unidade"; status="Presente entregue"; }
   if(c.category==="VIP")status="VIP "+vipRequired(c)+" · "+(status||"acesso exclusivo");
   if(c.category==="Fragmentos")status="Nível "+fragmentLevel(c)+" · "+(s.modelFragments?.[c.id]||0)+"/"+c.fragments+" peças";
-  const color=s.tutorialComplete?COLORS[(civilDay()+[...c.id].reduce((n,ch)=>n+ch.charCodeAt(0),0))%COLORS.length].id:"original";
-  return vehicleCard(c,s,{key:"market:"+c.id,status,color,
+  return vehicleCard(c,s,{key:"market:"+c.id,status,
     action: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
     extraActions:c.category==="Fragmentos"?btn("Converter fragmentos livres","fragment-convert",'data-id="'+c.id+'"',"outline"):"",
-    frontMeta:'<span class="vehicle-front-meta">'+(c.power?esc(c.power)+" cv · ":"")+esc(c.fuel)+(s.tutorialComplete?' · '+esc(colorById(color).name):'')+'</span>'});
+    frontMeta:'<span class="vehicle-front-meta">'+(c.power?esc(c.power)+" cv · ":"")+esc(c.fuel)+'</span>'});
 }
 
 export function stockVehicleCard(c,s,u) {
   const attrs='data-id="'+esc(u.id)+'"';
   const servicing=!!u.service;
   const time=servicing?'<p class="service-timer"> '+(u.service.type==="mechanic"?"Na oficina":"Na estética")+' · <b data-countdown="'+u.service.end+'">'+clock(u.service.end-Date.now())+'</b></p>':"";
-  return vehicleCard(c,s,{key:"stock:"+u.id,color:u.color,priceLabel:"Valor de mercado",status:u.condition+"% condição · "+(u.cleanliness??100)+"% limpeza",
+  return vehicleCard(c,s,{key:"stock:"+u.id,priceLabel:"Valor de mercado",status:u.condition+"% condição · "+(u.cleanliness??100)+"% limpeza",
     action:servicing?'<button disabled class="btn outline">Em atendimento</button>':btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Connect","advertise",attrs,"primary"),
-    backMeta:'<div class="vehicle-stock-info">'+progress(u.condition,100)+'<small>'+u.condition+'% de condição · Custo '+compact(u.cost)+' · '+esc(colorById(u.color).name)+'</small>'+time+'</div>',
+    backMeta:'<div class="vehicle-stock-info">'+progress(u.condition,100)+'<small>'+u.condition+'% de condição · Custo '+compact(u.cost)+'</small>'+time+'</div>',
     extraActions:servicing?"":'<div class="vehicle-extra-actions">'+btn("Oferecer a jogadores","real-sell",attrs,"outline")+(c.category==="Supercoleção"?"":btn("Anunciar para leilão","list-auction",attrs,"outline"))+(c.category==="Supercoleção"?"":btn("Leilão de jogadores","real-auction",attrs,"outline"))+btn("Enviar à oficina","repair",attrs,"outline")+btn("Estética automotiva","clean",attrs,"outline")+btn("Tuning · "+(u.tuning?.length||0)+"/"+TUNING.length,"tune-menu",attrs,"outline")+'</div>'});
 }
 
@@ -123,9 +129,9 @@ export function auctionVehicleCard(c,s,a) {
   const leader = esc(a.leader==="player"?s.name:a.leader||"Sem lances");
   const seller = esc(a.seller==="player"?s.name:a.seller);
   const label = a.settled?"Ver resultado":a.seller==="player"?"Acompanhar":a.leader==="player"?"Acompanhar meu lance":"Dar lance";
-  return vehicleCard(c,s,{key:"auction:"+a.id,color:a.color,price:a.bid,priceLabel:"Lance atual",badge:c.category==="Leilão"?"Edição exclusiva":c.category,
+  return vehicleCard(c,s,{key:"auction:"+a.id,price:a.bid,priceLabel:"Lance atual",badge:c.category==="Leilão"?"Edição exclusiva":c.category,
     frontMeta:'<span class="vehicle-front-meta">'+timer+' · '+a.bids.length+(a.bids.length===1?' lance':' lances')+'</span>',
-    status:Math.round(a.bid/a.base*100)+"% do valor-base · "+colorById(a.color).name,
+    status:Math.round(a.bid/a.base*100)+"% do valor-base",
     frontAction:!a.settled&&a.seller!=="player"&&a.leader!=="player"?btn("Dar lance","auction-detail",'data-id="'+esc(a.id)+'"',"primary"):"",
     action:btn(label,"auction-detail",'data-id="'+esc(a.id)+'"',a.settled||a.seller==="player"?"outline":"primary"),
     backMeta:'<div class="vehicle-auction-info"><div><span>Tempo restante</span><b>'+timer+'</b></div><div><span>Vendedor</span><b>'+seller+'</b></div><div><span>Líder</span><b>'+leader+'</b></div><div><span>Lances</span><b>'+a.bids.length+'</b></div><div><span>Condição</span><b>'+a.condition+'%</b></div>'+

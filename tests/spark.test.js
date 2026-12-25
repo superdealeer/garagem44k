@@ -274,7 +274,7 @@ test('3.8: VIP diário sem duplicação, níveis, expiração e leilão VIP até
  t.mock.timers.setTime(now+120000);await a.command('sync');assert.equal(a.state.vipPoints,10500);
  await a.command('sync');assert.equal(a.state.vipPoints,10500);
  await a.command('activateVIP',{level:1});assert.equal(a.state.vipPoints,0);assert.equal(a.state.vipLevel,1);
- await a.command('buy',{id:'v113',color:'blue'});assert.equal(a.state.inventory.at(-1).color,'blue');
+ await a.command('buy',{id:'v113',color:'blue'});assert.equal(a.state.inventory.at(-1).color,'original');
  await assert.rejects(a.command('buy',{id:'v111'}),/VIP nível 3/);
  const unit=a.state.inventory.at(-1),s=structuredClone(a.state);E.listAuction(s,unit.id);const auction=s.auctions.at(-1);assert.equal(auction.bid,Math.round(auction.base*1.1));assert.equal(E.auctionCeiling(auction),auction.base*30);
  t.mock.timers.setTime(now+31*DAY);await a.command('sync');assert.equal(a.state.vip,false);assert(a.state.inventory.some(u=>u.id===unit.id));
@@ -288,5 +288,33 @@ test('3.8: envelhecimento, oficina com prazo, limpeza, tuning e fragmentos indep
  await a.command('tune',{id:u.id,kit:'engine',pay:false});assert.equal(a.state.tuningParts,0);assert(a.state.inventory[0].tuning.includes('engine'));
  await a.command('clean',{id:u.id});assert.equal(a.state.inventory[0].service.type,'detail');
  await a.command('convertFragments',{id:'v34',amount:3});assert.equal(a.state.fragments,5);await assert.rejects(a.command('buy',{id:'v35'}),/Fragmentos/);
- await a.command('buy',{id:'v34',color:'copper'});assert.equal(a.state.modelFragments.v34,0);assert.equal(a.state.inventory.at(-1).color,'copper');
+ await a.command('buy',{id:'v34',color:'copper'});assert.equal(a.state.modelFragments.v34,0);assert.equal(a.state.inventory.at(-1).color,'original');
+});
+
+test('3.9: variantes de imagem própria, publicação independente, bloqueio, ocultação e lançamento editável',async(t)=>{
+ const now=Date.parse('2026-12-25T12:00:00-03:00');t.mock.timers.enable({apis:['Date'],now});
+ const {applyCatalog}=await import('../src/catalog.js'),{market,rewards}=await import('../src/views.js'),{variantInfo,marketVehicleCard}=await import('../src/vehicle-cards.js'),{purchaseBlock,auctionNPCAllowed}=await import('../src/season.js');
+ const f=fake(),a=f.client('admin'),p=f.client('player');await a.command('init');await p.command('init');f.data.set('roles/admin',{role:'admin'});
+ const base={operation:'createVehicle',brand:'Garagem',year:2027,segment:'Populares',channel:'Mercado',launchPrice:35000,normalPrice:40000,variantOf:'v1',variantVisibility:'visible'};
+ const red=await a.admin({...base,model:'Uno Rubi 4 portas',image:'https://example.com/rubi.webp',power:85,variantListed:'true'});
+ const blue=await a.admin({...base,model:'Uno Azul 2 portas',image:'https://example.com/azul.webp',power:90,variantListed:'false'});
+ const secret=await a.admin({...base,model:'Uno Segredo',image:'https://example.com/secret.webp',variantVisibility:'hidden',variantListed:'true'});
+ const locked=await a.admin({...base,model:'Uno Oculto Turbo',image:'https://example.com/locked.webp',variantVisibility:'locked',variantListed:'false'});
+ await p.command('sync');const original=getItem('v1');
+ assert.equal(original.variantIds.length,4);assert.notEqual(getItem(red.id).media.image,getItem(blue.id).media.image);
+ assert.match(variantInfo(original,p.state),/Uno Azul 2 portas/);assert.doesNotMatch(variantInfo(original,p.state),/Uno Segredo/);assert.match(variantInfo(original,p.state),/VERSÃO BLOQUEADA/);
+ assert.equal(purchaseBlock(getItem(locked.id),p.state,now),'Modelo bloqueado');assert(!auctionNPCAllowed(getItem(secret.id),now+31*DAY));
+ await assert.rejects(p.command('buy',{id:locked.id}),/bloqueado/i);
+ await assert.rejects(p.admin({operation:'vehicleConfig',modelId:red.id}),/restrito/);
+ const cfg={operation:'vehicleConfig',modelId:red.id,brand:'Garagem',model:'Uno Rubi 4 portas',price:40000,launchPrice:35000,variantOf:'v1',variantListed:'true',variantVisibility:'visible',releaseMode:'now'};
+ await a.admin(cfg);await p.command('sync');
+ let html=market(p.state,'all','Todas','',1,false,{query:'Rubi'});assert(html.includes('data-model-id="'+red.id+'"'));assert(!html.includes('data-model-id="v1"'));
+ assert(!marketVehicleCard(getItem(red.id),p.state).includes('data-paint'));
+ await a.admin({...cfg,variantListed:'false'});await p.command('sync');html=market(p.state,'all','Todas','',1,false,{query:'Rubi'});assert(html.includes('data-model-id="v1"'));assert(!html.includes('data-model-id="'+red.id+'"'));
+ await a.admin({...cfg,variantListed:'true',variantVisibility:'hidden'});await p.command('sync');assert(!variantInfo(getItem('v1'),p.state).includes('Uno Rubi'));assert(!market(p.state,'all','Todas','',1,false,{query:'Rubi'}).includes(red.id));
+ await a.admin({...cfg,releaseMode:'date',release:'2027-02-15T12:00'});await p.command('sync');assert.equal(getItem(red.id).releaseAt,Date.parse('2027-02-15T12:00:00-03:00'));assert.equal(purchaseBlock(getItem(red.id),p.state,now),'Em breve');
+ await assert.rejects(a.admin({...cfg,variantOf:red.id}),/modelo principal válido/);
+ assert.throws(()=>E.buyCar(p.state,secret.id),/bloqueado/i);
+ const missions=rewards({...p.state,uiRole:'admin',xp:2450},5);assert.match(missions,/mission-free[\s\S]*mission-milestone[\s\S]*mission-premium/);assert.match(missions,/admin-mission-reward/);assert.match(missions,/mission-vehicle/);assert.match(missions,/Faltam 50 XP/);assert.match(missions,/5 \/ 77/);
+ applyCatalog(now,{});
 });

@@ -28,7 +28,7 @@ test("todos os percentuais inteiros de 0 a 100 são selecionáveis, inclusive co
 });
 test("variantes não duplicam a grade e a loja mantém exclusivamente os tiers novos",()=>{
  const s=newGame(),c=getItem("v1"),html=marketVehicleCard(c,s);
- assert.equal((html.match(/class="car-card /g)||[]).length,1);assert.match(html,/variant-detail/);assert.match(variantInfo(c,s),/variant-obscured/);
+ assert.equal((html.match(/class="car-card /g)||[]).length,1);assert.doesNotMatch(html,/variant-detail/);assert.match(variantInfo(c,s),/Nenhuma outra versão publicada/);
  assert.deepEqual(packs.filter(p=>p.pistons).map(p=>p.pistons).sort((a,b)=>a-b),[1000000,10000000,100000000]);
  assert.deepEqual(packs.filter(p=>p.id.startsWith("fragment")).map(p=>p.fragments),[20,100,500]);
  const source=readFileSync(new URL("../src/app.js",import.meta.url),"utf8");

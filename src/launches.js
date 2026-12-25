@@ -1,3 +1,4 @@
+import {variantConfig,variantLocked} from "./variants.js";
 import {BUILTIN_SEGMENTS,segmentNames,chooseBackground} from "./studio.js";
 import {imageReference,visualPatch} from "./visual-assets.js";
 export {imageReference} from "./visual-assets.js";
@@ -24,9 +25,10 @@ export function createDefinition(a,now){
  const media={...visualPatch({...a,layered:useLayer,background:a.background||(useLayer?chooseBackground({segment,category:channel}).id:"")}),image:imageReference(a.image||a.compactImage),custom:true,illustrative:true};
  return {brand,model,year:integer(a.year,1886,2100,"Ano"),power:integer(a.power||0,0,10000,"Potência"),fuel:str(a.fuel)||"Não informado",transmission:str(a.gearbox)||"Não informado",seats:integer(a.seats||2,1,100,"Lugares"),category:channel==="Mercado"?segment:channel,segment,collection:str(a.collection)||channel,fragments:channel==="Fragmentos"?integer(a.fragments||0,0,100000,"Fragmentos"):0,levelRequired:integer(a.levelRequired||1,1,50,"Nível"),dynamic:true,releaseAt,announceAt:Math.max(now,releaseAt-15*DAY_MS),createdAt:now,launchPrice,normalPrice,price:normalPrice,basePrice:normalPrice,media,baseSpecs:Object.fromEntries(SPEC_FIELDS.filter(([k])=>str(a[k])).map(([k])=>[k,str(a[k],180)]))};
 }
-export function createVehiclePair(a,now,primaryId,variantId){
- const first=createDefinition(a,now);
+export function createVehiclePair(a,now,primaryId,variantId,cars=[]){
+ const first={...createDefinition(a,now),...variantConfig(a,cars,primaryId)};
  if(!a.addVariant)return {[primaryId]:{definition:first}};
+ if(first.variantOf)throw Error("Cadastre novas variantes diretamente no modelo principal.");
  const v={...a};
  for(const [k,value] of Object.entries(a))if(k.startsWith("variant_")&&value!==""&&value!=null)v[k.slice(8)]=value;
  if(!a.variant_model?.trim()||!a.variant_image&&!a.variant_compactImage)throw Error("Informe o nome e a imagem próprios da variante.");
@@ -35,11 +37,11 @@ export function createVehiclePair(a,now,primaryId,variantId){
  v.image=a.variant_image||a.variant_compactImage;v.compactImage=a.variant_compactImage||"";
  v.layered=a.variant_layered==="on"||a.variant_layered===true;v.background=a.variant_background||a.background||"";
  const second=createDefinition(v,now);
- second.variantOf=primaryId;
+ Object.assign(second,variantConfig({variantOf:primaryId,variantVisibility:a.variant_variantVisibility,variantListed:a.variant_variantListed},[...cars,{...first,id:primaryId}],variantId));
  first.variantId=variantId;
  return {[primaryId]:{definition:first},[variantId]:{definition:second}};
 }
-export const launchVisible=(c,now=Date.now())=>c.dynamic&&now>=c.announceAt;
+export const launchVisible=(c,now=Date.now())=>c.dynamic&&!variantLocked(c)&&now>=c.announceAt;
 export const launchActive=(c,now=Date.now())=>launchVisible(c,now)&&now<c.releaseAt;
 export const launchPriceAt=(c,now,base,marketPrice)=>now<c.releaseAt+15*DAY_MS?c.launchPrice:marketPrice(c,now,base);
 export function launchStatus(s,c,now=Date.now()){

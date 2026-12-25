@@ -1,4 +1,5 @@
-import {colorById,randomColor,vipDaily,activateVIP,advanceGarage,requireAvailableUnit,consumeFragments,grantFragments,exchangeFragments,installTuning} from "./garage-evolution.js";
+import {variantLocked} from "./variants.js";
+import {vipDaily,activateVIP,advanceGarage,requireAvailableUnit,consumeFragments,grantFragments,exchangeFragments,installTuning} from "./garage-evolution.js";
 import { processLaunchEvents } from "./launches.js";
 /* Motor de simulação independente da interface. Funções de domínio validam cada
    operação; o adapter de persistência salva somente após a operação completar.
@@ -35,7 +36,7 @@ const unit = (modelId, cost, condition = 100, color = "original") => ({
   modelId,
   cost,
   condition,
-  acquired: Date.now(), color:colorById(color).id, cleanliness:100,tuning:[],wearAt:Date.now(),
+  acquired: Date.now(), color:"original", cleanliness:100,tuning:[],wearAt:Date.now(),
 });
 const requireFunds = (s, amount) => {
   if (!Number.isFinite(amount) || amount < 0 || s.cash < amount)
@@ -158,8 +159,9 @@ export function buyCar(s, id, color="original") {
   const car = getItem(id);
   if (!car || !cars.includes(car)) throw Error("Veículo indisponível.");
   ensureQuota(s,"purchase");
+  if(variantLocked(car))throw Error("Modelo bloqueado.");
   if (s.tutorialComplete) {const reason=purchaseBlock(car,s); if(reason)throw Error(reason);}
-  if ((car.dynamic||[2,3].includes(car.season))&&!availableAt(car,s))throw Error("Lançamento ainda indisponível.");
+  if ((car.dynamic||car.customRelease||[2,3].includes(car.season))&&!availableAt(car,s))throw Error("Lançamento ainda indisponível.");
   if (["Leilão", "Em breve", "Coleção", "Supercoleção"].includes(car.category)&&!(car.season===3&&availableAt(car,s)))
     throw Error("Disponível somente no leilão ou na coleção.");
   if(car.category==="VIP")requireFeature(s,"vip");
@@ -229,7 +231,7 @@ export function proposal(s) {
     floor,
     tradeId: trade?.id || null,
     tradeValue: trade ? money(Math.min(trade.price*.85,target*.55)) : 0,
-    condition: sell ? condition : money(rand(68, 98)), color:vehicle?.color||randomColor(),
+    condition: sell ? condition : money(rand(68, 98)), color:"original",
     created: Date.now(),
   };
   if(sell) {
@@ -540,7 +542,7 @@ export function grantClubCollector(s,now=Date.now()){
   const future=cars.filter(c=>!c.dynamic&&c.releaseAt>now),car=future.find(c=>c.id==="v159")||future[0]||getItem("v1");
   s.capacity=Math.max(s.capacity,s.inventory.length+reservedSlots(s)+1);s.inventory.push(unit(car.id,0));record(s,"Super Concessionária",0,car.model+" • presente");
  }
- if(s.superCollector){s.collectorModels??=(s.collectorGrants?cars.filter(c=>!c.dynamic&&c.season!==3).map(c=>c.id):[]);let added=0;for(const car of cars.filter(c=>!s.collectorModels.includes(c.id)&&(!c.dynamic||now>=c.releaseAt))){for(let i=0;i<5;i++)s.inventory.push(unit(car.id,0));s.collectorModels.push(car.id);added+=5;}s.collectorGrants=true;if(added)s.capacity=Math.max(s.capacity,s.inventory.length+reservedSlots(s)+8);}
+ if(s.superCollector){s.collectorModels??=(s.collectorGrants?cars.filter(c=>!c.dynamic&&c.season!==3).map(c=>c.id):[]);let added=0;for(const car of cars.filter(c=>!variantLocked(c)&&!s.collectorModels.includes(c.id)&&(!c.dynamic&&!c.customRelease||now>=c.releaseAt))){for(let i=0;i<5;i++)s.inventory.push(unit(car.id,0));s.collectorModels.push(car.id);added+=5;}s.collectorGrants=true;if(added)s.capacity=Math.max(s.capacity,s.inventory.length+reservedSlots(s)+8);}
 }
 export function redeemPistons(s, amount) {
   if (!Number.isInteger(amount) || amount <= 0 || s.pistons < amount)
@@ -624,7 +626,7 @@ export function spawnAuction(s, delay = 0, exclusive = false, forcedCar = null, 
   s.auctions.push({
     id: uid(),
     modelId: car.id,
-    base, color:randomColor(),
+    base, color:"original",
     condition: money(rand(70, 99)),
     seller: ["Supercoleção","Leilão"].includes(car.category) ? "Casa de Leilões 44K" : pick(npcNames),
     bid: money(base * (car.category==="VIP"?1.1:car.season===2?1:0.8)),
@@ -896,11 +898,11 @@ export function migrate(s,now=Date.now()) {
 export function grantPassCars(s,now=Date.now()){
   refreshLimits(s,now);let count=0;
   s.marchGrants??=[];const vipMarch=(s.vipHistory||[]).some(x=>x.start<=MARCH_RELEASE&&x.end>MARCH_RELEASE)||(activeVIP(s,now)&&(s.vipStartedAt||0)<=MARCH_RELEASE);
-  if(now>=MARCH_RELEASE&&(s.pass||vipMarch)){const missing=cars.filter(c=>c.season===3&&!s.marchGrants.includes(c.id));s.capacity=Math.max(s.capacity,s.inventory.length+reservedSlots(s)+missing.length);for(const c of missing){s.inventory.push(unit(c.id,0));s.marchGrants.push(c.id);record(s,"Temporada Março",0,c.model+" • presente");count++;}}
+  if(now>=MARCH_RELEASE&&(s.pass||vipMarch)){const missing=cars.filter(c=>c.season===3&&!variantLocked(c)&&(!c.customRelease||now>=c.releaseAt)&&!s.marchGrants.includes(c.id));s.capacity=Math.max(s.capacity,s.inventory.length+reservedSlots(s)+missing.length);for(const c of missing){s.inventory.push(unit(c.id,0));s.marchGrants.push(c.id);record(s,"Temporada Março",0,c.model+" • presente");count++;}}
   const vipAtLaunch=(s.vipHistory||[]).some(x=>x.start<=EARLY_RELEASE&&x.end>EARLY_RELEASE);
   for(const [enabled,key] of [[s.pass,"passGrants"],[activeVIP(s,now)||vipAtLaunch,"vipGrants"]]){
     if(!enabled)continue;s[key]??=[];
-    const missing=cars.filter(c=>(key==="passGrants"&&c.category==="CarPass"&&c.season!==2&&(!c.dynamic||now>=c.releaseAt)||c.season===2&&now>=EARLY_RELEASE)&&!s[key].includes(c.id));
+    const missing=cars.filter(c=>!variantLocked(c)&&(!c.customRelease||now>=c.releaseAt)&&(key==="passGrants"&&c.category==="CarPass"&&c.season!==2&&(!c.dynamic||now>=c.releaseAt)||c.season===2&&now>=EARLY_RELEASE)&&!s[key].includes(c.id));
     if(!missing.length)continue;
     s.capacity=Math.max(s.capacity,s.inventory.length+reservedSlots(s)+missing.length+4);
     for(const c of missing){s.inventory.push(unit(c.id,0,100));s[key].push(c.id);record(s,key==="passGrants"?"CarPass":"VIP",0,c.model+" • presente");count++;}

@@ -1,3 +1,4 @@
+import {variantLocked} from "./variants.js";
 import { cars,getItem,packs } from "./catalog.js";
 import { careerLevel,careerTitle,xpForLevel,MAX_CAREER_LEVEL,researchNodes,researchBlock,researchPrice,techBonus,reputation,featureLevels } from "./progression.js";
 import { requiredLevel,activeVIP,availableAt } from "./season.js";
@@ -16,7 +17,7 @@ export function careerBadge(s){
 }
 export function progressionPage(s){
  const l=careerLevel(s),active=s.researchActive;
- const upcoming=cars.filter(c=>requiredLevel(c)>l&&!["Leilão","Supercoleção","Coleção","VIP","CarPass","Fragmentos"].includes(c.category)).sort((a,b)=>requiredLevel(a)-requiredLevel(b)||a.price-b.price).slice(0,8);
+ const upcoming=cars.filter(c=>!variantLocked(c)&&requiredLevel(c)>l&&!["Leilão","Supercoleção","Coleção","VIP","CarPass","Fragmentos"].includes(c.category)).sort((a,b)=>requiredLevel(a)-requiredLevel(b)||a.price-b.price).slice(0,8);
  return head("Árvore de evolução","Carreira, tecnologias e expansão da sua concessionária.")+
  '<div class="panel career-hero"><div><span class="eyebrow neon">CARREIRA 44K</span><h2>'+esc(careerTitle(s))+' · nível '+l+'</h2>'+careerBadge(s)+'</div><div><small>Reputação</small><strong>'+reputation(s)+'/100</strong>'+progress(reputation(s),100)+'</div><div><small>Chance adicional de venda</small><strong>+'+techBonus(s,"chance")+' p.p.</strong></div></div>'+
  '<h2 class="section-title">Desbloqueios da carreira</h2><div class="unlock-grid">'+Object.entries(featureLevels).map(([k,v])=>'<div class="panel"><b>'+({auctions:"Leilão",connect:"Connect",fragments:"Fragmentos",vip:"Mercado VIP"}[k])+'</b><small>'+ (l>=v?"Disponível":"Nível "+v)+'</small></div>').join("")+'</div>'+
@@ -36,7 +37,7 @@ export function lockedFeature(s,key){
  return '<div class="feature-lock-art">'+img(getItem(key==="auctions"?"v143":"v160"))+'</div><h2>🔒 '+label+'</h2><p>Desbloqueia no nível '+featureLevels[key]+'. Seu nível atual é '+careerLevel(s)+'.</p>'+btn("Ver árvore de evolução","nav",'data-page="progression"',"primary")+' '+btn("Conhecer benefícios","nav",'data-page="club"',"outline");
 }
 export function packDescription(p,s){
- const pass=cars.filter(c=>c.category==="CarPass"&&availableAt(c,s)),eligible=cars.filter(c=>!c.dynamic||c.releaseAt<=Date.now()),all=eligible.length,wealth=list=>compact(list.reduce((sum,c)=>sum+c.price,0));
+ const pass=cars.filter(c=>!variantLocked(c)&&c.category==="CarPass"&&availableAt(c,s)),eligible=cars.filter(c=>!variantLocked(c)&&(!c.dynamic&&!c.customRelease||c.releaseAt<=Date.now())),all=eligible.length,wealth=list=>compact(list.reduce((sum,c)=>sum+c.price,0));
  if(p.collector)return "5 unidades de cada modelo, inclusive exclusivos; novos cadastros são entregues na estreia: "+num(all*5)+" veículos · patrimônio estimado "+compact(eligible.reduce((sum,c)=>sum+c.price*5,0))+".";
  if(p.pass&&p.vip)return "CarPass completo + Passe VIP por 30 dias. Acesso 15 dias antes em março, +20% XP total e recompensas VIP 30% maiores.";
  if(p.pass)return "Receba "+pass.length+" veículos CarPass já disponíveis (patrimônio estimado "+wealth(pass)+") e futuros lançamentos. +10% de XP e acesso 15 dias antes em março.";

@@ -1,4 +1,6 @@
-import {COLORS,colorById,TUNING} from "./garage-evolution.js";
+import {variantHidden,variantLocked,variantListed} from "./variants.js";
+import {editVehicleConfigModal} from "./launch-ui.js";
+import {TUNING} from "./garage-evolution.js";
 import {rewardFields} from "./campaign-ui.js";
 import {getBackground,chooseBackground} from "./studio.js";
 import {editImagesModal} from "./visual-admin-ui.js";
@@ -156,7 +158,7 @@ function startWatch(){
  });
 }
 async function serverCommand(cmd,args){if(serverBusy)throw Error("Aguarde a operação anterior.");serverBusy=true;try{const r=await storage.command(cmd,args);acceptServer(r);return r.result;}finally{serverBusy=false;}}
-async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const r=await storage.admin(a);if(a.operation==="list")admin.players=r.players;else if(a.operation==="inspect"){admin={...admin,target:a.uid,...r};}else{if(r.state)s=r.state;if(admin.target){const x=await storage.admin({operation:"inspect",uid:admin.target});Object.assign(admin,x);}if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(r.announcements)storage.world={...storage.world,announcements:r.announcements};if(r.events)storage.world={...storage.world,events:r.events};if(["catalog","createVehicle","createSegment","vehicleMedia","announcement","endAnnouncement","event","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(a.operation)&&!serverBusy)try{await serverCommand("sync",{});}catch(e){console.warn("Atualização pendente:",e.message);}notify(r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
+async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const r=await storage.admin(a);if(a.operation==="list")admin.players=r.players;else if(a.operation==="inspect"){admin={...admin,target:a.uid,...r};}else{if(r.state)s=r.state;if(admin.target){const x=await storage.admin({operation:"inspect",uid:admin.target});Object.assign(admin,x);}if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(r.announcements)storage.world={...storage.world,announcements:r.announcements};if(r.events)storage.world={...storage.world,events:r.events};if(["catalog","createVehicle","vehicleConfig","createSegment","vehicleMedia","announcement","endAnnouncement","event","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(a.operation)&&!serverBusy)try{await serverCommand("sync",{});}catch(e){console.warn("Atualização pendente:",e.message);}notify(r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
 async function runExchange(a){
  if(!storage.user)throw Error("Entre para negociar com jogadores.");if(serverBusy)throw Error("Aguarde a operação anterior.");
  serverBusy=true;try{const r=await storage.exchange(a);if(r?.state){s=r.state;s.uiRole=storage.role;}closeModal();render();if(r?.chatId){selectedChat=r.chatId;openDeal(r.chatId);}}finally{serverBusy=false;}
@@ -460,7 +462,7 @@ const remoteCommands={"activate-vip":["activateVIP"],"execute-clean":["clean"],"
 function action(name,d={}){
  if(name==="back-landing"){stage="landing";closeModal();render();return;}
  if(name==="clear-filters"){if(d.scope==="auction")auctionFilters={};else{marketFilters={};marketPage=1;}render();return;}
- if(name==="find-car"){const c=getItem(d.id);if(!c)return;if(c.variantOf){const parent=getItem(c.variantOf);if(parent)showModal("Versão alternativa · "+parent.model,variantInfo(parent,s));return;}marketTab=availableAt(c,s)&&c.category!=="Em breve"?(c.category==="CarPass"?"pass":c.category==="VIP"?"vip":c.category==="Fragmentos"?"fragments":c.category==="Leilão"||c.category==="Supercoleção"?"favorites":"all"):"upcoming";if(c.category==="Leilão"||c.category==="Supercoleção"){auctionFilters={query:c.model};closeModal();go("auctions");return;}marketFilters={query:c.model};marketQuery="";marketFilter="Todas";marketFavorites=false;marketPage=1;closeModal();go("market");return;}
+ if(name==="find-car"){const c=getItem(d.id);if(!c)return;if(variantHidden(c)&&storage.role!=="admin")return;if(c.variantOf&&!variantListed(c)){const parent=getItem(c.variantOf);if(parent)showModal("Versão alternativa · "+parent.model,variantInfo(parent,s));return;}marketTab=availableAt(c,s)&&c.category!=="Em breve"?(c.category==="CarPass"?"pass":c.category==="VIP"?"vip":c.category==="Fragmentos"?"fragments":c.category==="Leilão"||c.category==="Supercoleção"?"favorites":"all"):"upcoming";if(c.category==="Leilão"||c.category==="Supercoleção"){auctionFilters={query:c.model};closeModal();go("auctions");return;}marketFilters={query:c.model};marketQuery="";marketFilter="Todas";marketFavorites=false;marketPage=1;closeModal();go("market");return;}
  if(name==="pack"||name==="purchase-pack"){
  const p=packs.find(x=>x.id===d.id);if(!p)throw Error("Pacote indisponível.");
  if(p.pistonCost){if(!storage.user){authGate();return;}confirm("Resgatar "+p.name,"<p>Valor: "+num(p.pistonCost)+" pistões. Saldo atual: "+num(s.pistons)+".</p>","execute-purchase-pack",'data-id="'+esc(p.id)+'"');return;}
@@ -468,7 +470,7 @@ function action(name,d={}){
  window.open(B.whatsappURL.split("?")[0]+"?text="+encodeURIComponent("Oi, quero solicitar "+p.name+" da Garagem44K (R$ "+price.toFixed(2)+")."),"_blank","noopener,noreferrer");return;
 }
 if(name==="test-pack"){if(storage.role!=="admin")throw Error("Acesso restrito.");confirm("Entrega de teste","<p>Entrega administrativa sem custo.</p>","execute-pack",'data-id="'+esc(d.id)+'"');return;}
-if(name==="variant-detail"){const c=getItem(d.id);showModal("Versão alternativa · "+c.model,variantInfo(c,s));return;}
+if(name==="variant-detail"){const c=getItem(d.id);if(!c||variantHidden(c)&&storage.role!=="admin")return;showModal("Versões · "+c.model,variantInfo(c,s));return;}
 if(name==="broadcast-contact"){
  const x=shared.broadcasts.find(v=>v.id===d.id);if(!x)throw Error("Mensagem indisponível.");
  if(x.virtual){const r=s.rivals.find(r=>r.id===x.rivalId||r.name===x.name||r.name.replace(" · "," ")===x.name.replace(" · "," ")||r.owner===x.name);
@@ -485,12 +487,13 @@ if(name==="broadcast-contact"){
  if(name.startsWith("admin-")&&!["admin-event-reward","admin-mission-reward"].includes(name)){
   if(!B.privileged(storage.role)){notify("Acesso restrito.",true);return;}
   const map={"admin-refresh":{operation:"list"},"admin-inspect":{operation:"inspect",uid:d.uid},"admin-ban":{operation:"ban",uid:d.uid},"admin-unban":{operation:"unban",uid:d.uid},"admin-end-event":{operation:"endEvent",id:d.id},"admin-start-event":{operation:"startEvent",id:d.id},"admin-end-announcement":{operation:"endAnnouncement",id:d.id}};
+  if(name==="admin-vehicle-config"||name==="admin-vehicle-config-select"){if(storage.role!=="admin")throw Error("Somente administrador.");const c=getItem(name==="admin-vehicle-config-select"?document.querySelector("[data-admin-vehicle-config-select]")?.value:d.id);if(!c||!cars.includes(c))throw Error("Escolha um modelo.");showModal("Gerenciar · "+c.model,editVehicleConfigModal(c));return;}
   if(name==="admin-images"||name==="admin-images-select"){
    if(storage.role!=="admin")throw Error("Somente administrador.");
    const id=name==="admin-images-select"?document.querySelector("[data-admin-image-select]")?.value:d.id,c=getItem(id);
    if(!c)throw Error("Escolha um veículo.");showModal("Imagens · "+c.brand+" "+c.model,editImagesModal(c));const f=modalRoot.querySelector(".visual-edit-form");if(f)updateImagePreview(f);return;
   }
-  if(name==="admin-catalog"){const c=getItem(d.id);closeModal();go("admin");showModal("Editar ficha · "+c.model,'<form class="admin-form" data-admin-operation="catalog"><input type="hidden" name="model" value="'+esc(c.id)+'">'+["price","power","year","fuel","transmission","engine","displacement","cylinders","torque","gearbox","drive","weight","acceleration","speed","body"].map(k=>'<label>'+k+'<input name="'+k+'" value="'+esc(c.specs?.[k]??c[k]??"")+'"></label>').join("")+'<button class="btn primary">Salvar ficha</button></form>');return;}
+  if(name==="admin-catalog"){const c=getItem(d.id);if(!c)throw Error("Modelo inválido.");closeModal();go("admin");showModal("Editar ficha · "+c.model,'<form class="admin-form" data-admin-operation="catalog"><input type="hidden" name="model" value="'+esc(c.id)+'">'+["price","power","year","seats","fuel","transmission","engine","displacement","cylinders","torque","gearbox","drive","weight","acceleration","speed","body","trunk","consumption","battery","range","production","dimensions","notes"].map(k=>'<label>'+k+'<input name="'+k+'" value="'+esc(c.specs?.[k]??c[k]??"")+'"></label>').join("")+'<button class="btn primary">Salvar ficha</button></form>');return;}
   if(map[name])runAdmin(map[name]).catch(e=>notify(e.message,true));return;
  }
  if(["want-car","real-sell","real-auction","offer-listing","megaphone"].includes(name)){
@@ -527,7 +530,7 @@ if(name==="broadcast-contact"){
  if(storage.user&&remoteCommands[name]){
   if(serverBusy){notify("Aguarde a operação anterior.");return;}
   (async()=>{try{
-   const args={...d};if(name==="execute-buy")args.color=document.querySelector("[data-color-choice]:checked")?.value||"original";if(name==="execute-fragment-convert")args.amount=Number(document.querySelector("[data-fragment-amount]")?.value);if(name==="execute-tune")args.pay=d.pay==="true";if(name==="auto-sales")args.enabled=d.enabled==="true";if(name==="bid"){args.amount=Number($("#bid-input")?.value);args.autoMinimum=d.autoMinimum==="true";}if(name==="redeem")args.amount=1000;if(name==="claim-reward"){args.level=Number(d.level);args.premium=d.premium==="true";}
+   const args={...d};if(name==="execute-fragment-convert")args.amount=Number(document.querySelector("[data-fragment-amount]")?.value);if(name==="execute-tune")args.pay=d.pay==="true";if(name==="auto-sales")args.enabled=d.enabled==="true";if(name==="bid"){args.amount=Number($("#bid-input")?.value);args.autoMinimum=d.autoMinimum==="true";}if(name==="redeem")args.amount=1000;if(name==="claim-reward"){args.level=Number(d.level);args.premium=d.premium==="true";}
    const wasModal=modalKind==="negotiation";
    if(name==="negotiate"||name==="accept-price"){const c=s.chat.find(x=>x.id===d.id),desk=activeDeal(d.id);if(!c)throw Error("Conversa indisponível.");args.acceptCurrent=name==="accept-price";args.amount=args.acceptCurrent?c.offer:Number(desk?.querySelector("[data-deal-input]")?.value);args.trade=!!desk?.querySelector("[data-deal-trade]")?.checked;args.boost=!args.acceptCurrent&&!!desk?.querySelector("[data-deal-boost]")?.checked;args.superSale=!!desk?.querySelector("[data-deal-super]")?.checked;}
    const before=s;
@@ -766,14 +769,16 @@ function actionLocal(name,d) {
       break;
     case "detail": {
       const c = getItem(d.id);
+      if(!c||variantLocked(c)&&storage.role!=="admin"&&!s.inventory.some(u=>u.modelId===c.id))return;
       showModal(c.brand + " " + c.model, V.detail(c,s));
       break;
     }
     case "buy": {
       const c = getItem(d.id);
+      if(!c||variantLocked(c))throw Error("Modelo bloqueado.");
       confirm(
         "Comprar " + c.model + "?",
-        '<div class="modal-car color-preview" data-paint="original" data-model="'+esc(c.id)+'"><div data-color-art>' +
+        '<div class="modal-car"><div>' +
           img(c) +
           "</div><h2>" +
           esc(c.brand + " " + c.model) +
@@ -781,14 +786,14 @@ function actionLocal(name,d) {
           (c.category === "Fragmentos"
             ? c.fragments + " fragmentos"
             : BRL(c.price)) +
-          "</h3></div><fieldset class=\"paint-picker\"><legend>Escolha a cor</legend>"+COLORS.map((p,i)=>'<label><input type="radio" name="paint" data-color-choice value="'+p.id+'" '+(i===0?"checked":"")+'><span style="--paint-color:'+p.hex+'"></span>'+esc(p.name)+'</label>').join("")+"</fieldset><p>O veículo será adicionado ao estoque.</p>",
+          "</h3></div><p>O veículo será adicionado ao estoque.</p>",
         "buy",
         'data-id="' + d.id + '"',
       );
       break;
     }
     case "execute-buy":
-      doMutation(() => E.buyCar(s, d.id,document.querySelector("[data-color-choice]:checked")?.value), "Veículo adquirido!", {
+      doMutation(() => E.buyCar(s, d.id), "Veículo adquirido!", {
         next: !s.tutorialComplete && s.tutorial === 4,
       });
       break;
@@ -1014,7 +1019,7 @@ function actionLocal(name,d) {
       showModal(
         "Créditos e referências",
         '<p>As fotos são referências dos modelos reais. Consulte cada página de arquivo para autoria e licença. Não utilizamos imagens do jogo de referência.</p><div class="credits-list">' +
-          [...cars, ...collectibles]
+          [...cars.filter(c=>!variantLocked(c)||storage.role==="admin"), ...collectibles]
             .map(
               (c) =>
                 "<div>" +
@@ -1218,7 +1223,6 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",async e=>{
  const el=e.target;
- if(el.matches?.("[data-color-choice]")){const preview=document.querySelector(".color-preview");if(preview){const c=getItem(preview.dataset.model),paint=c?.media?.paintImages?.[el.value];preview.dataset.paint=paint?"original":el.value;const art=preview.querySelector("[data-color-art]");if(art&&c)art.innerHTML=img(paint?{...c,media:{...c.media,render:null,local:null,image:paint,layered:false,custom:true}}:c);}return;}
  if(el.matches?.("[data-variant-enable]")){el.closest("form").querySelector("[data-variant-fields]").disabled=!el.checked;return;}
  if(el.matches?.("[data-notice-select],.announcement-form [data-studio-background]")){const preview=el.closest("form").querySelector("[data-notice-preview]"),c=getItem(el.closest("form").elements.modelId.value);if(preview){preview.hidden=!c;preview.innerHTML=c?sceneArt(c,el.closest("form").elements.background.value):"";}return;}const form=visualForm(el);if(!form)return;form.dataset.dirty="true";
  if(el.name==="segment"&&form.elements.background){form.elements.background.value=chooseBackground({segment:el.value}).id;updateImagePreview(form);return;}

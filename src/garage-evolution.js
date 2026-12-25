@@ -1,11 +1,8 @@
 /* Evolução de garagem. Dados novos são opcionais para compatibilidade com saves antigos.
    O relógio do jogo usa dias civis de Brasília, sem tarefas de servidor. */
 export const DAY_MS=86400000;
-export const COLORS=[{id:"original",name:"Original",hex:"#a6a6af"},{id:"blue",name:"Azul Racing",hex:"#3686ef"},{id:"copper",name:"Bronze Solar",hex:"#d78748"}];
 export const VIP_TIERS=[{level:1,points:10500},{level:2,points:21000},{level:3,points:31500}];
 export const TUNING=[{id:"engine",name:"Kit de performance",cost:850},{id:"wheels",name:"Rodas esportivas",cost:350},{id:"aero",name:"Kit aerodinâmico",cost:550}];
-export const colorById=id=>COLORS.find(c=>c.id===id)||COLORS[0];
-export const randomColor=()=>COLORS[Math.floor(Math.random()*COLORS.length)].id;
 export const civilDay=(now=Date.now())=>Math.floor((now-3*3600000)/DAY_MS);
 export function vipDaily(s,now=Date.now()){
  const day=civilDay(now);s.vipPoints??=0;

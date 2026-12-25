@@ -69,3 +69,5 @@ Editor de imagens principal e compacta, zoom e enquadramento, recorte transparen
 Estúdio de imagens para veículos e colecionáveis: artes originais exportáveis, recorte automático e pincel de transparência, seis cenários independentes e composição opcional. Categorias criadas pelo administrador, cadastro conjunto de variante e cenário selecionável em eventos/comunicados. Consulte [ATUALIZACAO-3.7.md](ATUALIZACAO-3.7.md).
 
 **Spark 3.8:** [notas da atualização](ATUALIZACAO-3.8.md).
+
+**Spark 3.9:** [Notas da atualização e guia de variantes](ATUALIZACAO-3.9.md).

@@ -1,4 +1,5 @@
-import {VIP_TIERS,vipTier,COLORS} from "./garage-evolution.js";
+import {variantMarketVisible,variantHidden,variantLocked,variantsOf} from "./variants.js";
+import {VIP_TIERS,vipTier} from "./garage-evolution.js";
 import {rewardChips} from "./campaign-ui.js";
 import {launchVisible,launchActive} from "./launches.js";
 import {launchBanner} from "./launch-ui.js";
@@ -315,9 +316,9 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
         empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."))+(inventory.length>24?'<div class="pagination">'+btn("←","market-page",'data-page="'+Math.max(1,page-1)+'"',"outline")+'<span>'+page+' / '+Math.ceil(inventory.length/24)+'</span>'+btn("→","market-page",'data-page="'+Math.min(Math.ceil(inventory.length/24),page+1)+'"',"outline")+'</div>':'');
   }
   if(tab==="upcoming")top+=marchBanner(s)+launchBanner(s);
-  let data=cars.filter(c=>!c.variantOf||tab==="favorites").filter(c=>!c.dynamic||launchVisible(c)||s.uiRole==="admin").filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
+  let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c))).filter(c=>!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
   if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
-  data=sortVehicles(data.filter(c=>filtersMatch(c,f)||(c.variantId&&filtersMatch(getItem(c.variantId)||c,f))),f.sort);
+  data=sortVehicles(data.filter(c=>filtersMatch(c,f)||variantsOf(c,cars).some(v=>!variantHidden(v)&&!variantLocked(v)&&!v.variantListed&&filtersMatch(v,f))),f.sort);
   const count = data.length,
     pages = Math.max(1, Math.ceil(count / 12));
   page = Math.min(page, pages);
@@ -332,9 +333,9 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
         "primary",
       ) +
       "</div>" +
-      img(cars.find(c=>c.category==="CarPass"&&c.media.render) || getItem("v31")) +
+      img(cars.find(c=>!variantLocked(c)&&c.category==="CarPass"&&c.media.render) || getItem("v31")) +
       "</div>";
-  if (tab === "vip") top += vipProgress(s)+ '<div class="promo-banner vip-banner"><div><div class="eyebrow orange">PASSE VIP</div><h2>Seleção de acesso restrito</h2><p>Compra direta exclusiva: não-VIP pode encontrar esses carros no leilão de jogadores.</p>' + btn(s.vip?"VIP ativo":"Resgatar Passe VIP · pistões","pack",'data-id="vip"',"primary") + '</div>' + img(cars.find(c=>c.category==="VIP")) + "</div>";
+  if (tab === "vip") top += vipProgress(s)+ '<div class="promo-banner vip-banner"><div><div class="eyebrow orange">PASSE VIP</div><h2>Seleção de acesso restrito</h2><p>Compra direta exclusiva: não-VIP pode encontrar esses carros no leilão de jogadores.</p>' + btn(s.vip?"VIP ativo":"Resgatar Passe VIP · pistões","pack",'data-id="vip"',"primary") + '</div>' + img(cars.find(c=>!variantLocked(c)&&c.category==="VIP")) + "</div>";
   if (tab === "fragments")
     top +=
       '<div class="promo-banner fragment-banner"><div><div class="eyebrow orange">COLEÇÃO RARA</div><h2><img class="reward-icon" src="assets/reward-fragment.webp" alt=""> Supercarros por fragmentos</h2><p>Seu saldo: ' +
@@ -342,7 +343,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
       " fragmentos. Troque por veículos exclusivos.</p>" +
       btn("Obter fragmentos", "nav", 'data-page="club"', "primary") +
       "</div>" +
-      img(cars.find(c=>c.custom) || getItem("v34")) +
+      img(cars.find(c=>!variantLocked(c)&&c.custom) || getItem("v34")) +
       "</div>";
   return (
     top +
@@ -714,87 +715,26 @@ export function club(s, tab, role=null) {
     "</div>"
   );
 }
-export function rewards(s, page) {
-  const levels = Array.from(
-    { length: REWARD_PER_PAGE },
-    (_, i) => (page - 1) * REWARD_PER_PAGE + i + 1,
-  );
-  return (
-    head(
-      "Missões",
-      "77 páginas de evolução · recompensas gratuitas e premium.",
-      btn(
-        s.pass ? "Premium ativo" : "Ativar CarPass",
-        "pack",
-        'data-id="pass"',
-        "outline",
-      ),
-    ) +
-    '<div class="panel reward-hero"><div><span class="eyebrow orange">TEMPORADA 01</span><h2>' +
-    num(s.xp) +
-    " XP conquistados</h2><p>Ganhe XP ao concluir vendas, compras e eventos.</p></div>" +
-    progress(s.xp, MAX_REWARD_LEVEL * 100) +
-    '</div><div class="panel"><div class="reward-header"><span>MARCO</span><span>TRILHA GRÁTIS</span><span>CARPASS PREMIUM</span></div>' +
-    levels
-      .map(
-        (l) =>
-          '<div class="reward-row"><div class="reward-level"><strong>' +
-          String(l).padStart(2, "0") +
-          "</strong><small>" +
-          l * 100 +
-          " XP</small></div>" +
-          [false, true]
-            .map((pr) => {
-              let r = rewardFor(l, pr,s),
-                done = s.claimed.includes((pr ? "p" : "f") + l),
-                ready = s.xp >= r.required && (!pr || s.pass);
-              return (
-                '<div class="reward-cell '+(pr?"premium":"")+'"><div class="mission-reward-art">'+(r.carId?img(getItem(r.carId)):r.collectibleId?img(getItem(r.collectibleId)):'<img loading="lazy" src="assets/reward-'+(r.tuningParts?"tuning":r.fragments?"fragment":r.superTokens?"super":r.ipvaTokens?"ipva":r.pistons?"pistons":"cash")+'.webp" alt="Recompensa virtual">')+'</div><div class="mission-reward-copy"><b>'+esc(r.carId?getItem(r.carId).model:r.collectibleId?getItem(r.collectibleId).model:BRL(r.cash))+'</b>'+rewardChips(r)+'</div>'+
-                                btn(
-                  done ? "Resgatado" : ready ? "Resgatar" : "Bloqueado",
-                  "claim-reward",
-                  'data-level="' + l + '" data-premium="' + pr + '" '+(!ready || done?'disabled':''),
-                  ready && !done ? "primary" : "outline",
-                ) +(s.uiRole==="admin"?btn("Editar prêmio","admin-mission-reward",'data-id="'+(pr?"p":"f")+l+'"',"outline small"):"")+
-                "</div>"
-              );
-            })
-            .join("") +
-          "</div>",
-      )
-      .join("") +
-    '</div><div class="pagination">' +
-    btn(
-      "←",
-      "reward-page",
-      'data-page="' + Math.max(1, page - 1) + '"',
-      "outline",
-    ) +
-    "<span>Marcos " +
-    levels[0] +
-    "–" +
-    levels.at(-1) +
-    " de " +
-    MAX_REWARD_LEVEL +
-    " · Página " +
-    page +
-    " / " +
-    REWARD_PAGES +
-    "</span>" +
-    btn(
-      "→",
-      "reward-page",
-      'data-page="' + Math.min(REWARD_PAGES, page + 1) + '"',
-      "outline",
-    ) +
-    "</div>"
-  );
+export function rewards(s,page){
+ const levels=Array.from({length:REWARD_PER_PAGE},(_,i)=>(page-1)*REWARD_PER_PAGE+i+1);
+ const claimed=s.claimed||[];
+ const cell=(l,pr)=>{
+  const r=rewardFor(l,pr,s),done=claimed.includes((pr?"p":"f")+l),missing=Math.max(0,r.required-s.xp),ready=missing===0&&(!pr||s.pass);
+  const item=getItem(r.carId||r.collectibleId),resource=r.tuningParts?"tuning":r.fragments?"fragment":r.superTokens?"super":r.ipvaTokens?"ipva":r.pistons?"pistons":"cash";
+  const name=item?item.brand+" "+item.model:r.cash?BRL(r.cash):r.pistons?num(r.pistons)+" pistões":r.fragments?num(r.fragments)+" fragmentos":r.tuningParts?num(r.tuningParts)+" peças de tuning":r.ipvaTokens?num(r.ipvaTokens)+" IPVA pago":r.superTokens?num(r.superTokens)+" super vendas":"Recompensa";
+  const label=done?"✓ Resgatado":missing?"Faltam "+num(missing)+" XP":pr&&!s.pass?"Requer CarPass":"Resgatar recompensa";
+  return '<article class="mission-track-card '+(pr?"mission-premium":"mission-free")+(ready&&!done?" mission-ready":"")+(done?" mission-done":"")+'"><span class="mission-track-label">'+(pr?"✦ CarPass":"Recompensa grátis")+'</span><div class="mission-track-art '+(item?"mission-vehicle":"")+'">'+(item?img(item):'<img loading="lazy" src="assets/reward-'+resource+'.webp" alt="">')+'</div><h3>'+esc(name)+'</h3><div class="mission-track-rewards">'+rewardChips({...r,cash:!item&&r.cash?0:r.cash})+'</div><div class="mission-track-actions">'+btn(label,"claim-reward",'data-level="'+l+'" data-premium="'+pr+'" '+(!ready||done?"disabled":""),ready&&!done?"primary":"outline")+(s.uiRole==="admin"?btn("Editar prêmio","admin-mission-reward",'data-id="'+(pr?"p":"f")+l+'"',"outline small"):"")+'</div></article>';
+ };
+ const nav=btn("← Anterior","reward-page",'data-page="'+Math.max(1,page-1)+'" '+(page===1?"disabled":""),"outline")+'<span>Etapas '+levels[0]+'–'+levels.at(-1)+' <small>Página '+page+' / '+REWARD_PAGES+'</small></span>'+btn("Próxima →","reward-page",'data-page="'+Math.min(REWARD_PAGES,page+1)+'" '+(page===REWARD_PAGES?"disabled":""),"outline");
+ return head("Missões","Sua evolução, suas recompensas.","")+
+ '<section class="mission-board"><header class="mission-board-hero"><div><span class="eyebrow orange">TRILHA DE EVOLUÇÃO</span><h2>Pista de conquistas 44K</h2><p>Ganhe XP com vendas, compras e eventos.</p></div><div class="mission-board-score"><strong>🏆 '+num(s.xp)+' XP</strong><small>'+num(s.fragments||0)+' fragmentos livres</small>'+btn(s.pass?"CarPass ativo":"Ativar CarPass","pack",'data-id="pass" '+(s.pass?"disabled":""),"outline")+'</div>'+progress(s.xp,MAX_REWARD_LEVEL*100)+'</header>'+
+ '<div class="mission-track-head"><span>TRILHA GRÁTIS</span><span>MARCO</span><span>CARPASS PREMIUM</span></div><div class="mission-track-body">'+levels.map(l=>'<div class="mission-track-row">'+cell(l,false)+'<div class="mission-milestone '+(s.xp>=l*100?"reached":"")+'"><span>🏆</span><b>'+num(l*100)+'</b><small>XP · '+l+'</small></div>'+cell(l,true)+'</div>').join("")+'</div><footer class="mission-track-nav">'+nav+'</footer></section>';
 }
 export function profile(s, user, tab, category) {
   if (tab === "collection") {
     let data = [
       ...collectibles,
-      ...cars.filter((c) => c.category === "Coleção"),
+      ...cars.filter((c) => !variantLocked(c)&&c.category === "Coleção"),
     ].filter((c) => category === "Todos" || c.category === category);
     return (
       head(

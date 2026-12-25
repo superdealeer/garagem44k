@@ -16,7 +16,6 @@ export function imageReference(value,max=60000){
 export function visualPatch(a){
  const patch={};
  if(a.image)patch.image=imageReference(a.image);
- for(const color of ["blue","copper"])if(a["paint_"+color]){patch.paintImages??={};patch.paintImages[color]=imageReference(a["paint_"+color]);}
  if(a.compactImage)patch.compactImage=imageReference(a.compactImage,28000);
  if(a.clearCompact===true||a.clearCompact==="on")patch.compactImage=null;
  if(a.resetImage===true||a.resetImage==="on")patch.image=null;

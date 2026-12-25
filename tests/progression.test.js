@@ -40,5 +40,5 @@ test("Super Colecionador e Super Concessionária migram uma vez preservando o es
 test("recompensas base baixas, VIP mais 30%, e campos restritos a administrador",()=>{
  const s=E.newGame();const r=E.rewardFor(10,false,s);s.vipUntil=Date.now()+86400000;
  const vip=E.rewardFor(10,false,s);assert.equal(vip.cash,Math.round(r.cash*1.3));assert.equal(vip.pistons,Math.round(r.pistons*1.3));assert(E.rewardFor(25,false,s).carId);assert(E.rewardFor(15,false,s).superTokens);
- applyCatalog(Date.now());const c=getItem("v1");assert(!marketVehicleCard(c,s).includes("data-inline-key"));s.uiRole="admin";assert(marketVehicleCard(c,s).includes('data-inline-key="power"'));assert(!marketVehicleCard(c,s).includes("variant-card"));assert(marketVehicleCard(c,s).includes("variant-detail"));
+ applyCatalog(Date.now());const c=getItem("v1");assert(!marketVehicleCard(c,s).includes("data-inline-key"));s.uiRole="admin";assert(marketVehicleCard(c,s).includes('data-inline-key="power"'));assert(!marketVehicleCard(c,s).includes("variant-card"));assert(marketVehicleCard(c,s).includes("admin-vehicle-config"));
 });

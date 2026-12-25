@@ -1,8 +1,9 @@
+import {variantConfig} from "./variants.js";
 import {normalizeCampaignReward,hasCampaignReward} from "./campaign-rewards.js";
-import {makeSegment,customSegments,sceneId} from "./studio.js";
+import {makeSegment,customSegments,sceneId,segmentNames} from "./studio.js";
 import {visualPatch} from "./visual-assets.js";
 import {makeAnnouncement} from "./announcements.js";
-import { createVehiclePair } from "./launches.js";
+import { createVehiclePair,CHANNELS } from "./launches.js";
 /* Edição Spark: Authentication + Firestore diretamente, sem Cloud Functions.
    Cliente é responsável pelo motor; Firestore protege UID, papéis e custódia,
    mas não consegue provar que um jogador não modificou seu próprio JS/save. */
@@ -156,7 +157,7 @@ class FirebaseStore {
   }
   if(!staffRole(role))throw Error("Permissão insuficiente.");
   const worldRef=this.doc("world","current");
-  if(["createVehicle","createSegment","catalog","vehicleMedia","announcement","endAnnouncement","event","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(op)){
+  if(["createVehicle","vehicleConfig","createSegment","catalog","vehicleMedia","announcement","endAnnouncement","event","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(op)){
    return this.tx(async tx=>{
     const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
     const world=w.data()||{};
@@ -177,10 +178,37 @@ class FirebaseStore {
     }
     if(op==="createVehicle"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador pode criar veículos.");
-     const id="custom-"+E.uid(),variantId="custom-"+E.uid(),pair=createVehiclePair(a,now,id,variantId),catalog={...(world.catalog||{}),...pair};
+     const id="custom-"+E.uid(),variantId="custom-"+E.uid(),pair=createVehiclePair(a,now,id,variantId,cars),catalog={...(world.catalog||{}),...pair};
      // Firestore limita cada documento a 1 MiB. Reserve margem para eventos e overhead.
      if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do catálogo compartilhado. Use URL de imagem HTTPS ou reduza as imagens enviadas.");
      tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,model:id,at:now});return {ok:true,id,catalog};
+    }
+    if(op==="vehicleConfig"){
+     if(r.data()?.role!=="admin")throw Error("Somente administrador.");
+     const c=getItem(ID(a.modelId));if(!cars.includes(c))throw Error("Modelo inválido.");
+     const cfg=variantConfig(a,cars,c.id);
+     const name=k=>String(a[k]||"").trim().slice(0,100);
+     const brand=name("brand"),model=name("model");if(!brand||!model)throw Error("Informe marca e modelo.");
+     const price=Number(a.price),launchPrice=Number(a.launchPrice||a.price);
+     if(!Number.isSafeInteger(price)||price<1||price>1e12||!Number.isSafeInteger(launchPrice)||launchPrice<1||launchPrice>1e12)throw Error("Preço inválido.");
+     const old=world.catalog?.[c.id]||{};
+     const config={...(old.config||{}),...cfg,brand,model,launchPrice,normalPrice:price};
+     if(a.channel&&a.channel!=="keep"){
+      if(!CHANNELS.includes(a.channel)||!segmentNames().includes(a.segment))throw Error("Categoria inválida.");
+      config.category=a.channel==="Mercado"?a.segment:a.channel;config.segment=a.segment;
+     }else if(a.segment&&segmentNames().includes(a.segment))config.segment=a.segment;
+     if(a.collection)config.collection=name("collection");
+     if(a.levelRequired!==undefined){const n=Number(a.levelRequired);if(a.levelRequired!==""&&(!Number.isSafeInteger(n)||n<1||n>50))throw Error("Nível inválido.");config.levelRequired=a.levelRequired===""?null:n;}
+     if(a.fragments!==undefined){const n=Number(a.fragments);if(!Number.isSafeInteger(n)||n<0||n>100000)throw Error("Fragmentos inválidos.");config.fragments=n;}
+
+     if(a.releaseMode==="now"||a.releaseMode==="date"){
+      const releaseAt=a.releaseMode==="now"?0:Date.parse(String(a.release)+"-03:00");
+      if(!Number.isFinite(releaseAt)||releaseAt<0||releaseAt>now+3650*86400000)throw Error("Data de lançamento inválida.");
+      Object.assign(config,{releaseAt,announceAt:Math.max(0,releaseAt-15*86400000),customRelease:true});
+     }
+     const catalog={...(world.catalog||{}),[c.id]:{...old,price,config}};
+     if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do catálogo compartilhado.");
+     tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,model:c.id,at:now});return {ok:true,catalog};
     }
     if(op==="vehicleMedia"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador pode alterar imagens.");

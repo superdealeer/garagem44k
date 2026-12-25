@@ -49,6 +49,11 @@ with sync_playwright() as p:
         if screen=='sales':
           assert page.locator('[data-preferred-model]').is_visible()
           assert page.locator('.preference-art [data-model-image]').is_visible()
+        if screen=='rewards':
+          row=page.locator('.mission-track-row').first
+          assert row.locator('.mission-free').is_visible() and row.locator('.mission-premium').is_visible()
+          assert row.locator('.mission-free').bounding_box()['x'] < row.locator('.mission-milestone').bounding_box()['x'] < row.locator('.mission-premium').bounding_box()['x']
+          assert row.get_by_role('button',name='Editar prêmio').count()==2
         if screen=='market':
           front=page.locator('[data-flip-control="open"]').first
           front.tap()
