@@ -1,0 +1,71 @@
+/* Integração REAL com SDK Firebase e regras no emulador.
+   Este script recusa qualquer execução que não aponte para loopback.
+   Nunca usa o projeto garagem44k de produção. */
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {initializeTestEnvironment,assertFails} from '@firebase/rules-unit-testing';
+import * as app from 'firebase/app';
+import * as auth from 'firebase/auth';
+import * as db from 'firebase/firestore';
+import {FirebaseStore} from '../src/storage.js';
+const projectId='demo-garagem44k';
+const firestoreHost=process.env.FIRESTORE_EMULATOR_HOST;
+const authHost=process.env.FIREBASE_AUTH_EMULATOR_HOST;
+if(!/^(127\.0\.0\.1|localhost):\d+$/.test(firestoreHost||'')||!/^(127\.0\.0\.1|localhost):\d+$/.test(authHost||''))throw Error("Use os emuladores locais, nunca produção.");
+const [host,port]=firestoreHost.split(':');
+const env=await initializeTestEnvironment({projectId,firestore:{host,port:Number(port),rules:readFileSync(new URL('../firestore.rules',import.meta.url),'utf8')}});
+const apps=[];
+function client(name){
+ const a=app.initializeApp({projectId,apiKey:'demo-key',authDomain:projectId+'.firebaseapp.com'},name);apps.push(a);
+ const s=new FirebaseStore();s.app=a;s.a=auth;s.d=db;s.auth=auth.getAuth(a);s.db=db.getFirestore(a);
+ auth.connectAuthEmulator(s.auth,'http://'+authHost,{disableWarnings:true});db.connectFirestoreEmulator(s.db,host,Number(port));s.configured=true;return s;
+}
+try{
+ await env.clearFirestore();
+ const a=client('admin'),b=client('player'),c=client('second-device');
+ const suffix=Date.now();
+ await a.register('admin-'+suffix+'@example.test','testPassword123','Garagem A');
+ await b.register('player-'+suffix+'@example.test','testPassword123','Garagem B');
+ await c.login('player-'+suffix+'@example.test','testPassword123');
+ assert.equal(c.state.name,'Garagem B');
+ assert.equal(b.user.uid,c.user.uid);
+ await assertFails(db.setDoc(db.doc(b.db,'roles',b.user.uid),{role:'admin',banned:false}));
+ await assertFails(db.getDoc(db.doc(b.db,'players',a.user.uid)));
+ await assertFails(db.setDoc(db.doc(b.db,'players',a.user.uid),{state:b.state,updated:Date.now()}));
+ await env.withSecurityRulesDisabled(async ctx=>db.setDoc(db.doc(ctx.firestore(),'roles',a.user.uid),{role:'admin',banned:false}));
+ await a.command('sync');
+ assert.equal(a.role,'admin');
+ await a.admin({operation:'pack',uid:b.user.uid,pack:'vip'});
+ await a.admin({operation:'pack',uid:b.user.uid,pack:'pass'});
+ await c.command('sync');
+ assert(c.state.vip&&c.state.pass);
+ await assert.rejects(b.command('pack',{id:'pistons1'}),/WhatsApp/);
+ // Venda com preferência persistida pelo SDK real, inclusive em segunda sessão.
+ const own=b.state.inventory[0], npc={id:'preferred-emulator',name:'Cliente teste',type:'sell',style:'flexível',defaultRisk:0,modelId:own.modelId,desiredModelId:own.modelId,unitId:own.id,condition:own.condition,exactBonus:8,target:50000,floor:40000,ceiling:65000,created:Date.now()};
+ await env.withSecurityRulesDisabled(async ctx=>{
+   const ref=db.doc(ctx.firestore(),'players',b.user.uid),doc=await db.getDoc(ref);
+   await db.updateDoc(ref,{state:{...doc.data().state,proposals:[npc]}});
+ });
+ const cid=(await b.command('accept',{id:npc.id})).result;
+ await b.command('negotiate',{id:cid,amount:npc.target,acceptCurrent:true});
+ await c.command('sync');
+ assert(!c.state.inventory.some(x=>x.id===own.id));
+ assert.equal(c.state.chat.find(x=>x.id===cid).modelBonusReceived,4000);
+
+ const u=a.state.inventory[0],price=55000;
+ const l=await a.exchange({operation:'offerCar',model:u.modelId,unit:u.id,price});
+ await b.exchange({operation:'makeOffer',id:l.id,price});
+ const offers=await db.getDocs(db.query(db.collection(a.db,'offers'),db.where('to','==',a.user.uid)));
+ await a.exchange({operation:'acceptOffer',id:l.id,offer:offers.docs[0].id});
+ await b.command('sync');await c.command('sync');
+ assert.equal(c.state.inventory.filter(x=>x.id===u.id).length,1);
+ assert.equal((await a.profile(b.user.uid)).name,'Garagem B');
+ await a.admin({operation:'ban',uid:b.user.uid});
+ await assert.rejects(b.command('sync'));
+ await a.admin({operation:'unban',uid:b.user.uid});
+ await b.command('sync');
+ console.log('OK: Firebase Auth real no emulador, 2 UIDs/3 sessões, regras, admin, entrega, venda, ban/desban e sincronização.');
+}finally{
+ await env.cleanup();
+ for(const a of apps)await app.deleteApp(a);
+}

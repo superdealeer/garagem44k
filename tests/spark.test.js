@@ -76,15 +76,15 @@ test('anúncio de procura: veículo do ofertante chega e saldo é creditado uma 
 });
 test('leilão compartilhado supera lance, devolve valor e entrega carro ao vencedor',async()=>{
  const f=fake(),a=f.client('a'),b=f.client('b'),c=f.client('c');for(const x of [a,b,c])await x.command('init');
- const u=a.state.inventory[0],p=60000,bCash=b.state.cash,cCash=c.state.cash,aCash=a.state.cash;
+ const u=a.state.inventory[0],p=Math.round(getItem(u.modelId).price*.9),bCash=b.state.cash,cCash=c.state.cash,aCash=a.state.cash;
  const lot=await a.exchange({operation:'auctionCar',model:u.modelId,unit:u.id,price:p});
  await b.exchange({operation:'makeOffer',id:lot.id,price:p});
- await c.exchange({operation:'makeOffer',id:lot.id,price:65000});await b.command('sync');
+ await c.exchange({operation:'makeOffer',id:lot.id,price:p+10000});await b.command('sync');
  assert.equal(b.state.cash,bCash);
  const listing=f.data.get('listings/'+lot.id);listing.end=Date.now()-1000;f.data.set('listings/'+lot.id,listing);
  await c.command('sync');await a.command('sync');await c.command('sync');
- assert.equal(c.state.cash,cCash-65000);assert.equal(c.state.inventory.filter(x=>x.id===u.id).length,1);
- assert.equal(a.state.cash,aCash+65000);
+ assert.equal(c.state.cash,cCash-p-10000);assert.equal(c.state.inventory.filter(x=>x.id===u.id).length,1);
+ assert.equal(a.state.cash,aCash+p+10000);
 });
 test('cancelamento devolve veículo e oferta não vencedora sem duplicar',async()=>{
  const f=fake(),a=f.client('a'),b=f.client('b');await a.command('init');await b.command('init');
@@ -104,4 +104,22 @@ test('VIP que estava ativo no lançamento e voltou após expirar recebe sem dupl
  const s=E.newGame();s.vipHistory=[{start:EARLY_RELEASE-DAY,end:EARLY_RELEASE+DAY}];s.vip=false;s.vipUntil=EARLY_RELEASE+DAY;
  E.grantPassCars(s,EARLY_RELEASE+2*DAY);assert.equal(s.inventory.filter(x=>x.modelId==='v143').length,1);
  E.grantPassCars(s,EARLY_RELEASE+3*DAY);assert.equal(s.inventory.filter(x=>x.modelId==='v143').length,1);
+});
+test('leilão de jogador não abre abaixo de 80% da avaliação',async()=>{
+ const f=fake(),a=f.client('a');await a.command('init');
+ const u=a.state.inventory[0],c=getItem(u.modelId);
+ await assert.rejects(a.exchange({operation:'auctionCar',model:u.modelId,unit:u.id,price:Math.floor(c.price*.5)}),/80%/);
+ assert(a.state.inventory.some(x=>x.id===u.id));
+});
+test('megafone é publicado, responde ao veículo reconhecido e consome apenas um crédito',async()=>{
+ const f=fake(),a=f.client('a');await a.command('init');
+ const s=f.data.get('players/a').state,c=getItem('v1');
+ s.rivals=[{name:'Auto Silva',league:0,cash:1e7,garage:[{modelId:c.id}]}];
+ const before=s.megaphones;f.data.set('players/a',{state:s,updated:Date.now()});
+ await a.exchange({operation:'megaphone',text:'Procuro '+c.model});
+ assert.equal(f.data.get('players/a').state.megaphones,before-1);
+ const msgs=[...f.data.entries()].filter(([k])=>k.startsWith('broadcasts/')).map(([k,v])=>v);
+ assert(msgs.some(x=>x.uid==='a'&&x.text.includes(c.model)));
+ assert(msgs.some(x=>x.virtual&&x.modelId===c.id&&x.replyTo));
+ await assert.rejects(a.exchange({operation:'megaphone',text:'Vendo '+c.model}),/30 segundos/);
 });

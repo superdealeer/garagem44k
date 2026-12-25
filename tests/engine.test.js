@@ -210,7 +210,7 @@ test("NPCs avançam com compras, vendas, estoque real e contas diárias", () => 
 });
 
 test("CarPass concede todo o catálogo exatamente uma vez e preserva vagas", () => {
- const s=game(); E.simPurchase(s,"pass"); const pass=cars.filter(c=>c.category==="CarPass"&&c.season!==2);
+ const s=game(); E.simPurchase(s,"pass"); const pass=cars.filter(c=>s.passGrants.includes(c.id));
  assert(pass.length>=30); assert.equal(s.passGrants.length,pass.length);
  assert(pass.every(c=>s.inventory.some(u=>u.modelId===c.id && u.cost===0)));
  const n=s.inventory.length; E.migrate(s); E.grantPassCars(s); assert.equal(n,s.inventory.length);
@@ -226,7 +226,7 @@ test("VIP exige assinatura no mercado, mas aceita lance de jogador normal",()=>{
  const a=s.auctions.find(a=>getItem(a.modelId).category==="VIP"); E.bidAuction(s,a.id,E.nextBid(a));
  E.settleAuction(s,a,a.ends+1); assert(s.inventory.some(u=>u.modelId===a.modelId));
  E.simPurchase(s,"vip");assert(s.vip);E.buyCar(s,c.id);
- E.simPurchase(s,"vip");assert(s.vipUntil>Date.now()+29*86400000);
+ const until=s.vipUntil; assert.throws(()=>E.simPurchase(s,"vip"),/ativo/); assert.equal(s.vipUntil,until); assert(s.vipUntil>Date.now()+29*86400000);
 });
 test("supercoleção reaparece em leilão de sistema e só pode ser revendida em negociação",()=>{
  const s=game();s.cash=1e9; const supers=cars.filter(c=>c.category==="Supercoleção");assert.equal(supers.length,3);

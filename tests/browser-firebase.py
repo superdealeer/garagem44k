@@ -1,0 +1,75 @@
+"""Teste de ponta a ponta da interface com SDK real e emuladores.
+Executar via firebase emulators:exec (projeto demo). O config de produção
+é interceptado antes da primeira importação, sem mudar o arquivo publicado."""
+import os,re,time,subprocess,sys
+from playwright.sync_api import sync_playwright
+for k in ['FIRESTORE_EMULATOR_HOST','FIREBASE_AUTH_EMULATOR_HOST']:
+    assert re.fullmatch(r'(127\.0\.0\.1|localhost):\d+',os.environ.get(k,'')),f'{k}: emulador local obrigatório'
+config='export const firebaseConfig={enabled:true,emulator:true,projectId:"demo-garagem44k",apiKey:"demo-key",authDomain:"demo-garagem44k.firebaseapp.com",appId:"1:123:web:test"};'
+server=subprocess.Popen([sys.executable,'-m','http.server','8878'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+try:
+    with sync_playwright() as p:
+        browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+        errors=[]
+        def context(width,height):
+            c=browser.new_context(viewport={'width':width,'height':height},has_touch=width<600)
+            c.route('**/src/firebase-config.js',lambda r:r.fulfill(status=200,content_type='application/javascript',body=config))
+            page=c.new_page()
+            page.on('pageerror',lambda err:errors.append(str(err)))
+            page.goto('http://127.0.0.1:8878/',wait_until='domcontentloaded')
+            return page
+        email='browser-'+str(int(time.time()*1000))+'@example.test';password='testPassword123'
+        a=context(1440,900)
+        a.get_by_role('button',name='Começar minha garagem').click(timeout=60000)
+        for _ in range(2):a.get_by_role('button',name='Continuar →').click()
+        a.get_by_role('button',name='Abrir minha concessionária').click()
+        a.get_by_role('button',name='Pular',exact=True).click()
+        a.get_by_role('button',name='Confirmar',exact=True).click()
+        a.get_by_role('button',name='Criar conta',exact=True).click()
+        a.locator('[name=name]').fill('Garagem Browser')
+        a.locator('[name=email]').fill(email);a.locator('[name=password]').fill(password)
+        a.locator('#auth-form [type=submit]').click()
+        try:a.locator('main.content').wait_for(timeout=20000)
+        except Exception:
+            print(a.locator('body').inner_text(),flush=True);raise
+        a.locator('[data-action=nav][data-page=market]').first.click()
+        a.locator('[data-filter-key=query]').fill('Uno Way')
+        a.locator('[data-filter-key=query]').press('Tab')
+        a.locator('[data-vehicle-key="market:v1"] [data-flip-control=open]').click()
+        a.locator('[data-vehicle-key="market:v1"] [data-action=buy]').click()
+        a.get_by_role('button',name='Confirmar',exact=True).click()
+        a.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.purchases>=1}''',timeout=60000)
+        # Fixture controlada apenas no emulador: cliente com preferência e uma unidade real.
+        unit_id=a.evaluate("""async()=>{const {storage:t}=await import('./src/storage.js'), {getItem}=await import('./src/catalog.js');
+          const ref=t.d.doc(t.db,'players',t.user.uid), snap=await t.d.getDoc(ref), s=snap.data().state;
+          const u=s.inventory.find(v=>v.modelId==='v1')||s.inventory[0],target=Math.round(getItem(u.modelId).price*u.condition/100);
+          const npc={id:'browser-preferred',name:'Cliente de teste',type:'sell',style:'flexível',defaultRisk:0,modelId:u.modelId,desiredModelId:u.modelId,unitId:u.id,condition:u.condition,exactBonus:8,target,floor:Math.round(target*.8),ceiling:Math.round(target*1.3),created:Date.now()};
+          await t.d.updateDoc(ref,{state:{...s,proposals:[npc]}});return u.id;
+        }""")
+        a.reload(wait_until='domcontentloaded')
+        a.locator('main.content').wait_for(timeout=60000)
+        a.locator('[data-action=nav][data-page=sales]').first.click()
+        a.locator('[data-preferred-model]').wait_for(timeout=15000)
+        a.locator('[data-action=accept][data-id=browser-preferred]').click()
+        a.locator('.deal-modal').wait_for(timeout=20000)
+        assert a.locator('[data-deal-chance]').inner_text()=='90%'
+        assert a.locator('[data-deal-bonus]').inner_text()!='—'
+        a.get_by_role('button',name='+16%',exact=True).click()
+        assert a.locator('[data-deal-chance]').inner_text()=='52%'
+        a.get_by_role('button',name='Aceitar oferta do cliente',exact=True).click()
+        a.wait_for_function("""async id=>{const {storage}=await import('./src/storage.js');return storage.state?.chat.some(c=>c.id==='browser-preferred'&&c.modelBonusReceived>0&&c.status==='done')&&!storage.state.inventory.some(u=>u.id===id)}""",arg=unit_id,timeout=60000)
+        b=context(390,844)
+        b.get_by_role('button',name='Já tenho uma conta').click(timeout=60000)
+        b.locator('[name=email]').fill(email);b.locator('[name=password]').fill(password)
+        b.locator('#auth-form [type=submit]').tap()
+        b.locator('main.content').wait_for(timeout=60000)
+        b.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.purchases>=1}''',timeout=60000)
+        b.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.chat.some(c=>c.id==='browser-preferred'&&c.modelBonusReceived>0&&c.status==='done')}''',timeout=60000)
+        assert b.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
+        b.reload(wait_until='domcontentloaded')
+        b.locator('main.content').wait_for(timeout=60000)
+        assert not errors,errors
+        browser.close()
+        print('OK: cadastro pela UI, compra, venda com preferência, slider 90→52%, login móvel na mesma conta, reload e progresso em nuvem emulada.')
+finally:
+    server.terminate();server.wait()

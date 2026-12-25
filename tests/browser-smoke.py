@@ -5,15 +5,22 @@ A fase após tutorial monta somente HTML de fixtures, sem modo de jogo offline.
 from playwright.sync_api import sync_playwright
 import os
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
-    page = browser.new_page(viewport={'width':1440,'height':900})
+    browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+    page = browser.new_page(viewport={'width':1440,'height':900},has_touch=True)
     errors=[]
     page.on('pageerror',lambda err:errors.append(str(err)))
-    page.route('**/firebasejs/**',lambda route:route.abort()) # nunca chama o projeto real
+    page.route('**/src/vendor/firebase/**',lambda route:route.abort()) # nunca chama o projeto real
     page.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/'),wait_until='networkidle')
     page.get_by_role('button',name='Começar minha garagem').click()
     for _ in range(2):page.get_by_role('button',name='Continuar →').click()
     page.get_by_role('button',name='Abrir minha concessionária').click()
+    assert page.locator('#swipe-card').is_visible()
+    # Teste do gesto real com ponteiro; a primeira missão é dispensar.
+    box=page.locator('#swipe-card').bounding_box()
+    page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
+    page.mouse.down()
+    page.mouse.move(box['x']+box['width']/2-120,box['y']+box['height']/2,steps=8)
+    page.mouse.up()
     assert page.locator('#swipe-card').is_visible()
     page.get_by_role('button',name='Pular',exact=True).click()
     page.get_by_role('button',name='Confirmar',exact=True).click()
@@ -30,13 +37,32 @@ with sync_playwright() as p:
       for screen in ['sales','chat','market','auctions','store','rank','events','club','rewards','profile','favorites','admin']:
         result=page.evaluate('''async page => {
           const v=await import('./src/views.js'), b=await import('./src/beta-ui.js'), e=await import('./src/engine.js');
-          const s=e.newGame('Concessionária teste');s.tutorialComplete=true;s.uiRole='admin';const u={uid:'fixture',email:'fixture@example.test'};
+          const s=e.newGame('Concessionária teste');s.tutorialComplete=true;
+          const unit=s.inventory[0];s.proposals.unshift({id:'fixture-pref',name:'Eduardo Guimarães',style:'flexível',type:'sell',modelId:unit.modelId,desiredModelId:unit.modelId,exactBonus:8,unitId:unit.id,target:50000,floor:40000,ceiling:65000,condition:unit.condition,defaultRisk:5});
+          s.uiRole='admin';const u={uid:'fixture',email:'fixture@example.test'};
           const screens={sales:()=>v.sales(s)+b.broadcastPanel({},s),chat:()=>v.chats(s,null,'real')+b.socialReal(s,{},u),market:()=>v.market(s,'all','Todas','',1,false,{}),auctions:()=>v.auctions(s,'active')+b.sharedAuctions(s,{},u),store:()=>v.store(s,'overview'),rank:()=>v.ranking(s,[],'all',u),events:()=>v.events(s,{}),club:()=>v.club(s,'all','admin'),rewards:()=>v.rewards(s,1),profile:()=>v.profile(s,u,'overview','Todas'),favorites:()=>b.favoritesPage(s),admin:()=>b.adminPage(s,'admin',{players:[]},{})};
           document.querySelector('#app').innerHTML=v.shell(s,page,screens[page](),'firebase',u,'','admin');
           return {width:document.documentElement.scrollWidth-innerWidth,heading:!!document.querySelector('main.content h1')};
         }''',screen)
         assert result['heading'],(screen,w,result)
         assert result['width']<=2,(screen,w,result)
-      print(f'12 telas, largura {w}px: OK')
+        if screen=='sales':
+          assert page.locator('[data-preferred-model]').is_visible()
+          assert page.locator('.preference-art [data-model-image]').is_visible()
+        if screen=='market':
+          front=page.locator('[data-flip-control="open"]').first
+          front.tap()
+          card=page.locator('.vehicle-flip-card.is-flipped').first
+          assert card.is_visible()
+          card.locator('[data-flip-control="expand"]').tap()
+          assert card.locator('[data-spec-full]').is_visible()
+          card.locator('[data-flip-control="close"]').tap()
+          assert page.locator('.vehicle-flip-card.is-flipped').count()==0
+      result=page.evaluate('''async()=>{const e=await import('./src/engine.js'),u=await import('./src/deal-ui.js');const s=e.newGame('Fixture'); const v=s.inventory[0];s.proposals.unshift({id:'fixture-modal',name:'Cliente preferido',type:'sell',style:'flexível',modelId:v.modelId,desiredModelId:v.modelId,exactBonus:8,unitId:v.id,condition:v.condition,target:50000,floor:40000,ceiling:65000});const c=e.acceptProposal(s,'fixture-modal');document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><section class="modal deal-modal"><header><h2>Cliente preferido</h2></header><div class="modal-body">'+u.negotiationDesk(s,c)+'</div></section></div>';return document.querySelector('.deal-desk').scrollWidth-document.querySelector('.deal-desk').clientWidth;}''')
+      assert result<=2,(w,result)
+      assert page.locator('.deal-preference-note').is_visible()
+      assert page.locator('[data-deal-bonus]').inner_text()!='—'
+      page.evaluate("document.querySelector('#modal-root').innerHTML=''")
+      print(f'12 telas e modal com preferência, largura {w}px: OK')
     assert not errors,errors
     browser.close()
