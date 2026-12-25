@@ -1,1 +1,1 @@
-{"indexes":[],"fieldOverrides":[]}
+{"indexes":[],"fieldOverrides":[{"collectionGroup":"players","fieldPath":"state","indexes":[]},{"collectionGroup":"world","fieldPath":"catalog","indexes":[]},{"collectionGroup":"world","fieldPath":"events","indexes":[]},{"collectionGroup":"world","fieldPath":"leagueCuts","indexes":[]}]}

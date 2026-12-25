@@ -13,13 +13,13 @@ O aplicativo Web já foi vinculado ao projeto garagem44k em src/firebase-config.
 3. Abra o arquivo firestore.rules do ZIP num editor de texto. Copie TODO o conteúdo, cole na tela de regras, clique Publish/Publicar.
 4. Não deixe regras de teste abertas nem use allow read, write: if true. O arquivo incluído controla contas, papéis, anúncios, ofertas e megafones.
 5. Não crie tabelas manualmente. O jogo usa players, roles, leaderboard, world, listings, offers, broadcasts, lotteryDraws e audit. Elas aparecem conforme o uso.
-6. A consulta de prêmios usa duas condições de igualdade simples; caso o console solicite índice composto, crie em lotteryDraws: uid ASC e claimed ASC. Nenhuma política TTL é necessária.
+6. Em Indexes, configure as exceções de campos descritas em firestore.indexes.json (state em players; catalog, events e leagueCuts em world). Elas reduzem os índices de documentos grandes. A consulta de prêmios usa duas condições de igualdade simples; caso o console solicite índice composto, crie em lotteryDraws: uid ASC e claimed ASC. Nenhuma política TTL é necessária.
 
 Alternativa com terminal (opcional): npx firebase-tools login, depois npx firebase-tools deploy --project garagem44k --only firestore:rules,firestore:indexes. Esse comando só implanta regras/índices, não Functions; substitui regras e configuração de índices existentes, então prefira console se já existem índices de outras aplicações.
 
 ## 3. Teste local e cadastro
 Na raiz onde está index.html, execute python -m http.server 8080. Abra http://localhost:8080, conclua/pule o tutorial e crie uma conta. Verifique Authentication → Users; Firestore → players/{UID} e leaderboard/{UID}. 
-Se aparece usuário em Authentication mas não documento em players, confira se as regras Spark foram publicadas e o console do navegador. As regras da versão 3.0 proibiam gravações do cliente; precisam ser substituídas pela versão 3.1.
+Se aparece usuário em Authentication mas não documento em players, confira se as regras Spark foram publicadas e o console do navegador. Os módulos oficiais da SDK estão incluídos em src/vendor/firebase, sem precisar acessar CDN externa. As regras da versão 3.0 proibiam gravações do cliente; precisam ser substituídas pela versão 3.2.
 
 ## 4. Primeiro administrador
 1. Authentication → Users: copie o UID exato da conta que criou.

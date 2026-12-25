@@ -3091,3 +3091,83 @@ body{font-size:15px}
  .auth-gate{padding:15px}
 }
 @media(prefers-reduced-motion:reduce){.vehicle-flip-inner,.swipe-card{transition:none!important}}
+
+/* Favoritos em miniaturas e imagens fora dos cards giratórios. */
+.favorite-image-flag{position:relative}
+.favorite-image-flag::after{content:"♥";position:absolute;z-index:3;top:6px;right:6px;padding:3px 6px;border-radius:100px;background:#14202b;color:#ff83a2;line-height:1.2;font-size:14px;box-shadow:0 2px 8px #0006;pointer-events:none}
+
+/* Spark 3.3: preferência de modelo em destaque, sem alterar o showroom. */
+.request-preference {
+  flex:0 1 44%; min-width:0; display:flex; flex-direction:column; justify-content:space-between;
+  gap:9px; padding:15px; border:1px solid #b68a51; border-radius:15px;
+  background:radial-gradient(ellipse at 80% 25%,#5b452c 0%,#302a26 47%,#22242a 100%);
+  box-shadow:inset 0 1px 0 #f1cf8c22;
+}
+.preference-top { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+.preference-top .request-label { color:#f0d3a2; margin:0; }
+.preference-bonus,.stock-bonus {
+  display:inline-flex; align-items:center; border-radius:6px; padding:5px 7px;
+  color:#181a1d; background:linear-gradient(115deg,#f6dca7,#d69a52);
+  font-size:11px; font-weight:800; white-space:nowrap;
+}
+.preference-art { height:120px; min-width:0; overflow:hidden; border-radius:9px; position:relative; background:#151a20; }
+.preference-art .car-render,.preference-art img { display:block; width:100%; height:100%; object-fit:contain; }
+.preference-art .car-render>span { width:min(100%,210px); }
+.preference-bottom { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.preference-bottom>div { min-width:0; }
+.preference-bottom strong { color:#f7e4c4; font-size:16px; line-height:1.2; display:block; overflow-wrap:anywhere; }
+.preference-bottom small { display:block; color:#d1bfac; margin-top:5px; font-size:11px; line-height:1.4; }
+.preference-bottom .btn { min-height:40px; flex:none; font-size:11px; }
+.stock-bonus { padding:3px 5px; vertical-align:middle; font-size:10px; }
+.deal-preference-note { display:flex; align-items:center; gap:10px; border:1px solid #aa824e80; background:linear-gradient(105deg,#44372b,#252932); border-radius:9px; padding:8px; min-width:0; }
+.deal-preference-thumb { height:48px; width:64px; flex:0 0 64px; border-radius:6px; overflow:hidden; }
+.deal-preference-thumb .car-render,.deal-preference-thumb img { display:block; width:100%; height:100%; object-fit:cover; }
+.deal-preference-note>div:last-child { min-width:0; }
+.deal-preference-note b { font-size:13px; color:#f5d6a6; overflow-wrap:anywhere; }
+.deal-preference-note small { display:block; margin-top:3px; color:#d6c6b6; font-size:11px; line-height:1.3; }
+.deal-stock-warning { padding:10px; border:1px solid #b1645b; border-radius:8px; color:#ffd3cd; background:#492c2d; font-size:12px; }
+.deal-outcome .deal-metrics { gap:11px; }
+.deal-outcome .deal-metrics span { line-height:1.35; }
+.deal-outcome .deal-metrics b { text-align:right; }
+.deal-form .deal-amount label [data-deal-formatted] { color:#f1d7ab; font-size:clamp(20px,3vw,29px); margin-left:8px; }
+@media(max-width:700px) {
+  .request-preference { flex:1; padding:11px; }
+  .preference-art { height:108px; }
+  .preference-art .car-render>span { width:min(100%,180px); }
+  .preference-bottom strong { font-size:14px; }
+  .preference-bottom .btn { min-height:44px; }
+}
+@media(max-width:480px) {
+  .request-preference { flex:auto; }
+  .preference-art { height:112px; }
+  .preference-bottom { align-items:center; }
+  .deal-preference-note { padding:7px; }
+}
+/* Sobrepõe o layout genérico de formulários apenas dentro da mesa. */
+.preference-art { height:142px; }
+.preference-art .car-render>span { width:min(100%,168px); }
+.deal-form { gap:14px; }
+.deal-form .deal-toggle,.deal-form .deal-amount label { margin:0; }
+#modal-root .deal-modal .deal-toggle,.deal-inline .deal-toggle { display:flex; flex-direction:row-reverse; gap:12px; align-items:center; justify-content:space-between; }
+#modal-root .deal-modal .deal-amount label { display:flex; justify-content:space-between; align-items:baseline; }
+#modal-root .deal-modal .deal-amount input[type=range] { padding:0; }
+#modal-root .deal-modal .deal-toggle input,.deal-inline .deal-toggle input {
+  appearance:none; width:42px; height:24px; flex:0 0 42px; padding:0;
+  background:#445467; border:1px solid #758496; border-radius:20px; position:relative; cursor:pointer;
+}
+.deal-toggle input::before { content:""; position:absolute; width:16px; height:16px; top:3px; left:3px; border-radius:50%; background:#daE2eb; transition:transform .15s; }
+.deal-toggle input:checked { background:#b28b4c!important; border-color:#e8bd7a!important; }
+.deal-toggle input:checked::before { transform:translateX(18px); background:#fff1d6; }
+.deal-toggle input:focus-visible { outline:2px solid #f1ce93; outline-offset:3px; }
+.deal-toggle input:disabled { opacity:.45; cursor:not-allowed; }
+.deal-header-actions { display:flex; align-items:center; gap:9px; flex-shrink:0; }
+.deal-payment-tag { font-size:11px; padding:6px 9px; border:1px solid currentColor; border-radius:7px; white-space:nowrap; color:#f4cd91; }
+.deal-payment-tag.safe { color:#9ce0bd; }
+.deal-payment-tag.risky { color:#ffa9a5; }
+@media(max-width:480px) {
+  .preference-art { height:118px; }
+  .preference-art .car-render>span { width:min(100%,140px); }
+  .deal-form { gap:12px; }
+  .deal-header-actions { gap:5px; }
+  .deal-payment-tag { font-size:10px; padding:5px; }
+}
