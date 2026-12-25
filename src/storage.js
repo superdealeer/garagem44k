@@ -1,3 +1,4 @@
+import { createDefinition } from "./launches.js";
 /* Edição Spark: Authentication + Firestore diretamente, sem Cloud Functions.
    Cliente é responsável pelo motor; Firestore protege UID, papéis e custódia,
    mas não consegue provar que um jogador não modificou seu próprio JS/save. */
@@ -19,7 +20,7 @@ const ID=x=>{if(typeof x!=="string"||!x||x.length>128||x.includes("/"))throw Err
 const int=(x,max=1e12)=>{const n=Number(x);if(!Number.isSafeInteger(n)||n<0||n>max)throw Error("Valor inválido.");return n;};
 const notBanned=r=>{if(r?.banned)throw Error("Conta suspensa.");};
 function prepare(s,w,now){
-  applyCatalog(now,w.catalog||{});s.adminEvents=w.events||[];E.migrate(s);updateEventBaselines(s,now);reservations(s);return s;
+  applyCatalog(now,w.catalog||{});s.adminEvents=w.events||[];E.migrate(s,now);updateEventBaselines(s,now);reservations(s);return s;
 }
 class FirebaseStore {
  mode="firebase-spark";user=null;role=null;world={};state=null;online=false;configured=false;
@@ -54,7 +55,7 @@ class FirebaseStore {
   try{return await this.command("init",{});}catch(e){await this.a.signOut(this.auth);this.user=null;throw e;}
  }
  enqueue(fn){const p=this.queue.catch(()=>{}).then(fn);this.queue=p;return p;}
- writePlayer(tx,uid,s,now){const safe=plain(s);delete safe.uiRole;tx.set(this.doc("players",uid),{state:safe,updated:now});tx.set(this.doc("leaderboard",uid),publicSummary(safe,uid,now));}
+ writePlayer(tx,uid,s,now){E.grantLaunchRewards(s,now);const safe=plain(s);delete safe.uiRole;tx.set(this.doc("players",uid),{state:safe,updated:now});tx.set(this.doc("leaderboard",uid),publicSummary(safe,uid,now));}
  async profile(uid){this.check();const snap=await this.get("leaderboard",uid);if(!snap.exists())throw Error("Perfil indisponível.");return snap.data();}
  async rank(){if(!this.user)return [];const d=this.d;const s=await d.getDocs(d.query(this.col("leaderboard"),d.limit(200)));return s.docs.map(x=>x.data());}
  // Relógio compartilhado: só um cliente vence a transação de cada rodada.
@@ -146,10 +147,18 @@ class FirebaseStore {
   }
   if(!staffRole(role))throw Error("Permissão insuficiente.");
   const worldRef=this.doc("world","current");
-  if(["catalog","event","endEvent","startEvent"].includes(op)){
+  if(["createVehicle","catalog","event","endEvent","startEvent"].includes(op)){
    return this.tx(async tx=>{
     const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
     const world=w.data()||{};
+    applyCatalog(now,world.catalog||{});
+    if(op==="createVehicle"){
+     if(r.data()?.role!=="admin")throw Error("Somente administrador pode criar veículos.");
+     const definition=createDefinition(a,now),id="custom-"+E.uid(),catalog={...(world.catalog||{}),[id]:{definition}};
+     // Firestore limita cada documento a 1 MiB. Reserve margem para eventos e overhead.
+     if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do catálogo compartilhado. Use URL de imagem HTTPS ou reduza as imagens enviadas.");
+     tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,model:id,at:now});return {ok:true,id,catalog};
+    }
     if(op==="catalog"){
      const c=getItem(ID(a.model));if(!cars.includes(c))throw Error("Modelo inválido.");
      const patch={};if(a.variant===true){if(r.data()?.role!=="admin")throw Error("Somente administrador.");const previous=world.catalog?.[c.id]?.variant||{};const fields=["name","price","level","engine","displacement","cylinders","torque","gearbox","drive","weight","acceleration","speed","body"];const key=a.field;if(!fields.includes(key))throw Error("Campo inválido.");const value=["price","level"].includes(key)?Math.max(1,int(a.value)):String(a.value).slice(0,100);patch.variant=["name","price","level"].includes(key)?{...previous,[key]:value}:{...previous,specs:{...(c.variant?.specs||{}),...(previous.specs||{}),[key]:value}};}else{if(a.price!==""&&a.price!=null)patch.price=Math.max(1,int(a.price));if(a.power!==""&&a.power!=null)patch.power=int(a.power,10000);if(a.year!==""&&a.year!=null)patch.year=int(a.year,2100);if(a.seats!==""&&a.seats!=null)patch.seats=int(a.seats,100);

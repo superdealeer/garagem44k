@@ -1,3 +1,6 @@
+import {optimizeVehicleImage} from "./vehicle-image.js";
+import {priceForChance} from "./negotiation.js";
+import {packPrice} from "./catalog.js";
 import { featureUnlocked } from "./progression.js";
 import { lockedFeature,marchBanner } from "./progression-ui.js";
 import { eventWindow } from "./beta.js";
@@ -129,6 +132,7 @@ function authGate(){
  app.innerHTML='<main class="auth-gate"><div class="panel"><span class="logo">44</span><h1>Sua concessionária começa agora</h1><p>O tutorial terminou. Crie uma conta ou entre para continuar; estoque, dinheiro e progresso são sincronizados na nuvem.</p>'+btn("Criar conta","register","","primary")+btn("Entrar","login","","outline")+btn("Voltar ao início","back-landing","","ghost")+'</div></main>';
 }
 let swipeActive=false,watchFrame=0,reservationSyncTimer=0;
+const editingNewModel=()=>!!document.querySelector(".create-model-form[data-dirty]");
 function acceptServer(r){if(!r?.state)return;s=r.state;s.uiRole=storage.role;applyCatalog(r.now||Date.now(),r.world?.catalog||{});}
 function startWatch(){
  storage.watch((kind,data)=>{
@@ -142,11 +146,11 @@ function startWatch(){
   }
   const relevant=["state","role","world"].includes(kind)||kind==="broadcasts"&&page==="sales"||kind==="listings"&&["chat","auctions"].includes(page)||kind==="offers"&&page==="chat";
   if(!relevant||watchFrame)return;
-  watchFrame=requestAnimationFrame(()=>{watchFrame=0;if(!serverBusy&&!swipeActive&&!modalRoot.firstChild&&!document.querySelector(".menu-open")&&!["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)&&stage==="game"&&s)render();});
+  watchFrame=requestAnimationFrame(()=>{watchFrame=0;if(!serverBusy&&!swipeActive&&!editingNewModel()&&!modalRoot.firstChild&&!document.querySelector(".menu-open")&&!["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)&&stage==="game"&&s)render();});
  });
 }
 async function serverCommand(cmd,args){if(serverBusy)throw Error("Aguarde a operação anterior.");serverBusy=true;try{const r=await storage.command(cmd,args);acceptServer(r);return r.result;}finally{serverBusy=false;}}
-async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const r=await storage.admin(a);if(a.operation==="list")admin.players=r.players;else if(a.operation==="inspect"){admin={...admin,target:a.uid,...r};}else{if(r.state)s=r.state;if(admin.target){const x=await storage.admin({operation:"inspect",uid:admin.target});Object.assign(admin,x);}if(a.operation==="catalog"||a.operation==="event"||a.operation==="endEvent")await serverCommand("sync",{});notify(r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
+async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const r=await storage.admin(a);if(a.operation==="list")admin.players=r.players;else if(a.operation==="inspect"){admin={...admin,target:a.uid,...r};}else{if(r.state)s=r.state;if(admin.target){const x=await storage.admin({operation:"inspect",uid:admin.target});Object.assign(admin,x);}if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(["catalog","createVehicle","event","endEvent","startEvent"].includes(a.operation)&&!serverBusy)try{await serverCommand("sync",{});}catch(e){console.warn("Atualização pendente:",e.message);}notify(r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
 async function runExchange(a){
  if(!storage.user)throw Error("Entre para negociar com jogadores.");if(serverBusy)throw Error("Aguarde a operação anterior.");
  serverBusy=true;try{const r=await storage.exchange(a);if(r?.state){s=r.state;s.uiRole=storage.role;}closeModal();render();if(r?.chatId){selectedChat=r.chatId;openDeal(r.chatId);}}finally{serverBusy=false;}
@@ -355,6 +359,7 @@ function syncDeal(desk) {
   put("[data-deal-delta]",(m.delta>0?"+":"")+m.delta+"%");
   put("[data-deal-chance]",m.probability+"%");
   put("[data-mobile-chance]",m.probability+"%");
+  const probabilitySlider=desk.querySelector("[data-probability-slider]");if(probabilitySlider){probabilitySlider.value=m.probability;probabilitySlider.setAttribute("aria-valuetext",m.probability+"%");probabilitySlider.disabled=!m.stockAvailable;}
   put("[data-mobile-margin]",compact(m.margin));
   put("[data-deal-formatted]",compact(amount));
   put("[data-deal-bonus]",m.bonus?("+"+compact(m.bonus)):"—");
@@ -383,6 +388,10 @@ function bindDealInputs(root) {
     const input=desk.querySelector("[data-deal-input]"),slider=desk.querySelector("[data-deal-slider]");
     input.addEventListener("input",()=>{slider.value=input.value;syncDeal(desk);});
     slider.addEventListener("input",()=>{input.value=slider.value;syncDeal(desk);});
+    desk.querySelector("[data-probability-slider]")?.addEventListener("input",e=>{
+     const c=s.chat.find(x=>x.id===desk.dataset.dealId);if(!c)return;
+     input.value=priceForChance(c,Number(e.target.value),!!desk.querySelector("[data-deal-boost]")?.checked,Number(slider.min),Number(slider.max));slider.value=input.value;syncDeal(desk);
+    });
     for(const toggle of desk.querySelectorAll("[data-deal-boost],[data-deal-trade],[data-deal-super]"))toggle.addEventListener("change",()=>syncDeal(desk));
     syncDeal(desk);
   }
@@ -393,7 +402,7 @@ function confirm(title, body, action, attrs = "") {
     body +
       '<div class="modal-actions">' +
       btn("Cancelar", "modal-close", "", "outline") +
-      btn("Confirmar", "execute-" + action, attrs, "primary") +
+      btn("Confirmar", action.startsWith("execute-")?action:"execute-"+action, attrs, "primary") +
       "</div>",
   );
 }
@@ -447,7 +456,7 @@ function action(name,d={}){
  if(name==="pack"||name==="purchase-pack"){
  const p=packs.find(x=>x.id===d.id);if(!p)throw Error("Pacote indisponível.");
  if(p.pistonCost){if(!storage.user){authGate();return;}confirm("Resgatar "+p.name,"<p>Valor: "+num(p.pistonCost)+" pistões. Saldo atual: "+num(s.pistons)+".</p>","execute-purchase-pack",'data-id="'+esc(p.id)+'"');return;}
- const price=s?.club&&["pistons1","pistons2","pistons3"].includes(p.id)?p.price*.5:p.price;
+ const price=packPrice(p,s||{});
  window.open(B.whatsappURL.split("?")[0]+"?text="+encodeURIComponent("Oi, quero solicitar "+p.name+" da Garagem44K (R$ "+price.toFixed(2)+")."),"_blank","noopener,noreferrer");return;
 }
 if(name==="test-pack"){if(storage.role!=="admin")throw Error("Acesso restrito.");confirm("Entrega de teste","<p>Entrega administrativa sem custo.</p>","execute-pack",'data-id="'+esc(d.id)+'"');return;}
@@ -489,7 +498,7 @@ if(name==="broadcast-contact"){
  }
  if(name==="cancel-listing"||name==="accept-offer"){runExchange({operation:name==="cancel-listing"?"cancel":"acceptOffer",id:d.id,offer:d.offer}).catch(e=>notify(e.message,true));return;}
  if(storage.user&&remoteCommands[name]){
-  if(serverBusy)return;
+  if(serverBusy){notify("Aguarde a operação anterior.");return;}
   (async()=>{try{
    const args={...d};if(name==="auto-sales")args.enabled=d.enabled==="true";if(name==="bid"){args.amount=Number($("#bid-input")?.value);args.autoMinimum=d.autoMinimum==="true";}if(name==="redeem")args.amount=1000;if(name==="claim-reward"){args.level=Number(d.level);args.premium=d.premium==="true";}
    const wasModal=modalKind==="negotiation";
@@ -504,7 +513,7 @@ if(name==="broadcast-contact"){
    else if(name==="contact-listing"){selectedChat=result;connectTab="messages";closeModal();go("chat");}
    else if(name==="deal-unit"){render();if(wasModal)openDeal(d.id);}
    else if(name==="negotiate"||name==="accept-price"){const c=s.chat.find(x=>x.id===d.id);closeModal();render();if(!result&&c?.status==="open"&&wasModal)openDeal(d.id);notify(result?(c.defaultLoss?"Venda concluída com pagamento parcial.":"Negócio concluído!"):c?.status==="closed"?"Cliente encerrou a negociação.":"Cliente fez contraproposta.");}
-   else {closeModal();render();}
+   else {closeModal();render();if(["execute-purchase-pack","execute-pack","claim-reward","claim-event"].includes(name))notify(name==="execute-pack"?"Entrega administrativa concluída.":name==="execute-purchase-pack"?"Benefício adquirido.":"Recompensa resgatada.");}
   }catch(e){notify(e.message,true);}})();return;
  }
  return actionLocal(name,d);
@@ -1151,6 +1160,16 @@ document.addEventListener(
   },
   true,
 );
+document.addEventListener("input",e=>{const form=e.target.closest?.(".create-model-form");if(form)form.dataset.dirty="true";});
+document.addEventListener("change",async e=>{
+ const el=e.target,form=el.closest?.(".create-model-form");if(!form)return;form.dataset.dirty="true";
+ const preview=form.querySelector("[data-model-preview]"),status=form.querySelector("[data-image-status]");
+ if(el.matches("[data-model-file]")){
+  const file=el.files?.[0];if(!file){form._optimized=null;return;}
+  const submit=form.querySelector("button[type=submit]");submit.disabled=true;status.textContent="Otimizando imagem…";
+  try{const data=await optimizeVehicleImage(file);if(el.files?.[0]!==file)return;form._optimized={file,data};preview.src=data;preview.hidden=false;status.textContent="Imagem pronta · "+Math.round(data.length*.75/1024)+" KB";}catch(err){form._optimized=null;preview.hidden=true;status.textContent=err.message;}finally{submit.disabled=false;}
+ }else if(el.matches("[data-model-url]")&&!form.querySelector("[data-model-file]").files.length){try{const url=new URL(el.value);if(url.protocol!=="https:")throw Error();preview.src=url.href;preview.hidden=false;status.textContent="URL de referência · arquivo externo";}catch{preview.hidden=true;status.textContent="Use uma URL HTTPS válida.";}}
+});
 document.addEventListener("submit", async (e) => {
   e.preventDefault();
   const form = e.target,
@@ -1178,7 +1197,7 @@ document.addEventListener("submit", async (e) => {
     }
     return;
   }
-  if(form.matches(".admin-form")){try{let a=Object.fromEntries(data);a.operation=form.dataset.adminOperation;if(a.operation==="event"){a.start=new Date(a.start).getTime();a.end=new Date(a.end).getTime();}if(a.operation==="setRole")a.role=a.role||null;await runAdmin(a);closeModal();}catch(err){notify(err.message,true);}return;}
+  if(form.matches(".admin-form")){const submit=form.querySelector("button[type=submit],button");if(submit?.disabled)return;if(submit)submit.disabled=true;try{let a=Object.fromEntries(data);a.operation=form.dataset.adminOperation;if(a.operation==="createVehicle"){const file=form.querySelector("[data-model-file]").files?.[0];if(file)a.image=form._optimized?.file===file?form._optimized.data:await optimizeVehicleImage(file);delete a.uid;}if(a.operation==="event"){a.start=new Date(a.start).getTime();a.end=new Date(a.end).getTime();}if(a.operation==="setRole")a.role=a.role||null;await runAdmin(a);closeModal();}catch(err){notify(err.message,true);}finally{if(submit)submit.disabled=false;}return;}
   if(form.matches(".exchange-form")){try{const a=Object.fromEntries(data);a.operation=form.dataset.operation;a.price=a.price?Number(a.price):0;await runExchange(a);}catch(err){notify(err.message,true);}return;}
   if(storage.user&&["ad-form","redeem-form","chat-form","rename-form"].includes(form.id)){
    try{if(form.id==="ad-form"){selectedChat=await serverCommand("ad",{id:form.dataset.id,plan:data.get("plan"),asking:Number(data.get("asking"))});connectTab="messages";closeModal();go("chat");}
@@ -1225,5 +1244,5 @@ async function boot(){
 boot();
 setInterval(()=>{
  document.querySelectorAll("[data-countdown]").forEach(x=>x.textContent=clock(Number(x.dataset.countdown)-Date.now()));
- if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&(Date.now()-lastSync>60000||s?.researchActive&&s.researchActive.end<=Date.now()||s?.marchGrants?.length<8&&Date.now()>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&Date.now()-lastSync>5000)){lastSync=Date.now();serverCommand("sync",{}).then(()=>{if(!modalRoot.firstChild&&!document.querySelector(".menu-open")&&!["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))render();}).catch(e=>console.warn("Sincronização:",e.message));}
+ if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&(Date.now()-lastSync>60000||cars.some(c=>c.dynamic&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=Date.now()))||s?.researchActive&&s.researchActive.end<=Date.now()||s?.marchGrants?.length<8&&Date.now()>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&Date.now()-lastSync>5000)){lastSync=Date.now();serverCommand("sync",{}).then(()=>{if(!editingNewModel()&&!modalRoot.firstChild&&!document.querySelector(".menu-open")&&!["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))render();}).catch(e=>console.warn("Sincronização:",e.message));}
 },1000);

@@ -21,9 +21,30 @@ export const profileFor = c=>profiles[c.style] || profiles["flexível"];
 export function chance(c,amount,boost=false) {
   if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(c.target)||c.target<=0) return 0;
   const p=profileFor(c), adverse=(amount/c.target-1)*100*(c.type==="sell"?1:-1);
-  if(c.type==="sell"&&amount>c.ceiling||c.type==="buy"&&amount<c.floor)return 0;
   const pressure=Math.min(8, Math.max(0,Number(c.attempts||0))*2);
-  return round(clamp(p.base + Number(c.salesBoost||0) - p.slope*adverse - pressure + (boost?IPVA_BONUS:0),1,99));
+  const base=p.base+Number(c.salesBoost||0)-pressure+(boost?IPVA_BONUS:0);
+  let value=base-p.slope*adverse;
+  const limit=c.type==="sell"?(Number(c.ceiling)/c.target-1)*100:(1-Number(c.floor)/c.target)*100;
+  if(Number.isFinite(limit)&&limit>0){
+    if(adverse>=limit)return 0;
+    // A hard budget is reached gradually, rather than jumping from 60% to 0%.
+    // Preserve the original profile over the first 65% of its tolerance.
+    const start=limit*.65;
+    if(adverse>start)value=Math.min(value,Math.max(0,base-p.slope*start)*(limit-adverse)/(limit-start));
+  }else if(Number.isFinite(limit)&&adverse>=limit)return 0;
+  return round(clamp(value,0,100));
+}
+
+// Binary search on monotone acceptance curve to select a specific integer %.
+export function priceForChance(c,percent,boost,min,max){
+ let lo=Math.max(1,Math.ceil(min)),hi=Math.max(lo,Math.floor(max));
+ const target=clamp(Math.round(percent),0,100),sell=c.type==="sell";
+ if(target===100&&sell||target===0&&!sell){
+  while(lo<hi){const mid=Math.ceil((lo+hi)/2),p=chance(c,mid,boost);if(sell?p>=target:p<=target)lo=mid;else hi=mid-1;}return lo;
+ }
+ while(lo<hi){const mid=Math.floor((lo+hi)/2),p=chance(c,mid,boost);if(sell?p>target:p<target)lo=mid+1;else hi=mid;}
+ const candidates=[lo,Math.max(Math.ceil(min),lo-1)];
+ return candidates.reduce((a,b)=>Math.abs(chance(c,a,boost)-target)<=Math.abs(chance(c,b,boost)-target)?a:b);
 }
 
 export function requestFor(p,scope="model") {

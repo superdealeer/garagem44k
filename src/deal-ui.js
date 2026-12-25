@@ -1,3 +1,4 @@
+import {launchBanner} from "./launch-ui.js";
 /* Central de vendas e mesa de negociação. Toda regra é importada do motor:
    a interface apenas apresenta estoques, valores e probabilidade. */
 import { cars, getItem } from "./catalog.js";
@@ -42,7 +43,7 @@ export function salesDesk(s) {
       '<div class="deal-swipe-controls"><button class="btn outline dismiss-deal" data-action="reject" data-id="'+esc(p.id)+'" aria-label="Dispensar cliente"><span aria-hidden="true">×</span> Dispensar</button><span>Arraste para decidir</span><button class="btn primary attend-deal" data-action="accept" data-id="'+esc(p.id)+'" '+(sell&&!units.length?'disabled':'')+' aria-label="Atender cliente"><span aria-hidden="true">✓</span> Atender</button></div></div>';
   } else body=empty("Sem propostas","Atualize a fila para encontrar clientes.",btn("Buscar clientes","refresh-proposals","","primary"));
   return head("Central de vendas","",btn("Novas propostas","refresh-proposals","","outline"))+
-    '<div class="sales-stage"><section class="sales-goal"><div><div class="goal-label"><b>Meta de 50 vendas</b><span>'+num(Math.min(s.sales,50))+' / 50</span></div>'+progress(s.sales,50)+'</div>'+
+    '<div class="sales-stage">'+(s.tutorialComplete?launchBanner(s):'')+'<section class="sales-goal"><div><div class="goal-label"><b>Meta de 50 vendas</b><span>'+num(Math.min(s.sales,50))+' / 50</span></div>'+progress(s.sales,50)+'</div>'+
     btn("Ver eventos","nav",'data-page="events"',"outline")+'</section>'+
     '<div class="sales-queue"><span>'+s.proposals.length+' propostas na fila</span><button class="text-button" data-action="nav" data-page="chat">Conversas abertas ('+s.chat.filter(c=>c.status==="open").length+')</button></div>'+
     body+'<div class="sales-kpis"><div><small>Patrimônio</small><b>'+compact(worth(s))+'</b></div><div><small>Lucro acumulado</small><b>'+compact(s.profit)+'</b></div><div><small>Estoque</small><b>'+s.inventory.length+' / '+s.capacity+'</b></div></div></div>';
@@ -61,7 +62,7 @@ function stockOptions(s,c) {
 export function negotiationDesk(s,c,{inline=false}={}) {
   const car=getItem(c.modelId), sell=c.type==="sell", amount=c.offer,
     trade=!!c.trade&&!!c.tradeId&&sell, m=negotiationMetrics(s,c,amount,false,trade),
-    min=Math.max(1,Math.min(Math.floor(c.target*.72),amount)), max=Math.min(car.price*15,Math.max(Math.ceil(c.target*1.38),amount)),
+    min=Math.max(1,Math.min(Math.floor(c.target*.60),amount,c.floor||amount)), max=Math.min(car.price*15,Math.max(Math.ceil(c.target*1.55),amount,c.ceiling||amount)),
     attrs='data-id="'+esc(c.id)+'"', desired=getItem(preferredModelId(c)), actionAttrs=attrs+(m.stockAvailable?"":" disabled");
   return '<div class="deal-desk '+(inline?"deal-inline":"")+'" data-deal-id="'+esc(c.id)+'">'+
     '<div class="deal-form"><div class="deal-section-head"><h3>'+(sell?"Escolha no estoque":"Veículo do vendedor")+'</h3>'+btn("Mercado","market-tab-go",'data-tab="all"',"ghost small")+'</div><div class="deal-stock-list">'+stockOptions(s,c)+'</div>'+
@@ -69,7 +70,7 @@ export function negotiationDesk(s,c,{inline=false}={}) {
     (!m.stockAvailable?'<div class="deal-stock-warning" role="status">Selecione um exemplar disponível em estoque para vender. '+(!compatibleUnits(s,c).length?'Compre um veículo compatível no mercado.':'')+'</div>':'')+
     '<div class="deal-amount"><label for="offer-input">Sua proposta <b data-deal-formatted>'+compact(amount)+'</b></label><div class="deal-amount-row"><input id="offer-input" data-deal-input type="number" inputmode="numeric" min="1" max="'+car.price*15+'" step="1" value="'+amount+'" aria-label="Valor da proposta em reais"><span data-deal-delta class="deal-delta">'+signed(m.delta)+'</span></div><div class="deal-amount-caption"><span>Oferta inicial</span><b>'+compact(c.target)+'</b></div>'+
     '<input id="offer-slider" data-deal-slider type="range" min="'+min+'" max="'+Math.max(min+1,max)+'" step="1" value="'+amount+'" aria-label="Ajustar proposta">'+
-    '<div class="deal-presets">'+[[-5,"−5%"],[0,"Inicial"],[16,"+16%"]].map(([delta,label])=>'<button type="button" class="btn outline small" data-action="deal-preset" data-id="'+esc(c.id)+'" data-value="'+Math.max(1,Math.round(c.target*(1+delta/100)))+'">'+label+'</button>').join("")+'</div></div>'+
+    '<label class="deal-probability-control">Ajuste fino da chance (1 p.p.)<input data-probability-slider type="range" min="0" max="100" step="1" value="'+m.probability+'" aria-label="Escolher chance de fechar"></label><div class="deal-presets">'+[[-5,"−5%"],[0,"Inicial"],[16,"+16%"]].map(([delta,label])=>'<button type="button" class="btn outline small" data-action="deal-preset" data-id="'+esc(c.id)+'" data-value="'+Math.max(1,Math.round(c.target*(1+delta/100)))+'">'+label+'</button>').join("")+'</div></div>'+
     '<div class="deal-mobile-preview"><div><small>Chance de fechar</small><strong data-mobile-chance>'+m.probability+'%</strong></div><div><small>'+m.label+'</small><strong data-mobile-margin class="'+(m.margin>=0?"positive":"negative")+'">'+compact(m.margin)+'</strong></div></div>'+
     (sell&&c.tradeId?'<label class="deal-toggle"><input type="checkbox" id="trade-check" data-deal-trade '+(trade?"checked":"")+'><span><b>Aceitar veículo de entrada</b><small>'+esc(getItem(c.tradeId).model)+' · '+compact(c.tradeValue)+'</small></span></label>':'')+
     (sell?'<label class="deal-toggle deal-ipva"><input type="checkbox" data-deal-boost '+((s.ipvaTokens||0)<1&&s.pistons<IPVA_COST?"disabled":"")+'><span><b>Bônus IPVA pago <em>+'+IPVA_BONUS+' p.p.</em></b><small>'+(s.ipvaTokens>0?s.ipvaTokens+" bônus disponíveis":IPVA_COST+" pistões por tentativa")+'</small></span></label>':'')+

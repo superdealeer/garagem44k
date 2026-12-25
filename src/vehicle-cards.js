@@ -54,11 +54,7 @@ function specifications(c,s) {
 export function variantInfo(c,s={}){
  const v=c.variant||{name:"Configuração alternativa",price:Math.round(c.price*1.08),level:Math.max(2,requiredLevel(c)+1),specs:{}};
  const e=(key,raw)=>s.uiRole==="admin"?{id:c.id,key,raw,variant:true}:null;
- return '<div class="detail-image">'+img(c)+'</div><h2>Configuração em desenvolvimento</h2><p>Variante ilustrativa; não está à venda nem pode ser entregue como uma unidade.</p><div class="vehicle-spec-grid">'+spec("Versão",v.name,true,e("name",v.name))+spec("Valor estimado",compact(v.price),false,e("price",v.price))+spec("Nível sugerido",v.level,false,e("level",v.level))+'</div>'+technicalPanel(c,s,true);
-}
-function variantCard(c,s){
- const v=c.variant||{name:"Configuração alternativa",price:Math.round(c.price*1.08),level:Math.max(2,requiredLevel(c)+1)};
- return '<article class="car-card variant-card"><button type="button" class="variant-view" data-action="variant-detail" data-id="'+esc(c.id)+'"><span class="variant-art">'+img(c)+'</span><span class="variant-label">◈ VERSÃO 02 · BLOQUEADA</span><span class="variant-copy"><small>'+esc(c.brand+" · "+c.model)+'</small><strong>'+esc(v.name)+'</strong><span>Estimativa '+compact(v.price)+' · Nível '+v.level+'</span><span>Consultar ficha ↗</span></span></button></article>';
+ return '<div class="detail-image variant-obscured">'+img(c)+'<span class="variant-lock">VERSÃO EM DESENVOLVIMENTO</span></div><h2>Configuração em desenvolvimento</h2><p>Variante ilustrativa; não está à venda nem pode ser entregue como uma unidade.</p><div class="vehicle-spec-grid">'+spec("Versão",v.name,true,e("name",v.name))+spec("Valor estimado",compact(v.price),false,e("price",v.price))+spec("Nível sugerido",v.level,false,e("level",v.level))+'</div>'+technicalPanel(c,s,true);
 }
 // Uma única apresentação serve mercado, estoque, CarPass, VIP e leilão.
 export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jogo", badge=c.category,
@@ -81,9 +77,9 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
           '<div class="vehicle-back-controls"><button type="button" class="vehicle-round vehicle-favorite" data-flip-control="favorite" aria-pressed="'+favorite+'" aria-label="'+(favorite?'Remover dos favoritos':'Adicionar aos favoritos')+'">'+(favorite?'♥':'♡')+'</button>'+
           '<button type="button" class="vehicle-round" data-flip-control="close" aria-label="Voltar à frente do cartão">×</button></div></header>'+
         '<div class="vehicle-back-price"><div><small>'+esc(priceLabel)+'</small><strong>'+compact(price)+'</strong></div>'+action+'</div>'+
-        '<div class="vehicle-back-scroll" data-flip-scroll>'+backMeta+extraActions+(s.uiRole==="admin"?spec("Preço-base do modelo",compact(c.editableBasePrice??c.basePrice??c.price),true,{id:c.id,key:"price",raw:c.editableBasePrice??c.basePrice??c.price}):"")+(s.uiRole&&["admin","gm"].includes(s.uiRole)?btn("Editar ficha","admin-catalog",'data-id="'+esc(c.id)+'"',"outline"):"")+specifications(c,s)+'</div>'+
+        '<div class="vehicle-back-scroll" data-flip-scroll>'+backMeta+extraActions+(s.uiRole==="admin"?spec("Preço-base do modelo",compact(c.editableBasePrice??c.basePrice??c.price),true,{id:c.id,key:"price",raw:c.editableBasePrice??c.basePrice??c.price}):"")+(s.uiRole&&["admin","gm"].includes(s.uiRole)?btn("Editar ficha","admin-catalog",'data-id="'+esc(c.id)+'"',"outline"):"")+specifications(c,s)+btn("Ver versão alternativa · bloqueada","variant-detail",'data-id="'+esc(c.id)+'"',"outline")+'</div>'+
       '</section>'+
-    '</div>'+(frontAction?'<div class="vehicle-quick-action">'+frontAction+'</div>':'')+'</article>'+variantCard(c,s);
+    '</div>'+(frontAction?'<div class="vehicle-quick-action">'+frontAction+'</div>':'')+'</article>';
 }
 
 export function marketVehicleCard(c,s) {

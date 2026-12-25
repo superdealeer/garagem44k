@@ -1,3 +1,6 @@
+import {launchVisible,launchActive} from "./launches.js";
+import {launchBanner} from "./launch-ui.js";
+import {packPrice,packageActive} from "./catalog.js";
 import { technicalPanel } from "./vehicle-cards.js";
 import { careerBadge,marchBanner,packDescription,progressionPage,vipGarage } from "./progression-ui.js";
 import { careerLevel,featureUnlocked,featureLevels } from "./progression.js";
@@ -129,7 +132,7 @@ export function onboarding(step) {
   );
 }
 export function shell(s, page, body, mode, user, guide, role=null) {
-  const readyEvents=eventList(s).some(e=>e.progress>=e.goal&&!s.eventClaims.includes(e.id));
+  const readyEvents=eventList(s).some(e=>e.progress>=e.goal&&!s.eventClaims.includes(e.id))||cars.some(c=>launchActive(c)&&!(s.launchEvents?.[c.id]?.parts>=10));
   const readyRewards=Array.from({length:Math.min(MAX_REWARD_LEVEL,Math.floor(s.xp/100))},(_,i)=>i+1).some(i=>!s.claimed.includes("f"+i)||s.pass&&!s.claimed.includes("p"+i));
   const newEvent=typeof sessionStorage!=="undefined"&&sessionStorage.getItem("44k-event-seen")!==eventWindow().id;
   const chatCount = s.chat.filter((c) => c.status === "open").length;
@@ -309,8 +312,8 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
         inventory.slice((page-1)*24,page*24).map(u=>stockVehicleCard(getItem(u.modelId),s,u)).join("")+'</div>' :
         empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."))+(inventory.length>24?'<div class="pagination">'+btn("←","market-page",'data-page="'+Math.max(1,page-1)+'"',"outline")+'<span>'+page+' / '+Math.ceil(inventory.length/24)+'</span>'+btn("→","market-page",'data-page="'+Math.min(Math.ceil(inventory.length/24),page+1)+'"',"outline")+'</div>':'');
   }
-  if(tab==="upcoming")top+=marchBanner(s);
-  let data=cars.filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
+  if(tab==="upcoming")top+=marchBanner(s)+launchBanner(s);
+  let data=cars.filter(c=>!c.dynamic||launchVisible(c)||s.uiRole==="admin").filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
   if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
   data=sortVehicles(data.filter(c=>filtersMatch(c,f)),f.sort);
   const count = data.length,
@@ -701,9 +704,9 @@ export function club(s, tab, role=null) {
           "</h2><p>" +
           esc(packDescription(p,s))+
           '</p>'+(p.vip&&activeVIP(s)?'<p>Válido até '+new Date(s.vipUntil).toLocaleString("pt-BR")+'</p>':"")+
-          '<div class="pack-price">'+(p.pistonCost?num(p.pistonCost)+" ◉ pistões":'R$ '+((s.club&&["pistons1","pistons2","pistons3"].includes(p.id)?p.price*.5:p.price)||0).toFixed(2).replace(".",","))+'</div>'+
-          (p.pistonCost?btn("Resgatar benefício","pack",'data-id="'+p.id+'"',"primary"):btn("Chamar no WhatsApp","pack",'data-id="'+p.id+'"',"primary"))+
-          (role==="admin"?btn("Entrega de teste · Admin","test-pack",'data-id="'+p.id+'"',"outline"):"")+
+          '<div class="pack-price">'+(p.pistonCost?num(p.pistonCost)+" ◉ pistões":'R$ '+(packPrice(p,s)||0).toFixed(2).replace(".",","))+'</div>'+
+          (p.pistonCost?btn(packageActive(p,s)?"Benefício ativo":"Resgatar benefício","pack",'data-id="'+p.id+'" '+(packageActive(p,s)?"disabled":""),"primary"):btn("Chamar no WhatsApp","pack",'data-id="'+p.id+'"',"primary"))+
+          (role==="admin"?btn(packageActive(p,s)?"Já entregue · Admin":"Entrega de teste · Admin","test-pack",'data-id="'+p.id+'" '+(packageActive(p,s)?"disabled":""),"outline"):"")+
           "</article>",
       )
       .join("") +

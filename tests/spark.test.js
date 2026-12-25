@@ -154,3 +154,48 @@ test('admin edita ficha e variante de forma independente, cria, inicia e encerra
  const draw=await a.admin({operation:'draw',cash:5000,pistons:5});assert(draw.winner);
  (await import('../src/catalog.js')).applyCatalog(Date.now(),{});
 });
+
+test('loja: compra em pistões, entrega de teste admin, prêmio de evolução e evento persistem e não duplicam',async()=>{
+ const f=fake(),a=f.client('a'),b=f.client('b');await a.command('init');await b.command('init');f.data.set('roles/a',{role:'admin',banned:false});
+ await a.command('pack',{id:'pistons4'});assert(a.state.pistons>=1000000);
+ await assert.rejects(b.command('pack',{id:'pistons4'}),/WhatsApp/);
+ await a.admin({operation:'resources',uid:'b',pistons:100000,xp:1000});
+ await b.command('sync');const before=b.state.pistons;
+ await b.command('purchasePack',{id:'vip'});assert.equal(b.state.pistons,before-6000);assert(b.state.vipUntil>Date.now()+29*DAY);
+ await assert.rejects(b.command('purchasePack',{id:'vip'}),/ativo/);assert.equal(f.data.get('players/b').state.pistons,before-6000);
+ await assert.rejects(b.command('purchasePack',{id:'fragment6'}),/WhatsApp/);
+ const cash=b.state.cash;await b.command('reward',{level:1,premium:false});assert(b.state.cash>cash);assert(b.state.claimed.includes('f1'));
+ await assert.rejects(b.command('reward',{level:1,premium:false}),/já resgatada/);
+ const t=(await import('../src/beta.js')).eventTemplates[0],now=Date.now();
+ await a.admin({operation:'event',template:t.id,title:'Resgate teste',start:now-1000,end:now+DAY,goal:1,cash:1000,pistons:10,fragments:1});
+ await b.command('sync');const event=f.data.get('world/current').events[0];
+ const save=f.data.get('players/b');save.state[t.metric]=(save.state[t.metric]||0)+10000000;f.data.set('players/b',save);
+ // Choose a metric that can be advanced in the fixture (stock-based metrics
+ // are handled by the existing tests; first template is cumulative).
+ await b.command('event',{id:event.id});assert(b.state.eventClaims.includes(event.id));
+ await assert.rejects(b.command('event',{id:event.id}),/já resgatado/);
+});
+test('novo veículo: admin cria, clientes enxergam só na campanha, completam peças e recebem na estreia',async(t)=>{
+ const now=Date.parse('2026-12-25T12:00:00-03:00');
+ t.mock.timers.enable({apis:['Date'],now});
+ const {applyCatalog,cars,regularCars}=await import('../src/catalog.js');
+ const {market}=await import('../src/views.js'),{launchEvents}=await import('../src/launch-ui.js');
+ const f=fake(),a=f.client('a'),b=f.client('b');await a.command('init');await b.command('init');f.data.set('roles/a',{role:'admin',banned:false});
+ const definition={operation:'createVehicle',brand:'Estudo',model:'Projeto Boreal',year:2027,power:300,fuel:'Híbrido',segment:'Esportivos',channel:'Mercado',collection:'Edição especial',launchPrice:160000,normalPrice:125000,image:'https://example.com/boreal.webp',engine:'V6',levelRequired:1};
+ await assert.rejects(b.admin(definition),/restrito/);
+ const r=await a.admin(definition),id=r.id;assert(id.startsWith('custom-'));
+ await b.command('sync');let c=getItem(id);assert.equal(c.releaseAt,now+30*DAY);assert.equal(c.announceAt,now+15*DAY);assert.equal(c.specs.engine,'V6');assert.equal(c.price,160000);assert(!regularCars.includes(c));
+ assert(!market(b.state,'upcoming','Todas','',1,false,{query:'Boreal'}).includes('Projeto Boreal'));
+ await assert.rejects(b.command('buy',{id}),/Em breve|indisponível/);
+ t.mock.timers.setTime(now+15*DAY);await b.command('sync');
+ assert(launchEvents(b.state).includes('Projeto Boreal'));assert(market(b.state,'upcoming','Todas','',1,false,{query:'Boreal'}).includes('Projeto Boreal'));
+ assert.equal(b.state.launchEvents[id].parts,0);
+ const player=f.data.get('players/b');player.state.sales+=15;player.state.purchases+=5;f.data.set('players/b',player);
+ await b.command('sync');assert.equal(b.state.launchEvents[id].parts,10);assert.equal(b.state.inventory.filter(u=>u.modelId===id).length,0);
+ await b.command('sync');assert.equal(b.state.launchEvents[id].parts,10);
+ t.mock.timers.setTime(now+30*DAY);await b.command('sync');
+ assert.equal(b.state.inventory.filter(u=>u.modelId===id).length,1);assert(b.state.launchEvents[id].delivered);assert.equal(getItem(id).price,160000);
+ await b.command('sync');assert.equal(b.state.inventory.filter(u=>u.modelId===id).length,1);
+ assert(regularCars.some(c=>c.id===id));t.mock.timers.setTime(now+45*DAY);await b.command('sync');assert(getItem(id).price>=115000&&getItem(id).price<=135000);
+ applyCatalog(now,{});assert(!cars.some(c=>c.id===id));
+});

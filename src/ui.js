@@ -41,12 +41,13 @@ export const btn = (text, action, attrs = "", tone = "") =>
   text +
   "</button>";
 export const img = (item, cls = "") => {
-  const m=item.media||{}, r=m.render;
+  const m=item?.media||{}, r=m.render;
+  if(!item)return '<div class="no-image">Veículo indisponível</div>';
   if(r) return '<span class="car-photo car-render '+cls+'" data-model-image="'+esc(item.id)+'" role="img" aria-label="'+esc(item.brand+" "+item.model+' • ilustração 3D')+'"><span style="--atlas: url('+esc(r.file)+');--cols:'+r.cols+';--rows:'+r.rows+';--x:'+(r.index%r.cols)/(r.cols-1)*100+'%;--y:'+Math.floor(r.index/r.cols)/(r.rows-1)*100+'%"></span></span>';
-  if(m.local || m.image) return '<img class="car-photo '+cls+'" data-model-image="'+esc(item.id)+'" src="'+esc(m.local||m.image)+'" data-remote="'+esc(m.image||"")+'" alt="'+esc(item.brand+" "+item.model)+'" loading="lazy">';
+  if(m.local || m.image) return '<img class="car-photo '+(m.custom?'custom-model-photo ':'')+cls+'" data-model-image="'+esc(item.id)+'" src="'+esc(m.local||m.image)+'" data-remote="'+esc(m.image||"")+'" alt="'+esc(item.brand+" "+item.model)+'" loading="lazy">';
   return '<div class="no-image '+cls+'"><span>◈</span><small>'+esc(item.brand+" · "+item.model)+'</small><a target="_blank" rel="noopener" href="'+esc(m.wiki||"#")+'">Consultar referência ↗</a></div>';
 };
-export const imageCredit = (item) => item.media?.render
+export const imageCredit = (item) => item.media?.custom ? '<span class="credit">Imagem fornecida pela administração · ilustração do jogo</span>' : item.media?.render
   ? '<span class="credit">Render conceitual 3D gerado para Garagem 44K · não é foto oficial</span>'
   : item.media?.file
     ? '<a class="credit" href="'+esc(item.media.file)+'" target="_blank" rel="noopener noreferrer">Foto: '+esc(item.media.author||"Wikimedia Commons")+' · '+esc(item.media.license||"ver licença")+' ↗</a>'

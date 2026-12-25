@@ -1,4 +1,4 @@
-# Garagem 44K — Spark 3.4 · Carreira e temporada março 2027
+# Garagem 44K — Spark 3.5 · Lançamentos personalizados e economia
 
 Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebase Authentication e Cloud Firestore**. O aplicativo Web já está configurado para o projeto público Web garagem44k fornecido pelo proprietário. Não utiliza Cloud Functions, Cloud Scheduler, Admin SDK, Storage ou dependências npm de backend. Os módulos Firebase Web 12.6.0 são distribuídos localmente, com licença e cabeçalhos originais, para não depender de uma CDN externa durante o login.
 
@@ -55,3 +55,7 @@ Carreira por XP, árvore de pesquisas, temporada de março, benefícios resgatá
 64 testes Node aprovados (56 anteriores + 8 sobre as melhorias). Foram executados também tests/browser-smoke.py (12 telas e o modal de negociação em 1440, 390 e 360 px, tutorial e flip), tests/firestore-emulator.mjs (SDK 12.6.0 e regras no emulador) e tests/browser-firebase.py (cadastro, compra, negociação com bônus, login móvel e reload pela interface). O projeto demo isolado foi usado nos testes de nuvem; nenhum dado de produção foi alterado. Consulte HOMOLOGACAO.md.
 
 Confira a documentação e o roteiro de testes antes de divulgar.
+
+## Novidades da Spark 3.5
+
+Catálogo dinâmico, lançamento programado, campanha de 10 peças, imagem otimizada no navegador, negociação contínua de 0 a 100%, variantes ocultas e loja corrigida. Veja [ATUALIZACAO-3.5.md](ATUALIZACAO-3.5.md) para regras e verificação.

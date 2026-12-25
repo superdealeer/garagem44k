@@ -36,8 +36,8 @@ export function lockedFeature(s,key){
  return '<div class="feature-lock-art">'+img(getItem(key==="auctions"?"v143":"v160"))+'</div><h2>🔒 '+label+'</h2><p>Desbloqueia no nível '+featureLevels[key]+'. Seu nível atual é '+careerLevel(s)+'.</p>'+btn("Ver árvore de evolução","nav",'data-page="progression"',"primary")+' '+btn("Conhecer benefícios","nav",'data-page="club"',"outline");
 }
 export function packDescription(p,s){
- const pass=cars.filter(c=>c.category==="CarPass"&&availableAt(c,s)),all=cars.length,wealth=list=>compact(list.reduce((sum,c)=>sum+c.price,0));
- if(p.collector)return "5 unidades de cada modelo, inclusive exclusivos e lançamentos: "+num(all*5)+" veículos · patrimônio estimado "+compact(cars.reduce((sum,c)=>sum+c.price*5,0))+".";
+ const pass=cars.filter(c=>c.category==="CarPass"&&availableAt(c,s)),eligible=cars.filter(c=>!c.dynamic||c.releaseAt<=Date.now()),all=eligible.length,wealth=list=>compact(list.reduce((sum,c)=>sum+c.price,0));
+ if(p.collector)return "5 unidades de cada modelo, inclusive exclusivos; novos cadastros são entregues na estreia: "+num(all*5)+" veículos · patrimônio estimado "+compact(eligible.reduce((sum,c)=>sum+c.price*5,0))+".";
  if(p.pass&&p.vip)return "CarPass completo + Passe VIP por 30 dias. Acesso 15 dias antes em março, +20% XP total e recompensas VIP 30% maiores.";
  if(p.pass)return "Receba "+pass.length+" veículos CarPass já disponíveis (patrimônio estimado "+wealth(pass)+") e futuros lançamentos. +10% de XP e acesso 15 dias antes em março.";
  if(p.vip)return "Acesso exclusivo ao Mercado VIP durante 30 dias, até 100 vendas/compras diárias, showroom personalizável, +30% nas recompensas comuns e 10 dias antecipados em março.";

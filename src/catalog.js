@@ -1,3 +1,4 @@
+import { launchPriceAt } from "./launches.js";
 /* Catálogo de dados: preços e fichas são parâmetros de jogo ilustrativos, não cotações.
    Cada veículo usa um render conceitual de showroom; referências da Wikimedia permanecem no catálogo. */
 import { media } from "./media.js";
@@ -447,8 +448,16 @@ for(const [i,entry] of marchCars.entries()){
 for(const c of cars.filter(c=>c.category==="Em breve")){c.releaseAt=SEASON_RELEASE;c.futureCategory=c.brand==="Ford"?"CarPass":"Esportivos";}
 for(const c of cars) { c.basePrice=c.price; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category}; }
 export function applyCatalog(now=Date.now(),overrides={}) {
-  for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);if(c.futureCategory&&now>=c.releaseAt)c.category=c.futureCategory;c.specs={...(c.baseSpecs||{}),...(o.specs||{})};c.variant={name:"Configuração alternativa",price:Math.round(c.basePrice*1.08),level:Math.max(2,Math.min(50,Math.ceil(Math.log2(Math.max(1,c.basePrice/85000))*2.3)+2)),...(o.variant||{}),specs:{...c.specs,...(o.variant?.specs||{})},illustrative:true}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.editableBasePrice=typeof o.price==="number"?o.price:c.basePrice;c.price=marketPrice(c,now,c.editableBasePrice);}
+  // Stable IDs keep saves, listings, favorites and admin overrides valid.
+  for(let i=cars.length-1;i>=0;i--)if(cars[i].dynamic&&!overrides[cars[i].id]?.definition)cars.splice(i,1);
+  for(const [id,o] of Object.entries(overrides))if(id.startsWith("custom-")&&o.definition?.dynamic){
+    const d=o.definition,entry={...d,id,original:{price:d.normalPrice,power:d.power,fuel:d.fuel,year:d.year,transmission:d.transmission,seats:d.seats,category:d.category}};
+    const i=cars.findIndex(c=>c.id===id);if(i<0)cars.push(entry);else Object.assign(cars[i],entry);
+  }
+  for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);if(c.futureCategory&&now>=c.releaseAt)c.category=c.futureCategory;c.specs={...(c.baseSpecs||{}),...(o.specs||{})};c.variant={name:"Configuração alternativa",price:Math.round(c.basePrice*1.08),level:Math.max(2,Math.min(50,Math.ceil(Math.log2(Math.max(1,c.basePrice/85000))*2.3)+2)),...(o.variant||{}),specs:{...c.specs,...(o.variant?.specs||{})},illustrative:true}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.editableBasePrice=typeof o.price==="number"?o.price:c.basePrice;c.price=c.dynamic?launchPriceAt(c,now,c.editableBasePrice,marketPrice):marketPrice(c,now,c.editableBasePrice);}
   const divo=cars.find(c=>c.id==="v143"); divo.price=Math.max(divo.price,Math.max(...cars.filter(c=>c!==divo).map(c=>c.price))+1000000);
+  items.splice(0,items.length,...cars,...collectibles);
+  regularCars.splice(0,regularCars.length,...cars.filter(c=>!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.futureCategory||c.category)&&(!c.dynamic||now>=c.releaseAt)));
 }
 const collectiblesData = [
   [
@@ -587,17 +596,14 @@ export const packs = [
   { id: "pistons4", name: "1 milhão de pistões", price: 99.9, pistons: 1000000 },
   { id: "pistons5", name: "10 milhões de pistões", price: 399.9, pistons: 10000000 },
   { id: "pistons6", name: "100 milhões de pistões", price: 999.9, pistons: 100000000 },
+
   { id: "fragment20", name: "20 fragmentos", pistonCost: 10000, fragments: 20 },
   { id: "fragment100", name: "100 fragmentos", pistonCost: 50000, fragments: 100 },
   { id: "fragment500", name: "500 fragmentos", pistonCost: 250000, fragments: 500 },
+
   { id: "vip", name: "Passe VIP", pistonCost: 6000, vip: true },
 
-  { id: "pistons1", name: "30.000 pistões", price: 12.9, pistons: 30000 },
-  { id: "pistons2", name: "75.000 pistões", price: 24.9, pistons: 75000 },
-  { id: "pistons3", name: "250.000 pistões", price: 49.9, pistons: 250000 },
-  { id: "fragment1", name: "1 fragmento", pistonCost: 500, fragments: 1 },
-  { id: "fragment3", name: "3 fragmentos", pistonCost: 1500, fragments: 3 },
-  { id: "fragment6", name: "6 fragmentos", pistonCost: 3000, fragments: 6 },
+
   {
     id: "club",
     name: "Super Concessionária",
@@ -611,3 +617,17 @@ export const packs = [
     pass: true,
   },
 ];
+
+// IDs antigos permanecem reconhecidos apenas para a entrega administrativa
+// de pedidos anteriores. Não entram na loja, nem em compra com pistões.
+const retiredPacks=[
+ {id:"pistons1",name:"30.000 pistões (pedido anterior)",price:12.9,pistons:30000},
+ {id:"pistons2",name:"75.000 pistões (pedido anterior)",price:24.9,pistons:75000},
+ {id:"pistons3",name:"250.000 pistões (pedido anterior)",price:49.9,pistons:250000},
+ {id:"fragment1",name:"1 fragmento (pedido anterior)",pistonCost:500,fragments:1},
+ {id:"fragment3",name:"3 fragmentos (pedido anterior)",pistonCost:1500,fragments:3},
+ {id:"fragment6",name:"6 fragmentos (pedido anterior)",pistonCost:3000,fragments:6},
+];
+export const deliveryPack=id=>packs.find(p=>p.id===id)||retiredPacks.find(p=>p.id===id);
+export const packPrice=(p,s)=>p.price*(s.club&&["pistons4","pistons5"].includes(p.id)?.5:1);
+export const packageActive=(p,s,now=Date.now())=>!!((p.pass&&!p.vip&&s.pass)||(p.club&&s.club)||(p.collector&&s.superCollector)||(p.vip&&s.vipUntil>now&&(!p.pass||s.pass)));

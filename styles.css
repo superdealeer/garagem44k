@@ -3210,3 +3210,26 @@ body{font-size:15px}
 @media(max-width:900px){.topbar{flex-wrap:wrap}.topbar>.career-badge{order:5;flex:1 0 100%;display:grid;grid-template-columns:auto minmax(40px,1fr) auto;align-items:center;padding:4px 9px}.topbar>.career-badge span,.topbar>.career-badge small{white-space:nowrap}.topbar>.career-badge .progress{margin:0}}
 @media(max-width:420px){.topbar>.career-badge span{max-width:125px;overflow:hidden;text-overflow:ellipsis}.topbar>.career-badge small{font-size:8px}}
 .inline-spec:has(input){display:flex;align-items:center;gap:4px;min-width:0}.inline-spec-confirm{background:#ebbd78;color:#161c25;border:0;border-radius:5px;padding:6px 7px;font-size:11px;font-weight:800;cursor:pointer;flex:none}
+
+/* 3.5 · Catálogo dinâmico e campanha de lançamento. */
+.create-model-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.create-model-form{display:grid;gap:16px}
+.create-model-form details{border:1px solid var(--line,#35404a);border-radius:12px;padding:14px}
+.create-model-form summary{cursor:pointer;font-weight:700;margin-bottom:12px}
+.create-model-form input,.create-model-form select{min-width:0;width:100%}
+.model-preview{display:block;width:min(100%,360px);aspect-ratio:8/5;object-fit:contain;background:#20252b;border-radius:10px;margin:10px 0}
+.model-preview[hidden]{display:none}
+.custom-model-photo{object-fit:contain!important;background:radial-gradient(ellipse at 50% 30%,#41464c,#101419)}
+.launch-banner{background:linear-gradient(115deg,#17292b,#182029 65%);border-color:#4a7766}
+.launch-banner-image{width:min(40%,230px);flex-shrink:0;overflow:hidden;border-radius:12px}
+.launch-banner-image .car-photo{width:100%;height:auto;aspect-ratio:8/5}
+.launch-clock{color:#f1c36e;font-size:clamp(16px,2.5vw,28px);font-variant-numeric:tabular-nums;font-weight:800}
+.launch-task{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #ffffff16;padding:10px 0}
+.launch-task small{display:block;color:#9eacb9}
+.variant-obscured{position:relative;overflow:hidden;background:#15191e;isolation:isolate}
+.variant-obscured .car-photo{filter:blur(26px) brightness(.55)!important;transform:scale(1.15);pointer-events:none}
+.variant-lock{z-index:2;position:absolute;inset:0;display:grid;place-items:center;font-weight:800;letter-spacing:.12em;color:white;font-size:clamp(10px,2.8vw,15px);text-shadow:0 2px 10px #000;text-align:center}
+.deal-probability-control{display:grid;gap:7px;margin:14px 0 8px;font-size:12px;color:var(--muted,#a8b4c0)}
+.deal-probability-control input{width:100%;accent-color:#e4ba70;touch-action:pan-y}
+@media(max-width:600px){.create-model-fields{grid-template-columns:1fr 1fr}.create-model-fields label{min-width:0;overflow-wrap:anywhere}.launch-banner .split{align-items:center}.launch-clock{font-size:16px}.create-model-form input,.create-model-form select{font-size:16px}.launch-task{font-size:13px}}
+@media(max-width:390px){.create-model-fields{grid-template-columns:1fr}}

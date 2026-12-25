@@ -20,8 +20,8 @@ test("curva flexível coincide com o exemplo; outros clientes reagem de forma di
   assert.equal(chance({...c,style:"econômico"},116000),35);
   assert.equal(chance({...c,attempts:2},116000),48);
   assert.equal(chance({...c,type:"buy"},84000),52);
-  assert.equal(chance(c,100000,true),99);
-  assert.equal(chance(c,1500000),1);
+  assert.equal(chance(c,100000,true),100);
+  assert.equal(chance(c,1500000),0);
 });
 test("a probabilidade apresentada é a realmente sorteada pelo motor",()=>{
   const original=Math.random;
