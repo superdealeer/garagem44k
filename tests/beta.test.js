@@ -1,3 +1,4 @@
+import {inTransit,advanceTransport} from "../src/transport.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../src/engine.js';
@@ -14,7 +15,7 @@ test('Divo é o mais caro, calendário e presentes independentes sem duplicar',(
  assert(!auctionNPCAllowed(divo,SEASON_RELEASE+14*DAY));assert(auctionNPCAllowed(divo,SEASON_RELEASE+15*DAY));
  assert(purchaseBlock(divo,s,EARLY_RELEASE-1));
  E.grantPassCars(s,EARLY_RELEASE-1);assert(!s.inventory.some(u=>u.modelId===divo.id));
- E.grantPassCars(s,EARLY_RELEASE);for(const c of future)assert.equal(s.inventory.filter(u=>u.modelId===c.id).length,2);
+ E.grantPassCars(s,EARLY_RELEASE);for(const c of future)assert.equal(inTransit(s).filter(x=>x.unit.modelId===c.id).length,2);
  const cap=s.capacity;assert.equal(E.grantPassCars(s,SEASON_RELEASE),0);assert.equal(s.capacity,cap);
 });
 test('VIP expira e limite muda; limite diário também considera leilões',()=>{
@@ -39,7 +40,7 @@ test('API rejeita snapshots e compras de pacotes sem função privilegiada',()=>
  const s=E.newGame();assert.throws(()=>execute(s,'save',{cash:1e12}),/não autorizado/);
  assert.throws(()=>execute(s,'pack',{id:'pass'}),/WhatsApp/);
  assert.throws(()=>adminEdit(s,{operation:'resources',cash:123},'mod'),/Permissão/);
- adminEdit(s,{operation:'addCar',model:'v143',quantity:1},'gm');assert(s.inventory.some(u=>u.modelId==='v143'));
+ adminEdit(s,{operation:'addCar',model:'v143',quantity:1},'gm');assert(inTransit(s).some(x=>x.unit.modelId==='v143'));
  const rules=readFileSync(new URL('../firestore.rules',import.meta.url),'utf8');assert.match(rules,/request.auth.uid == uid/); assert.match(rules,/match \/roles\//);
 });
 test('transferência real exige estoque, saldo e conserva recursos',()=>{

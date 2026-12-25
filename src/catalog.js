@@ -449,7 +449,7 @@ for(const [i,entry] of marchCars.entries()){
 }
 // Os dois modelos anteriormente sem data também ganham um lançamento automático.
 for(const c of cars.filter(c=>c.category==="Em breve")){c.releaseAt=SEASON_RELEASE;c.futureCategory=c.brand==="Ford"?"CarPass":"Esportivos";}
-for(const c of cars) { c.basePrice=c.price; c.baseMedia={...c.media}; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category,brand:c.brand,model:c.model,releaseAt:c.releaseAt||0,announceAt:c.announceAt||0,customRelease:false,marketSchedule:{mode:"always"},launchPrice:null,normalPrice:c.basePrice,variantOf:null,variantVisibility:"visible",variantListed:false,levelRequired:c.levelRequired||null,fragments:c.fragments,segment:c.segment||c.category,collection:c.collection||c.category}; }
+for(const c of cars) { c.basePrice=c.price; c.baseMedia={...c.media}; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category,brand:c.brand,model:c.model,releaseAt:c.releaseAt||0,announceAt:c.announceAt||0,customRelease:false,marketSchedule:{mode:"always"},launchPrice:null,normalPrice:c.basePrice,color:c.color||"",variantOf:null,variantVisibility:"visible",variantListed:false,levelRequired:c.levelRequired||null,fragments:c.fragments,segment:c.segment||c.category,collection:c.collection||c.category}; }
 export function applyCatalog(now=Date.now(),overrides={}) {
   applyStudioConfig(overrides);
   // Stable IDs keep saves, listings, favorites and admin overrides valid.

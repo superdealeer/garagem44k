@@ -36,7 +36,7 @@ try:
         a.locator('[data-filter-key=query]').fill('Uno Way')
         a.locator('[data-filter-key=query]').press('Tab')
         a.locator('[data-vehicle-key="market:v1"] [data-flip-control=open]').click()
-        a.locator('[data-vehicle-key="market:v1"] [data-action=buy]').click()
+        a.locator('[data-vehicle-key="market:v1"] .vehicle-back [data-action=buy]').click()
         a.get_by_role('button',name='Confirmar',exact=True).click()
         a.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.purchases>=1}''',timeout=60000)
         # Fixture controlada apenas no emulador: cliente com preferência e uma unidade real.

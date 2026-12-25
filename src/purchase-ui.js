@@ -1,0 +1,29 @@
+import {cars,getItem} from "./catalog.js";
+import {purchaseFamily,colorGroup,colorName,variantLocked} from "./variants.js";
+import {purchaseBlock,availableAt} from "./season.js";
+import {marketListed} from "./market-schedule.js";
+import {requiresDelivery,deliveryQuote} from "./transport.js";
+import {esc,img,BRL,btn,clock} from "./ui.js";
+const canChoose=(c,s)=>!variantLocked(c)&&marketListed(c)&&availableAt(c,s)&&!["Leilão","Supercoleção","Coleção","Em breve"].includes(c.category)&&(!s.tutorialComplete||!purchaseBlock(c,s))&&(c.category!=="CarPass"||s.pass)&&(c.category!=="VIP"||s.vip);
+export function purchaseOptions(c,s){
+ const list=purchaseFamily(c,cars).filter(x=>canChoose(x,s));
+ const groups=[];
+ for(const x of list){
+  const same=colorGroup(x,list);
+  if(!groups.some(g=>g.some(y=>y.id===x.id)))groups.push(same);
+ }
+ return groups;
+}
+const itemCard=(c,action,label)=>'<article class="purchase-choice"><div class="purchase-choice-art">'+img(c)+'</div><div><small>'+esc(c.brand)+' · '+c.year+'</small><h3>'+esc(c.model)+'</h3><span>'+esc(c.color||"Arte original")+'</span><div class="purchase-specs"><b>'+esc(c.power||"—")+' cv</b><b>'+esc(c.fuel||"—")+'</b><b>'+esc(c.transmission||"—")+'</b></div><strong>'+ (c.category==="Fragmentos"?c.fragments+' fragmentos':BRL(c.price))+'</strong>'+btn(label,action,'data-id="'+esc(c.id)+'"',"primary")+'</div></article>';
+export function versionChooser(c,s){
+ const groups=purchaseOptions(c,s);if(groups.length<2)return null;
+ return '<p>Compare as versões disponíveis. Cada uma tem preço, arte e ficha próprios.</p><div class="purchase-grid">'+groups.map(g=>itemCard(g.find(v=>v.id===c.id)||g[0],"choose-version","Escolher versão"+(g.length>1?" · "+g.length+" cores":""))).join("")+'</div>';
+}
+export function colorChooser(c,s){
+ const group=colorGroup(c,purchaseFamily(c,cars)).filter(x=>canChoose(x,s));if(group.length<2)return null;
+ return '<p>Escolha a pintura disponível. A imagem corresponde ao veículo cadastrado, não a um efeito de cor.</p><div class="purchase-grid">'+group.map(v=>itemCard(v,"choose-color","Selecionar "+(colorName(v)||"original"))).join("")+'</div>';
+}
+export function purchaseSummary(c){
+ const special=requiresDelivery(c),q=deliveryQuote(c),fragment=c.category==="Fragmentos",price=fragment?0:c.price;
+ return '<div class="purchase-summary"><div class="purchase-choice-art">'+img(c)+'</div><h2>'+esc(c.brand+" "+c.model)+'</h2>'+(c.color?'<p>Cor: '+esc(c.color)+'</p>':"")+'<div class="split"><span>'+ (fragment?"Fragmentos do modelo":"Veículo")+'</span><b>'+(fragment?c.fragments+" peças":BRL(price))+'</b></div>'+(special?'<div class="split"><span>Frete da cegonha</span><b>'+BRL(q.fee)+'</b></div><div class="split"><span>Viagem de ida (após embarque)</span><b>'+clock(q.duration)+'</b></div><p>O transporte leva até dois veículos de cada vez. A fila e o retorno podem aumentar o prazo.</p>':'<p>Entrega imediata no estoque.</p>')+'<div class="split purchase-total"><strong>Total em dinheiro virtual</strong><strong>'+BRL(price+(special?q.fee:0))+'</strong></div></div>';
+}

@@ -1,9 +1,9 @@
-import {normalizeTheme} from "./theme.js";
+import {normalizeTheme,themeImage} from "./theme.js";
 import {makeMail,mailAction} from "./mail.js";
 import {marketSchedule} from "./market-schedule.js";
-import {variantConfig} from "./variants.js";
+import {variantConfig,colorConfig} from "./variants.js";
 import {normalizeCampaignReward,hasCampaignReward} from "./campaign-rewards.js";
-import {makeSegment,customSegments,sceneId,segmentNames} from "./studio.js";
+import {makeSegment,changeSegment,customSegments,sceneId,segmentNames} from "./studio.js";
 import {visualPatch} from "./visual-assets.js";
 import {makeAnnouncement} from "./announcements.js";
 import { createVehiclePair,CHANNELS } from "./launches.js";
@@ -161,17 +161,18 @@ class FirebaseStore {
   }
   if(!staffRole(role))throw Error("Permissão insuficiente.");
   const worldRef=this.doc("world","current");
-  if(["theme","sendMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","catalog","vehicleMedia","announcement","endAnnouncement","event","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(op)){
+  if(["theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(op)){
    return this.tx(async tx=>{
     const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
     const world=w.data()||{};
     applyCatalog(now,world.catalog||{});
-    if(["theme","sendMail","archiveMail"].includes(op)){
+    if(["theme","sendMail","editMail","archiveMail"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
      let patch;
      if(op==="theme")patch={theme:normalizeTheme(a.theme)};
      else {let mail=(world.mail||[]).filter(m=>m.end>now);
       if(op==="sendMail"){if(mail.length>=100)throw Error("Limite de 100 mensagens ativas/programadas.");mail.push(makeMail(a,now,"mail-"+E.uid(),normalizeCampaignReward(a,rewardLookup)));}
+      else if(op==="editMail"){const i=mail.findIndex(m=>m.id===a.id);if(i<0)throw Error("Mensagem inexistente.");mail[i]={...makeMail(a,now,a.id,normalizeCampaignReward(a,rewardLookup)),createdAt:mail[i].createdAt};}
       else {if(!mail.some(m=>m.id===a.id))throw Error("Mensagem inexistente.");mail=mail.filter(m=>m.id!==a.id);}
       patch={mail};
      }
@@ -188,10 +189,18 @@ class FirebaseStore {
      if(new TextEncoder().encode(JSON.stringify({...world,[key]:entries})).length>760000)throw Error("Limite do documento compartilhado.");
      tx.set(worldRef,{[key]:entries},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,id,at:now});return {ok:true,[key]:entries};
     }
-    if(op==="createSegment"){
+    if(["createSegment","editSegment","deleteSegment"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
-     const entry=makeSegment(a.name,a.background),catalog={...(world.catalog||{}),__segments:{entries:[...customSegments,entry]}};
-     tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now});return {ok:true,catalog};
+     const old=customSegments.find(x=>x.name===a.originalName);let catalog;
+     if(op==="createSegment"){const entry=makeSegment(a.name,a.background,customSegments,a.description,a.image);catalog={...(world.catalog||{}),__segments:{entries:[...customSegments,entry]}};}
+     else {
+      if(!old)throw Error("Categoria personalizada inexistente.");
+      const others=customSegments.filter(x=>x.name!==old.name);
+      if(op==="editSegment"){const entry=makeSegment(a.name,a.background,others,a.description,a.image);const entries=customSegments.map(x=>x.name===old.name?entry:x);catalog=changeSegment(world.catalog||{},cars,entries,old.name,entry.name);}
+      else {const replacement=String(a.replacement||"");if(replacement===old.name||!segmentNames().includes(replacement))throw Error("Selecione a categoria de destino.");catalog=changeSegment(world.catalog||{},cars,others,old.name,replacement);}
+     }
+     if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do documento compartilhado.");
+     if(w.exists())tx.update(worldRef,{catalog});else tx.set(worldRef,{catalog});tx.set(this.auto("audit"),{actor:uid,op,at:now});return {ok:true,catalog};
     }
     if(op==="createVehicle"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador pode criar veículos.");
@@ -214,6 +223,7 @@ class FirebaseStore {
       if(!CHANNELS.includes(a.channel)||!segmentNames().includes(a.segment))throw Error("Categoria inválida.");
       config.category=a.channel==="Mercado"?a.segment:a.channel;config.segment=a.segment;
      }else if(a.segment&&segmentNames().includes(a.segment))config.segment=a.segment;
+     if(a.color!==undefined)config.color=colorConfig(a.color);
      if(a.collection)config.collection=name("collection");
      if(a.levelRequired!==undefined){const n=Number(a.levelRequired);if(a.levelRequired!==""&&(!Number.isSafeInteger(n)||n<1||n>50))throw Error("Nível inválido.");config.levelRequired=a.levelRequired===""?null:n;}
      if(a.fragments!==undefined){const n=Number(a.fragments);if(!Number.isSafeInteger(n)||n<0||n>100000)throw Error("Fragmentos inválidos.");config.fragments=n;}
@@ -247,14 +257,15 @@ class FirebaseStore {
      if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do catálogo compartilhado. Use URL HTTPS para as imagens.");
      if(w.exists())tx.update(worldRef,{catalog});else tx.set(worldRef,{catalog});tx.set(this.auto("audit"),{actor:uid,op,model:c.id,at:now});return {ok:true,catalog};
     }
-    if(op==="announcement"||op==="endAnnouncement"){
+    if(["announcement","editAnnouncement","endAnnouncement"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador pode publicar comunicados.");
      let announcements=(world.announcements||[]).filter(x=>x.end>now);
-     if(op==="announcement"){
-      if(announcements.length>=20)throw Error("Até 20 comunicados simultâneos ou programados. Encerre um antes de publicar.");
+     if(op!=="endAnnouncement"){
+      if(op==="announcement"&&announcements.length>=20)throw Error("Até 20 comunicados simultâneos ou programados. Encerre um antes de publicar.");
       const reward=normalizeCampaignReward(a,rewardLookup),eventId=String(a.eventId||"");
       if(eventId&&!(world.events||[]).some(e=>e.id===eventId&&e.end>now))throw Error("Evento vinculado indisponível.");
-      announcements.push(makeAnnouncement(a,now,"notice-"+E.uid(),id=>!!getItem(id),{...(hasCampaignReward(reward)?{reward}:{}),...(eventId?{eventId}:{})}));
+      const item=makeAnnouncement(a,now,op==="editAnnouncement"?a.id:"notice-"+E.uid(),id=>!!getItem(id),{...(hasCampaignReward(reward)?{reward}:{}),...(eventId?{eventId}:{}),image:themeImage(a.image)});
+      if(op==="editAnnouncement"){const i=announcements.findIndex(x=>x.id===a.id);if(i<0)throw Error("Comunicado indisponível.");announcements[i]={...item,createdAt:announcements[i].createdAt};}else announcements.push(item);
      }else {if(!announcements.some(x=>x.id===a.id))throw Error("Comunicado indisponível.");announcements=announcements.filter(x=>x.id!==a.id);}
      if(new TextEncoder().encode(JSON.stringify({...world,announcements})).length>760000)throw Error("Limite do documento compartilhado.");
      tx.set(worldRef,{announcements},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now});return {ok:true,announcements};
@@ -269,10 +280,11 @@ class FirebaseStore {
     }else{
      let events=(world.events||[]).filter(e=>e.end>now);
      if(op==="endEvent")events=events.filter(e=>e.id!==a.id);
+     else if(op==="editEvent"){const e=events.find(e=>e.id===a.id);if(!e)throw Error("Evento inexistente.");const start=int(a.start,9e12),end=int(a.end,9e12);if(end<=start||end<=now)throw Error("Período inválido.");const artModelId=a.artModelId?ID(a.artModelId):null;if(artModelId&&!cars.some(c=>c.id===artModelId))throw Error("Veículo inválido.");Object.assign(e,{title:String(a.title||e.title).slice(0,100),description:String(a.description||"").slice(0,500),image:themeImage(a.image),start,end,goal:Math.max(1,int(a.goal)),artModelId,background:sceneId(a.background),...normalizeCampaignReward(a,rewardLookup)});}
      else if(op==="editEventReward"){const e=events.find(e=>e.id===a.id);if(!e)throw Error("Evento inexistente.");Object.assign(e,normalizeCampaignReward(a,rewardLookup));}
      else if(op==="startEvent"){const e=events.find(e=>e.id===a.id);if(!e)throw Error("Evento inexistente.");const duration=Math.max(60000,e.end-e.start);e.start=now;e.end=now+duration;}
      else{const t=eventTemplates.find(x=>x.id===a.template);if(!t)throw Error("Evento inválido.");const start=int(a.start,9e12),end=int(a.end,9e12);if(end<=start||end<=now)throw Error("Período inválido.");
-      const rewards=normalizeCampaignReward(a,rewardLookup),artModelId=a.artModelId?ID(a.artModelId):null;if(artModelId&&!cars.some(c=>c.id===artModelId))throw Error("Veículo inválido.");events.push({id:"admin-"+E.uid(),title:String(a.title||t.title).slice(0,100),metric:t.metric,goal:Math.max(1,int(a.goal)),...rewards,artModelId,background:sceneId(a.background),start,end});}
+      const rewards=normalizeCampaignReward(a,rewardLookup),artModelId=a.artModelId?ID(a.artModelId):null;if(artModelId&&!cars.some(c=>c.id===artModelId))throw Error("Veículo inválido.");events.push({id:"admin-"+E.uid(),title:String(a.title||t.title).slice(0,100),description:String(a.description||"").slice(0,500),image:themeImage(a.image),metric:t.metric,goal:Math.max(1,int(a.goal)),...rewards,artModelId,background:sceneId(a.background),start,end});}
      tx.set(worldRef,{events:events.slice(-30)},{merge:true});
      tx.set(this.auto("audit"),{actor:uid,op,at:now});return {ok:true,events:events.slice(-30)};
     }

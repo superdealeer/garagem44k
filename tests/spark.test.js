@@ -1,3 +1,4 @@
+import {auctionQuote,auctionFee,inTransit,advanceTransport,transitCount} from "../src/transport.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -88,8 +89,9 @@ test('leilão compartilhado supera lance, devolve valor e entrega carro ao vence
  assert.equal(b.state.cash,bCash);
  const listing=f.data.get('listings/'+lot.id);listing.end=Date.now()-1000;f.data.set('listings/'+lot.id,listing);
  await c.command('sync');await a.command('sync');await c.command('sync');
- assert.equal(c.state.cash,cCash-p-10000);assert.equal(c.state.inventory.filter(x=>x.id===u.id).length,1);
- assert.equal(a.state.cash,aCash+p+10000);
+ assert.equal(c.state.cash,cCash-auctionQuote(getItem(u.modelId),p+10000).total);assert.equal(c.state.inventory.filter(x=>x.id===u.id).length,0);assert.equal(inTransit(c.state).filter(x=>x.unit.id===u.id).length,1);
+ assert.equal(a.state.cash,aCash+p+10000-auctionFee(p+10000));
+ const saved=f.data.get("players/c");saved.state.transportTrips[0].arrival=Date.now()-1;saved.state.transportTrips[0].returnAt=Date.now()+60000;f.data.set("players/c",saved);await c.command("sync");await c.command("sync");assert.equal(c.state.inventory.filter(x=>x.id===u.id).length,1);
 });
 test('cancelamento devolve veículo e oferta não vencedora sem duplicar',async()=>{
  const f=fake(),a=f.client('a'),b=f.client('b');await a.command('init');await b.command('init');
@@ -108,8 +110,8 @@ test('relógio compartilhado sorteia uma vez e permite recuperar o crédito no l
 });
 test('VIP que estava ativo no lançamento e voltou após expirar recebe sem duplicar',()=>{
  const s=E.newGame();s.vipHistory=[{start:EARLY_RELEASE-DAY,end:EARLY_RELEASE+DAY}];s.vip=false;s.vipUntil=EARLY_RELEASE+DAY;
- E.grantPassCars(s,EARLY_RELEASE+2*DAY);assert.equal(s.inventory.filter(x=>x.modelId==='v143').length,1);
- E.grantPassCars(s,EARLY_RELEASE+3*DAY);assert.equal(s.inventory.filter(x=>x.modelId==='v143').length,1);
+ E.grantPassCars(s,EARLY_RELEASE+2*DAY);assert.equal([...s.inventory,...inTransit(s).map(x=>x.unit)].filter(x=>x.modelId==='v143').length,1);
+ E.grantPassCars(s,EARLY_RELEASE+3*DAY);assert.equal([...s.inventory,...inTransit(s).map(x=>x.unit)].filter(x=>x.modelId==='v143').length,1);
 });
 test('leilão de jogador não abre abaixo de 80% da avaliação',async()=>{
  const f=fake(),a=f.client('a');await a.command('init');
@@ -274,9 +276,9 @@ test('3.8: VIP diário sem duplicação, níveis, expiração e leilão VIP até
  t.mock.timers.setTime(now+120000);await a.command('sync');assert.equal(a.state.vipPoints,10500);
  await a.command('sync');assert.equal(a.state.vipPoints,10500);
  await a.command('activateVIP',{level:1});assert.equal(a.state.vipPoints,0);assert.equal(a.state.vipLevel,1);
- await a.command('buy',{id:'v113',color:'blue'});assert.equal(a.state.inventory.at(-1).color,'original');
+ await a.command('buy',{id:'v113',color:'blue'});assert.equal(inTransit(a.state).at(-1).unit.color,'original');
  await assert.rejects(a.command('buy',{id:'v111'}),/VIP nível 3/);
- const unit=a.state.inventory.at(-1),s=structuredClone(a.state);E.listAuction(s,unit.id);const auction=s.auctions.at(-1);assert.equal(auction.bid,Math.round(auction.base*1.1));assert.equal(E.auctionCeiling(auction),auction.base*30);
+ const unit=inTransit(a.state).at(-1).unit,s=structuredClone(a.state);assert.throws(()=>E.listAuction(s,unit.id),/estoque/);advanceTransport(s,s.transportTrips.at(-1).arrival);E.listAuction(s,unit.id);const auction=s.auctions.at(-1);assert.equal(auction.bid,Math.round(auction.base*1.1));assert.equal(E.auctionCeiling(auction),auction.base*30);
  t.mock.timers.setTime(now+31*DAY);await a.command('sync');assert.equal(a.state.vip,false);assert(a.state.inventory.some(u=>u.id===unit.id));
 });
 test('3.8: envelhecimento, oficina com prazo, limpeza, tuning e fragmentos independentes',async()=>{
@@ -288,7 +290,7 @@ test('3.8: envelhecimento, oficina com prazo, limpeza, tuning e fragmentos indep
  await a.command('tune',{id:u.id,kit:'engine',pay:false});assert.equal(a.state.tuningParts,0);assert(a.state.inventory[0].tuning.includes('engine'));
  await a.command('clean',{id:u.id});assert.equal(a.state.inventory[0].service.type,'detail');
  await a.command('convertFragments',{id:'v34',amount:3});assert.equal(a.state.fragments,5);await assert.rejects(a.command('buy',{id:'v35'}),/Fragmentos/);
- await a.command('buy',{id:'v34',color:'copper'});assert.equal(a.state.modelFragments.v34,0);assert.equal(a.state.inventory.at(-1).color,'original');
+ await a.command('buy',{id:'v34',color:'copper'});assert.equal(a.state.modelFragments.v34,0);assert.equal(inTransit(a.state).at(-1).unit.color,'original');
 });
 
 test('3.9: variantes de imagem própria, publicação independente, bloqueio, ocultação e lançamento editável',async(t)=>{
@@ -335,4 +337,21 @@ test('Studio: atualização de tema, edição integral sem renumerar e correio r
  await b.command('readMail',{id:mail.id});await b.command('claimMail',{id:mail.id});await assert.rejects(c.command('claimMail',{id:mail.id}),/já resgatado/);
  await c.command('sync');assert.equal(c.state.pistons,pistons+42);assert(c.state.mailRead.includes(mail.id));
  await a.admin({operation:'archiveMail',id:mail.id});assert.equal(f.data.get('world/current').mail.length,0);
+});
+test('4.1: categorias podem ser corrigidas ou excluídas sem duplicar; conteúdo mantém ID durante a edição',async()=>{
+ const f=fake(),a=f.client('editor41');await a.command('init');f.data.set('roles/editor41',{role:'admin'});
+ await a.admin({operation:'createSegment',name:'Elétricos',background:'track'});
+ await a.admin({operation:'editSegment',originalName:'Elétricos',name:'Elétricos',background:'electric',description:'Novo fundo',image:'assets/hero-market.webp'});
+ assert.equal(f.data.get('world/current').catalog.__segments.entries[0].background,'electric');
+ await a.admin({operation:'deleteSegment',originalName:'Elétricos',replacement:'Luxo'});
+ assert.deepEqual(f.data.get('world/current').catalog.__segments.entries,[]);
+ await a.admin({operation:'sendMail',type:'Presente',title:'Original',body:'Olá',cash:500});
+ const mail=f.data.get('world/current').mail[0];
+ await a.admin({operation:'editMail',id:mail.id,type:'Anúncio',title:'Corrigido',body:'Nova mensagem',cash:600});
+ assert.equal(f.data.get('world/current').mail[0].id,mail.id);assert.equal(f.data.get('world/current').mail[0].title,'Corrigido');
+ await a.admin({operation:'announcement',title:'Comunicado',message:'Antes',type:'Novidade',modelId:'v1'});
+ const notice=f.data.get('world/current').announcements[0];
+ await a.admin({operation:'editAnnouncement',id:notice.id,title:'Novo título',message:'Depois',type:'Evento',modelId:'v1',image:'assets/hero-market.webp'});
+ assert.equal(f.data.get('world/current').announcements[0].id,notice.id);
+ assert.equal(f.data.get('world/current').announcements[0].image,'assets/hero-market.webp');
 });

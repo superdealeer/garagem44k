@@ -86,3 +86,7 @@ Se modificar código diretamente, faça commit e aguarde o workflow de Pages. Ma
 `npm test` na base 4.0 passou 92/92 cenários, inclusive edição integral, calendário, identidade do estoque, tema, autorização administrativa e resgate único em sessões diferentes com adaptador em memória. O workflow inclui cenários com o SDK real em emuladores e browser. O Chromium no ambiente local utilizado para esta atualização não tinha o executável instalado; não foi possível executar a homologação visual local. Não houve acesso ou alteração de dados de produção. O GitHub Pages não publica as regras do Firebase Console automaticamente.
 
 A edição Spark permanece uma simulação de confiança: sem Cloud Functions, o cliente controla o próprio estado, e a proteção de permissões deve ser publicada pelo proprietário. O tema, catálogo e correio são lidos pelas contas autenticadas e não devem conter informações confidenciais.
+
+## Spark 4.1
+
+O editor aceita o campo Cor no veículo. Registre a arte de cada pintura como veículo real da mesma marca, modelo e ano, sem usar filtros. Para versões mecânicas diferentes, dê nomes distintos e associe ao modelo principal. A administração do jogo tem Categorias, com edição de capa, descrição e cenário, e exclusão com reclassificação segura. No correio, mensagens programadas e vigentes são editáveis. O tema padrão é branco e azul; temas publicados anteriormente são mantidos. Veja [Notas 4.1](ATUALIZACAO-4.1.md).

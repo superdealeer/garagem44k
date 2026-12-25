@@ -1,3 +1,4 @@
+import {themeImage} from "./theme.js";
 /* Cenários reutilizáveis e segmentos administrativos. Os CDs de acesso
    (VIP, CarPass, leilão etc.) nunca são redefinidos por uma categoria visual. */
 export const BACKGROUNDS=[
@@ -20,15 +21,27 @@ export function chooseBackground(item){
  const segment=item?.segment||item?.category;
  return getBackground(customSegments.find(x=>x.name===segment)?.background)||BACKGROUNDS.find(b=>b.categories.includes(segment))||BACKGROUNDS[1];
 }
-export function makeSegment(name,background,existing=customSegments){
+export function makeSegment(name,background,existing=customSegments,description="",image=""){
  name=String(name||"").trim().replace(/\s+/g," ");
  if(!name||name.length>45||/[<>/\\]/.test(name)||!getBackground(background))throw Error("Informe um nome de até 45 caracteres e um cenário.");
  if([...BUILTIN_SEGMENTS,...reserved,...existing.map(x=>x.name)].some(x=>x.toLocaleLowerCase("pt-BR")===name.toLocaleLowerCase("pt-BR")))throw Error("Categoria já existente ou reservada.");
  if(existing.length>=30)throw Error("Limite de 30 categorias personalizadas.");
- return {name,background};
+ return {name,background,description:String(description||"").trim().slice(0,500),image:themeImage(image)};
 }
 export function sceneId(id,allowBlank=true){
  if((id===""||id==null)&&allowBlank)return "";
  if(!getBackground(id))throw Error("Cenário inválido.");
  return id;
+}
+
+// Migrate category labels atomically. A category is classification, not a car ID.
+// Reserved collection channels remain untouched, preserving access and stock.
+export function changeSegment(catalog,cars,entries,oldName,replacement){
+ const next={...catalog,__segments:{entries}};
+ for(const c of cars){
+  const patch={};
+  for(const k of ["category","segment","collection"])if(c[k]===oldName)patch[k]=replacement;
+  if(Object.keys(patch).length){const old=catalog[c.id]||{};next[c.id]={...old,config:{...(old.config||{}),...patch}};}
+ }
+ return next;
 }

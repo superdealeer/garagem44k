@@ -1,3 +1,7 @@
+import {collapseColorCards} from "./variants.js";
+import {transportSummary} from "./transport-ui.js";
+import {transitCount,auctionQuote,auctionFee} from "./transport.js";
+import {customSegments,getBackground} from "./studio.js";
 import {marketListed} from "./market-schedule.js";
 import {variantMarketVisible,variantHidden,variantLocked,variantsOf} from "./variants.js";
 import {VIP_TIERS,vipTier} from "./garage-evolution.js";
@@ -61,6 +65,7 @@ export const nav = [
   ["chat", "◉", "Connect"],
   ["market", "▦", "Mercado"],
   ["stock","▤","Estoque"],
+  ["transport","🚛","Entregas"],
   ["auctions", "⚒", "Leilão"],
   ["store", "▤", "Minha loja"],
   ["progression","◇","Evolução"],
@@ -143,7 +148,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
   const chatCount = s.chat.filter((c) => c.status === "open").length;
   return (
     '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44</span><span><span class="brand-name">GARAGEM <b>44K</b></span><small class="brand-tagline">CONCESSIONÁRIA 44K</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button><div class="side-section">GERENCIAMENTO</div><nav>' +
-    [...nav.filter(n=>n[0]!=="mail"||user).map(n=>n),["favorites","♥","Favoritos"],...(privileged(role)?[["admin","⚙","Administração"]]:[])]
+    [...nav.filter(n=>!["mail","transport"].includes(n[0])||user).map(n=>n),["favorites","♥","Favoritos"],...(privileged(role)?[["admin","⚙","Administração"]]:[])]
       .map(
         ([key, icon, label, extra], i) =>
           (key === "progression" ? '<div class="side-section">PROGRESSÃO</div>' : "") +
@@ -154,7 +159,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
           '"><span class="nav-icon">' +
           icon +
           "</span>" +
-          '<span class="nav-label">'+esc(label)+'</span>' + (key==="mail"&&mailUnread?'<span class="count">'+mailUnread+'</span>':"") + (key==="events"&&(readyEvents||newEvent)||key==="rewards"&&readyRewards?'<span class="nav-alert" aria-label="Novidade disponível"></span>':"") + (!featureUnlocked(s,key==="chat"?"connect":key)?'<small class="nav-lock">🔒</small>':"") +
+          '<span class="nav-label">'+esc(label)+'</span>' + (key==="transport"&&transitCount(s)?'<span class="count">'+transitCount(s)+'</span>':"") + (key==="mail"&&mailUnread?'<span class="count">'+mailUnread+'</span>':"") + (key==="events"&&(readyEvents||newEvent)||key==="rewards"&&readyRewards?'<span class="nav-alert" aria-label="Novidade disponível"></span>':"") + (!featureUnlocked(s,key==="chat"?"connect":key)?'<small class="nav-lock">🔒</small>':"") +
           (key === "chat" && chatCount
             ? '<span class="count">' + chatCount + "</span>"
             : "") +
@@ -306,10 +311,10 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
     "</div>";
   if (tab === "stock") {
     const inventory = sortVehicles(s.inventory.filter(u=>(!favoritesOnly || isFavorite(s,u.modelId))&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId));
-    return top +
+    return top + (s.tutorialComplete?transportSummary(s):"")+
       '<div class="panel summary-strip"><div><small>Capacidade</small><h2>' +
       (s.inventory.length + reservedSlots(s)) + " / " + s.capacity +
-      '</h2><small>'+reservedSlots(s)+' em leilão / reserva</small></div>' +
+      '</h2><small>'+reservedSlots(s)+' em leilão / reserva / transporte</small></div>' +
       progress(s.inventory.length + reservedSlots(s), s.capacity) +
       btn("Expandir loja","upgrade","","outline")+"</div>"+
       filtersPanel("market",f)+'<div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"market-favorites")+'</div>'+
@@ -318,9 +323,12 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
         empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."))+(inventory.length>24?'<div class="pagination">'+btn("←","market-page",'data-page="'+Math.max(1,page-1)+'"',"outline")+'<span>'+page+' / '+Math.ceil(inventory.length/24)+'</span>'+btn("→","market-page",'data-page="'+Math.min(Math.ceil(inventory.length/24),page+1)+'"',"outline")+'</div>':'');
   }
   if(tab==="upcoming")top+=marchBanner(s)+launchBanner(s);
+  const category=customSegments.find(x=>x.name===f.category);
+  if(category)top+='<div class="category-cover"><img src="'+esc(category.image||getBackground(category.background)?.file||"assets/hero-market.webp")+'" alt=""><div><h2>'+esc(category.name)+'</h2><p>'+esc(category.description||"")+'</p></div></div>';
   let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
   if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
   data=sortVehicles(data.filter(c=>filtersMatch(c,f)||variantsOf(c,cars).some(v=>!variantHidden(v)&&!variantLocked(v)&&!v.variantListed&&filtersMatch(v,f))),f.sort);
+  if(tab!=="favorites"&&tab!=="upcoming")data=collapseColorCards(data);
   const count = data.length,
     pages = Math.max(1, Math.ceil(count / 12));
   page = Math.min(page, pages);
@@ -912,16 +920,16 @@ export function auctionDetail(s, a) {
       ? '<label>Seu lance em reais<input type="number" id="bid-input" min="' +
         nextBid(a) +
         '" max="' +
-        a.base * 15 +
+        (a.base * (c.category==="VIP"?30:15)) +
         '" value="' +
         nextBid(a) +
-        '" step="100"></label>' +
+        '" step="100"></label><div class="auction-estimate" data-auction-estimate data-model="'+esc(c.id)+'"><div class="split"><span>Taxa de leilão (5%)</span><b data-auction-fee>'+BRL(auctionFee(nextBid(a)))+'</b></div><div class="split"><span>Frete</span><b data-auction-freight>'+BRL(auctionQuote(c,nextBid(a)).fee)+'</b></div><div class="split"><strong>Total reservado</strong><strong data-auction-total>'+BRL(auctionQuote(c,nextBid(a)).total)+'</strong></div><small>Entrega por cegonha após encerramento; em caso de superação, a reserva integral é devolvida.</small></div>' +
         btn("Confirmar lance", "bid", 'data-id="' + a.id + '"', "primary")+btn("Lance mínimo atualizado","bid",'data-id="'+a.id+'" data-auto-minimum="true"',"outline")
       : '<p class="muted">' +
         (a.settled
           ? "Resultado finalizado."
           : a.seller === "player"
-            ? "Seu anúncio está em disputa."
+            ? "Seu anúncio está em disputa. Taxa de venda: 5% do lance final."
             : "Você lidera o lote. O valor está reservado até o encerramento.") +
         "</p>") +
     "<h3>Histórico de lances</h3>" +

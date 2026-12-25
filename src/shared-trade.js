@@ -1,3 +1,4 @@
+import {auctionQuote,auctionFee,deliveryQuote,requiresDelivery,enqueueDelivery,advanceTransport,inTransit} from "./transport.js";
 /* Negociações entre contas no Spark.
    Cada conta escreve APENAS o próprio patrimônio. O veículo ou o dinheiro
    fica em custódia antes de publicar; a outra conta resgata no próximo sync.
@@ -19,27 +20,30 @@ export function reserve(s,r){
   }else{
     ensureQuota(s,"purchase");
     if(s.inventory.length+E.reservedSlots(s)>=s.capacity)throw Error("Estoque lotado.");
-    if(!Number.isSafeInteger(r.price)||r.price<1||s.cash<r.price)throw Error("Saldo insuficiente.");
-    s.cash-=r.price;
+    if(r.kind==="bid"){const quote=auctionQuote(getItem(r.modelId),r.price);r.total=quote.total;r.freight=quote.fee;}
+    if(r.kind==="offerCash"&&requiresDelivery(getItem(r.modelId))){r.freight=deliveryQuote(getItem(r.modelId),r.price).fee;r.total=r.price+r.freight;}
+    if(!Number.isSafeInteger(r.price)||r.price<1||s.cash<(r.total||r.price))throw Error("Saldo insuficiente.");
+    s.cash-=(r.total||r.price);
   }
   reservations(s).push(r);E.fillProposals(s);return r;
 }
-function addVehicle(s,u,price){
+function addVehicle(s,u,price,delivery=null){
   if(!u||!getItem(u.modelId))throw Error("Veículo de custódia inválido.");
-  if(s.inventory.some(x=>x.id===u.id))throw Error("Esta unidade já está no estoque.");
-  s.capacity=Math.max(s.capacity,s.inventory.length+1);
-  s.inventory.push({...clone(u),cost:price,acquired:Date.now()});
+  if(s.inventory.some(x=>x.id===u.id)||inTransit(s).some(x=>x.unit.id===u.id))throw Error("Esta unidade já está no estoque.");
+  const unit={...clone(u),cost:price,acquired:Date.now()};
+  if(delivery)enqueueDelivery(s,unit,getItem(u.modelId),delivery);else s.inventory.push(unit);
+  s.capacity=Math.max(s.capacity,s.inventory.length);
 }
 function sale(s,u,price){
   s.cash+=price;s.sales++;s.dailySales++;s.weekSales++;s.revenue+=price;s.profit+=price-(u.cost||0);s.score+=75;s.xp+=75;
   if(getItem(u.modelId)?.category==="Populares")s.popularSales++;
   noteSale(s,price,u.cost||0);
 }
-function purchase(s,vehicle,price){addVehicle(s,vehicle,price);s.purchases++;noteBuy(s);s.score+=20;s.xp+=20;}
+function purchase(s,vehicle,price,delivery=null){addVehicle(s,vehicle,price,delivery|| (requiresDelivery(getItem(vehicle.modelId))?{source:"Connect",price}:null));s.purchases++;noteBuy(s);s.score+=20;s.xp+=20;}
 export function acceptWant(s,vehicle,price){
-  ensureQuota(s,"purchase");if(s.cash<price)throw Error("Saldo insuficiente.");
+  const c=getItem(vehicle.modelId),fee=requiresDelivery(c)?deliveryQuote(c,price).fee:0;ensureQuota(s,"purchase");if(s.cash<price+fee)throw Error("Saldo insuficiente.");
   if(s.inventory.length+E.reservedSlots(s)>=s.capacity)throw Error("Estoque lotado.");
-  s.cash-=price;purchase(s,vehicle,price);E.fillProposals(s);
+  s.cash-=price+fee;purchase(s,vehicle,price+fee,fee?{source:"Connect",price,fee}:null);E.fillProposals(s);
 }
 export function finalListing(l,now=Date.now()){
   if(!l||l.status!=="open"||l.end>now)return l;
@@ -52,17 +56,17 @@ export function settleReservation(s,r,l,now=Date.now()){
   refreshLimits(s,now);l=finalListing(l,now);
   let done=false;
   if(r.kind==="listing"){
-    if(l.status==="sold"){sale(s,r.vehicle,l.price);done=true;}
+    if(l.status==="sold"){sale(s,r.vehicle,l.kind==="auction"?l.price-auctionFee(l.price):l.price);done=true;}
     else if(l.status==="closed"){addVehicle(s,r.vehicle,r.vehicle.cost);done=true;}
   }else if(r.kind==="offerVehicle"){
     if(l.status==="sold"&&l.acceptedOffer===r.id){sale(s,r.vehicle,r.price);done=true;}
     else if(l.status!=="open"){addVehicle(s,r.vehicle,r.vehicle.cost);done=true;}
   }else if(r.kind==="offerCash"){
-    if(l.status==="sold"&&l.acceptedOffer===r.id){purchase(s,l.vehicle,r.price);done=true;}
-    else if(l.status!=="open"){s.cash+=r.price;done=true;}
+    if(l.status==="sold"&&l.acceptedOffer===r.id){purchase(s,l.vehicle,r.total||r.price,r.freight?{source:"Connect",price:r.price,fee:r.freight}:null);done=true;}
+    else if(l.status!=="open"){s.cash+=(r.total||r.price);done=true;}
   }else if(r.kind==="bid"){
-    if(l.bidId!==r.id||l.status==="closed"){s.cash+=r.price;done=true;}
-    else if(l.status==="sold"){purchase(s,l.vehicle,r.price);done=true;}
+    if(l.bidId!==r.id||l.status==="closed"){s.cash+=(r.total||r.price);done=true;}
+    else if(l.status==="sold"){purchase(s,l.vehicle,r.total||r.price,{source:"Leilão de jogadores",price:r.price,fee:r.freight||0,now:l.end});advanceTransport(s,now);done=true;}
   }
   if(done){s.sharedReservations=s.sharedReservations.filter(x=>x!==r);E.fillProposals(s);}
   return done;

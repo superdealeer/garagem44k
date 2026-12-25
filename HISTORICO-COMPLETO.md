@@ -2,7 +2,8 @@
 
 **Versão de referência do inventário abaixo:** Black Edition / Spark 3.9.0
 
-**Atualização posterior:** Spark 4.0 — [Studio 44K, editor de tema e catálogo, correio e painéis flutuantes](STUDIO-44K.md). O catálogo base permanece o mesmo.  
+**Versão atual:** [Spark 4.1 — Natal 2026](ATUALIZACAO-4.1.md), com logística, variantes, compra rápida, administração em categorias e tema claro.  
+**Atualização posterior ao inventário:** Spark 4.0 — [Studio 44K, editor de tema e catálogo, correio e painéis flutuantes](STUDIO-44K.md). O catálogo base permanece o mesmo.  
 **Data do registro:** 25/12/2026 (horário de Brasília)  
 **Base auditada:** [318f42caa5](https://github.com/superdealeer/garagem44k/commit/318f42caa57079c7e6a076ab6135ff15725a33e3)
 

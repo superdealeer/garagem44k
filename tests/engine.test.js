@@ -1,3 +1,4 @@
+import {auctionQuote,inTransit,advanceTransport,transitCount} from "../src/transport.js";
 /** Testes de propriedades e fluxos do domínio, sem navegador nem dependências. */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -41,7 +42,7 @@ test("compra exclusiva exige passe ou fragmentos, leilão não é compra direta"
   E.simPurchase(s, "fragment6");
   E.convertFragments(s,"v34",3);
   E.buyCar(s, "v34");
-  assert(s.inventory.some((u) => u.modelId === "v34"));
+  assert(!s.inventory.some(u=>u.modelId==="v34"));assert(inTransit(s).some(x=>x.unit.modelId==="v34"));
   assert.throws(() => E.buyCar(s, "v37"), /leilão/);
 });
 test("aceitação, troca de entrada e venda conciliam caixa, custo e estoque", () => {
@@ -106,7 +107,7 @@ test("leilão reserva saldo, devolve lance superado, impede lance próprio e dup
   const amount = E.nextBid(a),
     cash = s.cash;
   E.bidAuction(s, a.id, amount);
-  assert.equal(s.cash, cash - amount);
+  assert.equal(s.cash, cash - auctionQuote(getItem(a.modelId),amount).total);
   assert.equal(E.reservedSlots(s), 1);
   assert.throws(() => E.bidAuction(s, a.id, amount), /lidera/);
   E.npcBid(s, a, Date.now());
@@ -124,9 +125,9 @@ test("leilão vencido arremata apenas uma vez; sem lance retorna ao estoque", ()
     n = s.inventory.length;
   E.bidAuction(s, a.id, a.bid);
   assert(E.settleAuction(s, a, a.ends + 1));
-  assert.equal(s.inventory.length, n + 1);
-  assert(!E.settleAuction(s, a, a.ends + 2));
-  assert.equal(s.inventory.length, n + 1);
+  assert.equal(s.inventory.length,n);assert.equal(transitCount(s),1);
+  assert(!E.settleAuction(s,a,a.ends+2));assert.equal(transitCount(s),1);
+  advanceTransport(s,s.transportTrips[0].arrival);assert.equal(s.inventory.length,n+1);
   const id = s.inventory[0].id;
   E.listAuction(s, id);
   const b = s.auctions.at(-1);
@@ -142,7 +143,7 @@ test("limites de leilão: 80% inicial e 1500% final", () => {
   E.bidAuction(s, a.id, a.base * 15);
   assert.equal(a.bid, a.base * 15);
   E.settleAuction(s, a, a.ends + 1);
-  assert(s.inventory.some((u) => u.cost === a.base * 15));
+  assert(inTransit(s).some(x=>x.unit.cost===auctionQuote(getItem(a.modelId),a.base*15).total));
 });
 test("funcionário, reparo, expansão e contas têm efeito financeiro real", () => {
   const s = game(),
@@ -217,7 +218,8 @@ test("NPCs avançam com compras, vendas, estoque real e contas diárias", () => 
 test("CarPass concede todo o catálogo exatamente uma vez e preserva vagas", () => {
  const s=game(); E.simPurchase(s,"pass"); const pass=cars.filter(c=>s.passGrants.includes(c.id));
  assert(pass.length>=30); assert.equal(s.passGrants.length,pass.length);
- assert(pass.every(c=>s.inventory.some(u=>u.modelId===c.id && u.cost===0)));
+ assert(pass.every(c=>inTransit(s).some(x=>x.unit.modelId===c.id&&x.unit.cost===0)));
+ advanceTransport(s,s.transportTrips.at(-1).returnAt);assert(pass.every(c=>s.inventory.some(u=>u.modelId===c.id&&u.cost===0)));
  const n=s.inventory.length; E.migrate(s); E.grantPassCars(s); assert.equal(n,s.inventory.length);
  assert(s.capacity>=n+E.reservedSlots(s));
  const removed=s.inventory.findIndex(u=>u.modelId===pass[0].id);s.inventory.splice(removed,1);
@@ -237,7 +239,7 @@ test("supercoleção reaparece em leilão de sistema e só pode ser revendida em
  const a=s.auctions.find(a=>getItem(a.modelId).category==="Supercoleção");
  E.bidAuction(s,a.id,E.nextBid(a));E.settleAuction(s,a,a.ends+1); E.ensureSpecialAuctions(s,a.ends+1);
  assert(s.auctions.some(x=>!x.settled&&x.modelId===a.modelId&&x.id!==a.id));
- const u=s.inventory.find(u=>u.modelId===a.modelId);
+ advanceTransport(s,s.transportTrips.at(-1).arrival);const u=s.inventory.find(u=>u.modelId===a.modelId);
  assert.throws(()=>E.buyCar(s,a.modelId),/leilão/);
  assert.throws(()=>E.listAuction(s,u.id),/chat/);assert(s.inventory.some(x=>x.id===u.id));
  const c=E.publishAd(s,u.id,"social",getItem(a.modelId).price);assert(c.status==="open");

@@ -19,3 +19,29 @@ export function variantConfig(a,cars,id,prefix=""){
  if(!["visible","locked","hidden"].includes(visibility))throw Error("Visibilidade inválida.");
  return {variantOf:parent||null,variantVisibility:visibility,variantListed:val("variantListed")==="true"||val("variantListed")==="on"||val("variantListed")===true};
 }
+
+// Cor é um atributo da arte cadastrada, nunca um filtro cromático.
+// Só agrupa nomes, marca e ano iguais quando há pelo menos uma cor explícita.
+const norm=v=>String(v||"").trim().toLocaleLowerCase("pt-BR").replace(/\s+/g," ");
+const identity=c=>[norm(c.brand),norm(c.model),c.year].join("|");
+export const colorName=c=>String(c.color||"").trim();
+export function colorGroup(c,cars){
+ const matches=cars.filter(v=>identity(v)===identity(c)&&!variantLocked(v));
+ return matches.some(v=>colorName(v))?matches:[c];
+}
+export function purchaseFamily(c,cars){
+ const family=new Map([[c.id,c]]);
+ for(const v of family.values()){
+  const root=v.variantOf||v.id;
+  for(const x of [...cars.filter(x=>x.id===root||x.variantOf===root),...colorGroup(v,cars)])family.set(x.id,x);
+ }
+
+ return [...family.values()].filter(v=>!variantLocked(v)&&marketListed(v));
+}
+export function colorConfig(value){const s=String(value??"").trim().replace(/\s+/g," ");if(s.length>45||/[<>]/.test(s))throw Error("Nome de cor inválido.");return s;}
+
+export function collapseColorCards(rows){
+ const seen=new Set(),out=[];
+ for(const c of rows){const group=colorGroup(c,rows);if(group.length<2||c.variantListed){out.push(c);continue;}const k=identity(c);if(!seen.has(k)){seen.add(k);out.push(group.find(v=>!colorName(v)&&!v.variantListed)||group.find(v=>!v.variantListed)||c);}}
+ return [...new Map(out.map(x=>[x.id,x])).values()];
+}

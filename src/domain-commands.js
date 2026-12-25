@@ -60,7 +60,7 @@ export function adminEdit(s,args,role){
  switch(args.operation){
   case "pack":return E.simPurchase(s,id(args.pack));
   case "resources":for(const k of ["cash","pistons","fragments","level","capacity","xp","score","megaphones","ipvaTokens","superTokens","vipPoints","tuningParts"])if(args[k]!==""&&args[k]!=null)s[k]=amount(args[k]);s.capacity=Math.max(s.capacity,s.inventory.length+E.reservedSlots(s));return;
-  case "addCar":{const c=getItem(id(args.model));if(!cars.includes(c))throw Error("Modelo inválido.");const n=amount(args.quantity);if(n<1||n>50)throw Error("Quantidade entre 1 e 50.");for(let i=0;i<n;i++)s.inventory.push({id:E.uid(),modelId:c.id,cost:0,condition:100,acquired:Date.now()});s.capacity=Math.max(s.capacity,s.inventory.length+E.reservedSlots(s));return;}
+  case "addCar":{const c=getItem(id(args.model));if(!cars.includes(c))throw Error("Modelo inválido.");const n=amount(args.quantity);if(n<1||n>50)throw Error("Quantidade entre 1 e 50.");for(let i=0;i<n;i++)E.deliverGrant(s,c,"Entrega administrativa");s.capacity=Math.max(s.capacity,s.inventory.length+E.reservedSlots(s));return;}
   case "removeCar":{const idx=s.inventory.findIndex(u=>u.id===args.unit);if(idx<0)throw Error("Unidade indisponível.");s.inventory.splice(idx,1);E.fillProposals(s);return;}
   case "rename":s.name=name(args.name);return;
   case "vip":s.vipLevel=3;if(s.vipUntil>Date.now())throw Error("VIP já ativo. Revogue antes de conceder novo período.");s.vipStartedAt=Date.now();s.vipUntil=s.vipStartedAt+30*86400000;s.vipHistory??=[];s.vipHistory.push({start:s.vipStartedAt,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);s.vip=true;E.grantPassCars(s);return;

@@ -1,10 +1,12 @@
-# Garagem 44K — Black Edition · Spark 4.0
+# Garagem 44K — Natal · Spark 4.1
 
 Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebase Authentication e Cloud Firestore**. O aplicativo Web já está configurado para o projeto público Web garagem44k fornecido pelo proprietário. Não utiliza Cloud Functions, Cloud Scheduler, Admin SDK, Storage ou dependências npm de backend. Os módulos Firebase Web 12.6.0 são distribuídos localmente, com licença e cabeçalhos originais, para não depender de uma CDN externa durante o login.
 
 **Se já utiliza uma versão anterior**, mantenha o banco e as contas existentes. Para o Studio e o correio da Spark 4.0, publique as regras atualizadas do Firestore incluídas neste arquivo. Em uma instalação nova, habilite também Authentication por e-mail/senha. Veja CONFIGURAR-FIREBASE.md. As regras da Beta 3.0 bloqueavam toda escrita do cliente e são incompatíveis com esta edição.
 
 ## Documentação do projeto
+
+- **[Notas da Spark 4.1 — Natal](ATUALIZACAO-4.1.md)** — compras rápidas, variantes, cegonha, taxas, administração e novo visual.
 
 - **[Studio 44K: manual do editor](STUDIO-44K.md)** — [abrir editor](https://superdealeer.github.io/garagem44k/studio.html), tema, catálogo, calendário de mercado, correio e painéis. Publique as regras atualizadas do Firestore para restringir os novos campos ao admin.
 
@@ -62,7 +64,7 @@ Carreira por XP, árvore de pesquisas, temporada de março, benefícios resgatá
 - Nenhuma coleção, imagem nova, migração destrutiva ou serviço Firebase adicional. Consulte ATUALIZACAO-3.3.md.
 
 ## Testes
-**Spark 4.0: 92/92 testes Node aprovados** (88 anteriores + 4 novos). Spark 3.9: 88/88 testes Node aprovados na verificação do histórico de 25/12/2026. Na homologação histórica da Spark 3.3, 64 testes Node foram aprovados (56 anteriores + 8 sobre as melhorias). Naquela base foram executados também tests/browser-smoke.py (12 telas e o modal de negociação em 1440, 390 e 360 px, tutorial e flip), tests/firestore-emulator.mjs (SDK 12.6.0 e regras no emulador) e tests/browser-firebase.py (cadastro, compra, negociação com bônus, login móvel e reload pela interface). O projeto demo isolado foi usado nos testes de nuvem; nenhum dado de produção foi alterado. Os testes históricos com navegador e emuladores não equivalem a uma nova homologação autenticada da 3.9 no Firebase de produção. Consulte HOMOLOGACAO.md.
+**Spark 4.1: 97/97 testes Node aprovados**. Spark 4.0: 92/92 testes Node aprovados (88 anteriores + 4 novos). Spark 3.9: 88/88 testes Node aprovados na verificação do histórico de 25/12/2026. Na homologação histórica da Spark 3.3, 64 testes Node foram aprovados (56 anteriores + 8 sobre as melhorias). Naquela base foram executados também tests/browser-smoke.py (12 telas e o modal de negociação em 1440, 390 e 360 px, tutorial e flip), tests/firestore-emulator.mjs (SDK 12.6.0 e regras no emulador) e tests/browser-firebase.py (cadastro, compra, negociação com bônus, login móvel e reload pela interface). O projeto demo isolado foi usado nos testes de nuvem; nenhum dado de produção foi alterado. Os testes históricos com navegador e emuladores não equivalem a uma nova homologação autenticada da 3.9 no Firebase de produção. Consulte HOMOLOGACAO.md.
 
 Confira a documentação e o roteiro de testes antes de divulgar.
 

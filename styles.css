@@ -3501,3 +3501,142 @@ body{font-size:15px}
 .theme-custom-colors .panel,.theme-custom-colors .car-card{border-radius:var(--radius)}
 .screen-enter{animation:screen-enter .23s ease-out both}@keyframes screen-enter{from{opacity:.6;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.screen-enter{animation:none}}
+
+/* SPARK 4.1 — Aurora: superfícies claras, navegação preta e azul elétrico.
+   A arte automotiva permanece em molduras escuras para preservar seu contraste. */
+:root{color-scheme:light;--bg:#f3f6fb;--sidebar:#0e1420;--panel:#ffffff;--panel2:#eff4fc;--line:#dbe3ef;--line-soft:#e6edf6;--text:#162035;--muted:#52657d;--accent:#1767ed;--accent2:#1054c4;--green:#13845e;--red:#c9364f;--beta-line:#dce5f0;--beta-glow:#dbeaff;--radius:17px;--shadow:0 12px 30px #193d6d0c;font-family:"Segoe UI",Inter,system-ui,sans-serif}
+body{background:var(--bg);color:var(--text)}
+.workspace{background-color:var(--bg);background-image:radial-gradient(ellipse at 82% 0%,#dceaff 0%,transparent 48%)}
+.sidebar,.theme-custom-colors .sidebar{background:linear-gradient(165deg,#151e2d,#080d15 63%);color:#f7f9ff;border-color:#202d42;box-shadow:5px 0 22px #12223d16}
+.sidebar .nav-item,.sidebar .brand,.sidebar .account-row,.sidebar .side-division,.sidebar .studio-side-link{color:#edf4ff}
+.sidebar .side-section,.sidebar .account-row small,.sidebar .brand small{color:#a1b4cf}
+.sidebar .nav-item.active,.sidebar .nav-item.active[data-page="chat"]{background:linear-gradient(95deg,#1a4c98,#152b4a);border-color:#3476d1;color:#fff;box-shadow:inset 3px 0 #52a5ff,0 6px 17px #0003}
+.sidebar .nav-item:hover{background:#1b304c;color:#fff}
+.sidebar .logo,.logo{background:linear-gradient(145deg,#73b8ff,#145df2);color:#fff;box-shadow:0 5px 18px #236af184}
+.sidebar .career-badge{background:#142238;color:#deeaff;border-color:#263e60}.sidebar .career-badge b{color:#81bfff}.sidebar .avatar{color:#fff;background:#2359a2}
+.topbar,.theme-custom-colors .topbar{color:var(--text);background:#fffffff0;border-bottom:1px solid var(--line);box-shadow:0 6px 22px #1b355e0b}
+.topbar .breadcrumb,.topbar>.career-badge{background:#f1f6fe;color:#233c64;border-color:#d5e1f2}.topbar .career-badge b{color:#155bd2}.topbar .career-badge small,.topbar .breadcrumb{color:#456288}
+.top-balances strong,.topbar .top-balances strong{color:var(--text)}.top-balances small{color:#546b8c}
+.panel,.stat,.swipe-card,.intro-card,.modal,.car-card:not(.vehicle-flip-card){color:var(--text);background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 24px #193b6d0d}
+.panel h2,.panel h3,.section-title{letter-spacing:-.025em}
+.content,.floating-content{color:var(--text)}
+.content .muted,.panel p,.panel small,.modal .muted{color:var(--muted)}
+.btn.primary,.theme-custom-colors .btn.primary{background:linear-gradient(125deg,var(--accent),var(--accent2));border:1px solid #0c54ce;color:white!important;box-shadow:0 5px 16px #1261dc2c;font-weight:700}
+.btn.primary:hover{background:linear-gradient(125deg,#3985ff,#124ac4);box-shadow:0 6px 23px #1261dc45}
+.btn.outline,.btn.ghost{background:#fff;color:#234369;border:1px solid #c9d7e9}
+.btn.outline:hover,.btn.ghost:hover{background:#e8f2ff;border-color:#8db6f1;color:#104caa}
+.btn.danger{background:#fff0f3;color:#a9203b;border:1px solid #e5a2b0}
+.btn:disabled,.btn[disabled]{color:#67768c!important;background:#e9edf4!important;border-color:#dae2ec!important;box-shadow:none!important;opacity:.8}
+input,select,textarea{background:#f7faff;color:#192945;border:1px solid #cbd9ec;border-radius:9px;accent-color:#1767ed}
+input::placeholder,textarea::placeholder{color:#74859d}
+.tabs{background:#e9f0fa;border-color:#d2e0f1;box-shadow:none}
+.tabs .btn.active,.btn.active{background:#195acf;color:white;border-color:#1556c7;box-shadow:0 3px 9px #1661ef24}
+.tabs .btn.ghost{background:transparent;border-color:transparent;color:#3b5275}
+.progress{background:#e1e9f3;border-color:#c9d8eb}.progress i{background:linear-gradient(90deg,#1563ec,#67bcff);box-shadow:0 0 9px #4593ff60}
+.orange,.car-price strong,.beta-lottery strong,.launch-clock{color:#1359c4!important}.positive,.tag.good{color:#117a53}
+.tag{background:#e8f1fe;color:#29518a;border-color:#c9dcf8}.tag.good{background:#e8faef;border-color:#a5dcbf}.tag.bad{background:#ffedf0;color:#ab2942;border-color:#efb8c2}
+.modal header,.floating-header{background:#fff;color:#172641;border-bottom:1px solid #dce6f2}
+.modal-body{color:var(--text)}.close{background:#eaf0fa;color:#233951;border-color:#c8d8eb}
+.floating-panel.workspace{box-shadow:0 18px 80px #06152e53;border-color:#d7e3f3;background:#f3f6fb}
+.floating-header .eyebrow{color:#2167c8!important}
+.workspace .content>.page-heading{color:#fff;background-color:#101c31;border-color:#243f67;box-shadow:0 8px 24px #18365d24}
+.workspace[data-screen="profile"] .content>.page-heading{color:var(--text);background:transparent;box-shadow:none;border-color:var(--line)}
+.workspace .content>.page-heading h1{font-weight:800;letter-spacing:-.045em}
+.workspace[data-screen="profile"] .content>.page-heading h1{color:var(--text);text-shadow:none}
+.workspace[data-screen="profile"] .content>.page-heading p{color:var(--muted);text-shadow:none}
+.workspace .page-heading p{color:#d8e6fa}
+.workspace .page-heading .btn.outline{background:#102443cf;color:#fff;border-color:#7da7d9}
+.workspace[data-screen="transport"]{--screen-hero:url(assets/hero-market.webp)}
+/* Cinematic panels: intentional dark islands within the white dashboard. */
+.panel.profile-banner,.promo-banner,.launch-banner,.announcement-banner,.march-hero,.career-hero,.rank-hero,.vip-progress,.mission-board-hero,.transport-status,.landing-hero{color:#f7fbff;background-color:#132942}
+.promo-banner,.launch-banner,.announcement-banner,.march-hero,.career-hero,.rank-hero,.vip-progress,.mission-board-hero{border-color:#305685;background-image:linear-gradient(115deg,#102038fa,#1c3c67e0)}
+.panel.profile-banner p,.promo-banner p,.launch-banner p,.announcement-banner p,.march-hero p,.career-hero p,.rank-hero p,.vip-progress p,.mission-board-hero p,.transport-status p,.profile-banner small,.career-hero small,.rank-hero small{color:#c4d8f5}
+.profile-banner .orange,.promo-banner .orange,.launch-banner .orange,.announcement-banner .orange,.march-hero .orange,.career-hero .orange,.mission-board-hero .orange,.transport-status .eyebrow,.launch-banner .launch-clock,.march-hero .season-countdown strong{color:#8bc8ff!important}
+.promo-banner,.launch-banner,.announcement-banner,.march-hero,.career-hero{overflow:hidden}
+.profile-banner strong,.profile-banner .tag,.career-hero strong,.season-countdown strong{color:#b4ddff}
+.profile-banner .btn.outline,.career-hero .career-badge,.vip-progress .btn.outline{background:#122848c9;color:#e9f4ff;border-color:#5379aa}
+.vip-progress{background-image:linear-gradient(100deg,#101d35ef,#14375b8a),url(assets/hero-club.webp);background-size:cover}
+.mission-board{background:#f4f7fd;border-color:#d2deef;--mission-line:#699fe7;box-shadow:0 10px 36px #15336316}
+.mission-board-hero{background-image:linear-gradient(100deg,#101e35f5,#19437eaa),url(assets/hero-events.webp);background-size:cover}
+.mission-track-card{background:#fff;color:#172645;border-color:#d5e0ef;box-shadow:0 4px 12px #1a366510}
+.mission-track-card.mission-premium{background:linear-gradient(140deg,#edf5ff,#ffffff);border-color:#7dabe9}
+.mission-track-label,.mission-premium .mission-track-label{color:#34649d}
+.mission-track-body::before{background:linear-gradient(#70a8f1,#235ac9)}
+.mission-milestone{background:#f1f6ff;border-color:#91b7ee;box-shadow:0 3px 12px #15346516}.mission-milestone b,.mission-milestone small{color:#24549b}.mission-milestone.reached{background:#e0f8ea;border-color:#8cd2ab}
+.mission-track-nav{background:#fff;border-color:#dae4f0}.mission-track-nav>span,.mission-track-nav small,.mission-track-head{color:#315175}
+.mission-track-card h3{color:#142743}
+.vehicle-flip-card{color:#eff6ff;--text:#eff6ff;--muted:#c2d4e9}
+.vehicle-front,.vehicle-back{border-color:#48698e}
+.vehicle-front-price b,.vehicle-back-price strong,.vehicle-brand,.vehicle-front-hint,.vehicle-front-hint span{color:#a9d2ff!important}
+.vehicle-front:hover,.vehicle-front:focus-visible{border-color:#3f98ff}
+.vehicle-back .btn.outline{background:#1d3553;color:#e9f3ff;border-color:#46678b}
+.vehicle-back .btn.primary,.vehicle-quick-action .btn.primary{color:#fff!important}
+.vehicle-back .vehicle-spec{background:#1a2b42;border-color:#3b5271;color:#edf4ff}
+.vehicle-back .vehicle-spec small,.vehicle-back .muted{color:#b5c8de}
+.vehicle-back .vehicle-expand{color:#96c8ff}
+.car-card:not(.vehicle-flip-card):hover{border-color:#88b6ef;box-shadow:0 12px 24px #1b4e8e1a}
+.event-overlay,.collection-copy{color:#f7fbff}.event-overlay h2,.collection-copy h3,.collection-copy small{color:white}
+.pack-visual,.transport-strip,.admin-studio-link{background-size:cover;background-position:center}
+.pack-visual{color:#fff}.pack-visual .pack-symbol{color:#9ed1ff}
+.unlock-grid .panel{min-height:120px;position:relative;overflow:hidden;padding-top:64px;isolation:isolate}
+.unlock-grid .panel::before{content:"";position:absolute;inset:0 0 auto;height:55px;background:linear-gradient(0deg,#0c1c35b0,#0c1c3530),url(assets/hero-auction.webp) center/cover}
+.unlock-grid .panel:nth-child(2)::before{background-image:linear-gradient(0deg,#0c1c35b0,#0c1c3530),url(assets/hero-sales.webp)}
+.unlock-grid .panel:nth-child(3)::before{background-image:linear-gradient(0deg,#0c1c35b0,#0c1c3530),url(assets/hero-events.webp)}
+.unlock-grid .panel:nth-child(4)::before{background-image:linear-gradient(0deg,#0c1c35b0,#0c1c3530),url(assets/hero-club.webp)}
+.unlock-grid small{color:#426183}
+.research-node,.research-node.done{background:#fff;border-color:#c5d9f1;color:#1e3358}.research-node.done{background:#e7f8ef;border-color:#9ed8b9}.research-node p,.research-node small,.research-branch>h3{color:#3c5f89}
+.research-node.ready,.research-node.working{border-color:#70a5f2;box-shadow:0 0 15px #2e7bf52b}
+.swipe-card .proposal-top,.swipe-card .proposal-meta,.swipe-card .proposal-spec{color:#182c4d}
+.swipe-card .request-body,.swipe-card .request-panel,.swipe-card .request-list,.swipe-card .request-footer,.swipe-card .request-item{background:#f3f7ff;color:#1e3559;border-color:#d5e2f1}
+.request-preference,.deal-preference-note{background:linear-gradient(135deg,#e4efff,#f7fbff);border-color:#a5c7f4;box-shadow:none}
+.preference-top .request-label,.preference-bottom strong,.preference-bottom small,.deal-preference-note b,.deal-preference-note small{color:#1c4d8b}
+.preference-bonus,.stock-bonus{background:#1965e5;color:#fff}
+.chat-layout,.chat-list,.chat-main,.chat-item,.chat-car,.chat-header,.connect-address,.chat-compose{background:#fff;color:#182d4a;border-color:#d7e3f4}
+.chat-item.selected{background:#e4efff;color:#1254bf;border-color:#a2c3f1}
+.deal-modal,.deal-modal .deal-left,.deal-modal .deal-form,.deal-stock-item,.deal-toggle{background:#fff;color:#1c3150;border-color:#c4d6ee}
+.deal-modal .deal-outcome{background:linear-gradient(145deg,#133d7c,#0c2148);color:#edf5ff}
+.deal-modal .deal-outcome .muted,.deal-modal .deal-outcome small,.deal-modal .deal-outcome p{color:#cee0ff}
+.deal-form .deal-amount label [data-deal-formatted]{color:#155cc8}
+.deal-risk-text{color:#476787}.deal-modal .deal-payment-tag.safe{color:#117249}.deal-modal .deal-payment-tag.risky{color:#ba2b42}
+.campaign-reward-fields,.variant-entry,.broadcast-feed>div{background:#f1f6ff;color:#233e64;border-color:#d2e2f8}
+.variant-entry details>summary{color:#165ac5}
+.category-cover{position:relative;min-height:170px;border-radius:16px;overflow:hidden;margin:0 0 16px;background:#142442;color:#fff;display:flex;align-items:center;padding:25px;isolation:isolate}
+.category-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.category-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#09172de8,#0c25435c);z-index:-1}
+.category-cover p{max-width:600px;color:#dfeaff}
+.admin-workspace{display:grid;grid-template-columns:minmax(175px,225px) minmax(0,1fr);align-items:start;gap:18px}
+.admin-subnav{display:flex;flex-direction:column;gap:8px;padding:13px;border:1px solid #dbe5f1;border-radius:15px;background:#fff;position:sticky;top:99px}
+.admin-subnav .btn{white-space:normal;text-align:left;justify-content:flex-start;min-height:42px}
+.admin-section{min-width:0;display:grid;gap:15px}.admin-section-title{padding:5px 0}.admin-section-title h2{font-size:22px;margin:0;color:#172743}
+.admin-category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:14px}
+.admin-category{overflow:hidden}.admin-category>img{width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:12px;margin-bottom:10px}.admin-category details{margin-top:8px;border-top:1px solid var(--line);padding:9px 0}
+.admin-studio-link{background-image:linear-gradient(90deg,#fff 15%,#ffffffe0 60%,#ffffff00),url(assets/hero-club.webp);min-height:160px}
+.purchase-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.purchase-choice{background:#fff;border:1px solid #ccdaec;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.purchase-choice>div:last-child{display:grid;gap:8px;padding:14px;flex:1}.purchase-choice h3{margin:0;line-height:1.16;color:#182d4b}
+.purchase-choice-art{width:100%;aspect-ratio:16/10;overflow:hidden;background:#171f2d;border-radius:10px}
+.purchase-choice .purchase-choice-art{border-radius:0}.purchase-choice-art>*{width:100%;height:100%}
+.purchase-choice strong,.purchase-total strong{font-size:19px;color:#155ccc}
+.purchase-specs{display:flex;flex-wrap:wrap;gap:5px}.purchase-specs b{font-size:11px;background:#eaf2ff;padding:4px 6px;border-radius:6px;color:#305e97}
+.purchase-summary{display:grid;gap:10px}.purchase-summary .purchase-choice-art{max-height:250px}.purchase-summary .split,.auction-estimate .split{border-bottom:1px solid #e6edf6;padding:8px 0}
+.auction-estimate{background:#eef5ff;padding:12px;border-radius:12px;color:#214676;border:1px solid #c7dcf6}
+.transport-strip,.transport-status{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:linear-gradient(95deg,#102848fa,#194b82c9),url(assets/hero-market.webp) center/cover;padding:20px;border-radius:16px;margin-bottom:16px;color:#fff}
+.transport-strip .eyebrow{color:#a9d2ff}.transport-strip h3,.transport-strip p,.transport-status h2,.transport-status p{margin:5px 0;color:#eef7ff}
+.transport-status>div:nth-child(n+2){display:grid;gap:3px;background:#0c2344b0;border:1px solid #6689b6;border-radius:12px;padding:12px 18px}.transport-status strong{font-size:28px;color:#92c8ff}.transport-status span{font-size:12px}
+.transport-timeline{display:grid;gap:13px}.transport-trip.current{border-color:#84b4f5;box-shadow:0 8px 24px #1465dd14}.transport-trip header h3{margin:6px 0}
+.transport-clock{color:#1558c2;font-variant-numeric:tabular-nums;font-size:clamp(16px,3vw,23px)}
+.route-line{display:flex;align-items:center;gap:10px;color:#426589;font-size:12px;margin:14px 0}.route-line>div{flex:1}
+.transport-cargo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.transport-car,.transport-history{display:flex;align-items:center;gap:10px;min-width:0;border:1px solid #d8e4f5;border-radius:10px;padding:9px;background:#f2f7ff}
+.transport-car [data-model-image],.transport-history [data-model-image],.transport-car .vehicle-photo-frame,.transport-history .vehicle-photo-frame,.transport-car .studio-scene,.transport-history .studio-scene{width:90px;height:70px;flex:0 0 90px;overflow:hidden;border-radius:8px;object-fit:contain}
+.transport-car>div,.transport-history>div{min-width:0}.transport-car small,.transport-history small{display:block;overflow-wrap:anywhere}
+.transport-empty-slot{display:grid;place-items:center;padding:12px;border:1px dashed #a7bdd8;border-radius:10px;color:#5c7597}.transport-history{margin:7px 0}.transport-history>.tag{margin-left:auto}
+.nav-alert{background:#52acff;box-shadow:0 0 10px #36a3ff;animation:blue-pulse 1.8s infinite}.event-ready .btn.primary,.transport-trip.current .transport-clock{animation:blue-pulse 2.3s infinite}
+@keyframes blue-pulse{50%{filter:brightness(1.12);text-shadow:0 0 12px #62afff80;box-shadow:0 0 12px #49a1ff45}}
+@media(max-width:850px){.admin-workspace{grid-template-columns:1fr}.admin-subnav{position:static;flex-direction:row;overflow:auto;white-space:nowrap;padding:9px}.admin-subnav .btn{flex:0 0 auto}.transport-status{padding:15px}}
+@media(max-width:520px){.transport-cargo{grid-template-columns:1fr}.transport-car [data-model-image],.transport-history [data-model-image]{width:74px;flex-basis:74px}.purchase-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.purchase-choice>div:last-child{padding:9px}.purchase-choice h3{font-size:14px}.purchase-choice .btn{white-space:normal;padding:8px;font-size:12px}.transport-status>div:nth-child(n+2){flex:1;min-width:110px}.admin-section-title h2{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.nav-alert,.event-ready .btn.primary,.transport-trip.current .transport-clock{animation:none!important}}
+/* Imagens editoriais personalizadas e campos de administração */
+.event-custom-image,.announcement-art>img{width:100%;height:100%;object-fit:cover;display:block}
+.admin-section details,.mail-edit-form{margin-top:12px}.admin-section details>summary,.studio-mail details>summary{cursor:pointer;color:#1458b7;font-weight:650;padding:9px 0}
+.deal-modal .deal-toggle b,.deal-modal .deal-toggle small,.deal-modal .deal-amount-caption{color:#31517a}

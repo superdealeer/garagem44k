@@ -1,3 +1,4 @@
+import {inTransit,transitCount,advanceTransport} from "../src/transport.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../src/engine.js";
@@ -29,13 +30,13 @@ test("temporada março: 8 renders, acesso antecipado, bônus único mesmo para m
  assert(!availableAt(list[0],s,MARCH_PASS-1));assert(!purchaseBlock(list[0],s,MARCH_PASS));
  E.grantPassCars(s,MARCH_RELEASE-1);assert.equal(s.marchGrants.length,0);
  E.grantPassCars(s,MARCH_RELEASE);assert.equal(s.marchGrants.length,8);
- for(const c of list)assert.equal(s.inventory.filter(u=>u.modelId===c.id).length,1);
+ for(const c of list)assert.equal(inTransit(s).filter(x=>x.unit.modelId===c.id).length,1);
  E.grantPassCars(s,MARCH_RELEASE+86400000);assert.equal(s.marchGrants.length,8);
  const vip=E.newGame();vip.vipUntil=MARCH_RELEASE+86400000;assert(!availableAt(list[0],vip,MARCH_VIP-1));assert(availableAt(list[0],vip,MARCH_VIP));
 });
 test("Super Colecionador e Super Concessionária migram uma vez preservando o estoque",()=>{
  const s=E.newGame();s.club=true;s.superCollector=true;
- E.grantClubCollector(s);const n=s.inventory.length,p=s.pistons;assert(s.clubWelcome&&s.collectorModels.length===cars.length);assert(n>=cars.length*5);assert.equal(p,30500);E.grantClubCollector(s);assert.equal(s.inventory.length,n);assert.equal(s.pistons,p);
+ E.grantClubCollector(s);const n=s.inventory.length+transitCount(s),p=s.pistons;assert(s.clubWelcome&&s.collectorModels.length===cars.length);assert(n>=cars.length*5);assert.equal(p,30500);E.grantClubCollector(s);assert.equal(s.inventory.length+transitCount(s),n);assert.equal(s.pistons,p);
 });
 test("recompensas base baixas, VIP mais 30%, e campos restritos a administrador",()=>{
  const s=E.newGame();const r=E.rewardFor(10,false,s);s.vipUntil=Date.now()+86400000;
