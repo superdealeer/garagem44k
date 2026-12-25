@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#101418" />
     <title>Garagem 44K — Black Edition · Spark 3.4</title>
     <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=3.4" />
   </head>
   <body>
     <div id="app" aria-live="off">
@@ -14,6 +14,38 @@
     </div>
     <div id="modal-root"></div>
     <div id="toast" role="status" aria-live="polite"></div>
-    <script type="module" src="src/app.js"></script>
+    <!-- A import map keeps all first-party modules on one release, avoiding mixed CDN caches. -->
+    <script type="importmap">
+{
+  "imports": {
+    "./src/app.js": "./src/app.js?v=3.4",
+    "./src/beta-ui.js": "./src/beta-ui.js?v=3.4",
+    "./src/beta.js": "./src/beta.js?v=3.4",
+    "./src/broadcast.js": "./src/broadcast.js?v=3.4",
+    "./src/card-interactions.js": "./src/card-interactions.js?v=3.4",
+    "./src/catalog.js": "./src/catalog.js?v=3.4",
+    "./src/deal-ui.js": "./src/deal-ui.js?v=3.4",
+    "./src/domain-commands.js": "./src/domain-commands.js?v=3.4",
+    "./src/engine.js": "./src/engine.js?v=3.4",
+    "./src/expansion-media.js": "./src/expansion-media.js?v=3.4",
+    "./src/expansion.js": "./src/expansion.js?v=3.4",
+    "./src/firebase-config.js": "./src/firebase-config.js?v=3.4",
+    "./src/lottery.js": "./src/lottery.js?v=3.4",
+    "./src/march.js": "./src/march.js?v=3.4",
+    "./src/media.js": "./src/media.js?v=3.4",
+    "./src/negotiation.js": "./src/negotiation.js?v=3.4",
+    "./src/progression-ui.js": "./src/progression-ui.js?v=3.4",
+    "./src/progression.js": "./src/progression.js?v=3.4",
+    "./src/render-atlas.js": "./src/render-atlas.js?v=3.4",
+    "./src/season.js": "./src/season.js?v=3.4",
+    "./src/shared-trade.js": "./src/shared-trade.js?v=3.4",
+    "./src/storage.js": "./src/storage.js?v=3.4",
+    "./src/ui.js": "./src/ui.js?v=3.4",
+    "./src/vehicle-cards.js": "./src/vehicle-cards.js?v=3.4",
+    "./src/views.js": "./src/views.js?v=3.4"
+  }
+}
+    </script>
+    <script type="module" src="src/app.js?v=3.4"></script>
   </body>
 </html>
