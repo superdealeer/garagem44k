@@ -1,13 +1,13 @@
-# Publicar Garagem 44K Black Edition
-## Maneira simples (não precisa de terminal)
-1. Extraia o ZIP. A raiz do repositório deve conter **index.html**, **styles.css**, **src/** e **assets/**. Não suba o ZIP fechado e não deixe esses arquivos escondidos dentro de uma segunda pasta.
-2. Entre no seu repositório GitHub. Em **Add file → Upload files**, envie os arquivos e pastas extraídos (inclua .nojekyll). Faça o commit na branch principal.
-3. Abra **Settings → Pages → Build and deployment → Source**. Escolha **Deploy from a branch**; escolha **main** (ou a branch principal) e **/(root)**. Clique Save.
-4. Aguarde o deploy terminar. Na mesma tela, o GitHub mostra a URL da página. Abra essa URL (não a página github.com com o código).
-5. Se o navegador ficar na página de carregamento, abra F12 → Console/Network e confirme se index.html, styles.css e src/app.js retornaram HTTP 200. Caminhos são relativos; não altere por caminhos /src/ ou /assets/.
-## Maneira automatizada
-O ZIP inclui .github/workflows/pages.yml. Se usar o arquivo, em Settings → Pages → Source selecione **GitHub Actions** em vez de Deploy from a branch. Em Actions, abra Publicar Garagem 44K e execute Run workflow. Os testes rodam antes da publicação.
-## Modo local sem conta real
-Abra um terminal na pasta e rode `python -m http.server 8080`, depois acesse http://localhost:8080. Não abra o index.html diretamente no Windows porque módulos JS precisam de HTTP.
-A versão pronta para Pages não precisa de Node para jogar. LocalStorage mantém dados por navegador e origem; um save de localhost não aparece automaticamente no domínio do GitHub Pages. Firebase permanece opcional, desativado por padrão. Para habilitar, consulte README e src/firebase-config.js; configure Authentication, Firestore, domínio autorizado e regras do seu projeto.
-O jogo não usa checkout real, API paga, cartão, Pix, anúncios reais ou Cloud Functions.
+# GitHub Pages — Garagem 44K Spark 3.1
+
+1. Primeiro configure Authentication e publique as regras Firestore conforme CONFIGURAR-FIREBASE.md. Não precisa Cloud Functions.
+2. Extraia o ZIP. A raiz do repositório deve conter index.html, styles.css, src/, assets/, tests/, package.json, firebase.json, firestore.rules e .github/. Use o projeto novo Spark inteiro; não misture os arquivos antigos da Beta 3.0.
+3. Faça commit na branch main. Em Settings → Pages → Source selecione GitHub Actions. O workflow Publicar Garagem 44K já foi incluído: executa npm test e publica os arquivos estáticos. 
+4. Pegue a URL exibida em Settings → Pages e autorize o domínio no Authentication.
+5. Não envie contas de serviço, senhas ou .env. A configuração Web fornecida já está preenchida (não é credencial de admin).
+6. Teste o tutorial, login, cadastro e admin em duas contas.
+
+O GitHub Pages tem restrições para sites comerciais e transações confidenciais. Use-o para estudo compatível com os termos do serviço; para uso público monetizado, prefira hospedagem apropriada. O arquivo firebase.json inclui configuração opcional de hospedagem estática Firebase, mas não exige habilitá-la. Se compartilhar apenas o link a pessoas conhecidas, isso não constitui controle de acesso real.
+
+## Hospedagem estática opcional Firebase (não é requisito)
+O código pode ficar no GitHub mesmo se hospedar em outro serviço. Para Firebase Hosting: crie a pasta public, copie index.html, styles.css, src e assets para ela, e execute npx firebase-tools deploy --project garagem44k --only hosting. Hosting tem cotas próprias, não requer Functions. Use esta alternativa somente se desejar trocar o GitHub Pages como hospedagem.

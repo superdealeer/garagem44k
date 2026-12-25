@@ -1,3 +1,4 @@
+> Arquivo histórico do design anterior. Para configuração da Beta 3, consulte README.md.
 # Garagem 44K — Black Edition 2.2 — Cards 3D
 Projeto didático independente, mantendo os IDs da versão inicial e o motor original em módulos.
 ## Cartões 2.2

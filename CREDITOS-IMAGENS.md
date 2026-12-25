@@ -61,3 +61,6 @@ A imagem da capa foi obtida de [Unsplash](https://images.unsplash.com/photo-1492
 
 ## Black Edition — imagens conceituais
 Os arquivos *-showroom.webp foram gerados como ilustrações conceituais da Garagem 44K, sem relação comercial com as montadoras; são renders 2D de aparência 3D, não fotografias oficiais. Desde a versão 2.1 todos os 142 automóveis usam essas ilustrações; o catálogo conserva as referências de modelo na Wikipédia. Algumas fotos de referência da versão original podem retratar outro ano/versão da mesma família. Referências adicionais remotas e seus links de autoria/licença estão em src/expansion-media.js.
+
+## Beta 3.0 — Temporada 2 e colecionáveis
+season-2027.webp, collection-3d.webp e collection-premium.webp: ilustrações conceituais geradas para a Garagem 44K, otimizadas em WebP. Não são fotografias oficiais. Os novos modelos incluem projeções, edições conceituais e nomes para jogabilidade. Divo 2027 é edição ficcional. A seleção não representa todos os lançamentos confirmados; dados oficiais devem ser conferidos com as montadoras.
