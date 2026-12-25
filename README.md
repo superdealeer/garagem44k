@@ -2,7 +2,7 @@
 
 Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebase Authentication e Cloud Firestore**. O aplicativo Web já está configurado para o projeto público Web garagem44k fornecido pelo proprietário. Não utiliza Cloud Functions, Cloud Scheduler, Admin SDK, Storage ou dependências npm de backend. Os módulos Firebase Web 12.6.0 são distribuídos localmente, com licença e cabeçalhos originais, para não depender de uma CDN externa durante o login.
 
-**Se já utiliza a Spark 3.2**, não é necessário mudar as regras nem recriar o banco. Em uma instalação nova, publique as regras do Firestore incluídas neste arquivo e habilite Authentication por e-mail/senha. Veja CONFIGURAR-FIREBASE.md. As regras da Beta 3.0 bloqueavam toda escrita do cliente e são incompatíveis com esta edição.
+**Se já utiliza uma versão anterior**, mantenha o banco e as contas existentes. Para o Studio e o correio da Spark 4.0, publique as regras atualizadas do Firestore incluídas neste arquivo. Em uma instalação nova, habilite também Authentication por e-mail/senha. Veja CONFIGURAR-FIREBASE.md. As regras da Beta 3.0 bloqueavam toda escrita do cliente e são incompatíveis com esta edição.
 
 ## Documentação do projeto
 
