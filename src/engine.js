@@ -10,6 +10,8 @@ import {
   staffCatalog,
   packs,
 } from "./catalog.js";
+import { chance, requestFor, quoteBasis, compatibleUnits, selectUnit, IPVA_COST } from "./negotiation.js";
+export { chance, requestFor, compatibleUnits, quoteFor, profileFor, negotiationMetrics, IPVA_COST, IPVA_BONUS } from "./negotiation.js";
 export const VERSION = 2;
 export const REWARD_PAGES = 77,
   REWARD_PER_PAGE = 5,
@@ -208,7 +210,7 @@ export function proposal(s) {
     sell && Math.random() < 0.25
       ? pick(regularCars.filter((c) => c.price < target * 0.72))
       : null;
-  return {
+  const p = {
     id: uid(),
     name: pick(npcNames),
     style,
@@ -223,6 +225,12 @@ export function proposal(s) {
     condition: sell ? vehicle.condition : money(rand(68, 98)),
     created: Date.now(),
   };
+  if(sell) {
+    const scope = car.category==="Supercoleção" ? "model" : pick(["model","brand","category"]);
+    p.request=requestFor(p,scope);
+    p.quoteBasis=quoteBasis(p);
+  }
+  return p;
 }
 export function fillProposals(s) {
   for (const c of s.chat || [])
@@ -237,9 +245,7 @@ export function fillProposals(s) {
         text: "Veículo saiu do estoque; negociação encerrada.",
       });
     }
-  s.proposals = s.proposals.filter(
-    (p) => p.type === "buy" || s.inventory.some((u) => u.id === p.unitId),
-  );
+  s.proposals = s.proposals.filter(p => p.type==="buy" || compatibleUnits(s,p).length>0);
   while (s.proposals.length < 5) s.proposals.push(proposal(s));
 }
 export function discard(s, id) {
@@ -247,23 +253,27 @@ export function discard(s, id) {
   fillProposals(s);
 }
 export function acceptProposal(s, id) {
-  const p = s.proposals.find((x) => x.id === id);
+  const p = s.proposals.find(x => x.id === id);
   if (!p) throw Error("Proposta expirada.");
-  if (p.type === "sell" && !s.inventory.some((u) => u.id === p.unitId))
-    throw Error("Este veículo já foi vendido.");
-  s.proposals = s.proposals.filter((x) => x.id !== id);
-  const c = {
-    ...p,
-    offer: p.target,
-    trade: !!p.tradeId,
-    status: "open",
-    messages: [{ by: "npc", text: greeting(p) }],
-    attempts: 0,
-  };
+  const options = p.type==="sell" ? compatibleUnits(s,p) : [];
+  if (p.type==="sell" && !options.length) throw Error("Nenhum veículo compatível disponível.");
+  s.proposals=s.proposals.filter(x=>x.id!==id);
+  const c={...p, offer:p.target, trade:!!p.tradeId, status:"open", messages:[], attempts:0};
+  if(c.type==="sell") {
+    c.request=requestFor(p);
+    c.quoteBasis=quoteBasis(p);
+    if(!options.some(u=>u.id===c.unitId)) selectUnit(s,c,options[0].id);
+  }
+  c.messages=[{by:"npc",text:greeting(c)}];
   s.chat.unshift(c);
-  s.chat = s.chat.slice(0, 50);
+  s.chat=s.chat.slice(0,50);
   fillProposals(s);
   return c;
+}
+export function selectNegotiationUnit(s,id,unitId) {
+  const c=s.chat.find(x=>x.id===id);
+  if(!c) throw Error("Negociação indisponível.");
+  return selectUnit(s,c,unitId);
 }
 function greeting(p) {
   const model = getItem(p.modelId).model;
@@ -285,16 +295,8 @@ function greeting(p) {
       : "")
   );
 }
-// Probabilidade baseada na reserva oculta do NPC; contrapropostas são contextualizadas.
-export function chance(c, amount) {
-  if (!Number.isFinite(amount) || amount <= 0) return 0;
-  const ratio =
-    c.type === "sell"
-      ? (c.ceiling - amount) / Math.max(1, c.ceiling - c.floor)
-      : (amount - c.floor) / Math.max(1, c.ceiling - c.floor);
-  return Math.round(clamp(35 + ratio * 80, 3, 100));
-}
-export function negotiate(s, id, amount, trade = false, forceTutorial = false) {
+// A probabilidade é calculada pelo módulo de negociação e compartilhada com a UI.
+export function negotiate(s, id, amount, trade = false, forceTutorial = false, options = {}) {
   const c = s.chat.find((x) => x.id === id);
   if (!c || c.status !== "open") throw Error("Negociação encerrada.");
   amount = money(Number(amount));
@@ -314,18 +316,28 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false) {
   }
   if (c.type === "sell" && !s.inventory.some((u) => u.id === c.unitId))
     throw Error("O veículo já não está no estoque.");
+  if(c.type==="buy" && c.rivalId && !s.rivals.find(r=>r.id===c.rivalId)?.garage.some(u=>u.modelId===c.modelId))
+    throw Error("Este anúncio já foi vendido pelo NPC.");
+  // Aceitar a oferta já declarada é uma confirmação, diferente de uma nova
+  // contraproposta. Mantemos o comportamento legado da API sem opções.
+  const acceptCurrent=options.acceptCurrent!==false && amount===c.offer;
+  const boosted=!!options.boost && c.type==="sell" && !forceTutorial && !acceptCurrent;
+  if(boosted && s.pistons<IPVA_COST) throw Error("Pistões insuficientes para o bônus IPVA.");
+  const probability=chance(c,amount,boosted);
+  if(boosted) s.pistons-=IPVA_COST;
+  c.trade=trade;
   c.messages.push({
     by: "you",
     text:
       "Minha proposta: " +
       amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) +
-      (trade ? " (inclui veículo na troca)." : "."),
+      (trade ? " (inclui veículo na troca)." : ".") + (boosted?" Bônus IPVA aplicado.":""),
   });
   c.attempts++;
   if (
     forceTutorial ||
-    amount === c.offer ||
-    Math.random() * 100 < chance(c, amount)
+    acceptCurrent ||
+    Math.random() * 100 < probability
   ) {
     if (c.type === "sell") {
       const u = removeUnit(s, c.unitId);
@@ -891,7 +903,7 @@ function adLead(s,a,u) {
   const car=getItem(u.modelId);
   const fit=money(Math.min(a.asking,car.price*rand(0.9, a.planId==="campaign"?1.5:1.18)));
   a.leads++; a.views+=Math.floor(rand(15,80));
-  return openSocialChat(s,{name:pick(npcNames),style:car.category==="Supercoleção"?"colecionador":"flexível",type:"sell",modelId:car.id,unitId:u.id,target:fit,floor:money(fit*.8),ceiling:money(fit*1.12),condition:u.condition,created:Date.now()});
+  return openSocialChat(s,{name:pick(npcNames),style:car.category==="Supercoleção"?"colecionador":"flexível",type:"sell",lockedUnit:true,modelId:car.id,unitId:u.id,target:fit,floor:money(fit*.8),ceiling:money(fit*1.12),condition:u.condition,created:Date.now()});
 }
 export function updateAds(s,now) {
   s.ads ??= [];

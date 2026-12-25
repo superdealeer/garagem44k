@@ -132,3 +132,6 @@ Próximos exercícios: adicionar seeds reproduzíveis, uma coleção pública de
 Com o servidor local ativo, instale Playwright Python (`python -m pip install playwright`) e seu Chromium (`python -m playwright install chromium`), depois rode `python tests/browser-smoke.py`. É possível definir CHROMIUM_PATH para usar outro executável compatível e GAME_URL para outra URL. Screenshots são gravados em test-artifacts/ (ignorado pelo Git).
 
 Para reconstruir a edição de arquivo único a partir dos módulos: `python scripts/build-offline.py` (requer Node/npm e esbuild, obtido automaticamente na primeira execução). Mantenha `enabled: false` no Firebase para essa edição.
+
+### Atualização 2.3
+A nova central de vendas e mesa de negociação têm regras documentadas em BLACK-EDITION.md e em src/negotiation.js. Para testar o jogo em celular, publique os arquivos na raiz do GitHub Pages ou acesse o endereço já hospedado. A versão mantém a chave de salvamento existente e a configuração Firebase anterior.

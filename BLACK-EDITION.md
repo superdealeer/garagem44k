@@ -32,3 +32,11 @@ Projeto didático independente, mantendo os IDs da versão inicial e o motor ori
 Adicione uma linha no final de expansion.js com a categoria CarPass. Não reordene linhas antigas: IDs são derivados da posição e preservam os saves existentes. Após publicar os novos arquivos, o motor concederá o modelo aos assinantes na próxima abertura sem duplicar presentes antigos. A entrega de modelos futuros depende de atualização do catálogo, não de um calendário automático remoto.
 ## Limites intencionais
 O jogo local não é um multiplayer autoritativo; NPCs usam regras e simulação probabilística, sem IA generativa. As contas locais vivem no navegador, e o mundo avança quando aberto após o tutorial. Fichas, anos-modelo, valores e preparações são ilustrativos para o jogo, não cotações oficiais. As fotos originais têm créditos em CREDITOS-IMAGENS.md; os novos renders 3D são ilustrações conceituais geradas, não fotografias oficiais ou malhas 3D navegáveis. Nenhuma compra ou campanha tem efeito fora da simulação.
+
+## 2.3 — Central de vendas e negociação
+- Cartão de pedido com arraste, botões equivalentes e atalhos de teclado. Critérios de ano, marca/modelo/categoria e faixa de valor; quantidade do estoque compatível.
+- Mesa de negociação compartilhada entre Vendas e Connect: seleção de unidade, valor editável, slider, atalhos de preço, margem e chance calculados em tempo real.
+- `src/negotiation.js`: regras puras de compatibilidade, cotações e probabilidades. Cliente flexível começa em 90%; +16% em contraproposta reduz para 52%. Outros perfis têm parâmetros independentes, o sinal inverte nas compras, e tentativas recusadas reduzem a chance. Probabilidade limitada a 1–99%. Aceitar o valor efetivamente oferecido pelo NPC é confirmação garantida.
+- Bônus IPVA simulado: +15 pontos percentuais, custa 250 pistões por contraproposta de venda válida. Não é pagamento real nem tributo real. O tutorial permanece determinístico.
+- `src/deal-ui.js`: apresentação da central e mesa; `src/app.js`: eventos, sincronização dos controles e modais. `tests/negotiation.test.js` valida economia e sorteio.
+- Layout responsivo: navegação em gaveta, modais empilhados, cards fluidos, controles touch e rolagem de listas/tabelas. Mantém arquivos de imagens e IDs de catálogo.

@@ -40,6 +40,8 @@ import {
   itemLine,
 } from "./ui.js";
 import { marketVehicleCard, stockVehicleCard, auctionVehicleCard, favoriteFilter, isFavorite } from "./vehicle-cards.js";
+import { salesDesk, negotiationDesk, chatDealSummary } from "./deal-ui.js";
+export { negotiationDesk };
 export const nav = [
   ["sales", "↗", "Vendas"],
   ["chat", "◉", "Connect"],
@@ -119,7 +121,7 @@ export function onboarding(step) {
 export function shell(s, page, body, mode, user, guide) {
   const chatCount = s.chat.filter((c) => c.status === "open").length;
   return (
-    '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44</span><span>GARAGEM <b>44K</b><small>CONCESSIONÁRIA SIMULADA</small></span></button><div class="side-section">GERENCIAMENTO</div><nav>' +
+    '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44</span><span>GARAGEM <b>44K</b><small>CONCESSIONÁRIA SIMULADA</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button><div class="side-section">GERENCIAMENTO</div><nav>' +
     nav
       .map(
         ([key, icon, label], i) =>
@@ -150,7 +152,7 @@ export function shell(s, page, body, mode, user, guide) {
     esc(s.name) +
     "</strong><small>" +
     (user ? "Conta registrada" : "Sessão visitante") +
-    '</small></span><span>›</span></button></div></aside><section class="workspace"><header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu">☰</button><div class="breadcrumb">Minha garagem <span>/</span> ' +
+    '</small></span><span>›</span></button></div></aside><button type="button" class="menu-scrim" data-action="toggle-menu" aria-label="Fechar menu"></button><section class="workspace"><header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu" aria-expanded="false">☰</button><div class="breadcrumb">Minha garagem <span>/</span> ' +
     nav.find((n) => n[0] === page)?.[2] +
     '</div><div class="top-balances"><div><small>CAIXA DISPONÍVEL</small><strong id="top-cash">' +
     BRL(s.cash) +
@@ -167,91 +169,7 @@ export function shell(s, page, body, mode, user, guide) {
     "</div>"
   );
 }
-export function sales(s) {
-  const p = s.proposals[0],
-    c = p && getItem(p.modelId),
-    recent = s.news.slice(0, 4);
-  return (
-    head(
-      "Central de vendas",
-      "As melhores oportunidades da sua concessionária, em tempo real.",
-      btn("↻ Novas propostas", "refresh-proposals", "", "outline"),
-    ) +
-    '<div class="stat-grid">' +
-    stat("Saldo da loja", BRL(s.cash), "Disponível para negociar", "accent") +
-    stat(
-      "Patrimônio",
-      compact(worth(s)),
-      s.inventory.length + " veículos em estoque",
-    ) +
-    stat(
-      "Vendas realizadas",
-      num(s.sales),
-      "Margem acumulada: " + compact(s.profit),
-    ) +
-    stat("Reputação", num(s.score) + " pts", getDivision(s.score).name) +
-    '</div><div class="sales-layout"><section class="panel proposal-panel"><div class="panel-head"><div><div class="eyebrow">FILA DE NEGÓCIOS</div><h2>Proposta de cliente</h2></div>' +
-    tag(s.proposals.length + " na fila", "orange-tag") +
-    "</div>" +
-    (p
-      ? '<div class="swipe-stage"><div class="swipe-ghost"></div><article class="swipe-card" id="swipe-card" data-id="' +
-        p.id +
-        '" tabindex="0" aria-label="Arraste para a esquerda para dispensar, direita para atender."><div class="swipe-stamp" id="swipe-stamp"></div><div class="proposal-top">' +
-        avatar(p.name) +
-        "<div><strong>" +
-        esc(p.name) +
-        "</strong><small>Cliente " +
-        esc(p.style) +
-        "</small></div>" +
-        tag(p.type === "sell" ? "Quer comprar" : "Quer vender", "") +
-        '</div><div class="proposal-photo">' +
-        img(c) +
-        '</div><div class="proposal-meta"><div><small>' +
-        esc(c.brand) +
-        " · " +
-        c.year +
-        "</small><h2>" +
-        esc(c.model) +
-        "</h2></div><strong>" +
-        compact(p.target) +
-        '</strong></div><div class="proposal-spec"><div><small>CONDIÇÃO</small><b>' +
-        p.condition +
-        "%</b></div><div><small>NEGÓCIO</small><b>" +
-        (p.tradeId ? "Aceita troca" : "À vista") +
-        "</b></div><div><small>MODELO</small><b>" +
-        c.power +
-        ' cv</b></div></div></article></div><div class="swipe-controls"><button class="round reject" data-action="reject" data-id="' +
-        p.id +
-        '" title="Dispensar">×</button><small>← Dispense &nbsp; · &nbsp; Atenda →</small><button class="round accept" data-action="accept" data-id="' +
-        p.id +
-        '" title="Atender">✓</button></div><p class="muted center small-text">Arraste o cartão ou use as setas do teclado.</p>'
-      : empty("Sem propostas", "Atualize a fila para encontrar compradores.")) +
-    '</section><aside class="sales-aside"><section class="panel"><div class="panel-head"><h2>Seus próximos passos</h2></div><button class="quick" data-action="nav" data-page="market"><span class="quick-icon">▦</span><div><strong>Buscar estoque</strong><small>' +
-    s.inventory.length +
-    " / " +
-    s.capacity +
-    ' vagas utilizadas</small></div><span>›</span></button><button class="quick" data-action="nav" data-page="chat"><span class="quick-icon">◉</span><div><strong>Negociações</strong><small>' +
-    s.chat.filter((c) => c.status === "open").length +
-    ' conversas abertas</small></div><span>›</span></button><button class="quick" data-action="nav" data-page="auctions"><span class="quick-icon">⚒</span><div><strong>Leilão ao vivo</strong><small>' +
-    s.auctions.filter((a) => !a.settled).length +
-    ' lotes ativos</small></div><span>›</span></button></section><section class="panel"><div class="panel-head"><h2>Atividade do mercado</h2><span class="live-label"><i class="live-dot"></i> NPC</span></div>' +
-    (recent.length
-      ? recent
-          .map(
-            (n) =>
-              '<div class="activity">' +
-              avatar(n.name) +
-              "<div><strong>" +
-              esc(n.name) +
-              "</strong><small>" +
-              esc(n.text) +
-              "</small></div></div>",
-          )
-          .join("")
-      : '<p class="muted">As lojas rivais começam a negociar em instantes.</p>') +
-    "</section></aside></div>"
-  );
-}
+export function sales(s) { return salesDesk(s); }
 export function chats(s, selected, tab = "messages") {
   if (tab !== "messages") return socialBrowser(s, tab);
   let list = s.chat,
@@ -331,59 +249,7 @@ export function chats(s, selected, tab = "messages") {
         (c.status === "open"
           ? '<form id="chat-form" class="chat-compose"><input name="message" placeholder="Escreva ao cliente…" maxlength="300" autocomplete="off"><button class="btn outline" type="submit">Enviar</button></form>'
           : "") +
-        '</div><aside class="negotiate"><div class="eyebrow">MESA DE NEGOCIAÇÃO</div><h2>Sua oferta</h2><p class="muted">' +
-        (c.type === "sell"
-          ? "Valor total de venda"
-          : "Valor total de aquisição") +
-        "</p>" +
-        (c.status === "open"
-          ? '<label>Valor (R$)<input id="offer-input" type="number" min="1" max="' +
-            car.price * 15 +
-            '" step="100" value="' +
-            c.offer +
-            '"></label><input id="offer-slider" type="range" min="' +
-            Math.max(100, Math.round(car.price * 0.6)) +
-            '" max="' +
-            Math.round(car.price * 1.6) +
-            '" step="100" value="' +
-            c.offer +
-            '"><div class="chance"><strong id="chance-value">' +
-            chance(c, c.offer) +
-            '%</strong><small>Probabilidade estimada</small></div><p class="muted">O preço, a margem e o perfil do cliente influenciam a resposta.</p>' +
-            (c.tradeId
-              ? '<label class="check"><input type="checkbox" id="trade-check" ' +
-                (c.trade ? "checked" : "") +
-                "> Aceitar troca: " +
-                esc(getItem(c.tradeId).model) +
-                " (" +
-                compact(c.tradeValue) +
-                ")</label>"
-              : "") +
-            btn(
-              "Enviar contraproposta",
-              "negotiate",
-              'data-id="' + c.id + '"',
-              "primary",
-            ) +
-            btn(
-              "Aceitar valor do cliente",
-              "accept-price",
-              'data-id="' + c.id + '"',
-              "outline",
-            ) +
-            btn(
-              "Encerrar conversa",
-              "close-chat",
-              'data-id="' + c.id + '"',
-              "ghost",
-            )
-          : '<div class="status-block">' +
-            (c.status === "done"
-              ? "✓ Negócio finalizado. O caixa e estoque foram atualizados."
-              : "A conversa foi encerrada.") +
-            "</div>" +
-            btn("Voltar às vendas", "nav", 'data-page="sales"', "primary")) +
-        "</aside></div>"
+        '</div>'+chatDealSummary(s,c)+'</div>'
       : empty(
           "Nenhuma negociação",
           "Atenda uma proposta da Central de vendas para iniciar.",

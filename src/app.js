@@ -294,7 +294,7 @@ function showModal(title, body, kind = "", data = null) {
   modalKind = kind;
   modalData = data;
   modalRoot.innerHTML =
-    '<div class="modal-backdrop" data-action="backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="' +
+    '<div class="modal-backdrop" data-action="backdrop"><section class="modal '+(kind === "negotiation" ? "deal-modal" : "")+'" role="dialog" aria-modal="true" aria-label="' +
     esc(title) +
     '"><header><h2>' +
     esc(title) +
@@ -309,6 +309,60 @@ function closeModal() {
   modalKind = null;
   modalData = null;
   document.body.classList.remove("modal-open");
+}
+function openDeal(id) {
+  const c=s.chat.find(x=>x.id===id);
+  if(!c||c.status!=="open") throw Error("Negociação encerrada.");
+  selectedChat=c.id;
+  showModal(c.name,V.negotiationDesk(s,c),"negotiation",c.id);
+  bindDealInputs(modalRoot);
+}
+function activeDeal(id) {
+  const root=modalKind==="negotiation"?modalRoot:app;
+  return [...root.querySelectorAll("[data-deal-id]")].find(x=>x.dataset.dealId===id);
+}
+function syncDeal(desk) {
+  if(!desk) return;
+  const c=s.chat.find(x=>x.id===desk.dataset.dealId);
+  if(!c) return;
+  const input=desk.querySelector("[data-deal-input]");
+  const slider=desk.querySelector("[data-deal-slider]");
+  const boost=desk.querySelector("[data-deal-boost]");
+  const trade=desk.querySelector("[data-deal-trade]");
+  const amount=Number(input.value);
+  const m=E.negotiationMetrics(s,c,amount,!!boost?.checked,!!trade?.checked);
+  const put=(sel,txt)=>{const el=desk.querySelector(sel); if(el)el.textContent=txt;};
+  put("[data-deal-delta]",(m.delta>0?"+":"")+m.delta+"%");
+  put("[data-deal-chance]",m.probability+"%");
+  put("[data-mobile-chance]",m.probability+"%");
+  put("[data-mobile-margin]",compact(m.margin));
+  put("[data-deal-formatted]",compact(amount));
+  put("[data-deal-risk]",m.probability>=75?"Alta chance":m.probability>=45?"Chance moderada":"Baixa chance");
+  put("[data-deal-margin]",compact(m.margin));
+  put("[data-deal-cash]",compact(m.cash));
+  put("[data-unit-price]",compact(amount));
+  put("[data-unit-margin]",compact(m.margin));
+  for(const el of desk.querySelectorAll("[data-deal-margin],[data-unit-margin],[data-mobile-margin]")) {
+    el.classList.toggle("positive",m.margin>=0);
+    el.classList.toggle("negative",m.margin<0);
+  }
+  desk.querySelector(".deal-outcome").dataset.dealTone=m.probability>=75?"high":m.probability>=45?"medium":"low";
+  const track=desk.querySelector(".deal-chance-track");
+  track.setAttribute("aria-valuenow",String(m.probability));
+  [...track.children].forEach((el,i)=>el.style.setProperty("--fill",Math.max(0,Math.min(100,(m.probability/100*12-i)*100))+"%"));
+  slider.setAttribute("aria-valuetext",BRL(amount));
+  slider.style.setProperty("--range",Math.max(0,Math.min(100,(Number(slider.value)-Number(slider.min))/(Number(slider.max)-Number(slider.min))*100))+"%");
+  const valid=Number.isFinite(amount)&&amount>0&&amount<=Number(input.max)&&(!m.exchange||amount>=m.exchange);
+  desk.querySelector('[data-action="negotiate"]').disabled=!valid;
+}
+function bindDealInputs(root) {
+  for(const desk of root.querySelectorAll("[data-deal-id]")) {
+    const input=desk.querySelector("[data-deal-input]"),slider=desk.querySelector("[data-deal-slider]");
+    input.addEventListener("input",()=>{slider.value=input.value;syncDeal(desk);});
+    slider.addEventListener("input",()=>{input.value=slider.value;syncDeal(desk);});
+    for(const toggle of desk.querySelectorAll("[data-deal-boost],[data-deal-trade]"))toggle.addEventListener("change",()=>syncDeal(desk));
+    syncDeal(desk);
+  }
 }
 function confirm(title, body, action, attrs = "") {
   showModal(
@@ -412,9 +466,14 @@ function action(name, d) {
       }
       go(d.page);
       break;
-    case "toggle-menu":
-      document.querySelector(".app-shell")?.classList.toggle("menu-open");
+    case "toggle-menu": {
+      const shell=document.querySelector(".app-shell");
+      const open=shell?.classList.toggle("menu-open");
+      shell?.querySelector(".mobile-menu")?.setAttribute("aria-expanded",String(!!open));
+      if(open) shell?.querySelector(".mobile-close-menu")?.focus({preventScroll:true});
+      else shell?.querySelector(".mobile-menu")?.focus({preventScroll:true});
       break;
+    }
     case "guide-go":
       applyGuidePage();
       render();
@@ -467,6 +526,7 @@ function action(name, d) {
       connectTab = "messages";
       save();
       if (!s.tutorialComplete && s.tutorial === 1) advance();
+      else if(s.tutorialComplete) {render();openDeal(c.id);}
       else go("chat");
       notify("Conversa iniciada com " + c.name + ".");
       break;
@@ -499,24 +559,57 @@ function action(name, d) {
       selectedChat = d.id;
       render();
       break;
+    case "deal-open": openDeal(d.id); break;
+    case "deal-chat": {
+      selectedChat=d.id;
+      connectTab="messages";
+      closeModal();
+      go("chat");
+      break;
+    }
+    case "deal-unit": {
+      E.selectNegotiationUnit(s,d.id,d.unit);
+      save();
+      if(modalKind==="negotiation") {render();openDeal(d.id);}
+      else render();
+      break;
+    }
+    case "deal-preset": {
+      const desk=activeDeal(d.id);
+      if(!desk) break;
+      const input=desk.querySelector("[data-deal-input]");
+      const slider=desk.querySelector("[data-deal-slider]");
+      input.value=Math.min(Number(input.max),Math.max(1,Number(d.value)));
+      slider.value=input.value;
+      syncDeal(desk);
+      break;
+    }
     case "negotiate":
     case "accept-price": {
-      const c = s.chat.find((x) => x.id === d.id),
-        input = $("#offer-input"),
-        trade = $("#trade-check")?.checked || false,
-        amount = name === "accept-price" ? c.offer : Number(input?.value);
-      const inTutorial = !s.tutorialComplete && s.tutorial === 2;
-      const success = E.negotiate(s, d.id, amount, trade, inTutorial);
+      const c=s.chat.find(x=>x.id===d.id);
+      if(!c||c.status!=="open") throw Error("Negociação encerrada.");
+      const desk=activeDeal(d.id);
+      const input=desk?.querySelector("[data-deal-input]");
+      const trade=desk?.querySelector("[data-deal-trade]")?.checked||false;
+      const acceptCurrent=name==="accept-price";
+      const amount=acceptCurrent?c.offer:Number(input?.value);
+      const boost=!acceptCurrent&&!!desk?.querySelector("[data-deal-boost]")?.checked;
+      const inTutorial=!s.tutorialComplete&&s.tutorial===2;
+      const wasModal=modalKind==="negotiation";
+      const success=E.negotiate(s,d.id,amount,trade,inTutorial,{acceptCurrent,boost});
       save();
-      if (success && inTutorial) advance();
-      else render();
-      notify(
-        success ? "Negócio concluído!" : "Cliente fez uma contraproposta.",
-      );
+      if(success) {
+        closeModal();
+        if(inTutorial) advance(); else render();
+      } else {
+        render();
+        if(wasModal) openDeal(d.id);
+      }
+      notify(success?"Negócio concluído!":"Cliente fez uma contraproposta.");
       break;
     }
     case "close-chat":
-      doMutation(() => E.closeChat(s, d.id), "Conversa encerrada.");
+      doMutation(()=>E.closeChat(s,d.id),"Conversa encerrada.");
       break;
     case "market-favorites":
       marketFavorites=!marketFavorites; marketPage=1; render(); break;
@@ -531,6 +624,7 @@ function action(name, d) {
       render();
       break;
     case "market-tab-go":
+      closeModal();
       marketTab = d.tab;
       marketPage = 1;
       marketFavorites = false;
@@ -861,14 +955,15 @@ function bindSwipe() {
     stamp.textContent = dx > 0 ? "ATENDER" : "DISPENSAR";
     stamp.className =
       "swipe-stamp " + (dx > 0 ? "stamp-accept" : "stamp-reject");
-    stamp.style.opacity = Math.min(1, Math.abs(dx) / 85);
+    stamp.style.opacity = Math.min(1, Math.abs(dx) / Math.min(85,card.clientWidth*.24));
   };
   let finish = () => {
     if (!drag) return;
     drag = false;
+    card.classList.remove("dragging");
     card.style.transform = "";
     stamp.style.opacity = 0;
-    if (Math.abs(dx) > 85) {
+    if (Math.abs(dx) > Math.min(85,card.clientWidth*.24)) {
       try {
         action(dx > 0 ? "accept" : "reject", { id: card.dataset.id });
       } catch (e) {
@@ -878,7 +973,9 @@ function bindSwipe() {
     dx = 0;
   };
   card.addEventListener("pointerdown", (e) => {
+    if(e.button!==0||!e.isPrimary)return;
     drag = true;
+    card.classList.add("dragging");
     x = e.clientX;
     y = e.clientY;
     dx = 0;
@@ -888,6 +985,7 @@ function bindSwipe() {
   card.addEventListener("pointerup", finish);
   card.addEventListener("pointercancel", () => {
     drag = false;
+    card.classList.remove("dragging");
     card.style.transform = "";
     stamp.style.opacity = 0;
   });
@@ -921,22 +1019,7 @@ function bindInputs() {
     marketPage = 1;
     render();
   });
-  const input = $("#offer-input"),
-    slider = $("#offer-slider");
-  if (input && slider) {
-    const c = s.chat.find((x) => x.id === selectedChat) || s.chat[0];
-    const sync = () => {
-      $("#chance-value").textContent = E.chance(c, Number(input.value)) + "%";
-    };
-    input.addEventListener("input", () => {
-      slider.value = input.value;
-      sync();
-    });
-    slider.addEventListener("input", () => {
-      input.value = slider.value;
-      sync();
-    });
-  }
+  bindDealInputs(app);
 }
 document.addEventListener("click", (e) => {
   const flip=e.target.closest("[data-flip-control]");
@@ -985,6 +1068,7 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (modalRoot.firstChild) closeModal();
+  else if(document.querySelector(".menu-open")) action("toggle-menu",{});
   else {
     const active=document.activeElement?.closest(".vehicle-flip-card.is-flipped");
     if (active) setFlipped(active,false,true);
@@ -1127,10 +1211,14 @@ setInterval(() => {
     } else if (
       !modalRoot.firstChild &&
       !["INPUT", "TEXTAREA", "SELECT"].includes(active?.tagName) &&
-      !document.querySelector("#swipe-card:active") &&
+      !document.querySelector("#swipe-card:active, #swipe-card.dragging") &&
       !document.querySelector(".menu-open")
     )
       render();
+    else if(modalKind==="negotiation") {
+      const c=s.chat.find(x=>x.id===modalData);
+      if(!c||c.status!=="open"||(c.type==="sell"&&!s.inventory.some(u=>u.id===c.unitId))) {closeModal();render();notify("Este veículo não está mais disponível.",true);}
+    }
     else if (modalKind === "auction") {
       const a = s.auctions.find((x) => x.id === modalData);
       const input = $("#bid-input");
