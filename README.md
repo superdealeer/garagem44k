@@ -1,8 +1,16 @@
-# Garagem 44K — Spark 3.7 · Estúdio e catálogo extensível
+# Garagem 44K — Black Edition · Spark 3.9
 
 Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebase Authentication e Cloud Firestore**. O aplicativo Web já está configurado para o projeto público Web garagem44k fornecido pelo proprietário. Não utiliza Cloud Functions, Cloud Scheduler, Admin SDK, Storage ou dependências npm de backend. Os módulos Firebase Web 12.6.0 são distribuídos localmente, com licença e cabeçalhos originais, para não depender de uma CDN externa durante o login.
 
 **Se já utiliza a Spark 3.2**, não é necessário mudar as regras nem recriar o banco. Em uma instalação nova, publique as regras do Firestore incluídas neste arquivo e habilite Authentication por e-mail/senha. Veja CONFIGURAR-FIREBASE.md. As regras da Beta 3.0 bloqueavam toda escrita do cliente e são incompatíveis com esta edição.
+
+## Documentação do projeto
+
+- **[Histórico completo de desenvolvimento](HISTORICO-COMPLETO.md)** — diário das versões, sistemas criados e modificados, inventário do catálogo e artes, mapa dos módulos, economia e testes.
+- **[Prompts de veículos, cores e cenários](PROMPTS-VEICULOS.md)** — modelos de prompt completos, fundos originais, recortes transparentes, variantes reais e capas cinematográficas, com apenas dois campos editáveis.
+- [Notas da versão 3.9](ATUALIZACAO-3.9.md) — variantes e trilhas de missões; contém as regras atuais de exibição.
+- [Configuração Firebase](CONFIGURAR-FIREBASE.md) e [homologação histórica](HOMOLOGACAO.md).
+
 
 ## Como testar
 - Extraia a pasta e sirva pelo navegador: python -m http.server 8080; abra http://localhost:8080.
@@ -33,7 +41,7 @@ Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebas
 - Contas comuns podem ler e gravar somente o próprio estado econômico; admin/GM têm permissões administrativas. Moderadores podem suspender/reativar contas conforme o papel.
 - Uma conta manipulando o código no navegador pode alterar seu próprio estado, benefícios, estatísticas e os campos compartilhados do relógio. É uma decisão explícita desta edição para um grupo de confiança, não um motor antifraude. As regras não permitem que o usuário comum se atribua papel administrativo nem grave diretamente no patrimônio de outro usuário.
 - Mercado, leilão e procura real: dinheiro/veículo reservado antes de publicar; aceites e lances persistidos por transação. A entrega/reembolso é aplicada na próxima sincronização da conta interessada. Limite de 20 reservas compartilhadas por jogador. Anúncios e ofertas não são respondidos por NPCs.
-- VIP: 30 dias; cotas 50/50 ou 100/100. Entrega manual por admin/GM; botão WhatsApp não recebe pagamento nem entrega automaticamente.
+- VIP: 30 dias; cotas 50/50 ou 100/100. VIP de nível 1–3 pode ser ativado com pontos (350 por nova data civil de atividade) ou passe em pistões. Somente a compra de pistões abre WhatsApp; admin/GM fazem entrega manual autorizada. Não há pagamento nem entrega automática por WhatsApp.
 - O relógio funciona com clientes ativos (pulso econômico a cada 60 segundos em aba visível e também quando há operações). Sem clientes conectados não há processamento em segundo plano. Na próxima conexão são recuperados eventos relevantes: validade, cotas, entregas elegíveis, leilões expirados, sorteio e corte do período atual. Não há garantia de executar todas as rodadas históricas perdidas enquanto ninguém está online.
 - 31/12/2026 23h59 BRT: presentes VIP/CarPass, uma unidade independente por benefício; abertura geral 01/01/2027. A entrega materializa ao conectar; membro VIP que estava elegível no lançamento e voltou após expirar recebe conforme histórico. Não há entrega com o navegador de todos fechado.
 - Divo Edição 2027 é um conceito fictício do jogo, preço-base R$ 125 milhões. A temporada tem 16 modelos/edições selecionados, não todos os lançamentos mundiais. As imagens são ilustrações, não fotos oficiais.
@@ -52,7 +60,7 @@ Carreira por XP, árvore de pesquisas, temporada de março, benefícios resgatá
 - Nenhuma coleção, imagem nova, migração destrutiva ou serviço Firebase adicional. Consulte ATUALIZACAO-3.3.md.
 
 ## Testes
-64 testes Node aprovados (56 anteriores + 8 sobre as melhorias). Foram executados também tests/browser-smoke.py (12 telas e o modal de negociação em 1440, 390 e 360 px, tutorial e flip), tests/firestore-emulator.mjs (SDK 12.6.0 e regras no emulador) e tests/browser-firebase.py (cadastro, compra, negociação com bônus, login móvel e reload pela interface). O projeto demo isolado foi usado nos testes de nuvem; nenhum dado de produção foi alterado. Consulte HOMOLOGACAO.md.
+**Spark 3.9: 88/88 testes Node aprovados** na verificação do histórico de 25/12/2026. Na homologação histórica da Spark 3.3, 64 testes Node foram aprovados (56 anteriores + 8 sobre as melhorias). Naquela base foram executados também tests/browser-smoke.py (12 telas e o modal de negociação em 1440, 390 e 360 px, tutorial e flip), tests/firestore-emulator.mjs (SDK 12.6.0 e regras no emulador) e tests/browser-firebase.py (cadastro, compra, negociação com bônus, login móvel e reload pela interface). O projeto demo isolado foi usado nos testes de nuvem; nenhum dado de produção foi alterado. Os testes históricos com navegador e emuladores não equivalem a uma nova homologação autenticada da 3.9 no Firebase de produção. Consulte HOMOLOGACAO.md.
 
 Confira a documentação e o roteiro de testes antes de divulgar.
 
