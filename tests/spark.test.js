@@ -222,3 +222,28 @@ test('comunicado oficial: somente admin cria, todos recebem via world e encerram
  const {announcementBanner}=await import('../src/announcement-ui.js');assert.match(announcementBanner(b.world),/Prepare sua garagem/);assert.match(announcementBanner(b.world),/data-id="v1"/);
  await a.admin({operation:'endAnnouncement',id});await b.command('sync');assert.equal(b.world.announcements.length,0);
 });
+
+test('estúdio 3.7: categoria, dupla de versões, recorte de colecionável e cenário sincronizados',async(t)=>{
+ const now=Date.parse('2026-12-25T12:00:00-03:00');t.mock.timers.enable({apis:['Date'],now});
+ const {applyCatalog,cars}=await import('../src/catalog.js'),{segmentNames}=await import('../src/studio.js'),{img}=await import('../src/ui.js'),{market}=await import('../src/views.js'),{variantInfo}=await import('../src/vehicle-cards.js');
+ const f=fake(),a=f.client('a'),b=f.client('b');await a.command('init');await b.command('init');f.data.set('roles/a',{role:'admin',banned:false});
+ await assert.rejects(b.admin({operation:'createSegment',name:'JDM',background:'track'}),/restrito/);
+ await a.admin({operation:'createSegment',name:'JDM',background:'track'});await b.command('sync');assert(segmentNames().includes('JDM'));
+ await assert.rejects(a.admin({operation:'createSegment',name:'VIP',background:'track'}),/reservada/);
+ await assert.rejects(a.admin({operation:'createSegment',name:'jdm',background:'track'}),/existente/);
+ const original=getItem('c1').media.render;
+ await a.admin({operation:'vehicleMedia',model:'c1',compactImage:'https://example.com/watch.webp',background:'museum',layered:true});await b.command('sync');
+ assert.equal(getItem('c1').media.render.file,original.file);assert.match(img(getItem('c1')),/studio-museum.webp/);
+ const base={operation:'createVehicle',brand:'Garagem',model:'Original',year:2027,segment:'JDM',channel:'Mercado',launchPrice:100000,normalPrice:130000,compactImage:'https://example.com/original.webp',background:'track',layered:'on',addVariant:'on',variant_model:'Versão alternativa Sprint',variant_compactImage:'https://example.com/sprint.webp',variant_power:380,variant_normalPrice:155000,variant_engine:'V6'};
+ await assert.rejects(a.admin({...base,variant_compactImage:''}),/imagem próprios/);
+ const r=await a.admin(base);await b.command('sync');const primary=getItem(r.id),v=getItem(primary.variantId);
+ assert(v&&v.variantOf===primary.id);assert.equal(v.releaseAt,primary.releaseAt);assert.equal(v.price,primary.price);assert.equal(v.specs.engine,'V6');assert.equal(v.power,380);
+ assert.equal(v.category,'JDM');assert.equal(v.media.background,'track');assert.notEqual(v.media.compactImage,primary.media.compactImage);
+ assert.match(variantInfo(primary,b.state),/Versão alternativa Sprint/);assert.match(variantInfo(primary,b.state),/Lançamento em/);
+ t.mock.timers.setTime(now+30*DAY);await b.command('sync');
+ const html=market(b.state,'all','Todas','',1,false,{query:'Sprint'});assert.match(html,new RegExp('data-model-id="'+primary.id+'"'));assert(!html.includes('data-model-id="'+v.id+'"'));
+ assert.match(variantInfo(primary,b.state),/Comprar variante/);
+ await a.admin({operation:'announcement',title:'Estúdio',message:'Aviso',type:'Novidade',modelId:'c1',background:'museum'});
+ await b.command('sync');assert.equal(b.world.announcements[0].background,'museum');
+ applyCatalog(now,{});assert(!segmentNames().includes('JDM'));assert(!cars.some(c=>c.id===primary.id));assert.deepEqual(getItem('c1').media.render,original);
+});

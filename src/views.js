@@ -313,9 +313,9 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
         empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."))+(inventory.length>24?'<div class="pagination">'+btn("←","market-page",'data-page="'+Math.max(1,page-1)+'"',"outline")+'<span>'+page+' / '+Math.ceil(inventory.length/24)+'</span>'+btn("→","market-page",'data-page="'+Math.min(Math.ceil(inventory.length/24),page+1)+'"',"outline")+'</div>':'');
   }
   if(tab==="upcoming")top+=marchBanner(s)+launchBanner(s);
-  let data=cars.filter(c=>!c.dynamic||launchVisible(c)||s.uiRole==="admin").filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
+  let data=cars.filter(c=>!c.variantOf||tab==="favorites").filter(c=>!c.dynamic||launchVisible(c)||s.uiRole==="admin").filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
   if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
-  data=sortVehicles(data.filter(c=>filtersMatch(c,f)),f.sort);
+  data=sortVehicles(data.filter(c=>filtersMatch(c,f)||(c.variantId&&filtersMatch(getItem(c.variantId)||c,f))),f.sort);
   const count = data.length,
     pages = Math.max(1, Math.ceil(count / 12));
   page = Math.min(page, pages);

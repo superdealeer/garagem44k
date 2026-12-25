@@ -1,0 +1,34 @@
+/* Cenários reutilizáveis e segmentos administrativos. Os CDs de acesso
+   (VIP, CarPass, leilão etc.) nunca são redefinidos por uma categoria visual. */
+export const BACKGROUNDS=[
+ {id:"street",label:"Estúdio urbano",categories:["Populares","Sedãs e hatches","SUVs e picapes"]},
+ {id:"premium",label:"Showroom grafite",categories:["Luxo","CarPass","VIP","Esportivos"]},
+ {id:"track",label:"Garagem de pista",categories:["Esportivos","Fragmentos","Leilão"]},
+ {id:"heritage",label:"Oficina clássica",categories:["Clássicos","Coleção"]},
+ {id:"museum",label:"Galeria de luxo",categories:["Relógios","Colecionáveis","Aeronaves","Iates","Imóveis","Supercoleção","Luxo","Coleção"]},
+ {id:"electric",label:"Estúdio futurista",categories:["CarPass","VIP","Esportivos","Sedãs e hatches"]}
+].map(b=>({...b,file:"assets/studio-"+b.id+".webp"}));
+export const BUILTIN_SEGMENTS=["Populares","Clássicos","Sedãs e hatches","SUVs e picapes","Esportivos","Luxo"];
+const reserved=["Mercado","VIP","CarPass","Fragmentos","Leilão","Supercoleção","Coleção","Em breve","Todos"];
+export const customSegments=[];
+export function applyStudioConfig(catalog={}){
+ customSegments.splice(0,customSegments.length,...(Array.isArray(catalog.__segments?.entries)?catalog.__segments.entries.filter(x=>x&&typeof x.name==="string"&&getBackground(x.background)):[]));
+}
+export const segmentNames=()=>[...BUILTIN_SEGMENTS,...customSegments.map(x=>x.name)];
+export const getBackground=id=>BACKGROUNDS.find(b=>b.id===id);
+export function chooseBackground(item){
+ const segment=item?.segment||item?.category;
+ return getBackground(customSegments.find(x=>x.name===segment)?.background)||BACKGROUNDS.find(b=>b.categories.includes(segment))||BACKGROUNDS[1];
+}
+export function makeSegment(name,background,existing=customSegments){
+ name=String(name||"").trim().replace(/\s+/g," ");
+ if(!name||name.length>45||/[<>/\\]/.test(name)||!getBackground(background))throw Error("Informe um nome de até 45 caracteres e um cenário.");
+ if([...BUILTIN_SEGMENTS,...reserved,...existing.map(x=>x.name)].some(x=>x.toLocaleLowerCase("pt-BR")===name.toLocaleLowerCase("pt-BR")))throw Error("Categoria já existente ou reservada.");
+ if(existing.length>=30)throw Error("Limite de 30 categorias personalizadas.");
+ return {name,background};
+}
+export function sceneId(id,allowBlank=true){
+ if((id===""||id==null)&&allowBlank)return "";
+ if(!getBackground(id))throw Error("Cenário inválido.");
+ return id;
+}

@@ -1,3 +1,4 @@
+import {getBackground,chooseBackground} from "./studio.js";
 import {imageFrame} from "./visual-assets.js";
 /* Funções de apresentação: HTML do painel, cartões e modais.
    Dados inseridos pelo jogador são escapados antes de entrar no DOM. */
@@ -45,18 +46,28 @@ export const img = (item, cls = "") => {
   const m=item?.media||{}, r=m.render, f=imageFrame(m);
   if(!item)return '<div class="no-image">Veículo indisponível</div>';
   const style='--photo-zoom:'+(f.zoom/100)+';--photo-x:'+f.x+'%;--photo-y:'+f.y+'%;--photo-fit:'+f.fit;
+  if(m.layered&&m.compactImage&&getBackground(m.background))return sceneArt(item,m.background,cls);
   if(r) return '<span class="car-photo car-render '+cls+'" style="'+style+'" data-model-image="'+esc(item.id)+'" role="img" aria-label="'+esc(item.brand+" "+item.model+' • ilustração 3D')+'"><span style="--atlas: url('+esc(r.file)+');--cols:'+r.cols+';--rows:'+r.rows+';--x:'+((r.cols===1?0:(r.index%r.cols)/(r.cols-1))*100)+'%;--y:'+((r.rows===1?0:Math.floor(r.index/r.cols)/(r.rows-1))*100)+'%"></span></span>';
   if((m.local||m.image)&&!m.custom)return '<img class="car-photo '+cls+'" data-model-image="'+esc(item.id)+'" src="'+esc(m.local||m.image)+'" data-remote="'+esc(m.image||"")+'" alt="'+esc(item.brand+" "+item.model)+'" loading="lazy" decoding="async">';
   if(m.local || m.image) return '<span class="vehicle-photo-frame '+(m.custom?'custom-vehicle-frame ':'')+cls+'" style="'+style+'"><img class="car-photo '+(m.custom?'custom-model-photo ':'')+'" data-model-image="'+esc(item.id)+'" src="'+esc(m.local||m.image)+'" data-remote="'+esc(m.image||"")+'" alt="'+esc(item.brand+" "+item.model)+'" loading="lazy" decoding="async"></span>';
   return '<div class="no-image '+cls+'"><span>◈</span><small>'+esc(item.brand+" · "+item.model)+'</small><a target="_blank" rel="noopener" href="'+esc(m.wiki||"#")+'">Consultar referência ↗</a></div>';
 };
+/* Render composto em tempo real, sem rasterizar nem duplicar os fundos.
+   Sem miniatura recortada, mantém a arte original, sem fingir transparência. */
+export function sceneArt(item,background="",cls=""){
+ if(!item)return img(item,cls);
+ const bg=getBackground(background),m=item.media||{},f=imageFrame(m);
+ if(!bg)return compactImg(item,cls);
+ if(!m.compactImage){return '<span class="studio-scene studio-scene-legacy '+cls+'"><img class="studio-background" src="'+bg.file+'" alt="" loading="lazy"><span class="studio-scene-subject">'+compactImg({...item,media:{...m,layered:false}})+'</span></span>';}
+ return '<span class="studio-scene '+cls+'"><img class="studio-background" src="'+bg.file+'" alt="" loading="lazy"><span class="studio-scene-subject" style="--photo-zoom:'+(f.zoom/100)+';--photo-x:'+f.x+'%;--photo-y:'+f.y+'%"><img class="car-photo studio-subject" data-model-image="'+esc(item.id)+'" src="'+esc(m.compactImage)+'" alt="'+esc(item.brand+" "+item.model)+'" loading="lazy" decoding="async"></span></span>';
+}
 // O render compacto reutiliza a arte existente, com enquadramento e bordas
 // suaves. Um recorte transparente fornecido no painel tem prioridade.
 export function compactImg(item,cls=""){
  if(!item)return img(item,cls);
  const m=item.media||{};
  if(m.compactImage)return '<span class="compact-car explicit-cutout '+cls+'"><img class="car-photo" data-model-image="'+esc(item.id)+'" src="'+esc(m.compactImage)+'" alt="'+esc(item.brand+" "+item.model)+'" loading="lazy" decoding="async"></span>';
- return '<span class="compact-car automatic-cutout '+cls+'">'+img(item)+'</span>';
+ return '<span class="compact-car automatic-cutout '+cls+'">'+img({...item,media:{...m,layered:false}})+'</span>';
 }
 export const imageCredit = (item) => item.media?.custom ? '<span class="credit">Imagem fornecida pela administração · ilustração do jogo</span>' : item.media?.render
   ? '<span class="credit">Render conceitual 3D gerado para Garagem 44K · não é foto oficial</span>'

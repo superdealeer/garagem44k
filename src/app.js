@@ -1,7 +1,8 @@
+import {getBackground,chooseBackground} from "./studio.js";
 import {editImagesModal} from "./visual-admin-ui.js";
 import {announcementBanner} from "./announcement-ui.js";
 import {normalizeFrame} from "./visual-assets.js";
-import {optimizeVehicleImage,renderAutomaticCutout} from "./vehicle-image.js";
+import {optimizeVehicleImage,renderAutomaticCutout,originalCanvas,canvasCutoutData,matteEdgeBackground} from "./vehicle-image.js";
 import {priceForChance} from "./negotiation.js";
 import {packPrice} from "./catalog.js";
 import { featureUnlocked } from "./progression.js";
@@ -18,7 +19,7 @@ import { storage, localGuest, saveGuest, removeGuest } from "./storage.js";
 import * as V from "./views.js";
 import { toggleFavorite,variantInfo } from "./vehicle-cards.js";
 import { setFlipped, setExpanded, captureCards, restoreCards, syncAuctionCards } from "./card-interactions.js";
-import { esc, BRL, compact, btn, clock, tag, img, compactImg, num } from "./ui.js";
+import { esc, BRL, compact, btn, clock, tag, img, compactImg, sceneArt, num } from "./ui.js";
 
 const app = document.querySelector("#app"),
   modalRoot = document.querySelector("#modal-root"),
@@ -135,7 +136,7 @@ function authGate(){
  app.innerHTML='<main class="auth-gate"><div class="panel"><span class="logo">44</span><h1>Sua concessionária começa agora</h1><p>O tutorial terminou. Crie uma conta ou entre para continuar; estoque, dinheiro e progresso são sincronizados na nuvem.</p>'+btn("Criar conta","register","","primary")+btn("Entrar","login","","outline")+btn("Voltar ao início","back-landing","","ghost")+'</div></main>';
 }
 let swipeActive=false,watchFrame=0,reservationSyncTimer=0;
-const editingNewModel=()=>!!document.querySelector(".create-model-form[data-dirty],.announcement-form[data-dirty],.visual-edit-form[data-dirty]");
+const editingNewModel=()=>!!document.querySelector(".create-model-form[data-dirty],.announcement-form[data-dirty],.visual-edit-form[data-dirty],.studio-category-form[data-dirty]");
 function acceptServer(r){if(!r?.state)return;s=r.state;s.uiRole=storage.role;applyCatalog(r.now||Date.now(),r.world?.catalog||{});}
 function startWatch(){
  storage.watch((kind,data)=>{
@@ -153,7 +154,7 @@ function startWatch(){
  });
 }
 async function serverCommand(cmd,args){if(serverBusy)throw Error("Aguarde a operação anterior.");serverBusy=true;try{const r=await storage.command(cmd,args);acceptServer(r);return r.result;}finally{serverBusy=false;}}
-async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const r=await storage.admin(a);if(a.operation==="list")admin.players=r.players;else if(a.operation==="inspect"){admin={...admin,target:a.uid,...r};}else{if(r.state)s=r.state;if(admin.target){const x=await storage.admin({operation:"inspect",uid:admin.target});Object.assign(admin,x);}if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(r.announcements)storage.world={...storage.world,announcements:r.announcements};if(["catalog","createVehicle","vehicleMedia","announcement","endAnnouncement","event","endEvent","startEvent"].includes(a.operation)&&!serverBusy)try{await serverCommand("sync",{});}catch(e){console.warn("Atualização pendente:",e.message);}notify(r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
+async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const r=await storage.admin(a);if(a.operation==="list")admin.players=r.players;else if(a.operation==="inspect"){admin={...admin,target:a.uid,...r};}else{if(r.state)s=r.state;if(admin.target){const x=await storage.admin({operation:"inspect",uid:admin.target});Object.assign(admin,x);}if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(r.announcements)storage.world={...storage.world,announcements:r.announcements};if(["catalog","createVehicle","createSegment","vehicleMedia","announcement","endAnnouncement","event","endEvent","startEvent"].includes(a.operation)&&!serverBusy)try{await serverCommand("sync",{});}catch(e){console.warn("Atualização pendente:",e.message);}notify(r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
 async function runExchange(a){
  if(!storage.user)throw Error("Entre para negociar com jogadores.");if(serverBusy)throw Error("Aguarde a operação anterior.");
  serverBusy=true;try{const r=await storage.exchange(a);if(r?.state){s=r.state;s.uiRole=storage.role;}closeModal();render();if(r?.chatId){selectedChat=r.chatId;openDeal(r.chatId);}}finally{serverBusy=false;}
@@ -456,7 +457,7 @@ const remoteCommands={research:["research"],undo:["undo"],"auto-sales":["autoSal
 function action(name,d={}){
  if(name==="back-landing"){stage="landing";closeModal();render();return;}
  if(name==="clear-filters"){if(d.scope==="auction")auctionFilters={};else{marketFilters={};marketPage=1;}render();return;}
- if(name==="find-car"){const c=getItem(d.id);if(!c)return;marketTab=availableAt(c,s)&&c.category!=="Em breve"?(c.category==="CarPass"?"pass":c.category==="VIP"?"vip":c.category==="Fragmentos"?"fragments":c.category==="Leilão"||c.category==="Supercoleção"?"favorites":"all"):"upcoming";if(c.category==="Leilão"||c.category==="Supercoleção"){auctionFilters={query:c.model};closeModal();go("auctions");return;}marketFilters={query:c.model};marketQuery="";marketFilter="Todas";marketFavorites=false;marketPage=1;closeModal();go("market");return;}
+ if(name==="find-car"){const c=getItem(d.id);if(!c)return;if(c.variantOf){const parent=getItem(c.variantOf);if(parent)showModal("Versão alternativa · "+parent.model,variantInfo(parent,s));return;}marketTab=availableAt(c,s)&&c.category!=="Em breve"?(c.category==="CarPass"?"pass":c.category==="VIP"?"vip":c.category==="Fragmentos"?"fragments":c.category==="Leilão"||c.category==="Supercoleção"?"favorites":"all"):"upcoming";if(c.category==="Leilão"||c.category==="Supercoleção"){auctionFilters={query:c.model};closeModal();go("auctions");return;}marketFilters={query:c.model};marketQuery="";marketFilter="Todas";marketFavorites=false;marketPage=1;closeModal();go("market");return;}
  if(name==="pack"||name==="purchase-pack"){
  const p=packs.find(x=>x.id===d.id);if(!p)throw Error("Pacote indisponível.");
  if(p.pistonCost){if(!storage.user){authGate();return;}confirm("Resgatar "+p.name,"<p>Valor: "+num(p.pistonCost)+" pistões. Saldo atual: "+num(s.pistons)+".</p>","execute-purchase-pack",'data-id="'+esc(p.id)+'"');return;}
@@ -484,7 +485,7 @@ if(name==="broadcast-contact"){
   if(name==="admin-images"||name==="admin-images-select"){
    if(storage.role!=="admin")throw Error("Somente administrador.");
    const id=name==="admin-images-select"?document.querySelector("[data-admin-image-select]")?.value:d.id,c=getItem(id);
-   if(!c)throw Error("Escolha um veículo.");showModal("Imagens · "+c.brand+" "+c.model,editImagesModal(c));return;
+   if(!c)throw Error("Escolha um veículo.");showModal("Imagens · "+c.brand+" "+c.model,editImagesModal(c));const f=modalRoot.querySelector(".visual-edit-form");if(f)updateImagePreview(f);return;
   }
   if(name==="admin-catalog"){const c=getItem(d.id);closeModal();go("admin");showModal("Editar ficha · "+c.model,'<form class="admin-form" data-admin-operation="catalog"><input type="hidden" name="model" value="'+esc(c.id)+'">'+["price","power","year","fuel","transmission","engine","displacement","cylinders","torque","gearbox","drive","weight","acceleration","speed","body"].map(k=>'<label>'+k+'<input name="'+k+'" value="'+esc(c.specs?.[k]??c[k]??"")+'"></label>').join("")+'<button class="btn primary">Salvar ficha</button></form>');return;}
   if(map[name])runAdmin(map[name]).catch(e=>notify(e.message,true));return;
@@ -1186,10 +1187,16 @@ function updateImagePreview(form){
  if(safe(sprite))mini.innerHTML='<span class="compact-car explicit-cutout"><img class="car-photo" alt="Prévia compacta" src="'+esc(sprite)+'"></span>';
  else if(form.elements.clearCompact?.checked||!mini._original.includes("explicit-cutout"))mini.innerHTML='<span class="compact-car automatic-cutout">'+pane.innerHTML+'</span>';
  else mini.innerHTML=mini._original;
- setFrame(mini);const v=form.querySelector('[data-frame-value="zoom"]');if(v)v.textContent=frame.zoom+"%";
+ setFrame(mini);
+ const studio=form.querySelector("[data-studio-preview]"),bg=getBackground(form.elements.background?.value);
+ if(studio){const c=getItem(form.elements.model?.value),src=safe(sprite)?sprite:c?.media?.compactImage;
+  if(bg){studio.innerHTML='<span class="studio-scene"><img class="studio-background" src="'+bg.file+'" alt=""><span class="studio-scene-subject">'+(src?'<img class="studio-subject" src="'+esc(src)+'" alt="Prévia do render">':mini.innerHTML)+'</span></span>';}
+  else studio.innerHTML='<small>Escolha um cenário para visualizar a composição.</small>';
+ }
+ const v=form.querySelector('[data-frame-value="zoom"]');if(v)v.textContent=frame.zoom+"%";
 }
 document.addEventListener("input",e=>{
- const dirty=e.target.closest?.(".create-model-form,.visual-edit-form,.announcement-form");if(dirty)dirty.dataset.dirty="true";
+ const dirty=e.target.closest?.(".create-model-form,.visual-edit-form,.announcement-form,.studio-category-form");if(dirty)dirty.dataset.dirty="true";
  const form=visualForm(e.target);if(form&&e.target.matches("[data-frame-control]"))updateImagePreview(form);
 });
 document.addEventListener("click",async e=>{
@@ -1202,7 +1209,10 @@ document.addEventListener("click",async e=>{
  try{const data=await renderAutomaticCutout(src,atlas,form.querySelector("[data-cutout-threshold]").value);form._images.compact={data,generated:true};const fileField=form.querySelector('[data-image-file="compact"]');if(fileField)fileField.value="";if(form.elements.compactImage)form.elements.compactImage.value="";if(form.elements.clearCompact)form.elements.clearCompact.checked=false;form.dataset.dirty="true";updateImagePreview(form);status.textContent="Recorte gerado. Confira a miniatura e salve se estiver correta.";}catch(err){status.textContent=err.message;}finally{button.disabled=false;form._pending--;submit.disabled=form._pending>0;}
 });
 document.addEventListener("change",async e=>{
- const el=e.target;if(el.matches?.("[data-notice-select]")){const preview=el.closest("form").querySelector("[data-notice-preview]"),c=getItem(el.value);if(preview){preview.hidden=!c;preview.innerHTML=c?compactImg(c):"";}return;}const form=visualForm(el);if(!form)return;form.dataset.dirty="true";
+ const el=e.target;
+ if(el.matches?.("[data-variant-enable]")){el.closest("form").querySelector("[data-variant-fields]").disabled=!el.checked;return;}
+ if(el.matches?.("[data-notice-select],.announcement-form [data-studio-background]")){const preview=el.closest("form").querySelector("[data-notice-preview]"),c=getItem(el.closest("form").elements.modelId.value);if(preview){preview.hidden=!c;preview.innerHTML=c?sceneArt(c,el.closest("form").elements.background.value):"";}return;}const form=visualForm(el);if(!form)return;form.dataset.dirty="true";
+ if(el.name==="segment"&&form.elements.background){form.elements.background.value=chooseBackground({segment:el.value}).id;updateImagePreview(form);return;}
  if(el.matches("[data-image-file]")){
   const kind=el.dataset.imageFile,file=el.files?.[0],status=form.querySelector("[data-image-status]"),submit=form.querySelector("button[type=submit]");
   form._images??={};delete form._images[kind];
@@ -1211,7 +1221,7 @@ document.addEventListener("change",async e=>{
   try{const data=await optimizeVehicleImage(file,{compact:kind==="compact"});if(el.files?.[0]!==file)return;form._images[kind]={file,data};updateImagePreview(form);status.textContent="Imagem pronta · "+Math.round(data.length*.75/1024)+" KB";}
   catch(err){status.textContent=err.message;}
   finally{form._pending--;submit.disabled=form._pending>0;}
- }else if(el.matches("[data-image-url],[data-frame-control],[name=clearCompact],[name=resetImage]"))updateImagePreview(form);
+ }else if(el.matches("[data-image-url],[data-frame-control],[name=clearCompact],[name=resetImage],[data-studio-background],[name=layered]"))updateImagePreview(form);
 });
 document.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1240,7 +1250,10 @@ document.addEventListener("submit", async (e) => {
     }
     return;
   }
-  if(form.matches(".admin-form")){const submit=form.querySelector("button[type=submit],button");if(submit?.disabled)return;if(submit)submit.disabled=true;try{let a=Object.fromEntries(data);a.operation=form.dataset.adminOperation;if(["createVehicle","vehicleMedia"].includes(a.operation)){for(const [kind,key] of [["main","image"],["compact","compactImage"]]){const file=form.querySelector('[data-image-file="'+kind+'"]')?.files?.[0];if(form._images?.[kind]?.generated)a[key]=form._images[kind].data;else if(file)a[key]=form._images?.[kind]?.file===file?form._images[kind].data:await optimizeVehicleImage(file,{compact:kind==="compact"});}delete a.uid;}if(a.operation==="event"){a.start=new Date(a.start).getTime();a.end=new Date(a.end).getTime();}if(a.operation==="setRole")a.role=a.role||null;await runAdmin(a);closeModal();}catch(err){notify(err.message,true);}finally{if(submit)submit.disabled=false;}return;}
+  if(form.matches(".admin-form")){const submit=form.querySelector("button[type=submit],button");if(submit?.disabled)return;if(submit)submit.disabled=true;try{let a=Object.fromEntries(data);a.operation=form.dataset.adminOperation;if(["createVehicle","vehicleMedia"].includes(a.operation)){for(const [kind,key] of [["main","image"],["compact","compactImage"]]){const file=form.querySelector('[data-image-file="'+kind+'"]')?.files?.[0];if(form._images?.[kind]?.generated)a[key]=form._images[kind].data;else if(file)a[key]=form._images?.[kind]?.file===file?form._images[kind].data:await optimizeVehicleImage(file,{compact:kind==="compact"});}if(a.operation==="createVehicle"&&a.addVariant){
+ for(const [name,key,compact] of [["variantFile","variant_image",false],["variantCompactFile","variant_compactImage",true]]){const file=form.elements[name]?.files?.[0];if(file)a[key]=await optimizeVehicleImage(file,{compact});}
+ delete a.variantFile;delete a.variantCompactFile;
+ }if(a.operation==="vehicleMedia"){a.layered=form.elements.layered.checked;if(a.clearCompact)a.layered=false;}delete a.uid;}if(a.operation==="event"){a.start=new Date(a.start).getTime();a.end=new Date(a.end).getTime();}if(a.operation==="setRole")a.role=a.role||null;await runAdmin(a);closeModal();}catch(err){notify(err.message,true);}finally{if(submit)submit.disabled=false;}return;}
   if(form.matches(".exchange-form")){try{const a=Object.fromEntries(data);a.operation=form.dataset.operation;a.price=a.price?Number(a.price):0;await runExchange(a);}catch(err){notify(err.message,true);}return;}
   if(storage.user&&["ad-form","redeem-form","chat-form","rename-form"].includes(form.id)){
    try{if(form.id==="ad-form"){selectedChat=await serverCommand("ad",{id:form.dataset.id,plan:data.get("plan"),asking:Number(data.get("asking"))});connectTab="messages";closeModal();go("chat");}
@@ -1289,3 +1302,40 @@ setInterval(()=>{
  document.querySelectorAll("[data-countdown]").forEach(x=>x.textContent=clock(Number(x.dataset.countdown)-Date.now()));
  if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&(Date.now()-lastSync>60000||(storage.world.announcements||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=Date.now()))||cars.some(c=>c.dynamic&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=Date.now()))||s?.researchActive&&s.researchActive.end<=Date.now()||s?.marchGrants?.length<8&&Date.now()>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&Date.now()-lastSync>5000)){lastSync=Date.now();serverCommand("sync",{}).then(()=>{if(!editingNewModel()&&!modalRoot.firstChild&&!document.querySelector(".menu-open")&&!["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))render();}).catch(e=>console.warn("Sincronização:",e.message));}
 },1000);
+
+// Ferramentas do estúdio: apenas no formulário administrativo. O pincel modifica
+// a máscara alfa local, não altera a arte fonte, nem grava até clicar em salvar.
+function studioSource(form){
+ const item=getItem(form.elements.model?.value),primary=form._images?.main?.data||form.elements.image?.value;
+ const atlas=!primary?item?.media?.render:null,source=primary||atlas?.file||item?.media?.local||item?.media?.image||form._images?.compact?.data||form.elements.compactImage?.value;
+ if(!source)throw Error("Selecione uma imagem principal ou render antes de editar.");
+ return {source,atlas};
+}
+function downloadData(data,name){const a=document.createElement("a");a.href=data;a.download=name;a.click();}
+document.addEventListener("click",async e=>{
+ const b=e.target.closest?.("[data-mask-action],[data-studio-download]");if(!b)return;
+ const form=visualForm(b);if(!form||storage.role!=="admin")return;
+ e.preventDefault();const status=form.querySelector("[data-image-status]");b.disabled=true;
+ try{
+  const action=b.dataset.maskAction,name=getItem(form.elements.model?.value)?.model||form.elements.model?.value||"render";
+  const target=form.querySelector("[data-mask-canvas]");
+  const loadMask=async()=>{
+   const {source,atlas}=studioSource(form),original=await originalCanvas(source,atlas,768),mask=document.createElement("canvas");
+   mask.width=original.width;mask.height=original.height;mask.getContext("2d").drawImage(original,0,0);target.replaceChildren(mask);form._mask={original,mask};
+   function paint(ev){
+    const rect=mask.getBoundingClientRect(),x=(ev.clientX-rect.left)*mask.width/rect.width,y=(ev.clientY-rect.top)*mask.height/rect.height,r=Number(form.querySelector("[data-mask-size]").value)*mask.width/rect.width/2,ctx=mask.getContext("2d");
+    ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.clip();
+    if(form.querySelector("[data-mask-mode]").value==="restore"){ctx.clearRect(0,0,mask.width,mask.height);ctx.drawImage(original,0,0);}else ctx.clearRect(0,0,mask.width,mask.height);
+    ctx.restore();
+   }
+   mask.addEventListener("pointerdown",ev=>{mask.setPointerCapture(ev.pointerId);paint(ev);});
+   mask.addEventListener("pointermove",ev=>{if(mask.hasPointerCapture(ev.pointerId))paint(ev);});
+   return form._mask;
+  };
+  if(action==="load"){await loadMask();status.textContent="Arte aberta. Apague ou restaure usando o pincel.";}
+  if(action==="auto"){const {original,mask}=form._mask||await loadMask(),ctx=mask.getContext("2d"),pixels=original.getContext("2d").getImageData(0,0,original.width,original.height);const cut=matteEdgeBackground(pixels.data,original.width,original.height,Number(form.querySelector("[data-cutout-threshold]").value));pixels.data.set(cut.data);ctx.putImageData(pixels,0,0);status.textContent="Recorte automático aplicado à máscara; refine com o pincel.";}
+  if(action==="apply"){if(!form._mask)throw Error("Abra a arte primeiro.");form._images??={};const data=await canvasCutoutData(form._mask.mask);form._images.compact={data,generated:true};form.elements.compactImage.value="";form.querySelector('[data-image-file="compact"]').value="";if(form.elements.clearCompact)form.elements.clearCompact.checked=false;form.dataset.dirty="true";updateImagePreview(form);status.textContent="Recorte pronto. Salve para aplicar ao catálogo.";}
+  if(b.dataset.studioDownload==="original"){const {source,atlas}=studioSource(form),canvas=await originalCanvas(source,atlas);downloadData(canvas.toDataURL("image/png"),name+"-original.png");}
+  if(b.dataset.studioDownload==="cutout"){if(form._mask){downloadData(form._mask.mask.toDataURL("image/png"),name+"-render.png");}else{const c=getItem(form.elements.model?.value),existing=form._images?.compact?.data||form.elements.compactImage?.value||c?.media?.compactImage;if(existing){const canvas=await originalCanvas(existing,null);downloadData(canvas.toDataURL("image/png"),name+"-render.png");}else{await loadMask();form.querySelector(".studio-mask").open=true;throw Error("Gere e revise o recorte primeiro; depois baixe o PNG transparente.");}}}
+ }catch(err){status.textContent=err.message;}finally{b.disabled=false;}
+});

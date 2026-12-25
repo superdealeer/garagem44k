@@ -1,5 +1,6 @@
 /* Comunicados globais no mesmo documento world/current, com as permissões
    administrativas já usadas para catálogo/eventos. Não são ofertas nem sorteios. */
+import {sceneId} from "./studio.js";
 const DAY=86400000;
 export const ANNOUNCEMENT_TYPES=["Comunicado","Aviso importante","Novidade","Manutenção","Evento"];
 const text=(v,max)=>String(v??"").trim().slice(0,max);
@@ -9,7 +10,7 @@ export function makeAnnouncement(a,now,id,modelExists){
  if(!title||!message||!ANNOUNCEMENT_TYPES.includes(type)||!modelId||!modelExists(modelId))throw Error("Informe título, mensagem, tipo e um veículo do catálogo.");
  const start=dateBRT(a.start,now),end=dateBRT(a.end,Math.max(now,start)+3*DAY);
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=Math.max(start,now)||end>now+365*DAY)throw Error("Informe um período válido (até 365 dias, horário de Brasília).");
- return {id,title,message,modelId,type,start,end,createdAt:now};
+ return {id,title,message,modelId,type,start,end,createdAt:now,...(a.background?{background:sceneId(a.background)}:{})};
 }
 export function activeAnnouncements(world={},now=Date.now()){
  return (world.announcements||[]).filter(a=>a.start<=now&&now<a.end).sort((a,b)=>b.createdAt-a.createdAt||a.id.localeCompare(b.id));

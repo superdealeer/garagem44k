@@ -1,4 +1,4 @@
-# Garagem 44K — Spark 3.6 · Identidade visual e comunicados
+# Garagem 44K — Spark 3.7 · Estúdio e catálogo extensível
 
 Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebase Authentication e Cloud Firestore**. O aplicativo Web já está configurado para o projeto público Web garagem44k fornecido pelo proprietário. Não utiliza Cloud Functions, Cloud Scheduler, Admin SDK, Storage ou dependências npm de backend. Os módulos Firebase Web 12.6.0 são distribuídos localmente, com licença e cabeçalhos originais, para não depender de uma CDN externa durante o login.
 
@@ -63,3 +63,7 @@ Catálogo dinâmico, lançamento programado, campanha de 10 peças, imagem otimi
 ## Novidades da Spark 3.6
 
 Editor de imagens principal e compacta, zoom e enquadramento, recorte transparente experimental, comunicados oficiais e artes de eventos distintas. Consulte [ATUALIZACAO-3.6.md](ATUALIZACAO-3.6.md).
+
+## Novidades da Spark 3.7
+
+Estúdio de imagens para veículos e colecionáveis: artes originais exportáveis, recorte automático e pincel de transparência, seis cenários independentes e composição opcional. Categorias criadas pelo administrador, cadastro conjunto de variante e cenário selecionável em eventos/comunicados. Consulte [ATUALIZACAO-3.7.md](ATUALIZACAO-3.7.md).

@@ -1,3 +1,4 @@
+import {applyStudioConfig} from "./studio.js";
 import { materializeMedia } from "./visual-assets.js";
 import { launchPriceAt } from "./launches.js";
 /* Catálogo de dados: preços e fichas são parâmetros de jogo ilustrativos, não cotações.
@@ -449,6 +450,7 @@ for(const [i,entry] of marchCars.entries()){
 for(const c of cars.filter(c=>c.category==="Em breve")){c.releaseAt=SEASON_RELEASE;c.futureCategory=c.brand==="Ford"?"CarPass":"Esportivos";}
 for(const c of cars) { c.basePrice=c.price; c.baseMedia={...c.media}; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category}; }
 export function applyCatalog(now=Date.now(),overrides={}) {
+  applyStudioConfig(overrides);
   // Stable IDs keep saves, listings, favorites and admin overrides valid.
   for(let i=cars.length-1;i>=0;i--)if(cars[i].dynamic&&!overrides[cars[i].id]?.definition)cars.splice(i,1);
   for(const [id,o] of Object.entries(overrides))if(id.startsWith("custom-")&&o.definition?.dynamic){
@@ -457,6 +459,7 @@ export function applyCatalog(now=Date.now(),overrides={}) {
   }
   for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);c.media=materializeMedia(c.baseMedia,o.media||{});if(c.futureCategory&&now>=c.releaseAt)c.category=c.futureCategory;c.specs={...(c.baseSpecs||{}),...(o.specs||{})};c.variant={name:"Configuração alternativa",price:Math.round(c.basePrice*1.08),level:Math.max(2,Math.min(50,Math.ceil(Math.log2(Math.max(1,c.basePrice/85000))*2.3)+2)),...(o.variant||{}),specs:{...c.specs,...(o.variant?.specs||{})},illustrative:true}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.editableBasePrice=typeof o.price==="number"?o.price:c.basePrice;c.price=c.dynamic?launchPriceAt(c,now,c.editableBasePrice,marketPrice):marketPrice(c,now,c.editableBasePrice);}
   const divo=cars.find(c=>c.id==="v143"); divo.price=Math.max(divo.price,Math.max(...cars.filter(c=>c!==divo).map(c=>c.price))+1000000);
+  for(const c of collectibles)c.media=materializeMedia(c.baseMedia,overrides[c.id]?.media||{});
   items.splice(0,items.length,...cars,...collectibles);
   regularCars.splice(0,regularCars.length,...cars.filter(c=>!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.futureCategory||c.category)&&(!c.dynamic||now>=c.releaseAt)));
 }
@@ -517,6 +520,7 @@ const artOrder=[0,7,8,9,13,2];
 collectibles.forEach((c,i)=>{c.media={...c.media,render:i<4?{file:"assets/collection-premium.webp",index:[2,0,3,1][i],rows:2,cols:2}:{file:"assets/collection-3d.webp",index:artOrder[i],rows:4,cols:4},illustrative:true};});
 const extraCollection=[["Relógios","Relógio de alta relojoaria",180000,1],["Colecionáveis","Violino de concerto",110000,3],["Colecionáveis","Colar de diamantes",450000,4],["Colecionáveis","Barra de ouro",280000,5],["Colecionáveis","Obra de arte contemporânea",285000,6],["Colecionáveis","Globo histórico",23000,9],["Colecionáveis","Capacete de automobilismo",48000,10],["Colecionáveis","Jaqueta de corrida",12000,11],["Colecionáveis","Pasta executiva",19000,12],["Colecionáveis","Troféu de automobilismo",160000,14],["Colecionáveis","Escultura equestre",95000,15]];
 for(const [i,r] of extraCollection.entries())collectibles.push({id:"c"+(7+i),category:r[0],brand:r[0],model:r[1],price:r[2],media:{render:{file:"assets/collection-3d.webp",index:r[3],rows:4,cols:4},illustrative:true}});
+for(const c of collectibles)c.baseMedia={...c.media};
 export const items = [...cars, ...collectibles];
 export const getItem = (id) => items.find((x) => x.id === id);
 export const regularCars = cars.filter(

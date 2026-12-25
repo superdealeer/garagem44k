@@ -62,3 +62,18 @@ export async function renderAutomaticCutout(source,atlas,tolerance=26){
  for(const max of [380,320,256,200]){const factor=Math.min(1,max/Math.max(b.right-b.x,b.bottom-b.y));output.width=Math.max(1,Math.round((b.right-b.x)*factor));output.height=Math.max(1,Math.round((b.bottom-b.y)*factor));out.drawImage(canvas,b.x,b.y,b.right-b.x,b.bottom-b.y,0,0,output.width,output.height);for(const q of [.85,.7,.55,.4]){const data=output.toDataURL("image/webp",q);if(data.startsWith("data:image/webp;")&&data.length<=28000)return data;}}
  throw Error("O recorte está muito grande. Envie uma miniatura menor.");
 }
+
+// Exporta exclusivamente a célula do modelo na prancha, sem mudar a arte.
+export async function originalCanvas(source,atlas,max=1024){
+ const image=new Image();if(/^https:\/\//.test(source))image.crossOrigin="anonymous";image.src=source;
+ try{await image.decode();}catch{throw Error("Não foi possível ler a imagem. Envie o arquivo local se a URL impedir processamento.");}
+ const sw=atlas?image.naturalWidth/atlas.cols:image.naturalWidth,sh=atlas?image.naturalHeight/atlas.rows:image.naturalHeight;
+ const sx=atlas?(atlas.index%atlas.cols)*sw:0,sy=atlas?Math.floor(atlas.index/atlas.cols)*sh:0,scale=Math.min(1,max/Math.max(sw,sh));
+ const c=document.createElement("canvas");c.width=Math.max(1,Math.round(sw*scale));c.height=Math.max(1,Math.round(sh*scale));
+ c.getContext("2d").drawImage(image,sx,sy,sw,sh,0,0,c.width,c.height);return c;
+}
+export async function canvasCutoutData(canvas){
+ // Trim, encode, and keep the original high-res mask available for download.
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+ return optimizeVehicleImage(new File([blob],"render.png",{type:"image/png"}),{compact:true});
+}

@@ -1,6 +1,7 @@
+import {makeSegment,customSegments,sceneId} from "./studio.js";
 import {visualPatch} from "./visual-assets.js";
 import {makeAnnouncement} from "./announcements.js";
-import { createDefinition } from "./launches.js";
+import { createVehiclePair } from "./launches.js";
 /* Edição Spark: Authentication + Firestore diretamente, sem Cloud Functions.
    Cliente é responsável pelo motor; Firestore protege UID, papéis e custódia,
    mas não consegue provar que um jogador não modificou seu próprio JS/save. */
@@ -149,22 +150,27 @@ class FirebaseStore {
   }
   if(!staffRole(role))throw Error("Permissão insuficiente.");
   const worldRef=this.doc("world","current");
-  if(["createVehicle","catalog","vehicleMedia","announcement","endAnnouncement","event","endEvent","startEvent"].includes(op)){
+  if(["createVehicle","createSegment","catalog","vehicleMedia","announcement","endAnnouncement","event","endEvent","startEvent"].includes(op)){
    return this.tx(async tx=>{
     const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
     const world=w.data()||{};
     applyCatalog(now,world.catalog||{});
+    if(op==="createSegment"){
+     if(r.data()?.role!=="admin")throw Error("Somente administrador.");
+     const entry=makeSegment(a.name,a.background),catalog={...(world.catalog||{}),__segments:{entries:[...customSegments,entry]}};
+     tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now});return {ok:true,catalog};
+    }
     if(op==="createVehicle"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador pode criar veículos.");
-     const definition=createDefinition(a,now),id="custom-"+E.uid(),catalog={...(world.catalog||{}),[id]:{definition}};
+     const id="custom-"+E.uid(),variantId="custom-"+E.uid(),pair=createVehiclePair(a,now,id,variantId),catalog={...(world.catalog||{}),...pair};
      // Firestore limita cada documento a 1 MiB. Reserve margem para eventos e overhead.
      if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do catálogo compartilhado. Use URL de imagem HTTPS ou reduza as imagens enviadas.");
      tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,model:id,at:now});return {ok:true,id,catalog};
     }
     if(op==="vehicleMedia"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador pode alterar imagens.");
-     const c=getItem(ID(a.model));if(!cars.includes(c))throw Error("Modelo inválido.");
-     const previous=world.catalog?.[c.id]||{},patch=visualPatch(a);
+     const c=getItem(ID(a.model));if(!c)throw Error("Modelo inválido.");
+     const previous=world.catalog?.[c.id]||{},patch=visualPatch({...a,background:a.background??c.media?.background??"",...(a.clearCompact?{layered:false}:{}),existingCompact:!!c.media?.compactImage&&!a.clearCompact});
      if(a.image&&a.resetImage)throw Error("Escolha uma nova imagem ou restaure a original.");
      if(a.compactImage&&a.clearCompact)throw Error("Escolha uma miniatura ou use o render automático.");
      const catalog={...(world.catalog||{}),[c.id]:{...previous,media:{...(previous.media||{}),...patch}}};
@@ -176,7 +182,7 @@ class FirebaseStore {
      let announcements=(world.announcements||[]).filter(x=>x.end>now);
      if(op==="announcement"){
       if(announcements.length>=20)throw Error("Até 20 comunicados simultâneos ou programados. Encerre um antes de publicar.");
-      announcements.push(makeAnnouncement(a,now,"notice-"+E.uid(),id=>cars.some(c=>c.id===id)));
+      announcements.push(makeAnnouncement(a,now,"notice-"+E.uid(),id=>!!getItem(id)));
      }else {if(!announcements.some(x=>x.id===a.id))throw Error("Comunicado indisponível.");announcements=announcements.filter(x=>x.id!==a.id);}
      if(new TextEncoder().encode(JSON.stringify({...world,announcements})).length>760000)throw Error("Limite do documento compartilhado.");
      tx.set(worldRef,{announcements},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now});return {ok:true,announcements};
@@ -193,7 +199,7 @@ class FirebaseStore {
      if(op==="endEvent")events=events.filter(e=>e.id!==a.id);
      else if(op==="startEvent"){const e=events.find(e=>e.id===a.id);if(!e)throw Error("Evento inexistente.");const duration=Math.max(60000,e.end-e.start);e.start=now;e.end=now+duration;}
      else{const t=eventTemplates.find(x=>x.id===a.template);if(!t)throw Error("Evento inválido.");const start=int(a.start,9e12),end=int(a.end,9e12);if(end<=start||end<=now)throw Error("Período inválido.");
-      const carId=a.carId?ID(a.carId):null,artModelId=a.artModelId?ID(a.artModelId):null;if([carId,artModelId].some(id=>id&&!cars.some(c=>c.id===id)))throw Error("Veículo inválido.");events.push({id:"admin-"+E.uid(),title:String(a.title||t.title).slice(0,100),metric:t.metric,goal:Math.max(1,int(a.goal)),cash:int(a.cash),pistons:int(a.pistons),fragments:int(a.fragments),carId,artModelId,start,end});}
+      const carId=a.carId?ID(a.carId):null,artModelId=a.artModelId?ID(a.artModelId):null;if([carId,artModelId].some(id=>id&&!cars.some(c=>c.id===id)))throw Error("Veículo inválido.");events.push({id:"admin-"+E.uid(),title:String(a.title||t.title).slice(0,100),metric:t.metric,goal:Math.max(1,int(a.goal)),cash:int(a.cash),pistons:int(a.pistons),fragments:int(a.fragments),carId,artModelId,background:sceneId(a.background),start,end});}
      tx.set(worldRef,{events:events.slice(-30)},{merge:true});
     }
     tx.set(this.auto("audit"),{actor:uid,op,at:now});return {ok:true};

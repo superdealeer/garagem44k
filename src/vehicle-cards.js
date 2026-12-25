@@ -2,6 +2,7 @@ import { purchaseBlock, availableAt, requiredLevel, releaseAt } from "./season.j
 /* Cartões de duas faces. Não executam compras nem lances: as ações continuam
    passando pelo controlador e pelo motor existentes. A chave distingue unidades
    de estoque e lotes diferentes do mesmo modelo. */
+import {getItem} from "./catalog.js";
 import { esc, img, compact, clock, btn, progress } from "./ui.js";
 import { nextBid } from "./engine.js";
 
@@ -52,6 +53,12 @@ function specifications(c,s) {
  '</div><button type="button" class="vehicle-expand" data-flip-control="expand" aria-expanded="false">Ficha completa <span aria-hidden="true">⌄</span></button>';
 }
 export function variantInfo(c,s={}){
+ const actual=c.variantId?getItem(c.variantId):null;
+ if(actual){
+  const item=actual,block=purchaseBlock(item,s);
+  const action=!availableAt(item,s)?'<p class="muted">Lançamento em '+esc(new Date(item.releaseAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}))+'</p>':item.category==="CarPass"&&!s.pass?btn("Desbloquear CarPass","pack",'data-id="pass"',"primary"):item.category==="VIP"&&!s.vip?btn("Ativar Passe VIP","pack",'data-id="vip"',"primary"):block?'<p class="muted">'+esc(block)+'</p>':btn(item.category==="Fragmentos"?"Resgatar · "+item.fragments+" fragmentos":"Comprar variante","buy",'data-id="'+esc(item.id)+'"',"primary");
+  return '<div class="detail-image">'+img(item)+'</div><span class="tag">Variante cadastrada</span><h2>'+esc(item.brand+" "+item.model)+'</h2><strong class="orange">'+compact(item.price)+'</strong>'+technicalPanel(item,s)+action+(s.uiRole==="admin"?btn("Editar imagens da variante","admin-images",'data-id="'+esc(item.id)+'"',"outline"):"");
+ }
  const v=c.variant||{name:"Configuração alternativa",price:Math.round(c.price*1.08),level:Math.max(2,requiredLevel(c)+1),specs:{}};
  const e=(key,raw)=>s.uiRole==="admin"?{id:c.id,key,raw,variant:true}:null;
  return '<div class="detail-image variant-obscured">'+img(c)+'<span class="variant-lock">VERSÃO EM DESENVOLVIMENTO</span></div><h2>Configuração em desenvolvimento</h2><p>Variante ilustrativa; não está à venda nem pode ser entregue como uma unidade.</p><div class="vehicle-spec-grid">'+spec("Versão",v.name,true,e("name",v.name))+spec("Valor estimado",compact(v.price),false,e("price",v.price))+spec("Nível sugerido",v.level,false,e("level",v.level))+'</div>'+technicalPanel(c,s,true);
@@ -77,7 +84,7 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
           '<div class="vehicle-back-controls"><button type="button" class="vehicle-round vehicle-favorite" data-flip-control="favorite" aria-pressed="'+favorite+'" aria-label="'+(favorite?'Remover dos favoritos':'Adicionar aos favoritos')+'">'+(favorite?'♥':'♡')+'</button>'+
           '<button type="button" class="vehicle-round" data-flip-control="close" aria-label="Voltar à frente do cartão">×</button></div></header>'+
         '<div class="vehicle-back-price"><div><small>'+esc(priceLabel)+'</small><strong>'+compact(price)+'</strong></div>'+action+'</div>'+
-        '<div class="vehicle-back-scroll" data-flip-scroll>'+backMeta+extraActions+(s.uiRole==="admin"?spec("Preço-base do modelo",compact(c.editableBasePrice??c.basePrice??c.price),true,{id:c.id,key:"price",raw:c.editableBasePrice??c.basePrice??c.price}):"")+(s.uiRole&&["admin","gm"].includes(s.uiRole)?btn("Editar ficha","admin-catalog",'data-id="'+esc(c.id)+'"',"outline"):"")+(s.uiRole==="admin"?btn("Editar imagens","admin-images",'data-id="'+esc(c.id)+'"',"outline"):"")+specifications(c,s)+btn("Ver versão alternativa · bloqueada","variant-detail",'data-id="'+esc(c.id)+'"',"outline")+'</div>'+
+        '<div class="vehicle-back-scroll" data-flip-scroll>'+backMeta+extraActions+(s.uiRole==="admin"?spec("Preço-base do modelo",compact(c.editableBasePrice??c.basePrice??c.price),true,{id:c.id,key:"price",raw:c.editableBasePrice??c.basePrice??c.price}):"")+(s.uiRole&&["admin","gm"].includes(s.uiRole)?btn("Editar ficha","admin-catalog",'data-id="'+esc(c.id)+'"',"outline"):"")+(s.uiRole==="admin"?btn("Editar imagens","admin-images",'data-id="'+esc(c.id)+'"',"outline"):"")+specifications(c,s)+btn(c.variantId?"Ver versão alternativa":"Ver versão alternativa · bloqueada","variant-detail",'data-id="'+esc(c.id)+'"',"outline")+'</div>'+
       '</section>'+
     '</div>'+(frontAction?'<div class="vehicle-quick-action">'+frontAction+'</div>':'')+'</article>';
 }

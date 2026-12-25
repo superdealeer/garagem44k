@@ -51,5 +51,5 @@ export function sortVehicles(rows,sort="year-price",get=x=>x){
 }
 export function filtersMatch(c,f={}) {
  const q=String(f.query||"").toLowerCase();
- return (!q||(c.brand+" "+c.model+" "+c.year).toLowerCase().includes(q))&&(!f.brand||c.brand===f.brand)&&(!f.category||c.category===f.category)&&(!f.fuel||c.fuel===f.fuel)&&(!f.minYear||c.year>=Number(f.minYear))&&(!f.maxYear||c.year<=Number(f.maxYear))&&(!f.minPrice||c.price>=Number(f.minPrice))&&(!f.maxPrice||c.price<=Number(f.maxPrice));
+ return (!q||(c.brand+" "+c.model+" "+c.year).toLowerCase().includes(q))&&(!f.brand||c.brand===f.brand)&&(!f.category||c.category===f.category||c.segment===f.category)&&(!f.fuel||c.fuel===f.fuel)&&(!f.minYear||c.year>=Number(f.minYear))&&(!f.maxYear||c.year<=Number(f.maxYear))&&(!f.minPrice||c.price>=Number(f.minPrice))&&(!f.maxPrice||c.price<=Number(f.maxPrice));
 }

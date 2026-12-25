@@ -3298,3 +3298,30 @@ body{font-size:15px}
 .notice-preview[hidden]{display:none}
 .cutout-tools{display:flex;align-items:end;flex-wrap:wrap;gap:10px}
 .cutout-tools label{min-width:140px;flex:1}.cutout-tools input{width:100%;accent-color:#edbd77;padding:0;min-height:24px}
+
+/* Spark 3.7 — Estúdio: a composição de duas camadas é opt-in. */
+.studio-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0 24px}
+.studio-gallery article{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #405163;background:#101b28;border-radius:10px}
+.studio-gallery img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:7px}
+.studio-gallery small{line-height:1.3;flex:1;color:var(--muted,#afbac9)}
+.studio-gallery a{text-align:center;text-decoration:none}
+.studio-controls{padding:16px;border:1px solid #44556a;border-radius:12px;background:#111b27;margin:12px 0}
+.studio-check{display:flex!important;align-items:center;gap:8px}
+.studio-check input,.variant-create input[type=checkbox]{width:auto}
+.studio-preview{margin:12px 0;min-height:50px;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:10px;background:#0b131c;display:grid;place-items:center}
+.studio-scene{position:relative;display:block;width:100%;height:100%;min-height:0;isolation:isolate;overflow:hidden;background:#10151c}
+.studio-scene .studio-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 70%;z-index:-1}
+.studio-scene .studio-scene-subject{position:absolute;inset:8% 3% 5%;display:grid;place-items:center}
+.studio-scene .studio-subject,.studio-subject{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain!important;filter:drop-shadow(0 12px 12px #000a);background:transparent!important}
+.studio-scene-legacy .studio-scene-subject{inset:0;mask-image:radial-gradient(ellipse at 50% 55%,black 33%,transparent 90%)}
+.studio-scene .compact-car{width:100%;height:100%}
+.vehicle-front-art .studio-scene{height:100%;position:absolute;inset:0;mask-image:linear-gradient(180deg,black 80%,transparent)}
+.detail-image>.studio-scene{height:300px}
+.car-card .photo-btn>.studio-scene,.modal-car>.studio-scene{height:220px}
+.studio-mask{margin:10px 0;padding:10px;border:1px solid #394b5b;border-radius:10px}
+.studio-mask-area{margin:12px 0;display:grid;place-items:center;border-radius:6px;background:repeating-conic-gradient(#4b535d 0 25%,#737982 0 50%) 0 0/18px 18px;overflow:hidden}
+.studio-mask-area canvas{max-width:100%;max-height:400px;touch-action:none;cursor:crosshair}
+.studio-category-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.variant-create fieldset{border:0;padding:10px 0;margin:0;min-width:0}.variant-create fieldset:disabled{display:none}
+@media(max-width:600px){.studio-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-controls{padding:10px}.studio-mask .split{flex-wrap:wrap}.studio-controls .split{flex-wrap:wrap}.studio-gallery article{padding:7px}.detail-image>.studio-scene{height:230px}}
+.studio-scene .studio-subject{transform:scale(var(--photo-zoom,1));transform-origin:var(--photo-x,50%) var(--photo-y,50%)}
