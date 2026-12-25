@@ -1,0 +1,13 @@
+import {activeMail,MAIL_TYPES} from "./mail.js";
+import {rewardFields,rewardChips} from "./campaign-ui.js";
+import {hasCampaignReward} from "./campaign-rewards.js";
+import {esc,btn,head,clock} from "./ui.js";
+export function mailPage(s,w={},role){
+ const list=activeMail(w),when=t=>new Date(t).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"});
+ return head("Correio da Garagem","Comunicados, notas de atualização e presentes.")+
+ (role==="admin"?'<div class="mail-admin-link"><a class="btn outline" href="studio.html#mail" target="_blank" rel="noopener">Escrever mensagem no Studio ↗</a></div>':"")+
+ '<div class="mail-list">'+(list.length?list.map(m=>{const read=s.mailRead?.includes(m.id),claimed=s.mailClaims?.includes(m.id);return '<article class="panel mail-card '+(!read?"mail-unread":"")+'"><div class="mail-meta"><span class="tag">'+esc(m.type)+'</span><small>'+esc(when(m.start))+' · '+(read?"Lida":"Nova")+'</small></div><h2>'+esc(m.title)+'</h2><p class="mail-text">'+esc(m.body)+'</p><small>Disponível por <b data-countdown="'+m.end+'">'+clock(m.end-Date.now())+'</b></small>'+(hasCampaignReward(m.reward)?rewardChips(m.reward)+btn(claimed?"✓ Presente resgatado":"Resgatar presente","claim-mail",'data-id="'+esc(m.id)+'" '+(claimed?"disabled":""),"primary"):"")+(!read?btn("Marcar como lida","read-mail",'data-id="'+esc(m.id)+'"',"outline small"):"")+'</article>';}).join(""):'<div class="panel empty"><h3>Caixa de entrada vazia</h3><p>Novidades e presentes enviados pela Garagem aparecerão aqui.</p></div>')+'</div>';
+}
+export function mailForm(){
+ return '<label>Tipo<select name="type">'+MAIL_TYPES.map(t=>'<option>'+esc(t)+'</option>').join("")+'</select></label><label>Título<input name="title" required maxlength="100"></label><label>Mensagem<textarea name="body" required maxlength="2500" rows="8"></textarea></label><div class="create-model-fields"><label>Início (BRT, opcional)<input type="datetime-local" name="start"></label><label>Fim (BRT, opcional)<input type="datetime-local" name="end"></label></div>'+rewardFields({},"Presentes anexos (opcional)")+'<button class="btn primary">Enviar para todos os jogadores</button>';
+}

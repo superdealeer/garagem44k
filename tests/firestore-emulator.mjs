@@ -61,6 +61,15 @@ try{
  await b.command('sync');await c.command('sync');
  assert.equal(c.state.inventory.filter(x=>x.id===u.id).length,1);
  assert.equal((await a.profile(b.user.uid)).name,'Garagem B');
+ // Tema/correio: escrita admin, bloqueio direto de conta comum e resgate único no SDK real.
+ await a.admin({operation:'theme',theme:{brand:'Estúdio emulado',screens:{chat:{title:'Connect emulado'}}}});
+ await assertFails(db.updateDoc(db.doc(b.db,'world','current'),{theme:{brand:'Não autorizado'}}));
+ await a.admin({operation:'sendMail',title:'Teste',body:'Mensagem emulada',type:'Presente',pistons:25});
+ const world=(await db.getDoc(db.doc(b.db,'world','current'))).data(),mail=world.mail[0],coins=b.state.pistons;
+ await b.command('claimMail',{id:mail.id});
+ await assert.rejects(c.command('claimMail',{id:mail.id}));
+ await c.command('sync');assert.equal(c.state.pistons,coins+25);
+ await a.admin({operation:'archiveMail',id:mail.id});
  await a.admin({operation:'ban',uid:b.user.uid});
  await assert.rejects(b.command('sync'));
  await a.admin({operation:'unban',uid:b.user.uid});

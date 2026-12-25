@@ -318,3 +318,21 @@ test('3.9: variantes de imagem própria, publicação independente, bloqueio, oc
  const missions=rewards({...p.state,uiRole:'admin',xp:2450},5);assert.match(missions,/mission-free[\s\S]*mission-milestone[\s\S]*mission-premium/);assert.match(missions,/admin-mission-reward/);assert.match(missions,/mission-vehicle/);assert.match(missions,/Faltam 50 XP/);assert.match(missions,/5 \/ 77/);
  applyCatalog(now,{});
 });
+test('Studio: atualização de tema, edição integral sem renumerar e correio resgatado uma vez em duas sessões',async()=>{
+ const f=fake(),a=f.client('studio-admin'),b=f.client('studio-player'),c=f.client('studio-player');
+ await a.command('init');await b.command('init');await c.command('init');
+ f.data.set('roles/studio-admin',{role:'admin',banned:false});
+ await a.admin({operation:'theme',theme:{brand:'Garagem de teste',screens:{chat:{title:'Connect novo',image:'assets/hero-sales.webp'}},colors:{accent:'#ffcc88'}}});
+ assert.equal(f.data.get('world/current').theme.screens.chat.title,'Connect novo');
+ await assert.rejects(b.admin({operation:'theme',theme:{}}),/restrito/);
+ const id=b.state.inventory[0].modelId,before=b.state.inventory.map(u=>u.id);const model=getItem(id);
+ await a.admin({operation:'vehicleFull',modelId:id,brand:'Marca teste',model:'Versão teste',price:123456,launchPrice:123456,channel:'keep',year:2025,power:123,seats:4,fuel:'Gasolina',transmission:'Manual',engine:'Motor de teste',variantVisibility:'visible',marketMode:'hidden'});
+ await b.command('sync');
+ assert.equal(getItem(id).brand,'Marca teste');assert.equal(getItem(id).year,2025);assert.equal(getItem(id).specs.engine,'Motor de teste');assert.deepEqual(b.state.inventory.map(u=>u.id),before);
+ await assert.rejects(b.command('buy',{id}),/Fora do mercado/);
+ await a.admin({operation:'sendMail',title:'Presente de teste',body:'Olá',type:'Presente',pistons:42});
+ const mail=f.data.get('world/current').mail[0],pistons=b.state.pistons;
+ await b.command('readMail',{id:mail.id});await b.command('claimMail',{id:mail.id});await assert.rejects(c.command('claimMail',{id:mail.id}),/já resgatado/);
+ await c.command('sync');assert.equal(c.state.pistons,pistons+42);assert(c.state.mailRead.includes(mail.id));
+ await a.admin({operation:'archiveMail',id:mail.id});assert.equal(f.data.get('world/current').mail.length,0);
+});

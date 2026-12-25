@@ -68,6 +68,19 @@ try:
         assert b.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
         b.reload(wait_until='domcontentloaded')
         b.locator('main.content').wait_for(timeout=60000)
+        # Painéis não substituem a tela que estava aberta.
+        a.locator('.sidebar [data-page=rewards]').click()
+        a.locator('#panel-root .mission-board').wait_for()
+        assert a.locator('#app .workspace').get_attribute('data-screen')=='sales'
+        a.locator('#panel-root [data-action=close-panel]').click()
+        assert a.locator('#panel-root .floating-panel').count()==0
+        a.locator('.sidebar [data-page=club]').click()
+        a.locator('#panel-root .floating-panel[data-screen=club]').wait_for()
+        a.keyboard.press('Escape')
+        assert a.locator('#panel-root .floating-panel').count()==0
+        a.locator('.sidebar [data-page=mail]').click()
+        a.locator('#panel-root .floating-panel[data-screen=mail]').wait_for()
+        a.keyboard.press('Escape')
         assert not errors,errors
         browser.close()
         print('OK: cadastro pela UI, compra, venda com preferência, slider 90→52%, login móvel na mesma conta, reload e progresso em nuvem emulada.')

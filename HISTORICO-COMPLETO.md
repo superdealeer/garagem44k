@@ -1,6 +1,8 @@
 # Garagem 44K · Histórico completo do projeto
 
-**Versão de referência:** Black Edition / Spark 3.9.0  
+**Versão de referência do inventário abaixo:** Black Edition / Spark 3.9.0
+
+**Atualização posterior:** Spark 4.0 — [Studio 44K, editor de tema e catálogo, correio e painéis flutuantes](STUDIO-44K.md). O catálogo base permanece o mesmo.  
 **Data do registro:** 25/12/2026 (horário de Brasília)  
 **Base auditada:** [318f42caa5](https://github.com/superdealeer/garagem44k/commit/318f42caa57079c7e6a076ab6135ff15725a33e3)
 
@@ -160,6 +162,14 @@ Commit: [318f42caa5](https://github.com/superdealeer/garagem44k/commit/318f42caa
 - Calendário pode ser ajustado ou liberado imediatamente. A aquisição de unidades antigas não é desfeita quando o administrador altera visibilidade.
 - Missões organizadas em duas pistas verticais, gratuita à esquerda e CarPass à direita, com eixo de marcos de XP, imagem de recompensa, progresso, quanto falta e resgate. Veículos/colecionáveis maiores; 77 páginas e avanço automático preservados.
 - 88 testes Node aprovados; [notas 3.9](ATUALIZACAO-3.9.md). Publicação da versão em Pages registrada em [execução de deploy](https://github.com/superdealeer/garagem44k/actions/runs/51840350546).
+
+### Spark 4.0 — Studio independente e correio
+
+- Editor administrativo em `studio.html`: identidade, cores, navegação, títulos, descrições, fundos, imagens, prévia, importação/exportação e publicação de tema no Firestore.
+- Edição integral de veículos e calendário de exposição no mercado com janela diária, semanal, única ou ocultação manual; preservação de IDs e inventários.
+- Correio global com notas, anúncios, presentes, leitura e resgate transacional.
+- Missões, Minha loja, Clube e Correio flutuantes, animações e suporte à preferência de movimento reduzido.
+- 92 testes Node aprovados; regras Firestore atualizadas a publicar no console. [Manual do Studio](STUDIO-44K.md).
 
 ## 2. Inventário atual de sistemas (Spark 3.9)
 

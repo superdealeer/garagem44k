@@ -1,3 +1,4 @@
+import {marketListed} from "./market-schedule.js";
 import {variantMarketVisible,variantHidden,variantLocked,variantsOf} from "./variants.js";
 import {VIP_TIERS,vipTier} from "./garage-evolution.js";
 import {rewardChips} from "./campaign-ui.js";
@@ -67,6 +68,7 @@ export const nav = [
   ["events", "◈", "Eventos"],
   ["club", "✦", "Clube 44K"],
   ["rewards", "♜", "Missões"],
+  ["mail","✉","Correio"],
   ["garage","▣","Showroom VIP"],
   ["profile", "◎", "Perfil"],
 ];
@@ -134,14 +136,14 @@ export function onboarding(step) {
     "</strong></div></div></div></main>"
   );
 }
-export function shell(s, page, body, mode, user, guide, role=null) {
+export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) {
   const readyEvents=eventList(s).some(e=>e.progress>=e.goal&&!s.eventClaims.includes(e.id))||cars.some(c=>launchActive(c)&&!(s.launchEvents?.[c.id]?.parts>=10));
   const readyRewards=Array.from({length:Math.min(MAX_REWARD_LEVEL,Math.floor(s.xp/100))},(_,i)=>i+1).some(i=>!s.claimed.includes("f"+i)||s.pass&&!s.claimed.includes("p"+i));
   const newEvent=typeof sessionStorage!=="undefined"&&sessionStorage.getItem("44k-event-seen")!==eventWindow().id;
   const chatCount = s.chat.filter((c) => c.status === "open").length;
   return (
-    '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44</span><span>GARAGEM <b>44K</b><small>CONCESSIONÁRIA 44K</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button><div class="side-section">GERENCIAMENTO</div><nav>' +
-    [...nav.map(n=>n[0]==="store"?[...n,"mobile-only"]:n),["favorites","♥","Favoritos"],...(privileged(role)?[["admin","⚙","Administração"]]:[])]
+    '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44</span><span><span class="brand-name">GARAGEM <b>44K</b></span><small class="brand-tagline">CONCESSIONÁRIA 44K</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button><div class="side-section">GERENCIAMENTO</div><nav>' +
+    [...nav.filter(n=>n[0]!=="mail"||user).map(n=>n),["favorites","♥","Favoritos"],...(privileged(role)?[["admin","⚙","Administração"]]:[])]
       .map(
         ([key, icon, label, extra], i) =>
           (key === "progression" ? '<div class="side-section">PROGRESSÃO</div>' : "") +
@@ -152,7 +154,7 @@ export function shell(s, page, body, mode, user, guide, role=null) {
           '"><span class="nav-icon">' +
           icon +
           "</span>" +
-          label + (key==="events"&&(readyEvents||newEvent)||key==="rewards"&&readyRewards?'<span class="nav-alert" aria-label="Novidade disponível"></span>':"") + (!featureUnlocked(s,key==="chat"?"connect":key)?'<small class="nav-lock">🔒</small>':"") +
+          '<span class="nav-label">'+esc(label)+'</span>' + (key==="mail"&&mailUnread?'<span class="count">'+mailUnread+'</span>':"") + (key==="events"&&(readyEvents||newEvent)||key==="rewards"&&readyRewards?'<span class="nav-alert" aria-label="Novidade disponível"></span>':"") + (!featureUnlocked(s,key==="chat"?"connect":key)?'<small class="nav-lock">🔒</small>':"") +
           (key === "chat" && chatCount
             ? '<span class="count">' + chatCount + "</span>"
             : "") +
@@ -171,8 +173,8 @@ export function shell(s, page, body, mode, user, guide, role=null) {
     esc(s.name) +
     "</strong><small>" +
     (user ? "Conta registrada" : "Sessão visitante") +
-    '</small></span><span>›</span></button></div></aside><button type="button" class="menu-scrim" data-action="toggle-menu" aria-label="Fechar menu"></button><section class="workspace" data-screen="' + esc(page) + '"><header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu" aria-expanded="false">☰</button><div class="breadcrumb">Minha garagem <span>/</span> ' +
-    (nav.find((n) => n[0] === page)?.[2]||({favorites:"Favoritos",admin:"Administração"}[page])||"") +
+    '</small></span><span>›</span></button>'+(role==='admin'?'<a class="studio-side-link" href="studio.html" target="_blank" rel="noopener">✦ Studio 44K ↗</a>':"")+'</div></aside><button type="button" class="menu-scrim" data-action="toggle-menu" aria-label="Fechar menu"></button><section class="workspace" data-screen="' + esc(page) + '"><header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu" aria-expanded="false">☰</button><div class="breadcrumb">Minha garagem <span>/</span> ' +
+    '<span class="breadcrumb-label">'+esc(nav.find((n) => n[0] === page)?.[2]||({favorites:"Favoritos",admin:"Administração"}[page])||"")+'</span>' +
     '</div><div class="top-balances"><div><small>DINHEIRO</small><strong id="top-cash">' +
     compact(s.cash) +
     "</strong></div><div><small>PATRIMÔNIO ATUAL</small><strong>"+compact(worth(s))+"</strong></div><div><small>PISTÕES</small><strong>◉ " +
@@ -316,7 +318,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={}) {
         empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."))+(inventory.length>24?'<div class="pagination">'+btn("←","market-page",'data-page="'+Math.max(1,page-1)+'"',"outline")+'<span>'+page+' / '+Math.ceil(inventory.length/24)+'</span>'+btn("→","market-page",'data-page="'+Math.min(Math.ceil(inventory.length/24),page+1)+'"',"outline")+'</div>':'');
   }
   if(tab==="upcoming")top+=marchBanner(s)+launchBanner(s);
-  let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c))).filter(c=>!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
+  let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
   if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
   data=sortVehicles(data.filter(c=>filtersMatch(c,f)||variantsOf(c,cars).some(v=>!variantHidden(v)&&!variantLocked(v)&&!v.variantListed&&filtersMatch(v,f))),f.sort);
   const count = data.length,

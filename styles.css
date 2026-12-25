@@ -3463,3 +3463,41 @@ body{font-size:15px}
 .mission-track-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 24px;background:#111f2e;border-top:1px solid #51627a;position:sticky;bottom:0;z-index:2}.mission-track-nav>span{text-align:center;font-size:13px;color:#e8eaf0}.mission-track-nav small{display:block;color:#a7b6c7}.mission-track-nav .btn{white-space:normal}
 .variant-family{display:grid;gap:15px}.variant-entry{padding:13px;border:1px solid #3d4b5c;border-radius:15px;background:#152131;display:grid;gap:10px}.variant-entry h2,.variant-entry h3,.variant-entry p{margin:0}.variant-entry details>summary{cursor:pointer;padding:9px 0;color:#ecd0a5}.variant-entry .detail-image{height:min(260px,40vw);min-height:135px}.variant-teaser-copy{padding:15px}.locked-variant-card .detail-image{min-height:210px}.variant-admin-summary{display:grid;grid-template-columns:minmax(100px,31%) 1fr;align-items:center;gap:12px;margin-bottom:15px}.variant-admin-summary>div:first-child{height:110px;overflow:hidden;border-radius:10px}.variant-admin-summary .car-photo,.variant-admin-summary .vehicle-photo-frame{width:100%;height:100%}.variant-admin-summary .btn{margin:4px 4px 0 0}
 @media(max-width:650px){.mission-board{margin:12px 0;border-radius:14px}.mission-board-hero{padding:17px;grid-template-columns:1fr;gap:10px}.mission-board-score{align-items:flex-start;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:space-between}.mission-board-score .btn{flex:1}.mission-track-head,.mission-track-row{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:6px}.mission-track-head{padding:12px 7px 0;font-size:8px;letter-spacing:0}.mission-track-body{padding:10px 7px 15px;gap:10px}.mission-track-card{padding:10px 6px;gap:7px;min-height:215px;border-radius:12px}.mission-track-label{font-size:9px}.mission-track-card h3{font-size:14px}.mission-track-actions .btn{font-size:11px;padding:8px 4px;min-height:41px}.mission-track-art{height:55px}.mission-track-art>img{max-height:55px}.mission-track-art.mission-vehicle{height:90px}.mission-track-rewards .tag{font-size:9px}.mission-track-rewards .campaign-cash{font-size:12px}.mission-track-rewards .reward-icon{width:16px;height:16px;margin-right:2px}.mission-milestone{width:41px;min-height:62px;border-radius:12px;padding:2px}.mission-milestone b{font-size:10px}.mission-milestone small{font-size:8px}.mission-track-nav{position:static;padding:10px 7px;gap:5px}.mission-track-nav .btn{font-size:11px;padding:8px 6px}.mission-track-nav>span{font-size:11px}.variant-admin-summary{grid-template-columns:1fr}.variant-admin-summary>div:first-child{height:145px}}
+
+/* Spark 4.0: overlays independentes, animações leves e paleta personalizável. */
+.floating-open{overflow:hidden}
+.floating-backdrop{position:fixed;inset:0;z-index:90;background:#04070bbd;backdrop-filter:blur(6px);display:grid;place-items:center;padding:clamp(8px,3vw,38px);animation:overlay-appear .2s ease-out}
+.floating-panel.workspace{margin:0;min-width:0;width:min(1180px,100%);max-height:94dvh;height:min(900px,94dvh);min-height:0;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 90px #000b;overflow:hidden;animation:panel-appear .28s cubic-bezier(.2,.75,.2,1)}
+.floating-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 22px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+.floating-header>div{display:grid;gap:2px}.floating-header strong{font-size:19px}.floating-close{width:43px;height:43px}
+.floating-panel>.floating-content{margin:0;padding:18px;min-height:0;max-width:none;width:100%;overflow:auto;overscroll-behavior:contain}
+.floating-panel[data-screen="rewards"] .page-heading{display:none}
+.floating-panel[data-screen="rewards"] .mission-board{margin-top:0}
+.floating-panel .page-heading h1{font-size:clamp(23px,3vw,36px)}
+.floating-panel[data-screen="club"]{--screen-hero:url(assets/hero-club.webp)}
+.floating-panel[data-screen="store"]{--screen-hero:url(assets/hero-sales.webp)}
+.floating-panel[data-screen="mail"]{--screen-hero:url(assets/hero-club.webp)}
+.nav-item[hidden]{display:none!important}.nav-label{min-width:0;overflow-wrap:anywhere;flex:1;text-align:left}
+.studio-side-link{display:block;margin:10px 0 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);color:var(--accent);font-size:13px}
+.side-brand .logo img{width:100%;height:100%;object-fit:contain;border-radius:inherit}
+.theme-art{height:100%;width:100%;object-fit:contain;display:block;max-height:220px}
+.mail-list{display:grid;gap:12px}.mail-card{padding:20px;display:grid;gap:12px;overflow:hidden}.mail-card.mail-unread{border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+.mail-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}.mail-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}.mail-card .btn{justify-self:start}.mail-admin-link{margin-bottom:12px}
+@keyframes overlay-appear{from{opacity:0}to{opacity:1}}@keyframes panel-appear{from{opacity:0;transform:translateY(15px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes new-glow{0%,100%{box-shadow:0 0 0 0 #f06b8766}50%{box-shadow:0 0 0 5px #f06b8700}}
+.nav-alert{animation:new-glow 2.4s ease-in-out infinite}
+.modal{animation:panel-appear .2s ease-out}.btn,.nav-item,.panel,.vehicle-flip-card{transition:border-color .18s,box-shadow .18s,background-color .18s,filter .18s}
+@media(hover:hover){.btn:not(:disabled):hover{filter:brightness(1.09)}.vehicle-flip-card:hover{box-shadow:0 10px 34px #0005}.nav-item:not(.active):hover{background:var(--panel2)}}
+.launch-banner,.march-hero{overflow:hidden;position:relative}.launch-banner-image{filter:drop-shadow(0 12px 12px #0005)}
+.theme-reduce-motion *{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){.floating-backdrop,.floating-panel,.modal,.nav-alert{animation:none!important}}
+@media(max-width:650px){.floating-backdrop{padding:5px}.floating-panel.workspace{height:calc(100dvh - 10px);max-height:calc(100dvh - 10px);border-radius:15px}.floating-header{padding:9px 13px}.floating-panel>.floating-content{padding:8px}.mail-card{padding:15px}}
+.theme-custom-colors .sidebar,.theme-custom-colors .topbar{background:var(--sidebar);color:var(--text);border-color:var(--line)}
+.theme-custom-colors .workspace{background-color:var(--bg)}
+.theme-custom-colors .panel:not(.profile-banner):not(.promo-banner):not(.launch-banner),.theme-custom-colors .car-body,.theme-custom-colors .modal,.theme-custom-colors .modal header{background:var(--panel);border-color:var(--line);color:var(--text)}
+.theme-custom-colors .btn.primary{background:linear-gradient(110deg,var(--accent),var(--accent2));color:#111}
+.theme-custom-colors .nav-item.active{color:var(--accent);background:var(--panel2);border-color:var(--accent)}
+.theme-custom-colors .car-price strong,.theme-custom-colors .orange{color:var(--accent)}
+.theme-custom-colors .panel,.theme-custom-colors .car-card{border-radius:var(--radius)}
+.screen-enter{animation:screen-enter .23s ease-out both}@keyframes screen-enter{from{opacity:.6;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.screen-enter{animation:none}}

@@ -1,0 +1,59 @@
+// Configuração visual, sem HTML/CSS arbitrário. Dados do jogador e ações não são editáveis por tema.
+export const SCREENS={
+ sales:["Vendas","Central de vendas","","sales"],chat:["Connect","44K Connect","Seu navegador interno de negócios, clientes e classificados.","sales"],market:["Mercado","Mercado de veículos","Encontre o próximo ativo da sua concessionária.","market"],stock:["Estoque","Mercado de veículos","Encontre o próximo ativo da sua concessionária.","market"],auctions:["Leilão","Leilão ao vivo","Lotes exclusivos e veículos de lojistas. Disputas de 80% a 1.500% do valor-base.","auction"],store:["Minha loja","Minha concessionária","Administre caixa, patrimônio, operação e equipe.","sales"],progression:["Evolução","Árvore de evolução","Carreira, tecnologias e expansão da sua concessionária.","events"],rank:["Ranking","Ranking de concessionárias","Competição de 24 horas · cinco melhores sobem; cinco últimos descem.","rank"],events:["Eventos","Eventos & exposições","Desafios para sua concessionária e sorteios de créditos virtuais.","events"],club:["Clube 44K","Clube 44K","Adquira pistões pelo atendimento; resgate os demais benefícios com pistões.","club"],rewards:["Missões","Missões","Sua evolução, suas recompensas.","events"],garage:["Showroom VIP","Showroom VIP","Personalize sua exposição particular.","club"],profile:["Perfil","Perfil de jogador","Sua identidade, patrimônio e coleção.","rank"],favorites:["Favoritos","Meus favoritos","Encontre os modelos curtidos e anuncie procura para jogadores reais.","market"],mail:["Correio","Correio da Garagem","Comunicados, notas de atualização e presentes.","club"],admin:["Administração","Central administrativa","","rank"]
+};
+export const SECTIONS={
+ launch:{name:"Próximas estreias",selector:".launch-banner",eyebrow:".eyebrow",title:"h2",description:"p",action:".btn",image:".launch-banner-image",defaults:{eyebrow:"PRÓXIMAS ESTREIAS",description:"Conquiste peças e receba um exemplar no lançamento.",action:"Ver campanhas"}},
+ march:{name:"Temporada de março",selector:".march-hero:has(.season-countdown)",eyebrow:".eyebrow",title:"h2",description:"p",action:".btn",image:".march-art",defaults:{eyebrow:"TEMPORADA MARÇO 2027",title:"O futuro chegou à Garagem.",description:"8 lançamentos em 01/03/2027. CarPass antecipa em 15 dias, Passe VIP em 10 dias. Uma unidade de cada modelo aos membros elegíveis no lançamento.",action:"Explorar lançamentos"}},
+ career:{name:"Painel da carreira",selector:".career-hero",eyebrow:".eyebrow",defaults:{eyebrow:"CARREIRA 44K"}},
+ missions:{name:"Pista de missões",selector:".mission-board-hero",eyebrow:".eyebrow",title:"h2",description:"p",defaults:{eyebrow:"TRILHA DE EVOLUÇÃO",title:"Pista de conquistas 44K",description:"Ganhe XP com vendas, compras e eventos."}},
+ profile:{name:"Capa do perfil",selector:".profile-banner",defaults:{}},
+ unlocks:{name:"Desbloqueios da carreira",selector:".career-hero + .section-title + .unlock-grid",defaults:{}},
+ benefits:{name:"Benefícios do Clube",selector:".promo-banner",title:"h2",description:"p",eyebrow:".eyebrow",defaults:{}},
+};
+export const THEME_COLORS={bg:"#101419",sidebar:"#141a20",panel:"#1a222a",panel2:"#202a34",text:"#f1f4f5",muted:"#a1b0bc",accent:"#ffad63",accent2:"#e88e40",line:"#303c47",green:"#75d7ab",red:"#ff8888"};
+const clean=(v,n=200)=>String(v??"").trim().slice(0,n);
+export function themeImage(v){
+ const s=clean(v,60000);if(!s)return "";
+ if(/^assets\/[a-zA-Z0-9_-]+\.(webp|png|jpe?g|svg)$/.test(s)||/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(s)&&s.length<=60000)return s;
+ try{const u=new URL(s);if(s.length<=2000&&u.protocol==="https:"&&!u.username&&!u.password)return u.href;}catch{}
+ throw Error("Use imagem da biblioteca, WebP otimizado ou URL HTTPS.");
+}
+export function normalizeTheme(input={}){
+ if(!input||typeof input!=="object"||Array.isArray(input))throw Error("Tema inválido.");
+ const out={colors:{},screens:{},sections:{},labels:{},brand:clean(input.brand,40),management:clean(input.management,40),progression:clean(input.progression,40),tagline:clean(input.tagline,60),logo:themeImage(input.logo),animation:input.animation!==false,radius:Math.min(30,Math.max(0,Number(input.radius??16)||0))};
+ for(const [k,v] of Object.entries(input.colors||{}))if(k in THEME_COLORS){if(!/^#[0-9a-f]{6}$/i.test(v))throw Error("Cor inválida.");out.colors[k]=v;}
+ for(const [k,v] of Object.entries(input.screens||{}))if(k in SCREENS)out.screens[k]={nav:clean(v.nav,35),icon:clean(v.icon,8),title:clean(v.title,90),description:clean(v.description,300),action:clean(v.action,55),image:themeImage(v.image),position:["center","left center","right center","center top","center bottom"].includes(v.position)?v.position:"center",height:Math.max(100,Math.min(440,Number(v.height)||158)),hidden:k==="admin"||k==="sales"||k==="mail"?false:v.hidden===true};
+ for(const [k,v] of Object.entries(input.sections||{}))if(k in SECTIONS)out.sections[k]={eyebrow:clean(v.eyebrow,80),title:clean(v.title,90),description:clean(v.description,500),action:clean(v.action,55),image:themeImage(v.image),background:themeImage(v.background)};
+ // Static headings/labels keyed by page and original text; never replace dynamic numbers, input values or action IDs.
+ for(const [k,v] of Object.entries(input.labels||{}).slice(0,250))if(/^[a-z]+\|[^\n]{1,150}$/.test(k)&&k.split("|")[0] in SCREENS)out.labels[k]=clean(v,150);
+ return out;
+}
+const cssImage=v=>'url("'+themeImage(v).replace(/["\\\n\r]/g,c=>encodeURIComponent(c))+'")';
+function replaceText(el,value){if(!el||!value)return;el.textContent=value;}
+export function applyTheme(root,raw={},screen=null){
+ let t;try{t=normalizeTheme(raw);}catch{t=normalizeTheme();}
+ const host=root.matches?.(".workspace,.floating-panel")?root:root.querySelector?.(".workspace")||root;
+ const palette=root.closest?.(".studio-preview")||root.ownerDocument?.documentElement||host;
+ for(const k of Object.keys(THEME_COLORS)){if(t.colors[k])palette.style.setProperty("--"+k,t.colors[k]);else palette.style.removeProperty("--"+k);}
+ palette.style.setProperty("--radius",t.radius+"px");palette.classList.toggle("theme-custom-colors",Object.keys(t.colors).length>0);palette.classList.toggle("theme-reduce-motion",!t.animation);
+ for(const nav of root.querySelectorAll?.(".nav-item[data-page]")||[]){const k=nav.dataset.page,v=t.screens[k]||{};nav.hidden=!!v.hidden;if(v.icon)replaceText(nav.querySelector(".nav-icon"),v.icon);if(v.nav)replaceText(nav.querySelector(".nav-label"),v.nav);}
+ const groups=root.querySelectorAll?.(".side-section")||[];if(t.management)replaceText(groups[0],t.management);if(t.progression)replaceText(groups[1],t.progression);
+ if(t.brand)replaceText(root.querySelector?.(".brand-name"),t.brand);
+ if(t.tagline)replaceText(root.querySelector?.(".brand-tagline"),t.tagline);
+ if(t.logo){const logo=root.querySelector?.(".side-brand .logo");if(logo){logo.textContent="";const im=root.ownerDocument.createElement("img");im.src=t.logo;im.alt="";logo.append(im);}}
+ const p=screen||host.dataset.screen;if(!p)return;
+ const v=t.screens[p]||{},heading=host.querySelector(".page-heading");
+ if(v.title)replaceText(heading?.querySelector("h1"),v.title);if(v.action)replaceText(heading?.querySelector(".btn"),v.action);
+ if(v.description&&heading){let el=heading.querySelector("p");if(!el){el=root.ownerDocument.createElement("p");heading.querySelector("div")?.append(el);}replaceText(el,v.description);}
+ if(v.image)host.style.setProperty("--screen-hero",cssImage(v.image));else host.style.removeProperty("--screen-hero");
+ if(heading){if(v.image&&p==="profile"){heading.style.backgroundImage="linear-gradient(90deg,#101721e8,#10172133),"+cssImage(v.image);heading.style.backgroundSize="cover";heading.style.padding="24px";heading.style.borderRadius=t.radius+"px";}if(v.position)heading.style.backgroundPosition=v.position;if(v.height)heading.style.minHeight=v.height+"px";}
+ if(v.nav)replaceText(root.querySelector?.(".breadcrumb-label"),v.nav);
+ for(const [k,s] of Object.entries(SECTIONS)){const q=t.sections[k];if(!q)continue;for(const el of host.querySelectorAll(s.selector)){for(const f of ["eyebrow","title","description","action"])if(s[f]&&q[f])replaceText(el.querySelector(s[f]),q[f]);
+  if(q.background)el.style.backgroundImage="linear-gradient(90deg,#101721e8,#10172144),"+cssImage(q.background);
+  if(q.image&&s.image){const box=el.querySelector(s.image);if(box){box.textContent="";const im=root.ownerDocument.createElement("img");im.className="theme-art";im.src=q.image;im.alt="";box.append(im);}}
+ }}
+ for(const el of host.querySelectorAll("h2.section-title,.unlock-grid > .panel > b,.side-section,.mission-track-head > span")){
+  const key=p+"|"+el.textContent.trim();if(t.labels[key])el.textContent=t.labels[key];
+ }
+}

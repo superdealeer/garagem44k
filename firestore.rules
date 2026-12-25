@@ -54,8 +54,8 @@ service cloud.firestore {
    allow read: if active();
    // Somente catálogo/eventos dependem de staff. Campos do relógio são
    // atualizados em transações por qualquer cliente conectado.
-   allow create: if id == 'current' && validWorld() && ((active() && request.resource.data.keys().hasOnly(clockKeys())) || staff());
-   allow update: if id == 'current' && validWorld() && ((active() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clockKeys())) || staff());
+   allow create: if id == 'current' && validWorld() && ((active() && request.resource.data.keys().hasOnly(clockKeys())) || admin() || (staff() && !request.resource.data.keys().hasAny(["theme","mail"])));
+   allow update: if id == 'current' && validWorld() && ((active() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clockKeys())) || admin() || (staff() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["theme","mail"])));
    allow delete: if false;
   }
   function lotPath(id) { return /databases/$(database)/documents/listings/$(id); }

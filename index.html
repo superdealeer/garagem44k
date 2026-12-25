@@ -4,62 +4,69 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#101418" />
-    <title>Garagem 44K — Black Edition · Spark 3.9</title>
+    <title>Garagem 44K — Black Edition · Spark 4.0</title>
     <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=3.9" />
+    <link rel="stylesheet" href="styles.css?v=4.0" />
   </head>
   <body>
     <div id="app" aria-live="off">
       <div class="loading">Carregando Garagem 44K…</div>
     </div>
+    <div id="panel-root"></div>
     <div id="modal-root"></div>
     <div id="toast" role="status" aria-live="polite"></div>
     <!-- A import map keeps all first-party modules on one release, avoiding mixed CDN caches. -->
     <script type="importmap">
 {
   "imports": {
-    "./src/variants.js": "./src/variants.js?v=3.9",
-    "./src/garage-evolution.js": "./src/garage-evolution.js?v=3.9",
-    "./src/campaign-ui.js": "./src/campaign-ui.js?v=3.9",
-    "./src/campaign-rewards.js": "./src/campaign-rewards.js?v=3.9",
-    "./src/announcement-ui.js": "./src/announcement-ui.js?v=3.9",
-    "./src/announcements.js": "./src/announcements.js?v=3.9",
-    "./src/event-art.js": "./src/event-art.js?v=3.9",
-    "./src/visual-admin-ui.js": "./src/visual-admin-ui.js?v=3.9",
-    "./src/visual-assets.js": "./src/visual-assets.js?v=3.9",
-    "./src/studio.js": "./src/studio.js?v=3.9",
-    "./src/studio-ui.js": "./src/studio-ui.js?v=3.9",
-    "./src/app.js": "./src/app.js?v=3.9",
-    "./src/beta-ui.js": "./src/beta-ui.js?v=3.9",
-    "./src/beta.js": "./src/beta.js?v=3.9",
-    "./src/broadcast.js": "./src/broadcast.js?v=3.9",
-    "./src/card-interactions.js": "./src/card-interactions.js?v=3.9",
-    "./src/catalog.js": "./src/catalog.js?v=3.9",
-    "./src/deal-ui.js": "./src/deal-ui.js?v=3.9",
-    "./src/domain-commands.js": "./src/domain-commands.js?v=3.9",
-    "./src/engine.js": "./src/engine.js?v=3.9",
-    "./src/expansion-media.js": "./src/expansion-media.js?v=3.9",
-    "./src/expansion.js": "./src/expansion.js?v=3.9",
-    "./src/firebase-config.js": "./src/firebase-config.js?v=3.9",
-    "./src/launches.js": "./src/launches.js?v=3.9",
-    "./src/launch-ui.js": "./src/launch-ui.js?v=3.9",
-    "./src/vehicle-image.js": "./src/vehicle-image.js?v=3.9",
-    "./src/lottery.js": "./src/lottery.js?v=3.9",
-    "./src/march.js": "./src/march.js?v=3.9",
-    "./src/media.js": "./src/media.js?v=3.9",
-    "./src/negotiation.js": "./src/negotiation.js?v=3.9",
-    "./src/progression-ui.js": "./src/progression-ui.js?v=3.9",
-    "./src/progression.js": "./src/progression.js?v=3.9",
-    "./src/render-atlas.js": "./src/render-atlas.js?v=3.9",
-    "./src/season.js": "./src/season.js?v=3.9",
-    "./src/shared-trade.js": "./src/shared-trade.js?v=3.9",
-    "./src/storage.js": "./src/storage.js?v=3.9",
-    "./src/ui.js": "./src/ui.js?v=3.9",
-    "./src/vehicle-cards.js": "./src/vehicle-cards.js?v=3.9",
-    "./src/views.js": "./src/views.js?v=3.9"
+    "./src/variants.js": "./src/variants.js?v=4.0",
+    "./src/garage-evolution.js": "./src/garage-evolution.js?v=4.0",
+    "./src/campaign-ui.js": "./src/campaign-ui.js?v=4.0",
+    "./src/campaign-rewards.js": "./src/campaign-rewards.js?v=4.0",
+    "./src/announcement-ui.js": "./src/announcement-ui.js?v=4.0",
+    "./src/announcements.js": "./src/announcements.js?v=4.0",
+    "./src/event-art.js": "./src/event-art.js?v=4.0",
+    "./src/visual-admin-ui.js": "./src/visual-admin-ui.js?v=4.0",
+    "./src/visual-assets.js": "./src/visual-assets.js?v=4.0",
+    "./src/studio.js": "./src/studio.js?v=4.0",
+    "./src/studio-ui.js": "./src/studio-ui.js?v=4.0",
+    "./src/app.js": "./src/app.js?v=4.0",
+    "./src/beta-ui.js": "./src/beta-ui.js?v=4.0",
+    "./src/beta.js": "./src/beta.js?v=4.0",
+    "./src/broadcast.js": "./src/broadcast.js?v=4.0",
+    "./src/card-interactions.js": "./src/card-interactions.js?v=4.0",
+    "./src/catalog.js": "./src/catalog.js?v=4.0",
+    "./src/deal-ui.js": "./src/deal-ui.js?v=4.0",
+    "./src/domain-commands.js": "./src/domain-commands.js?v=4.0",
+    "./src/engine.js": "./src/engine.js?v=4.0",
+    "./src/expansion-media.js": "./src/expansion-media.js?v=4.0",
+    "./src/expansion.js": "./src/expansion.js?v=4.0",
+    "./src/firebase-config.js": "./src/firebase-config.js?v=4.0",
+    "./src/launches.js": "./src/launches.js?v=4.0",
+    "./src/launch-ui.js": "./src/launch-ui.js?v=4.0",
+    "./src/vehicle-image.js": "./src/vehicle-image.js?v=4.0",
+    "./src/lottery.js": "./src/lottery.js?v=4.0",
+    "./src/march.js": "./src/march.js?v=4.0",
+    "./src/media.js": "./src/media.js?v=4.0",
+    "./src/negotiation.js": "./src/negotiation.js?v=4.0",
+    "./src/progression-ui.js": "./src/progression-ui.js?v=4.0",
+    "./src/progression.js": "./src/progression.js?v=4.0",
+    "./src/render-atlas.js": "./src/render-atlas.js?v=4.0",
+    "./src/season.js": "./src/season.js?v=4.0",
+    "./src/shared-trade.js": "./src/shared-trade.js?v=4.0",
+    "./src/storage.js": "./src/storage.js?v=4.0",
+    "./src/ui.js": "./src/ui.js?v=4.0",
+    "./src/vehicle-cards.js": "./src/vehicle-cards.js?v=4.0",
+    "./src/views.js": "./src/views.js?v=4.0",
+    "./src/theme.js": "./src/theme.js?v=4.0",
+    "./src/mail-ui.js": "./src/mail-ui.js?v=4.0",
+    "./src/theme-studio.js": "./src/theme-studio.js?v=4.0",
+    "./src/market-schedule.js": "./src/market-schedule.js?v=4.0",
+    "./src/floating.js": "./src/floating.js?v=4.0",
+    "./src/mail.js": "./src/mail.js?v=4.0"
   }
 }
     </script>
-    <script type="module" src="src/app.js?v=3.9"></script>
+    <script type="module" src="src/app.js?v=4.0"></script>
   </body>
 </html>

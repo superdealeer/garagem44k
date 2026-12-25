@@ -1,3 +1,8 @@
+import {applyTheme,SCREENS} from "./theme.js";
+import {floatingPage,floatingMarkup} from "./floating.js";
+import {mailPage} from "./mail-ui.js";
+import {marketListed} from "./market-schedule.js";
+import {unreadMail} from "./mail.js";
 import {variantHidden,variantLocked,variantListed} from "./variants.js";
 import {editVehicleConfigModal} from "./launch-ui.js";
 import {TUNING} from "./garage-evolution.js";
@@ -27,8 +32,10 @@ import { esc, BRL, compact, btn, clock, tag, img, compactImg, sceneArt, num } fr
 
 const app = document.querySelector("#app"),
   modalRoot = document.querySelector("#modal-root"),
+  panelRoot = document.querySelector("#panel-root"),
   toastEl = document.querySelector("#toast");
-let s = null,
+let floating=null,panelReturn=null,
+  s = null,
   stage = "landing",
   intro = 0,
   page = "sales",
@@ -187,6 +194,22 @@ function forceExample(s) {
     ...s.proposals.slice(0, 3),
   ];
 }
+function closePanel(){
+ if(!floating)return;
+ floating=null;panelRoot.innerHTML="";app.inert=false;document.body.classList.remove("floating-open");
+ const last=panelReturn;panelReturn=null;if(last?.isConnected)last.focus({preventScroll:true});else app.querySelector('.nav-item.active')?.focus({preventScroll:true});
+}
+function renderPanel(){
+ if(!floating||!s||!storage.user){closePanel();return;}
+ const p=floating,old=panelRoot.querySelector(".floating-content"),scroll=old?.scrollTop||0,opened=!!old,focus=document.activeElement;
+ const body=p==="rewards"?V.rewards(s,rewardPage):p==="store"?V.store(s,storeTab):p==="club"?V.club(s,clubTab,storage.role):mailPage(s,storage.world,storage.role);
+ panelRoot.innerHTML=floatingMarkup(p,storage.world.theme?.screens?.[p]?.nav||SCREENS[p][0],body);
+ applyTheme(panelRoot.querySelector(".floating-panel"),storage.world.theme||{},p);updateFavoriteMarkers(panelRoot);
+ panelRoot.querySelector(".floating-content").scrollTop=scroll;
+ app.inert=true;document.body.classList.add("floating-open");
+ if(!opened&&!modalRoot.firstChild)panelRoot.querySelector(".floating-close")?.focus({preventScroll:true});
+ else if(old?.contains(focus)&&!modalRoot.firstChild)panelRoot.querySelector(".floating-close")?.focus({preventScroll:true});
+}
 function go(p) {
  const key=p==="chat"?"connect":p;
  if(storage.user&&!featureUnlocked(s,key)){showModal("Recurso bloqueado",lockedFeature(s,key));return;}
@@ -194,11 +217,18 @@ function go(p) {
  if(p==="stock"){marketPage=1;marketFilters={};}
  if(p==="rewards"){rewardPage=1;while(rewardPage<77&&Array.from({length:5},(_,i)=>(rewardPage-1)*5+i+1).every(l=>s.claimed.includes("f"+l)&&(!s.pass||s.claimed.includes("p"+l))))rewardPage++;}
  closeModal();
+ if(storage.user&&floatingPage(p)){
+  if(!floating)panelReturn=document.activeElement;
+  app.querySelector(".app-shell")?.classList.remove("menu-open");
+  floating=p;renderPanel();return;
+ }
+ closePanel();
  page = p;
   stage = "game";
   if (p === "rank") loadRanks();
   if(p==="admin"&&B.privileged(storage.role))runAdmin({operation:"list"}).catch(e=>notify(e.message,true));
   render();
+  app.querySelector(".content")?.classList.add("screen-enter");
   window.scrollTo(0, 0);
 }
 async function loadRanks() {
@@ -263,6 +293,7 @@ function guide() {
 }
 function render() {
   if (stage === "landing") {
+    closePanel();applyTheme(app,{});
     app.innerHTML = V.landing();
     return;
   }
@@ -301,7 +332,9 @@ function render() {
                           collectionCategory,
                         );
   if(storage.user&&page!=="admin")body=announcementBanner(storage.world,page==="events",Date.now(),s)+body;
-  app.innerHTML = V.shell(s, page, body, storage.mode, storage.user, guide(),storage.role);
+  app.innerHTML = V.shell(s, page, body, storage.mode, storage.user, guide(),storage.role,unreadMail(storage.world,s));
+  if(storage.user)applyTheme(app,storage.world.theme||{},page);
+  if(floating)renderPanel();
   restoreCards(app,cardStates);
   // O coração acompanha cada imagem do modelo, inclusive propostas e Connect.
   updateFavoriteMarkers(app);
@@ -336,6 +369,7 @@ function showModal(title, body, kind = "", data = null) {
     "</div></section></div>";
   updateFavoriteMarkers(modalRoot);
   document.body.classList.add("modal-open");
+  if(floating)panelRoot.inert=true;
   modalRoot.querySelector(".close")?.focus();
 }
 function closeModal() {
@@ -343,6 +377,7 @@ function closeModal() {
   modalKind = null;
   modalData = null;
   document.body.classList.remove("modal-open");
+  panelRoot.inert=false;
 }
 function openDeal(id) {
   const c=s.chat.find(x=>x.id===id);
@@ -457,9 +492,12 @@ function doMutation(fn, msg, { next = false, close = true } = {}) {
   return result;
 }
 const remoteCommands={"activate-vip":["activateVIP"],"execute-clean":["clean"],"execute-tune":["tune"],"execute-fragment-convert":["convertFragments"],research:["research"],undo:["undo"],"auto-sales":["autoSales"],"garage-style":["garageStyle"],"execute-purchase-pack":["purchasePack"],"npc-broadcast":["contactBroadcast"],
- "refresh-proposals":["refresh"],reject:["reject"],accept:["accept"],"deal-unit":["selectUnit"],"close-chat":["closeChat"],"contact-listing":["contact"],"execute-buy":["buy"],repair:["repair"],"execute-auction":["auction"],bid:["bid"],"execute-upgrade":["upgrade"],"execute-staff":["staff"],"execute-bills":["bills"],"claim-event":["event"],"claim-notice":["claimNotice"],"execute-pack":["pack"],redeem:["redeem"],cosmetic:["cosmetic"],"equip-cosmetic":["equip"],"claim-reward":["reward"],"execute-collectible":["collectible"],"execute-sellcollectible":["sellCollectible"],negotiate:["negotiate"],"accept-price":["negotiate"]
+ "refresh-proposals":["refresh"],reject:["reject"],accept:["accept"],"deal-unit":["selectUnit"],"close-chat":["closeChat"],"contact-listing":["contact"],"execute-buy":["buy"],repair:["repair"],"execute-auction":["auction"],bid:["bid"],"execute-upgrade":["upgrade"],"execute-staff":["staff"],"execute-bills":["bills"],"claim-event":["event"],"claim-notice":["claimNotice"],"claim-mail":["claimMail"],"read-mail":["readMail"],"execute-pack":["pack"],redeem:["redeem"],cosmetic:["cosmetic"],"equip-cosmetic":["equip"],"claim-reward":["reward"],"execute-collectible":["collectible"],"execute-sellcollectible":["sellCollectible"],negotiate:["negotiate"],"accept-price":["negotiate"]
 };
 function action(name,d={}){
+ if(name==="close-panel"){closePanel();return;}
+ if(name==="panel-backdrop")return;
+
  if(name==="back-landing"){stage="landing";closeModal();render();return;}
  if(name==="clear-filters"){if(d.scope==="auction")auctionFilters={};else{marketFilters={};marketPage=1;}render();return;}
  if(name==="find-car"){const c=getItem(d.id);if(!c)return;if(variantHidden(c)&&storage.role!=="admin")return;if(c.variantOf&&!variantListed(c)){const parent=getItem(c.variantOf);if(parent)showModal("Versão alternativa · "+parent.model,variantInfo(parent,s));return;}marketTab=availableAt(c,s)&&c.category!=="Em breve"?(c.category==="CarPass"?"pass":c.category==="VIP"?"vip":c.category==="Fragmentos"?"fragments":c.category==="Leilão"||c.category==="Supercoleção"?"favorites":"all"):"upcoming";if(c.category==="Leilão"||c.category==="Supercoleção"){auctionFilters={query:c.model};closeModal();go("auctions");return;}marketFilters={query:c.model};marketQuery="";marketFilter="Todas";marketFavorites=false;marketPage=1;closeModal();go("market");return;}
@@ -543,7 +581,7 @@ if(name==="broadcast-contact"){
    else if(name==="contact-listing"){selectedChat=result;connectTab="messages";closeModal();go("chat");}
    else if(name==="deal-unit"){render();if(wasModal)openDeal(d.id);}
    else if(name==="negotiate"||name==="accept-price"){const c=s.chat.find(x=>x.id===d.id);closeModal();render();if(!result&&c?.status==="open"&&wasModal)openDeal(d.id);notify(result?(c.defaultLoss?"Venda concluída com pagamento parcial.":"Negócio concluído!"):c?.status==="closed"?"Cliente encerrou a negociação.":"Cliente fez contraproposta.");}
-   else {if(name==="claim-reward"&&rewardPage<77&&Array.from({length:5},(_,i)=>(rewardPage-1)*5+i+1).every(l=>s.claimed.includes("f"+l)&&(!s.pass||s.claimed.includes("p"+l))))rewardPage++;closeModal();render();if(["execute-purchase-pack","execute-pack","claim-reward","claim-event","claim-notice"].includes(name))notify(name==="execute-pack"?"Entrega administrativa concluída.":name==="execute-purchase-pack"?"Benefício adquirido.":"Recompensa resgatada.");}
+   else {if(name==="claim-reward"&&rewardPage<77&&Array.from({length:5},(_,i)=>(rewardPage-1)*5+i+1).every(l=>s.claimed.includes("f"+l)&&(!s.pass||s.claimed.includes("p"+l))))rewardPage++;closeModal();render();if(["execute-purchase-pack","execute-pack","claim-reward","claim-event","claim-notice","claim-mail"].includes(name))notify(name==="execute-pack"?"Entrega administrativa concluída.":name==="execute-purchase-pack"?"Benefício adquirido.":"Recompensa resgatada.");}
   }catch(e){notify(e.message,true);}})();return;
  }
  return actionLocal(name,d);
@@ -1169,8 +1207,13 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if(e.key==="Enter"&&e.target.matches("[data-inline-key]")){e.preventDefault();startInlineEdit(e.target);return;}
+  if(e.key==="Tab"&&floating&&!modalRoot.firstChild){
+   const focusable=[...panelRoot.querySelectorAll("button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex='0']")].filter(n=>n.getClientRects().length);
+   if(focusable.length){if(e.shiftKey&&document.activeElement===focusable[0]){e.preventDefault();focusable.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===focusable.at(-1)){e.preventDefault();focusable[0].focus();}}
+  }
   if (e.key !== "Escape") return;
   if (modalRoot.firstChild) closeModal();
+  else if(floating)closePanel();
   else if(document.querySelector(".menu-open")) action("toggle-menu",{});
   else {
     const active=document.activeElement?.closest(".vehicle-flip-card.is-flipped");
@@ -1311,7 +1354,9 @@ async function boot(){
  }
 }
 boot();
+let visibilitySignature="";
 setInterval(()=>{
+ if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&!modalRoot.firstChild){const sign=cars.filter(c=>marketListed(c)).map(c=>c.id).join("|")+":"+unreadMail(storage.world,s)+":"+(storage.world.mail||[]).filter(m=>m.start<=Date.now()&&Date.now()<m.end).map(m=>m.id).join("|");if(visibilitySignature&&sign!==visibilitySignature&&!editingNewModel()&&![ "INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))render();visibilitySignature=sign;}
  document.querySelectorAll("[data-countdown]").forEach(x=>x.textContent=clock(Number(x.dataset.countdown)-Date.now()));
  if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&(Date.now()-lastSync>60000||s?.inventory?.some(u=>u.service&&u.service.end<=Date.now()&&u.service.end>lastSync)||(storage.world.announcements||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=Date.now()))||cars.some(c=>c.dynamic&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=Date.now()))||s?.researchActive&&s.researchActive.end<=Date.now()||s?.marchGrants?.length<8&&Date.now()>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&Date.now()-lastSync>5000)){lastSync=Date.now();serverCommand("sync",{}).then(()=>{if(!editingNewModel()&&!modalRoot.firstChild&&!document.querySelector(".menu-open")&&!["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))render();}).catch(e=>console.warn("Sincronização:",e.message));}
 },1000);
@@ -1340,3 +1385,6 @@ document.addEventListener("click",async e=>{
  }catch(err){status.textContent="Não foi possível baixar diretamente. Abra a URL original e salve a imagem, se a origem bloquear downloads.";try{const {source}=studioSource(form);if(/^https:\/\//.test(source||"")){const a=document.createElement("a");a.href=source;a.target="_blank";a.rel="noopener";a.textContent=" Abrir imagem original ↗";status.append(a);}}catch{}}
  finally{b.disabled=false;}
 });
+
+// Separate backdrop; nested purchase/confirmation dialogs stay above the floating panel.
+panelRoot.addEventListener("click",e=>{if(e.target.classList.contains("floating-backdrop"))closePanel();});

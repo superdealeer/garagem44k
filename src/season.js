@@ -1,3 +1,4 @@
+import {marketListed} from "./market-schedule.js";
 import {variantLocked} from "./variants.js";
 import {vipTier} from "./garage-evolution.js";
 import { MARCH_RELEASE,MARCH_PASS,MARCH_VIP } from "./march.js";
@@ -45,6 +46,7 @@ export function fragmentLevel(c){
 }
 export function purchaseBlock(c,s,now=Date.now()){
   if(variantLocked(c)) return "Modelo bloqueado";
+  if(!marketListed(c,now)) return "Fora do mercado neste período";
   if(!availableAt(c,s,now)) return "Em breve";
   if(c.season===3&&now<MARCH_RELEASE&&(s.pass||activeVIP(s,now)))return "";
   if(c.category==="CarPass"&&!s.pass) return "CarPass necessário";

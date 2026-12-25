@@ -11,7 +11,7 @@ import { nextBid } from "./engine.js";
 
 // Dados adicionais informados na referência do projeto. Os demais modelos
 // mantêm os dados do catálogo: não inventamos números de desempenho.
-const technicalExtras = {
+export const technicalExtras = {
   v29: {
     engine: "V6 2.9 biturbo + motor elétrico", displacement: "2.894 cm³",
     cylinders: "6", torque: "700 Nm", gearbox: "PDK · 8 marchas",

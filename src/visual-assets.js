@@ -8,6 +8,7 @@ export function normalizeFrame(a={}){
 }
 export function imageReference(value,max=60000){
  const v=String(value||"").trim();
+ if(/^assets\/[a-zA-Z0-9_-]+\.(webp|png|jpe?g)$/.test(v))return v;
  if(/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(v)&&v.length<=max)return v;
  if(v.length<=2000){try{const u=new URL(v);if(u.protocol==="https:"&&!u.username&&!u.password)return u.href;}catch{}}
  throw Error("Selecione uma imagem WebP otimizada ou uma URL HTTPS válida.");

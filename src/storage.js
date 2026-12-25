@@ -1,3 +1,6 @@
+import {normalizeTheme} from "./theme.js";
+import {makeMail,mailAction} from "./mail.js";
+import {marketSchedule} from "./market-schedule.js";
 import {variantConfig} from "./variants.js";
 import {normalizeCampaignReward,hasCampaignReward} from "./campaign-rewards.js";
 import {makeSegment,customSegments,sceneId,segmentNames} from "./studio.js";
@@ -125,7 +128,8 @@ class FirebaseStore {
     }
     const beforeHouse=s.houseSpent||0;if(command!=="bid")E.tick(s,now);
     let result=null;
-    if(command==="claimNotice"){
+    if(command==="claimMail"||command==="readMail"){result=mailAction(s,world,ID(args.id),command,E.grantCampaignReward,now);}
+    else if(command==="claimNotice"){
      const notice=(world.announcements||[]).find(a=>a.id===ID(args.id));if(!hasCampaignReward(notice?.reward))throw Error("Nenhuma recompensa disponível.");
      E.claimNotice(s,notice,now);result=true;
     }else if(command!=="init"&&command!=="sync")result=execute(s,command,args,role);
@@ -157,11 +161,24 @@ class FirebaseStore {
   }
   if(!staffRole(role))throw Error("Permissão insuficiente.");
   const worldRef=this.doc("world","current");
-  if(["createVehicle","vehicleConfig","createSegment","catalog","vehicleMedia","announcement","endAnnouncement","event","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(op)){
+  if(["theme","sendMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","catalog","vehicleMedia","announcement","endAnnouncement","event","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(op)){
    return this.tx(async tx=>{
     const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
     const world=w.data()||{};
     applyCatalog(now,world.catalog||{});
+    if(["theme","sendMail","archiveMail"].includes(op)){
+     if(r.data()?.role!=="admin")throw Error("Somente administrador.");
+     let patch;
+     if(op==="theme")patch={theme:normalizeTheme(a.theme)};
+     else {let mail=(world.mail||[]).filter(m=>m.end>now);
+      if(op==="sendMail"){if(mail.length>=100)throw Error("Limite de 100 mensagens ativas/programadas.");mail.push(makeMail(a,now,"mail-"+E.uid(),normalizeCampaignReward(a,rewardLookup)));}
+      else {if(!mail.some(m=>m.id===a.id))throw Error("Mensagem inexistente.");mail=mail.filter(m=>m.id!==a.id);}
+      patch={mail};
+     }
+     if(new TextEncoder().encode(JSON.stringify({...world,...patch})).length>760000)throw Error("Limite do documento compartilhado. Use imagens por URL.");
+     if(w.exists())tx.update(worldRef,patch);else tx.set(worldRef,patch);
+     tx.set(this.auto("audit"),{actor:uid,op,at:now});return {ok:true,...patch};
+    }
     if(op==="editBuiltInReward"||op==="editMissionReward"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
      const key=op==="editMissionReward"?"missionRewards":"eventRewardOverrides",id=ID(a.id);
@@ -183,7 +200,7 @@ class FirebaseStore {
      if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do catálogo compartilhado. Use URL de imagem HTTPS ou reduza as imagens enviadas.");
      tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,model:id,at:now});return {ok:true,id,catalog};
     }
-    if(op==="vehicleConfig"){
+    if(op==="vehicleConfig"||op==="vehicleFull"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
      const c=getItem(ID(a.modelId));if(!cars.includes(c))throw Error("Modelo inválido.");
      const cfg=variantConfig(a,cars,c.id);
@@ -206,9 +223,19 @@ class FirebaseStore {
       if(!Number.isFinite(releaseAt)||releaseAt<0||releaseAt>now+3650*86400000)throw Error("Data de lançamento inválida.");
       Object.assign(config,{releaseAt,announceAt:Math.max(0,releaseAt-15*86400000),customRelease:true});
      }
-     const catalog={...(world.catalog||{}),[c.id]:{...old,price,config}};
+     let extra={};
+     if(op==="vehicleFull"){
+      config.marketSchedule=marketSchedule(a);
+      const bounded=(key,min,max)=>{const n=Number(a[key]);if(a[key]===""||!Number.isSafeInteger(n)||n<min||n>max)throw Error("Campo inválido: "+key);return n;};
+      extra={year:bounded("year",1886,2100),power:bounded("power",0,10000),seats:bounded("seats",1,100),fuel:name("fuel")||"Não informado",transmission:name("transmission")||"Não informado"};
+      extra.specs={...(old.specs||{}),...Object.fromEntries(["engine","displacement","cylinders","torque","gearbox","drive","weight","acceleration","speed","body","trunk","consumption","battery","range","production","dimensions","notes"].map(k=>[k,String(a[k]??"").trim().slice(0,180)]))};
+      if(a.image||a.compactImage||a.resetImage||a.clearCompact||a.background!==undefined){
+       extra.media={...(old.media||{}),...visualPatch({...a,background:a.background??c.media?.background??"",existingCompact:!!c.media?.compactImage&&!a.clearCompact,...(a.clearCompact?{layered:false}:{})})};
+      }
+     }
+     const catalog={...(world.catalog||{}),[c.id]:{...old,...extra,price,config}};
      if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do catálogo compartilhado.");
-     tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,model:c.id,at:now});return {ok:true,catalog};
+     if(w.exists())tx.update(worldRef,{catalog});else tx.set(worldRef,{catalog});tx.set(this.auto("audit"),{actor:uid,op,model:c.id,at:now});return {ok:true,catalog};
     }
     if(op==="vehicleMedia"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador pode alterar imagens.");
@@ -218,7 +245,7 @@ class FirebaseStore {
      if(a.compactImage&&a.clearCompact)throw Error("Escolha um render ou remova o render antigo.");
      const catalog={...(world.catalog||{}),[c.id]:{...previous,media:{...(previous.media||{}),...patch}}};
      if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do catálogo compartilhado. Use URL HTTPS para as imagens.");
-     tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,model:c.id,at:now});return {ok:true,catalog};
+     if(w.exists())tx.update(worldRef,{catalog});else tx.set(worldRef,{catalog});tx.set(this.auto("audit"),{actor:uid,op,model:c.id,at:now});return {ok:true,catalog};
     }
     if(op==="announcement"||op==="endAnnouncement"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador pode publicar comunicados.");
