@@ -13,7 +13,7 @@ try:
         errors=[]
         def context(width,height):
             c=browser.new_context(viewport={'width':width,'height':height},has_touch=width<600)
-            c.route('**/src/firebase-config.js',lambda r:r.fulfill(status=200,content_type='application/javascript',body=config))
+            c.route(re.compile(r'/src/firebase-config\.js(?:\?.*)?$'),lambda r:r.fulfill(status=200,content_type='application/javascript',body=config))
             page=c.new_page()
             page.on('pageerror',lambda err:errors.append(str(err)))
             page.goto('http://127.0.0.1:8878/',wait_until='domcontentloaded')
