@@ -39,11 +39,11 @@ function sale(s,u,price){
   if(getItem(u.modelId)?.category==="Populares")s.popularSales++;
   noteSale(s,price,u.cost||0);
 }
-function purchase(s,vehicle,price,delivery=null){addVehicle(s,vehicle,price,delivery|| (requiresDelivery(getItem(vehicle.modelId))?{source:"Connect",price}:null));s.purchases++;noteBuy(s);s.score+=20;s.xp+=20;}
+function purchase(s,vehicle,price,delivery=null){addVehicle(s,vehicle,price,delivery|| (requiresDelivery(getItem(vehicle.modelId))?{source:"Marketplace",price}:null));s.purchases++;noteBuy(s);s.score+=20;s.xp+=20;}
 export function acceptWant(s,vehicle,price){
   const c=getItem(vehicle.modelId),fee=requiresDelivery(c)?deliveryQuote(c,price).fee:0;ensureQuota(s,"purchase");if(s.cash<price+fee)throw Error("Saldo insuficiente.");
   if(s.inventory.length+E.reservedSlots(s)>=s.capacity)throw Error("Estoque lotado.");
-  s.cash-=price+fee;purchase(s,vehicle,price+fee,fee?{source:"Connect",price,fee}:null);E.fillProposals(s);
+  s.cash-=price+fee;purchase(s,vehicle,price+fee,fee?{source:"Marketplace",price,fee}:null);E.fillProposals(s);
 }
 export function finalListing(l,now=Date.now()){
   if(!l||l.status!=="open"||l.end>now)return l;
@@ -62,7 +62,7 @@ export function settleReservation(s,r,l,now=Date.now()){
     if(l.status==="sold"&&l.acceptedOffer===r.id){sale(s,r.vehicle,r.price);done=true;}
     else if(l.status!=="open"){addVehicle(s,r.vehicle,r.vehicle.cost);done=true;}
   }else if(r.kind==="offerCash"){
-    if(l.status==="sold"&&l.acceptedOffer===r.id){purchase(s,l.vehicle,r.total||r.price,r.freight?{source:"Connect",price:r.price,fee:r.freight}:null);done=true;}
+    if(l.status==="sold"&&l.acceptedOffer===r.id){purchase(s,l.vehicle,r.total||r.price,r.freight?{source:"Marketplace",price:r.price,fee:r.freight}:null);done=true;}
     else if(l.status!=="open"){s.cash+=(r.total||r.price);done=true;}
   }else if(r.kind==="bid"){
     if(l.bidId!==r.id||l.status==="closed"){s.cash+=(r.total||r.price);done=true;}

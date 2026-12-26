@@ -25,3 +25,9 @@ Atualização de 26/12/2026; base Spark 4.3.
 ## Homologação
 - npm test: 115 cenários, incluindo oito novos testes do Império. GitHub Actions valida Firebase em emulador e Chromium antes do Pages.
 - Não há levantamento mundial exaustivo dos elétricos 2026/27; é uma seleção de 32 novos modelos além dos anteriores. Para muitos modelos futuros a ficha segue como ilustrativa/com campos ainda não catalogados.
+
+### Ajuste de homologação
+- Sincronização não interrompe cliques e gestos; cada transação bem-sucedida atualiza o relógio local, e a ação do jogador aguarda uma sincronização em andamento.
+- A negociação mostra caixa, margem patrimonial e entrada de financiamento coerentes; ajustes de chance consideram o financiamento.
+- Lote VIP permite ajustar individualmente e pelo total. Pausa de analista e assessor também desativa seus bônus, e as regras de equipe incluem modelos específicos.
+- Histórico documental de veículos negociados fica no estoque e influencia as próximas ofertas do NPC. Ações de venda ficam desabilitadas durante coleção e exposição.

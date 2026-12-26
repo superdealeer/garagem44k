@@ -117,12 +117,12 @@ export function marketVehicleCard(c,s) {
 
 export function stockVehicleCard(c,s,u) {
   const attrs='data-id="'+esc(u.id)+'"';
-  const servicing=!!u.service;
+  const servicing=!!u.service,unavailable=servicing||u.displayed||u.exhibition;
   const time=servicing?'<p class="service-timer"> '+(u.service.type==="mechanic"?"Na oficina":"Na estética")+' · <b data-countdown="'+u.service.end+'">'+clock(u.service.end-Date.now())+'</b></p>':"";
   return vehicleCard(c,s,{key:"stock:"+u.id,priceLabel:"Valor de mercado",status:(u.displayed?"EM COLEÇÃO · ":u.exhibition?"EM EXPOSIÇÃO · ":"")+u.condition+"% condição · "+(u.cleanliness??100)+"% limpeza"+(u.color&&u.color!=="original"?" · "+u.color:""),
-    action:servicing?'<button disabled class="btn outline">Em atendimento</button>':btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Connect","advertise",attrs,"primary"),
-    backMeta:'<div class="vehicle-stock-info">'+progress(u.condition,100)+'<small>'+u.condition+'% de condição · Custo '+compact(u.cost)+'</small>'+time+'</div>',
-    extraActions:servicing?"":'<div class="vehicle-extra-actions">'+btn("Oferecer a jogadores","real-sell",attrs,"outline")+(c.category==="Supercoleção"?"":btn("Anunciar para leilão","list-auction",attrs,"outline"))+(c.category==="Supercoleção"?"":btn("Leilão de jogadores","real-auction",attrs,"outline"))+btn("Enviar à oficina","repair",attrs,"outline")+btn("Estética automotiva","clean",attrs,"outline")+btn("Tuning · "+(u.tuning?.length||0)+"/"+TUNING.length,"tune-menu",attrs,"outline")+'</div>'});
+    action:unavailable?'<button disabled class="btn outline">'+(servicing?"Em atendimento":u.displayed?"Em coleção":"Em exposição")+'</button>':btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Marketplace","advertise",attrs,"primary"),
+    backMeta:'<div class="vehicle-stock-info">'+progress(u.condition,100)+'<small>'+u.condition+'% de condição · Custo '+compact(u.cost)+'</small>'+(u.history?'<small>Histórico: '+esc(u.history.label)+'</small>':'')+time+'</div>',
+    extraActions:unavailable?"":'<div class="vehicle-extra-actions">'+btn("Oferecer a jogadores","real-sell",attrs,"outline")+(c.category==="Supercoleção"?"":btn("Anunciar para leilão","list-auction",attrs,"outline"))+(c.category==="Supercoleção"?"":btn("Leilão de jogadores","real-auction",attrs,"outline"))+btn("Enviar à oficina","repair",attrs,"outline")+btn("Estética automotiva","clean",attrs,"outline")+btn("Tuning · "+(u.tuning?.length||0)+"/"+TUNING.length,"tune-menu",attrs,"outline")+'</div>'});
 }
 
 export function auctionVehicleCard(c,s,a) {

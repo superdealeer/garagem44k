@@ -47,3 +47,15 @@ test("Páginas novas renderizam com save migrado e eventos em breve",()=>{
  const s=game();s.adminEvents=[{id:"admin-future",title:"Futuro",metric:"sales",goal:2,start:Date.now()+3600000,end:Date.now()+7200000,cash:1000,pistons:1}];assert(betaEvents(s).some(e=>e.id==="admin-future"&&e.group==="Em breve"));assert.throws(()=>E.claimEvent(s,"admin-future"),/não concluído/);
  for(const p of Object.keys(empirePages))assert(empirePage(s,p,[],{uid:"tester"}).length>10,p);
 });
+
+test("Controles de equipe: pausa de especialistas e margem por modelo",async()=>{
+ const {salesBonus,riskReduction}=await import("../src/progression.js");const s=game();s.staff=["analyst","advisor"];assert.equal(salesBonus(s),2);assert.equal(riskReduction(s),2);execute(s,"empire",{op:"staffToggle",id:"analyst"});execute(s,"empire",{op:"staffToggle",id:"advisor"});assert.equal(salesBonus(s),0);assert.equal(riskReduction(s),0);
+ execute(s,"empire",{op:"staffRule",group:"model:v1",margin:10});assert(!staffAllows(s,{modelId:"v1",cost:100000},105000));assert(staffAllows(s,{modelId:"v2",cost:100000},105000));
+});
+
+test("Regressão: proposta traz modelo favorito e mesa com a chance inicial",async()=>{
+ const {negotiationDesk}=await import("../src/deal-ui.js");const s=E.newGame("Garagem Browser");s.tutorialComplete=true;execute(s,"buy",{id:"v1"});const u=s.inventory.find(v=>v.modelId==="v1"),target=Math.round(getItem(u.modelId).price*u.condition/100);
+ s.proposals=[{id:"browser-preferred",name:"Cliente de teste",type:"sell",style:"flexível",defaultRisk:0,modelId:u.modelId,desiredModelId:u.modelId,unitId:u.id,condition:u.condition,exactBonus:8,target,floor:Math.round(target*.8),ceiling:Math.round(target*1.3),created:Date.now()}];
+ E.migrate(s);E.tick(s);const c=E.acceptProposal(s,"browser-preferred");assert.match(negotiationDesk(s,c),/data-deal-chance>90%/);assert.equal(E.negotiationMetrics(s,c,Math.round(target*1.16)).probability,52);
+ execute(s,"negotiate",{id:c.id,amount:c.offer,acceptCurrent:true});assert.equal(c.status,"done");assert(c.modelBonusReceived>0);assert(!s.inventory.some(v=>v.id===u.id));
+});

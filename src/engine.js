@@ -219,7 +219,7 @@ export function proposal(s) {
   const style=Math.random()*100<techBonus(s,"client")?pick(["flexível","premium","urgente","colecionador"]):pick(["econômico","flexível","colecionador","urgente","prudente","agressivo","premium"]);
   const bands={"econômico":[.76,.92,13],"agressivo":[.72,.91,19],"prudente":[.92,1.07,5],"flexível":[1.01,1.14,2],"urgente":[1.10,1.30,4],"premium":[1.16,1.42,1],"colecionador":[1.18,1.55,0]};
   const band=bands[style];if(s.tutorialComplete){band[0]=Math.min(band[0],1.03);band[1]=Math.min(band[1],1.16);} const condition=vehicle?.condition||100;
-  const target=money(car.price*rand(sell?band[0]:.72,sell?band[1]:.95)*condition/100*(vehicle?1+(vehicle.tuning?.length||0)*.025:1));
+  const target=money(car.price*rand(sell?band[0]:.72,sell?band[1]:.95)*condition/100*(vehicle?1+(vehicle.tuning?.length||0)*.025:1)*(vehicle?.history?.factor??1));
   const ceiling=money(target*rand(1.08,1.32)),floor=money(target*rand(.84,.98));
   const trade=sell&&[2,5,8].includes(n%10)?(pick(pool.filter(c=>c.price<target*.65))||[...pool].sort((a,b)=>a.price-b.price)[0]):null;
 
@@ -236,6 +236,7 @@ export function proposal(s) {
     tradeId: trade?.id || null,
     tradeValue: trade ? money(Math.min(trade.price*.85,target*.55)) : 0,
     condition: sell ? condition : money(rand(68, 98)), color:"original",
+    historyFactor:vehicle?.history?.factor??1,
     created: Date.now(),expiresAt:Date.now()+((vehicle?12:20)*60000),
   };
   if(sell) {
@@ -376,8 +377,8 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
       const preview=saleSettlement(s,c,u,amount,trade,superSale);
       const shortfall=!finance&&!forceTutorial&&c.defaultRisk>0&&Math.random()*100<c.defaultRisk?money(preview.customerDue*rand(.2,.65)):0;
       const settlement=saleSettlement(s,c,u,amount,trade,superSale,shortfall),bonus=settlement.bonus;
-      if(finance){const entry=createReceivable(s,c,u,settlement.customerDue,options.down);settlement.cash=entry+settlement.gameBonus;settlement.gross=settlement.cash+settlement.exchange;settlement.margin=settlement.cash-u.cost;}
-      if(options.warranty&&!finance&&!forceTutorial){const premium=money(amount*.025);settlement.cash+=premium;settlement.gross+=premium;settlement.margin+=premium;const e=empireState(s);e.warranties??=[];e.warranties.push({due:Date.now()+30*86400000,value:money(amount*.04),id:uid()});}
+      if(finance){const entry=createReceivable(s,c,u,settlement.customerDue,options.down);settlement.cash=entry+settlement.gameBonus;settlement.gross=settlement.cash+settlement.exchange;settlement.margin=settlement.cash-u.cost;settlement.assetMargin=settlement.gross-u.cost;}
+      if(options.warranty&&!finance&&!forceTutorial){const premium=money(amount*.025);settlement.cash+=premium;settlement.gross+=premium;settlement.margin+=premium;settlement.assetMargin+=premium;const e=empireState(s);e.warranties??=[];e.warranties.push({due:Date.now()+30*86400000,value:money(amount*.04),id:uid()});}
       s.cash+=settlement.cash;noteSpecialty(s,getItem(u.modelId));
       noteSale(s,settlement.gross,u.cost+settlement.exchange,shortfall);
       Object.assign(c,{defaultLoss:shortfall,received:settlement.gross,cashReceived:settlement.cash,customerDue:settlement.customerDue,
@@ -404,7 +405,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
         r.garage.splice(idx,1); r.stock=r.garage.length; r.cash+=amount; r.sales++; r.score+=40;
       }
       s.cash -= amount+freight+license;
-      const u=unit(c.modelId,amount+freight+license,c.condition,c.color);if(requiresDelivery(getItem(c.modelId)))enqueueDelivery(s,u,getItem(c.modelId),{source:"Connect",price:amount,fee:freight});else s.inventory.push(u);
+      const u=unit(c.modelId,amount+freight+license,c.condition,c.color);if(c.rivalId&&s.tutorialComplete)u.history=historyFor(c.rivalId,c.modelId);if(requiresDelivery(getItem(c.modelId)))enqueueDelivery(s,u,getItem(c.modelId),{source:"Marketplace",price:amount,fee:freight});else s.inventory.push(u);
       s.purchases++; noteBuy(s);
       gain(s, 20);
       record(s, "Compra negociada", -amount-freight-license, getItem(c.modelId).model);

@@ -52,8 +52,15 @@ try:
         a.locator('main.content').wait_for(timeout=60000)
         a.locator('[data-action=nav][data-page=sales]').first.click()
         a.locator('[data-preferred-model]').wait_for(timeout=15000)
+        a.evaluate("async()=>{const {storage}=await import('./src/storage.js');await storage.queue}")
         a.locator('[data-action=accept][data-id=browser-preferred]').click()
-        a.locator('.deal-modal').wait_for(timeout=20000)
+        try:
+            a.locator('.deal-modal').wait_for(timeout=20000)
+            a.get_by_role('button',name='+16%',exact=True).wait_for()
+            from playwright.sync_api import expect
+            expect(a.get_by_role('button',name='+16%',exact=True)).to_be_enabled(timeout=20000)
+        except Exception:
+            print('Falha negociação:',a.locator('body').inner_text(),errors,flush=True);raise
         assert a.locator('[data-deal-chance]').inner_text()=='90%'
         assert a.locator('[data-deal-bonus]').inner_text()!='—'
         a.get_by_role('button',name='+16%',exact=True).click()

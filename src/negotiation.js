@@ -69,7 +69,7 @@ export function requestFor(p,scope="model") {
 }
 export function quoteBasis(p) {
   return p.quoteBasis || { unitId:p.unitId, modelId:p.modelId, condition:p.condition,
-    target:p.target, floor:p.floor, ceiling:p.ceiling };
+    target:p.target, floor:p.floor, ceiling:p.ceiling, historyFactor:p.historyFactor??1 };
 }
 // Calcula a proposta individual de cada exemplar a partir da mesma intenção
 // do NPC; trocar o veículo não acumula multiplicadores nem cria dinheiro.
@@ -77,7 +77,7 @@ export function quoteFor(p,u) {
   const b=quoteBasis(p);
   if(u.id===b.unitId) return {target:b.target,floor:b.floor,ceiling:b.ceiling};
   const ref=getItem(b.modelId), candidate=getItem(u.modelId);
-  const ratio=(candidate.price*Math.max(1,u.condition))/(ref.price*Math.max(1,b.condition));
+  const ratio=(candidate.price*Math.max(1,u.condition)*(u.history?.factor??1))/(ref.price*Math.max(1,b.condition)*(b.historyFactor||1));
   return {target:Math.max(1,round(b.target*ratio)),floor:Math.max(1,round(b.floor*ratio)),ceiling:Math.max(1,round(b.ceiling*ratio))};
 }
 // A preferência fica vinculada à intenção do cliente, não ao veículo
