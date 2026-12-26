@@ -46,9 +46,16 @@ with sync_playwright() as p:
     assert page.get_by_text('Firebase não configurado.',exact=False).is_visible()
     page.reload(wait_until='networkidle')
     print('Tutorial, gate, reload, registro sem configuração: OK')
-    # Fixture isolada: apenas verifica renderização, não executa transações.
+    # Cada largura recebe uma página nova. Alterar a largura da sessão anterior
+    # disparava o listener de responsividade do tutorial, que pode reconstruir
+    # a tela de cadastro depois da montagem do HTML de teste (corrida de eventos).
+    page.close()
     for w in [1440,390,360]:
-      page.set_viewport_size({'width':w,'height':900 if w==1440 else 844})
+      page=browser.new_page(viewport={'width':w,'height':900 if w==1440 else 844},has_touch=True)
+      page.on('pageerror',lambda err:errors.append(str(err)))
+      page.route('**/src/vendor/firebase/**',lambda route:route.abort())
+      page.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/'),wait_until='networkidle')
+      page.get_by_role('button',name='Começar minha garagem',exact=False).wait_for()
       for screen in ['sales','chat','market','stock','auctions','store','rank','events','club','rewards','profile','favorites','admin','progression','garage','bank','collection','pilot','salvage','investigation','exhibitions','empirestaff','magnate']:
         result=page.evaluate('''async page => {
           const v=await import('./src/views.js'), b=await import('./src/beta-ui.js'), e=await import('./src/engine.js'), em=await import('./src/empire-ui.js');
@@ -107,6 +114,7 @@ with sync_playwright() as p:
       assert page.locator('[data-deal-bonus]').inner_text()!='—'
       page.evaluate("document.querySelector('#modal-root').innerHTML=''")
       print(f'23 telas e modal com preferência, largura {w}px: OK')
+      page.close()
     assert not errors,errors
     # PWA: versão atual, cache estático e cache de arte, sem autenticar em produção.
     pwa=browser.new_page(viewport={'width':390,'height':844})
