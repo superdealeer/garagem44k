@@ -62,15 +62,28 @@ try:
         a.locator('[data-action=accept][data-id=browser-preferred]').click()
         try:
             a.locator('.deal-modal').wait_for(timeout=20000)
-            a.get_by_role('button',name='+16%',exact=True).wait_for()
+            a.get_by_role('button',name='+ R$5 mil',exact=True).wait_for()
             from playwright.sync_api import expect
-            expect(a.get_by_role('button',name='+16%',exact=True)).to_be_enabled(timeout=20000)
+            expect(a.get_by_role('button',name='+ R$5 mil',exact=True)).to_be_enabled(timeout=20000)
         except Exception:
             print('Falha negociação:',a.locator('body').inner_text(),errors,flush=True);raise
         assert a.locator('[data-deal-chance]').inner_text()=='90%'
         assert a.locator('[data-deal-bonus]').inner_text()!='—'
-        a.get_by_role('button',name='+16%',exact=True).click()
+        amount=a.locator('[data-deal-input]')
+        start=int(amount.input_value())
+        a.get_by_role('button',name='+ R$5 mil',exact=True).click()
+        assert int(amount.input_value())==start+5000
+        assert int(a.locator('[data-deal-chance]').inner_text().rstrip('%'))<90
+        a.get_by_role('button',name='− R$5 mil',exact=True).click()
+        assert int(amount.input_value())==start
+        assert a.locator('[data-deal-chance]').inner_text()=='90%'
+        # O controle novo de chance deve alcançar o mesmo resultado de 52%.
+        a.locator('[data-probability-slider]').evaluate("(el)=>{el.value='52';el.dispatchEvent(new Event('input',{bubbles:true}));}")
         assert a.locator('[data-deal-chance]').inner_text()=='52%'
+        assert int(amount.input_value())>start
+        # Digitação de moeda BRL com ponto de milhar também atualiza a proposta.
+        amount.fill(f"{start:,}".replace(',','.'))
+        assert a.locator('[data-deal-chance]').inner_text()=='90%'
         a.get_by_role('button',name='Aceitar oferta do cliente',exact=True).click()
         a.wait_for_function("""async id=>{const {storage}=await import('./src/storage.js');return storage.state?.chat.some(c=>c.id==='browser-preferred'&&c.modelBonusReceived>0&&c.status==='done')&&!storage.state.inventory.some(u=>u.id===id)}""",arg=unit_id,timeout=60000)
         b=context(390,844)
