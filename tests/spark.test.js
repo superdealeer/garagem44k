@@ -387,3 +387,35 @@ test('5.1: coletar tudo é atômico, funciona em duas sessões e não duplica',a
  assert.equal((await a.command('empire',{op:'collectAll'})).result,5);
  await b.command('sync');assert.deepEqual(b.state.claimed.filter(k=>/^f[1-5]$/.test(k)),['f1','f2','f3','f4','f5']);assert.equal((await b.command('empire',{op:'collectAll'})).result,0);
 });
+
+test('5.2: sincronização lenta não bloqueia cliques, e operações distintas permanecem em ordem',async()=>{
+ const f=fake(),a=f.client('p');await a.command('init');const rev=a.state.syncRevision;
+ let release;const slow=new Promise(resolve=>{release=resolve;});a.worldPulse=()=>slow;
+ const sync=a.command('sync');
+ const second=a.command('sync');assert.equal(sync,second);
+ const clicks=Promise.all([a.command('favorite',{id:'v1',requestId:'fav-1'}),a.command('favorite',{id:'v2',requestId:'fav-2'})]);
+ let timer;try{await Promise.race([clicks,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Ações bloqueadas pela sincronização')),500);})]);}finally{clearTimeout(timer);release();}
+ assert(a.state.favoriteCars.includes('v1'));assert(a.state.favoriteCars.includes('v2'));assert(a.state.syncRevision>=rev+2);
+ await sync;assert(a.state.favoriteCars.includes('v1'));assert(a.state.favoriteCars.includes('v2'));
+});
+test('5.2: compra e anúncio com o mesmo recibo não repetem cobrança nem entrega entre sessões',async()=>{
+ const f=fake(),a=f.client('p'),b=f.client('p');await a.command('init');
+ const before=a.state.purchases;
+ const first=await a.command('buy',{id:'v1',requestId:'purchase-retry-52'});
+ const repeated=await b.command('buy',{id:'v1',requestId:'purchase-retry-52'});
+ assert.equal(repeated.state.purchases,before+1);assert.deepEqual(repeated.result,first.result);
+ assert.equal(repeated.state.syncRevision,first.state.syncRevision);
+ unlocked(f,a,b);
+ const offer={operation:'want',model:'v1',price:50000,requestId:'offer-retry-52'};
+ const one=await a.exchange(offer),two=await b.exchange(offer);
+ assert.equal(one.id,two.id);assert.equal([...f.data.entries()].filter(([k])=>k.startsWith('listings/')).length,1);
+});
+test('5.2: transação atrasada expira, não envia escrita tardia e a fila volta a funcionar',async()=>{
+ const f=fake(),a=f.client('p');await a.command('init');a.transactionTimeout=25;
+ const original=a.d.runTransaction;let late;
+ a.d={...a.d,runTransaction:(db,fn)=>new Promise((resolve,reject)=>{late=()=>original(db,fn).then(resolve,reject);})};
+ const before=a.state.purchases;await assert.rejects(a.command('buy',{id:'v1',requestId:'late-52'}),e=>e.uncertain===true);
+ a.d={...a.d,runTransaction:original};a.transactionTimeout=18000;
+ await a.command('favorite',{id:'v2',requestId:'next-52'});late();await new Promise(r=>setTimeout(r,15));
+ assert.equal(f.data.get('players/p').state.purchases,before);assert(a.state.favoriteCars.includes('v2'));
+});

@@ -1,13 +1,32 @@
-const CACHE="garagem44k-v51";
-const ROOT=new URL("./",self.location.href);
-const CORE=["./","./index.html","./styles.css?v=5.1","./manifest.webmanifest","./assets/app-icon-192.png","./assets/app-icon-512.png"];
-self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE))));
-self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("garagem44k-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+const VERSION="52", STATIC="garagem44k-static-"+VERSION, ART="garagem44k-art-"+VERSION;
+const ROOT=new URL("./",self.location.href),CORE=["./","./index.html","./styles.css?v=5.2","./manifest.webmanifest","./assets/app-icon-192.png","./assets/app-icon-512.png"];
+const pending=new Map();let assetWrites=0;
+self.addEventListener("install",e=>e.waitUntil(caches.open(STATIC).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
+self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("garagem44k-")&&![STATIC,ART].includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+async function cacheResponse(cache,request,response,art=false){
+ if(!response.ok||response.type!=="basic")return;
+ try{await cache.put(request,response.clone());if(art&&++assetWrites%12===0){const keys=await cache.keys();for(const key of keys.slice(0,Math.max(0,keys.length-144)))await cache.delete(key);}}catch{}
+}
+async function staticRequest(r,art,event){
+ const c=await caches.open(art?ART:STATIC),hit=await c.match(r);if(hit)return hit;
+ let task=pending.get(r.url);
+ if(!task){
+  task=fetch(r);pending.set(r.url,task);
+  const writing=task.then(res=>cacheResponse(c,r,res,art)).catch(()=>{}).finally(()=>pending.delete(r.url));
+  event.waitUntil(writing);
+ }
+ return (await task).clone();
+}
+async function navigate(r){
+ const cache=await caches.open(STATIC);
+ try{const res=await fetch(r,{cache:"no-store"});if(res.ok)await cacheResponse(cache,r,res);return res;}
+ catch{return await cache.match(r)||await cache.match(new URL(r.url).pathname.endsWith("studio.html")?"./studio.html":"./index.html")||Response.error();}
+}
 self.addEventListener("fetch",e=>{
  const r=e.request,u=new URL(r.url);
+ // Nunca armazenamos respostas de autenticação, Firestore, páginas privadas ou dados de conta.
  if(r.method!=="GET"||u.origin!==ROOT.origin||!u.pathname.startsWith(ROOT.pathname)||u.pathname.endsWith("/firebase-config.js"))return;
- if(r.mode==="navigate"){e.respondWith(fetch(r).catch(()=>caches.match("./index.html")));return;}
- if(!/\.(js|css|png|webp|jpg|jpeg|svg|woff2?|webmanifest)$/i.test(u.pathname))return;
- // Immutable versioned modules and artwork; no auth or database data is cached.
- e.respondWith(caches.open(CACHE).then(async c=>{const hit=await c.match(r);if(hit)return hit;const res=await fetch(r);if(res.ok&&res.type==="basic")try{await c.put(r,res.clone());}catch{}return res;}));
+ if(r.mode==="navigate"){e.respondWith(navigate(r));return;}
+ const isArt=/\.(png|webp|jpg|jpeg|svg|avif|woff2?)$/i.test(u.pathname);
+ if(isArt||/\.(js|css|webmanifest)$/i.test(u.pathname))e.respondWith(staticRequest(r,isArt,e));
 });

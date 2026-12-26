@@ -645,7 +645,7 @@ export function spawnAuction(s, delay = 0, exclusive = false, forcedCar = null, 
       (x) => auctionNPCAllowed(x,now)&&((x.category === "Leilão") || (!exclusive && regularCars.includes(x))),
     ),
   );
-  if(!auctionNPCAllowed(car,now))return;
+  if(!car||!auctionNPCAllowed(car,now))return false;
   const base = car.price;
   s.auctions.push({
     id: uid(),
@@ -826,7 +826,7 @@ export function tick(s, now = Date.now(), force = false) {
   }
   s.auctions = s.auctions.filter((a) => !a.settled || now - a.ends < 600000);
   ensureSpecialAuctions(s, now);
-  while (s.auctions.filter((a) => !a.settled && !["Supercoleção","VIP"].includes(getItem(a.modelId).category)).length < 5) spawnAuction(s, 0, false, null, now);
+  for(let attempts=0;attempts<5&&s.auctions.filter(a=>!a.settled&&!["Supercoleção","VIP"].includes(getItem(a.modelId)?.category)).length<5;attempts++){const before=s.auctions.length;spawnAuction(s,0,false,null,now);if(s.auctions.length===before)break;}
   grantPassCars(s,now);
   updateAds(s, now);
   autoTeamSale(s,now);

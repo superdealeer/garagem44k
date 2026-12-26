@@ -504,3 +504,7 @@ O histórico Git permanece como fonte de alterações de arquivos; este document
 ## 5.1 — Estreias, eventos em etapas e aplicativo web
 
 Ver [ATUALIZACAO-5.1.md](ATUALIZACAO-5.1.md).
+
+## 5.2 — Operações responsivas e cache
+
+Ver [ATUALIZACAO-5.2.md](ATUALIZACAO-5.2.md).

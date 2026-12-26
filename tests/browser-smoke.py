@@ -108,4 +108,12 @@ with sync_playwright() as p:
       page.evaluate("document.querySelector('#modal-root').innerHTML=''")
       print(f'23 telas e modal com preferência, largura {w}px: OK')
     assert not errors,errors
+    # PWA: versão atual, cache estático e cache de arte, sem autenticar em produção.
+    pwa=browser.new_page(viewport={'width':390,'height':844})
+    pwa.route('**/src/firebase-config.js*',lambda r:r.fulfill(status=200,content_type='application/javascript',body='export const firebaseConfig={enabled:false,emulator:false};'))
+    pwa.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/')+'?pwa-test=1',wait_until='domcontentloaded')
+    pwa.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
+    pwa.evaluate("async()=>{await fetch('./assets/logo.svg');}")
+    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-52')).match('./assets/logo.svg'))",timeout=15000)
+    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-52')")
     browser.close()

@@ -39,8 +39,14 @@ try:
         assert not a.locator('[data-filter-scope=market]').evaluate('(el) => el.open')
         a.locator('[data-vehicle-key="market:v1"] [data-flip-control=open]').click()
         a.locator('[data-vehicle-key="market:v1"] .vehicle-back [data-action=buy]').click()
+        # Simula uma sincronização demorada no PIXEL da interface: o clique de compra
+        # tem de chegar ao Firestore antes de liberarmos a tarefa de fundo.
+        a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);storage.command=(cmd,args)=>cmd==='sync'?new Promise(resolve=>{window.__releaseSync=()=>resolve(original(cmd,args));}):original(cmd,args);window.dispatchEvent(new Event('online'));}""")
+        a.wait_for_function("typeof window.__releaseSync==='function'",timeout=10000)
         a.get_by_role('button',name='Confirmar',exact=True).click()
         a.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.purchases>=1}''',timeout=60000)
+        assert 'Aguarde a operação anterior' not in a.locator('#toast').inner_text()
+        a.evaluate("window.__releaseSync()")
         # Fixture controlada apenas no emulador: cliente com preferência e uma unidade real.
         unit_id=a.evaluate("""async()=>{const {storage:t}=await import('./src/storage.js'), {getItem}=await import('./src/catalog.js');
           const ref=t.d.doc(t.db,'players',t.user.uid), snap=await t.d.getDoc(ref), s=snap.data().state;
@@ -83,8 +89,11 @@ try:
         b.locator('main.content').wait_for(timeout=60000)
         b.locator('button.mobile-menu').tap()
         b.locator('.sidebar [data-page=rewards]').tap()
+        b.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);storage.command=(cmd,args)=>cmd==='sync'?new Promise(resolve=>{window.__releaseSync=()=>resolve(original(cmd,args));}):original(cmd,args);window.dispatchEvent(new Event('online'));}""")
+        b.wait_for_function("typeof window.__releaseSync==='function'",timeout=10000)
         b.locator('#panel-root [data-op=collectAll]').tap()
         b.wait_for_function("""async()=>{const {storage}=await import('./src/storage.js');return [1,2,3,4,5].every(i=>storage.state?.claimed.includes('f'+i));}""",timeout=60000)
+        b.evaluate('window.__releaseSync()')
         b.locator('#panel-root [data-action=close-panel]').tap()
         # Painéis não substituem a tela que estava aberta.
         a.locator('.sidebar [data-page=rewards]').click()

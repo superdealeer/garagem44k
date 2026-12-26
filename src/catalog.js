@@ -1,6 +1,6 @@
 import {eventOnly} from "./admin-events.js";
 import {empireCars} from "./imperio-catalog.js";
-import {variantLocked,variantsOf} from "./variants.js";
+import {variantLocked} from "./variants.js";
 import {applyStudioConfig} from "./studio.js";
 import { materializeMedia } from "./visual-assets.js";
 import { launchPriceAt } from "./launches.js";
@@ -453,9 +453,9 @@ cars.push(...empireCars);
 // Os dois modelos anteriormente sem data também ganham um lançamento automático.
 for(const c of cars.filter(c=>c.category==="Em breve")){c.releaseAt=SEASON_RELEASE;c.futureCategory=c.brand==="Ford"?"CarPass":"Esportivos";}
 for(const c of cars) { c.basePrice=c.price; c.baseMedia={...c.media}; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category,brand:c.brand,model:c.model,releaseAt:c.releaseAt||0,announceAt:c.announceAt||0,customRelease:!!c.customRelease,marketSchedule:{mode:"always"},launchPrice:null,normalPrice:c.basePrice,color:c.color||"",variantOf:null,variantVisibility:"visible",variantListed:false,levelRequired:c.levelRequired||null,fragments:c.fragments,segment:c.segment||c.category,collection:c.collection||c.category,categories:[...(c.categories||[])]}; }
-let lastCatalogKey="";
-export function applyCatalog(now=Date.now(),overrides={}) {
-  const lastOverridesText=JSON.stringify(overrides);const cut=cars.filter(c=>c.releaseAt).map(c=>now<c.releaseAt?0:now<c.releaseAt+15*86400000?1:2).join("");const key=Math.floor(now/300000)+":"+lastOverridesText+":"+cut;if(key===lastCatalogKey)return;lastCatalogKey=key;
+let lastCatalogKey="";const catalogFingerprints=new WeakMap();
+export function applyCatalog(now=Date.now(),overrides={},immutable=false) {
+  let lastOverridesText=immutable?catalogFingerprints.get(overrides):undefined;if(lastOverridesText===undefined){lastOverridesText=JSON.stringify(overrides);if(immutable)catalogFingerprints.set(overrides,lastOverridesText);}const cut=cars.filter(c=>c.releaseAt).map(c=>now<c.releaseAt?0:now<c.releaseAt+15*86400000?1:2).join("");const key=Math.floor(now/300000)+":"+lastOverridesText+":"+cut;if(key===lastCatalogKey)return;lastCatalogKey=key;
   applyStudioConfig(overrides);
   // Stable IDs keep saves, listings, favorites and admin overrides valid.
   for(let i=cars.length-1;i>=0;i--)if(cars[i].dynamic&&!overrides[cars[i].id]?.definition)cars.splice(i,1);
@@ -467,7 +467,7 @@ export function applyCatalog(now=Date.now(),overrides={}) {
   const divo=cars.find(c=>c.id==="v143"); divo.price=Math.max(divo.price,Math.max(...cars.filter(c=>c!==divo).map(c=>c.price))+1000000);
   for(const c of collectibles)c.media=materializeMedia(c.baseMedia,overrides[c.id]?.media||{});
   items.splice(0,items.length,...cars,...collectibles);itemIndex.clear();for(const item of items)itemIndex.set(item.id,item);
-  for(const c of cars){c.variantIds=variantsOf(c,cars).map(v=>v.id);c.variantId=c.variantIds[0]||null;}
+  const variantsByParent=new Map();for(const c of cars)if(c.variantOf){const ids=variantsByParent.get(c.variantOf)||[];ids.push(c.id);variantsByParent.set(c.variantOf,ids);}for(const c of cars){c.variantIds=variantsByParent.get(c.id)||[];c.variantId=c.variantIds[0]||null;}
   regularCars.splice(0,regularCars.length,...cars.filter(c=>!eventOnly(c)&&!variantLocked(c)&&!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes((overrides[c.id]?.config?.category||c.futureCategory||c.category))&&(!c.dynamic&&!c.customRelease||now>=c.releaseAt)));
 }
 const collectiblesData = [

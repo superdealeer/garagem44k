@@ -88,6 +88,11 @@ try{
  await assert.rejects(a.admin({...event,title:'Duplicado'}),/reservado/);
  const result=(await b.command('empire',{op:'collectAll'})).result;assert(result>=5);assert.equal((await c.command('empire',{op:'collectAll'})).result,0);
  await a.admin({operation:'endEvent',id});
+ // 5.2: recibos idempotentes em duas sessões, com SDK e regras reais.
+ const prevFavorite=(b.state.favoriteCars||[]).includes('v1'),rid='favorite-retry-'+Date.now();
+ await b.command('favorite',{id:'v1',requestId:rid});await c.command('favorite',{id:'v1',requestId:rid});
+ assert.equal(c.state.favoriteCars.includes('v1'),!prevFavorite);
+ const beforeRevision=c.state.syncRevision;await b.command('sync');await c.command('sync');assert(c.state.syncRevision>=beforeRevision);
  console.log('OK: Firebase Auth real no emulador, 2 UIDs/3 sessões, regras, admin, entrega, venda, ban/desban e sincronização.');
 }finally{
  await env.cleanup();

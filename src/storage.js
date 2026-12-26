@@ -1,3 +1,4 @@
+import {deadline,OperationTimeout,receiptFor,rememberReceipt,revision} from "./operation-control.js";
 import {eventOnly,normalizeStages,exclusiveRewardRegistry} from "./admin-events.js";
 import {normalizeTheme,themeImage} from "./theme.js";
 import {makeMail,mailAction} from "./mail.js";
@@ -32,11 +33,11 @@ const rewardLookup=(id,kind)=>eventRewardLookup(id,kind)&&(kind!=="car"||!eventO
 const canonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const notBanned=r=>{if(r?.banned)throw Error("Conta suspensa.");};
 function prepare(s,w,now){
-  applyCatalog(now,w.catalog||{});s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.missionRewards=w.missionRewards||{};E.migrate(s,now);updateEventBaselines(s,now);reservations(s);return s;
+  applyCatalog(now,w.catalog||{},true);s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.missionRewards=w.missionRewards||{};E.migrate(s,now);updateEventBaselines(s,now);reservations(s);return s;
 }
 class FirebaseStore {
  mode="firebase-spark";user=null;role=null;world={};state=null;online=false;configured=false;
- queue=Promise.resolve();unsubs=[];lastClock=0;
+ queue=Promise.resolve();unsubs=[];lastClock=0;syncTask=null;foreground=0;transactionTimeout=18000;session=0;rankCache=null;rankTask=null;
  async init(){
   const {enabled,emulator,...config}=firebaseConfig;
   if(!enabled||!config.apiKey||!config.projectId)return null;
@@ -52,8 +53,15 @@ class FirebaseStore {
  doc(c,i){return this.d.doc(this.db,c,ID(i));}
  col(c){return this.d.collection(this.db,c);}
  auto(c){return this.d.doc(this.col(c));}
- async get(c,i){return this.d.getDoc(this.doc(c,i));}
- tx(fn){return this.d.runTransaction(this.db,fn);}
+ async get(c,i){return deadline(this.d.getDoc(this.doc(c,i)),8000,"Não foi possível consultar o servidor. Verifique a conexão e tente novamente.");}
+ tx(fn){
+  const expires=Date.now()+this.transactionTimeout,uid=this.user?.uid,session=this.session;let expired=false;
+  const guard=()=>{if(expired||Date.now()>=expires||(uid!==this.user?.uid||session!==this.session))throw new OperationTimeout();};
+  const work=this.d.runTransaction(this.db,async tx=>{guard();const result=await fn(tx);guard();return result;},{maxAttempts:3});
+  return deadline(work,this.transactionTimeout).catch(e=>{expired=true;throw e;});
+ }
+ adoptState(state,uid=this.user?.uid){if(!state||uid!==this.user?.uid)return false;if(this.state&&revision(state)<revision(this.state))return false;this.state=state;return true;}
+ 
  async register(email,password,name){
   if(!this.configured)throw Error("Configure o Firebase antes de criar contas.");
   const label=sanitizeName(typeof name==="string"?name:name?.name);
@@ -66,19 +74,24 @@ class FirebaseStore {
   this.user=(await this.a.signInWithEmailAndPassword(this.auth,email.trim(),password)).user;
   try{return await this.command("init",{});}catch(e){await this.a.signOut(this.auth);this.user=null;throw e;}
  }
- enqueue(fn){const p=this.queue.catch(()=>{}).then(fn);this.queue=p;return p;}
- writePlayer(tx,uid,s,now){E.settleAdminEvents(s,now);E.grantLaunchRewards(s,now);const safe=plain(s);delete safe.uiRole;tx.set(this.doc("players",uid),{state:safe,updated:now});tx.set(this.doc("leaderboard",uid),publicSummary(safe,uid,now));}
+ enqueue(fn){const uid=this.user?.uid,session=this.session;this.foreground++;const p=this.queue.catch(()=>{}).then(()=>{if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");if(typeof navigator!=="undefined"&&navigator.onLine===false)throw Error("Sem conexão. Reconecte para continuar.");return fn();}).finally(()=>{this.foreground=Math.max(0,this.foreground-1);});this.queue=p;return p;}
+ background(fn){if(this.syncTask)return this.syncTask;const p=Promise.resolve().then(fn).finally(()=>{if(this.syncTask===p)this.syncTask=null;});this.syncTask=p;return p;}
+ writePlayer(tx,uid,s,now){E.settleAdminEvents(s,now);E.grantLaunchRewards(s,now);s.syncRevision=revision(s)+1;const safe=plain(s);delete safe.uiRole;tx.set(this.doc("players",uid),{state:safe,updated:now});tx.set(this.doc("leaderboard",uid),publicSummary(safe,uid,now));}
  async profile(uid){this.check();const snap=await this.get("leaderboard",uid);if(!snap.exists())throw Error("Perfil indisponível.");return snap.data();}
- async rank(){if(!this.user)return [];const d=this.d;const s=await d.getDocs(d.query(this.col("leaderboard"),d.limit(200)));return s.docs.map(x=>x.data());}
+ async rank(fresh=false){if(!this.user)return [];const uid=this.user.uid,session=this.session;
+  if(!fresh&&this.rankCache?.uid===uid&&Date.now()-this.rankCache.at<20000)return this.rankCache.rows;
+  if(this.rankTask)return this.rankTask;const d=this.d,task=deadline(d.getDocs(d.query(this.col("leaderboard"),d.limit(200))),5000,"Ranking temporariamente indisponível.").then(s=>{const rows=s.docs.map(x=>x.data());if(this.user?.uid===uid&&this.session===session)this.rankCache={uid,at:Date.now(),rows};return rows;}).finally(()=>{if(this.rankTask===task)this.rankTask=null;});this.rankTask=task;return task;
+ }
  // Relógio compartilhado: só um cliente vence a transação de cada rodada.
  // Sem jogadores conectados, a próxima abertura recupera a rodada pendente.
  async worldPulse(now){
-  if(now-this.lastClock<60000)return;this.lastClock=now;
-  const worldRef=this.doc("world","current"),old=(await this.d.getDoc(worldRef)).data()||{};
+  if(now-this.lastClock<60000)return;this.lastClock=now;const uid=this.user?.uid;
+  const worldRef=this.doc("world","current"),old=(await deadline(this.d.getDoc(worldRef),4000)).data()||{};
   const day=dayKey(now),draw=lotteryWindow(now),slot=Math.floor(now/300000);
   const needsCut=old.leagueDay!==day,needsDraw=old.lastDraw!==draw,needsBroadcast=old.broadcastSlot!==slot;
   if(!needsCut&&!needsDraw&&!needsBroadcast)return;
-  const players=needsCut||needsDraw?await this.rank():[];
+  const players=needsCut||needsDraw?await this.rank(true):[];
+  if(uid!==this.user?.uid)return;
   const winnerRef=this.doc("lotteryDraws","draw-"+draw),virtualRef=this.doc("broadcasts","virtual-"+slot);
   await this.tx(async tx=>{
     const w=(await tx.get(worldRef)).data()||{},patch={};
@@ -100,21 +113,23 @@ class FirebaseStore {
     if(broadcast)tx.set(virtualRef,broadcast);
   });
  }
- async pendingPrizes(uid){const d=this.d;const list=await d.getDocs(d.query(this.col("lotteryDraws"),d.where("uid","==",uid),d.where("claimed","==",false),d.limit(20)));return list.docs.map(x=>x.ref);}
+ async pendingPrizes(uid){const d=this.d;const list=await deadline(d.getDocs(d.query(this.col("lotteryDraws"),d.where("uid","==",uid),d.where("claimed","==",false),d.limit(20))),4000);return list.docs.map(x=>x.ref);}
  command(command,args={}){
-  this.check();const uid=this.user.uid;
-  return this.enqueue(async()=>{
-   const now=Date.now();
+  this.check();const uid=this.user.uid,session=this.session;
+  const run=async()=>{
+   const now=Date.now();if(this.user?.uid!==uid||this.session!==session)throw Error("Sua sessão mudou.");
    let prizes=[];
    if(command==="init"||command==="sync"){
-    try{await this.worldPulse(now);}catch(e){this.lastClock=0;console.warn("Relógio compartilhado:",e.message);}
-    if(command==="init"||now-(this.lastPrizeCheck||0)>60000){try{prizes=await this.pendingPrizes(uid);this.lastPrizeCheck=now;}catch(e){console.warn("Sorteio:",e.message);}}
+    try{await deadline(this.worldPulse(now),command==="init"?2200:1200);}catch(e){console.warn("Relógio compartilhado:",e.message);}
+    if(command==="init"||now-(this.lastPrizeCheck||0)>60000){try{prizes=await deadline(this.pendingPrizes(uid),1200);this.lastPrizeCheck=now;}catch(e){console.warn("Sorteio:",e.message);}}
    }
-   let peers=[];let preview=this.state;if(command==="init"&&!preview){try{preview=(await this.get("players",uid)).data()?.state;}catch(err){console.warn("Exposições:",err.message);}}if(preview?.empire?.exhibitions?.some(x=>!x.done&&x.start+1800000<=now)){try{peers=await this.rank();}catch(err){console.warn("Exposições:",err.message);}}
+   let peers=[];let preview=this.state;if(command==="init"&&!preview){try{preview=(await this.get("players",uid)).data()?.state;}catch(err){console.warn("Exposições:",err.message);}}if(preview?.empire?.exhibitions?.some(x=>!x.done&&x.start+1800000<=now)){try{peers=await deadline(this.rank(),1000);}catch(err){console.warn("Exposições:",err.message);}}
    const r=await this.tx(async tx=>{
     const [p,roleSnap,w]=await Promise.all([tx.get(this.doc("players",uid)),tx.get(this.doc("roles",uid)),tx.get(this.doc("world","current"))]);
     notBanned(roleSnap.data());const role=roleSnap.data()?.role||null,world=w.data()||{};
     let s=p.data()?.state;
+    const requestId=typeof args.requestId==="string"&&args.requestId.length<=100?args.requestId:null,receipt=receiptFor(s||{},requestId,command);
+    if(receipt)return {state:plain(s),result:receipt.result,role,world,now};
     if(!s){if(command!=="init")throw Error("Crie sua concessionária primeiro.");s=E.newGame(sanitizeName(args.name||this.user?.displayName||"Minha concessionária"));s.tutorialComplete=true;s.tutorial=14;}
     s=prepare(s,world,now);s.ownerUid=uid;if(peers.length)s.exhibitionPeers=peers.flatMap(p=>(p.exhibitions||[]).map(x=>({...x,uid:p.uid}))).slice(0,800);
     // Todas as leituras precedem as gravações, inclusive custódias.
@@ -140,18 +155,20 @@ class FirebaseStore {
     for(const [id,status] of closed)tx.update(this.doc("listings",id),{status});
     for(const ref of claimed)tx.update(ref,{claimed:true,claimedAt:now});
     if((s.houseSpent||0)>beforeHouse){const pot=Math.round((world.lotteryPot||0)+s.houseSpent-beforeHouse);tx.set(this.doc("world","current"),{lotteryPot:pot},{merge:true});world.lotteryPot=pot;}
-    this.writePlayer(tx,uid,s,now);
+    rememberReceipt(s,requestId,command,plain(result),now);this.writePlayer(tx,uid,s,now);
     return {state:plain(s),result:plain(result),role,world,now};
    });
-   this.state=r.state;this.world=r.world;this.role=r.role;this.now=r.now;this.online=true;applyCatalog(r.now,r.world.catalog||{});return r;
-  });
+   if(this.user?.uid===uid&&this.session===session){const accepted=this.adoptState(r.state,uid);if(accepted){this.world=r.world;this.role=r.role;this.now=r.now;applyCatalog(r.now,r.world.catalog||{},true);}this.online=true;}
+   return {...r,state:this.user?.uid===uid?this.state:r.state,world:this.user?.uid===uid?this.world:r.world};
+  };
+  return command==="sync"?this.background(run):this.enqueue(run);
  }
  async load(){return (await this.command("init")).state;}
- admin(args){this.check();return this.enqueue(async()=>{const r=await this.adminOperation(args);if(r.catalog){const w=(await this.d.getDocFromServer(this.doc("world","current"))).data()||{};const id=args.modelId||args.model||r.id;if(id&&canonical(w.catalog?.[id])!==canonical(r.catalog[id]))throw Error("O catálogo mudou durante a gravação. Reabra o modelo e confira os dados.");this.world=w;applyCatalog(Date.now(),w.catalog||{});return {...r,catalog:w.catalog||{}};}return r;});}
+ admin(args){this.check();return this.enqueue(async()=>{const r=await this.adminOperation(args);if(r.state)this.adoptState(r.state);if(r.catalog){const w=(await deadline(this.d.getDocFromServer(this.doc("world","current")),8000)).data()||{};const id=args.modelId||args.model||r.id;if(id&&canonical(w.catalog?.[id])!==canonical(r.catalog[id]))throw Error("O catálogo mudou durante a gravação. Reabra o modelo e confira os dados.");this.world=w;applyCatalog(Date.now(),w.catalog||{},true);return {...r,catalog:w.catalog||{}};}return r;});}
  async adminOperation(a){
   const uid=this.user.uid,op=a.operation,now=Date.now(),caller=(await this.get("roles",uid)).data()||{},role=caller.role;
   notBanned(caller);if(!privileged(role))throw Error("Acesso administrativo restrito.");
-  if(op==="list")return {players:await this.rank()};
+  if(op==="list")return {players:await this.rank(true)};
   if(op==="inspect"){const target=ID(a.uid);const [p,r]=await Promise.all([this.get("players",target),this.get("roles",target)]);if(!p.exists())throw Error("Jogador inexistente.");return {state:p.data().state,role:r.data()?.role||null,banned:!!r.data()?.banned};}
   if(["ban","unban","setRole"].includes(op)){
    const target=ID(a.uid);if(target===uid)throw Error("Não altere a própria permissão.");
@@ -169,7 +186,7 @@ class FirebaseStore {
    return this.tx(async tx=>{
     const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
     const world=w.data()||{};
-    applyCatalog(now,world.catalog||{});
+    applyCatalog(now,world.catalog||{},true);
     if(["theme","sendMail","editMail","archiveMail"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
      let patch;
@@ -311,7 +328,7 @@ class FirebaseStore {
   if(op==="draw"){
    if(role!=="admin")throw Error("Sorteios administrativos exclusivos do administrador.");
    const cash=int(a.cash,100000000),pistons=int(a.pistons,100000);if(!cash&&!pistons)throw Error("Informe um prêmio.");
-   const players=await this.rank();if(!players.length)throw Error("Nenhum jogador elegível.");
+   const players=await this.rank(true);if(!players.length)throw Error("Nenhum jogador elegível.");
    const winner=players[Math.floor(Math.random()*players.length)],target=ID(winner.uid);
    return this.tx(async tx=>{const [p,w,r,caller]=await Promise.all([tx.get(this.doc("players",target)),tx.get(worldRef),tx.get(this.doc("roles",target)),tx.get(this.doc("roles",uid))]);notBanned(caller.data());notBanned(r.data());if(caller.data()?.role!=="admin"||!p.exists())throw Error("Permissão ou jogador indisponível.");const state=prepare(p.data().state,w.data()||{},now);state.cash+=cash;state.pistons+=pistons;this.writePlayer(tx,target,state,now);tx.set(this.auto("audit"),{actor:uid,target,op,cash,pistons,at:now});tx.set(this.auto("broadcasts"),{uid,name:"Garagem 44K",text:"Sorteio especial: "+String(state.name).slice(0,50)+" ganhou "+cash.toLocaleString("pt-BR")+" créditos e "+pistons+" pistões!",at:now});return {winner:state.name,state:target===uid?plain(state):null};});
   }
@@ -322,17 +339,20 @@ class FirebaseStore {
    if(!p.exists())throw Error("Jogador inexistente.");const s=prepare(p.data().state,w.data()||{},now);adminEdit(s,a,role);this.writePlayer(tx,target,s,now);tx.set(this.auto("audit"),{actor:uid,target,op,at:now});return {ok:true,state:target===uid?plain(s):null};
   });
  }
- exchange(a){this.check();return this.enqueue(()=>this.exchangeOperation(a));}
+ exchange(a){this.check();const uid=this.user.uid;return this.enqueue(async()=>{const r=await this.exchangeOperation(a);if(r.state)this.adoptState(r.state,uid);return {...r,state:this.user?.uid===uid?this.state:r.state};});}
  async exchangeOperation(a){
   const uid=this.user.uid,now=Date.now(),op=a.operation;
   return this.tx(async tx=>{
    const [p,r,w]=await Promise.all([tx.get(this.doc("players",uid)),tx.get(this.doc("roles",uid)),tx.get(this.doc("world","current"))]);notBanned(r.data());
-   if(!p.exists())throw Error("Crie sua conta.");const s=prepare(p.data().state,w.data()||{},now);
+   if(!p.exists())throw Error("Crie sua conta.");const raw=p.data().state,requestId=typeof a.requestId==="string"&&a.requestId.length<=100?a.requestId:null,kind="exchange:"+op,receipt=receiptFor(raw,requestId,kind);
+   if(receipt)return {...receipt.result,state:plain(raw)};
+   const s=prepare(raw,w.data()||{},now);
+   const finish=result=>{rememberReceipt(s,requestId,kind,result,now);this.writePlayer(tx,uid,s,now);return {...result,state:plain(s)};};
    if(op==="broadcastReply"){
     const source=(await tx.get(this.doc("broadcasts",ID(a.id)))).data(),text=String(a.text||"").trim().slice(0,160);
     if(!source||source.virtual||!source.uid||!text)throw Error("Mensagem indisponível.");
     tx.set(this.auto("broadcasts"),{uid,name:s.name,text,at:now,replyTo:a.id,to:source.uid,toName:String(source.name||"").slice(0,100)});
-    return {ok:true,state:plain(s)};
+    return finish({ok:true});
    }
    if(op==="megaphone"){
     const text=String(a.text||"").trim().slice(0,160);if(!text||s.megaphones<1)throw Error("Megafone indisponível.");if(now-(s.lastMegaphone||0)<30000)throw Error("Aguarde 30 segundos.");
@@ -340,7 +360,7 @@ class FirebaseStore {
     tx.set(message,{uid,name:s.name,text,at:now});
     const reply=virtualReply(text,s,now);
     if(reply)tx.set(this.doc("broadcasts","reply-"+message.id),{...reply,replyTo:message.id});
-    this.writePlayer(tx,uid,s,now);return {ok:true,state:plain(s)};
+    return finish({ok:true});
    }
    if(["want","offerCar","auctionCar"].includes(op)){
     requireFeature(s,op==="auctionCar"?"auctions":"connect",now);
@@ -359,7 +379,7 @@ class FirebaseStore {
       if(kind!=="want"){unitId=available[i].id;vehicle=reserve(s,{kind:"listing",id:lot.id,listingId:lot.id,unitId,modelId:model}).vehicle;}
       tx.set(lot,{uid,name:s.name,modelId:model,unitId,vehicle,price,basePrice:c.price,kind,status:"open",at:now,end:now+(kind==="auction"?120000:7*86400000),bidCount:0});ids.push(lot.id);
     }
-    this.writePlayer(tx,uid,s,now);return {id:ids[0],ids,state:plain(s)};
+    return finish({id:ids[0],ids});
    }
    // A proposta de lote contém reservas independentes: cada unidade pode ser aceita
    // pelo vendedor sem transferir saldo ou veículo antes do aceite.
@@ -369,11 +389,11 @@ class FirebaseStore {
     const docs=await Promise.all(ids.slice(0,quantity).map(id=>tx.get(this.doc("listings",id))));const first=docs[0].data();
     if(!first||eventOnly(getItem(first.modelId))||docs.some(d=>{const l=d.data();return !l||l.uid!==first.uid||l.modelId!==first.modelId||l.uid===uid||l.status!=="open"||l.kind!=="sell"||l.end<=now||price>(l.basePrice||getItem(l.modelId).price)*15;}))throw Error("Lote mudou; abra o perfil novamente.");
     for(const d of docs){const l=d.data(),ref=this.auto("offers");reserve(s,{kind:"offerCash",id:ref.id,listingId:d.id,price,modelId:l.modelId});tx.set(ref,{listingId:d.id,from:uid,to:l.uid,modelId:l.modelId,unitId:null,vehicle:null,price,name:s.name,status:"open",at:now});}
-    this.writePlayer(tx,uid,s,now);return {ok:true,state:plain(s)};
+    return finish({ok:true});
    }
    const listing=this.doc("listings",ID(a.id)),snap=await tx.get(listing),l=snap.data();
    if(!l||l.status!=="open"||l.end<=now)throw Error("Anúncio encerrado.");
-   if(op==="cancel"){if(l.uid!==uid||l.leader)throw Error("Não é possível cancelar este lote.");tx.update(listing,{status:"closed"});for(const reserve of [...reservations(s)])if(reserve.listingId===listing.id)settleReservation(s,reserve,{...l,status:"closed"},now);this.writePlayer(tx,uid,s,now);return {ok:true,state:plain(s)};}
+   if(op==="cancel"){if(l.uid!==uid||l.leader)throw Error("Não é possível cancelar este lote.");tx.update(listing,{status:"closed"});for(const reserve of [...reservations(s)])if(reserve.listingId===listing.id)settleReservation(s,reserve,{...l,status:"closed"},now);return finish({ok:true});}
    if(eventOnly(getItem(l.modelId)))throw Error("Exclusivo de eventos: não negociável.");
    if(op==="makeOffer"){
     requireFeature(s,l.kind==="auction"?"auctions":"connect",now);
@@ -388,7 +408,7 @@ class FirebaseStore {
      else reserve(s,{kind:"offerCash",id:ref.id,listingId:listing.id,price,modelId:l.modelId});
      tx.set(ref,{listingId:listing.id,from:uid,to:l.uid,modelId:l.modelId,unitId,vehicle,price,name:s.name,status:"open",at:now});
     }
-    this.writePlayer(tx,uid,s,now);return {ok:true,state:plain(s)};
+    return finish({ok:true});
    }
    if(op==="acceptOffer"){
     if(l.uid!==uid||l.kind==="auction")throw Error("Oferta indisponível.");
@@ -397,7 +417,7 @@ class FirebaseStore {
     if(l.kind==="want")acceptWant(s,o.vehicle,o.price);else{
      const escrow=reservations(s).find(x=>x.kind==="listing"&&x.listingId===listing.id);if(!escrow)throw Error("Veículo não está reservado.");settleReservation(s,escrow,{...l,status:"sold",price:o.price,acceptedOffer:ref.id},now);
     }
-    tx.update(ref,{status:"accepted"});tx.update(listing,{status:"sold",price:o.price,acceptedOffer:ref.id});this.writePlayer(tx,uid,s,now);return {ok:true,state:plain(s)};
+    tx.update(ref,{status:"accepted"});tx.update(listing,{status:"sold",price:o.price,acceptedOffer:ref.id});return finish({ok:true});
    }
    throw Error("Operação desconhecida.");
   });
@@ -405,7 +425,7 @@ class FirebaseStore {
  watch(handler){
   this.stopWatch();if(!this.user)return;const d=this.d,uid=this.user.uid;
   const subscribe=(ref,key,transform=x=>x.data())=>this.unsubs.push(d.onSnapshot(ref,s=>handler(key,transform(s)),e=>handler("error",e.message)));
-  subscribe(this.doc("players",uid),"state",s=>s.data()?.state);
+  this.unsubs.push(d.onSnapshot(this.doc("players",uid),snap=>{const state=snap.data()?.state;if(!snap.metadata?.hasPendingWrites&&this.adoptState(state,uid))handler("state",state);},e=>handler("error",e.message)));
   subscribe(this.doc("roles",uid),"role",s=>s.data()||{});
   subscribe(this.doc("world","current"),"world",s=>s.data()||{});
   const query=(key,opts)=>d.query(this.col(key),...opts),rows=s=>s.docs.map(x=>({id:x.id,...x.data()}));
@@ -414,7 +434,7 @@ class FirebaseStore {
   subscribe(query("offers",[d.where("to","==",uid),d.limit(100)]),"offers",rows);
  }
  stopWatch(){for(const f of this.unsubs)f();this.unsubs=[];}
- async logout(){this.stopWatch();await this.queue.catch(()=>{});if(this.configured)await this.a.signOut(this.auth);this.user=null;this.role=null;this.state=null;this.lastClock=0;this.lastPrizeCheck=0;}
+ async logout(){this.session++;this.stopWatch();if(this.configured)await this.a.signOut(this.auth);this.user=null;this.role=null;this.state=null;this.lastClock=0;this.lastPrizeCheck=0;this.syncTask=null;this.queue=Promise.resolve();this.foreground=0;this.rankCache=null;this.rankTask=null;}
 }
 export { FirebaseStore };
 export const storage=new FirebaseStore();
