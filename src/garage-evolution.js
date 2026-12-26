@@ -33,7 +33,7 @@ export function advanceGarage(s,now=Date.now()){
   if(days){u.condition=Math.max(60,(u.condition??100)-days);u.cleanliness=Math.max(35,u.cleanliness-days*3);u.wearAt+=days*DAY_MS;}
  }
 }
-export function requireAvailableUnit(u){if(!u)throw Error("Veículo indisponível.");if(u.service)throw Error("Veículo em atendimento. Aguarde o serviço finalizar.");return u;}
+export function requireAvailableUnit(u){if(!u)throw Error("Veículo indisponível.");if(u.displayed||u.exhibition)throw Error("Veículo reservado para exposição.");if(u.service)throw Error("Veículo em atendimento. Aguarde o serviço finalizar.");return u;}
 export function grantFragments(s,modelId,n){s.modelFragments??={};s.modelFragments[modelId]=(s.modelFragments[modelId]||0)+n;}
 export function exchangeFragments(s,modelId,n){if(!Number.isSafeInteger(n)||n<=0||n>s.fragments)throw Error("Fragmentos livres insuficientes.");s.fragments-=n;grantFragments(s,modelId,n);}
 export function consumeFragments(s,c){
@@ -41,10 +41,11 @@ export function consumeFragments(s,c){
  if(own<needed)throw Error("Fragmentos deste veículo insuficientes. Converta fragmentos livres.");
  s.modelFragments[c.id]=own-needed;
 }
-export function installTuning(s,u,kit,pay){
+export const tuningCost=(kit,price=0)=>Math.round(kit.cost*(1+Math.log10(1+price/100000)));
+export function installTuning(s,u,kit,pay,price=0){
  requireAvailableUnit(u);const t=TUNING.find(k=>k.id===kit);if(!t)throw Error("Peça inválida.");u.tuning??=[];
  if(u.tuning.includes(kit))throw Error("Peça já instalada.");
- if(pay){if(s.pistons<t.cost)throw Error("Pistões insuficientes.");s.pistons-=t.cost;}
+ const cost=tuningCost(t,price);if(pay){if(s.pistons<cost)throw Error("Pistões insuficientes.");s.pistons-=cost;}
  else {if((s.tuningParts||0)<1)throw Error("Peças de tuning insuficientes.");s.tuningParts--;}
  u.tuning.push(kit);
 }

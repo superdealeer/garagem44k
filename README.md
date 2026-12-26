@@ -86,3 +86,6 @@ Estúdio de imagens para veículos e colecionáveis: artes originais exportávei
 **Spark 3.8:** [notas da atualização](ATUALIZACAO-3.8.md).
 
 **Spark 3.9:** [Notas da atualização e guia de variantes](ATUALIZACAO-3.9.md).
+
+## Império 44K (5.0)
+Consulte [ATUALIZACAO-5.0.md](ATUALIZACAO-5.0.md) para regras, calendário, limites e homologação.

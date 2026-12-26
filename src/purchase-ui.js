@@ -1,3 +1,4 @@
+import {licensing} from "./vehicle-groups.js";
 import {cars,getItem} from "./catalog.js";
 import {purchaseFamily,colorGroup,colorName,variantLocked} from "./variants.js";
 import {purchaseBlock,availableAt} from "./season.js";
@@ -25,5 +26,5 @@ export function colorChooser(c,s){
 }
 export function purchaseSummary(c){
  const special=requiresDelivery(c),q=deliveryQuote(c),fragment=c.category==="Fragmentos",price=fragment?0:c.price;
- return '<div class="purchase-summary"><div class="purchase-choice-art">'+img(c)+'</div><h2>'+esc(c.brand+" "+c.model)+'</h2>'+(c.color?'<p>Cor: '+esc(c.color)+'</p>':"")+'<div class="split"><span>'+ (fragment?"Fragmentos do modelo":"Veículo")+'</span><b>'+(fragment?c.fragments+" peças":BRL(price))+'</b></div>'+(special?'<div class="split"><span>Frete da cegonha</span><b>'+BRL(q.fee)+'</b></div><div class="split"><span>Viagem de ida (após embarque)</span><b>'+clock(q.duration)+'</b></div><p>O transporte leva até dois veículos de cada vez. A fila e o retorno podem aumentar o prazo.</p>':'<p>Entrega imediata no estoque.</p>')+'<div class="split purchase-total"><strong>Total em dinheiro virtual</strong><strong>'+BRL(price+(special?q.fee:0))+'</strong></div></div>';
+ return '<div class="purchase-summary"><div class="purchase-choice-art">'+img(c)+'</div><h2>'+esc(c.brand+" "+c.model)+'</h2>'+(c.color?'<p>Cor: '+esc(c.color)+'</p>':"")+'<div class="split"><span>'+ (fragment?"Fragmentos do modelo":"Veículo")+'</span><b>'+(fragment?c.fragments+" peças":BRL(price))+'</b></div>'+(special?'<div class="split"><span>Frete da cegonha</span><b>'+BRL(q.fee)+'</b></div><div class="split"><span>Viagem de ida (após embarque)</span><b>'+clock(q.duration)+'</b></div><p>O transporte leva até dois veículos de cada vez. A fila e o retorno podem aumentar o prazo.</p>':'<p>Entrega imediata no estoque.</p>')+(licensing(c,price)?'<div class="split"><span>Licenciamento</span><b>'+BRL(licensing(c,price))+'</b></div>':'')+'<div class="split purchase-total"><strong>Total em dinheiro virtual</strong><strong>'+BRL(price+(special?q.fee:0)+licensing(c,price))+'</strong></div></div>';
 }

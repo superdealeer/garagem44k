@@ -36,7 +36,7 @@ test("temporada março: 8 renders, acesso antecipado, bônus único mesmo para m
 });
 test("Super Colecionador e Super Concessionária migram uma vez preservando o estoque",()=>{
  const s=E.newGame();s.club=true;s.superCollector=true;
- E.grantClubCollector(s);const n=s.inventory.length+transitCount(s),p=s.pistons;assert(s.clubWelcome&&s.collectorModels.length===cars.length);assert(n>=cars.length*5);assert.equal(p,30500);E.grantClubCollector(s);assert.equal(s.inventory.length+transitCount(s),n);assert.equal(s.pistons,p);
+ E.grantClubCollector(s);const n=s.inventory.length+transitCount(s),p=s.pistons;assert(s.clubWelcome&&s.collectorModels.length===cars.filter(c=>!c.customRelease||Date.now()>=c.releaseAt).length);assert(n>=s.collectorModels.length*5);assert.equal(p,30500);E.grantClubCollector(s);assert.equal(s.inventory.length+transitCount(s),n);assert.equal(s.pistons,p);
 });
 test("recompensas base baixas, VIP mais 30%, e campos restritos a administrador",()=>{
  const s=E.newGame();const r=E.rewardFor(10,false,s);s.vipUntil=Date.now()+86400000;

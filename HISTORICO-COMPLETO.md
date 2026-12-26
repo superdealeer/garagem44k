@@ -498,3 +498,5 @@ As pranchas são renders **bidimensionais com aparência 3D**, não modelos de g
 Em cada nova atualização, registrar data, versão, commit, telas/sistemas afetados, regras econômicas alteradas, compatibilidade/migração, ativos criados ou removidos, testes executados e limitações. Distinguir resultados de teste de promessas. Nunca incluir senhas, dados pessoais dos jogadores ou credenciais privadas.
 
 O histórico Git permanece como fonte de alterações de arquivos; este documento explica o significado das mudanças para estudo e manutenção.
+
+- [5.0 — Império 44K](ATUALIZACAO-5.0.md) — expansão de economia virtual, gestão e 42 novos renders.

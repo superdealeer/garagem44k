@@ -13,7 +13,7 @@ export function reserve(s,r){
   if(reservations(s).length>=20)throw Error("Limite de 20 negociações compartilhadas pendentes.");
   if(r.kind==="listing"||r.kind==="offerVehicle"){
     ensureQuota(s,"sale");
-    const i=s.inventory.findIndex(u=>u.id===r.unitId&&u.modelId===r.modelId&&!u.service);
+    const i=s.inventory.findIndex(u=>u.id===r.unitId&&u.modelId===r.modelId&&!u.service&&!u.displayed&&!u.exhibition);
     if(i<0)throw Error("Veículo indisponível no estoque.");
     r.vehicle=clone(s.inventory.splice(i,1)[0]);
     for(const a of s.ads||[])if(a.unitId===r.unitId)a.closed=true;

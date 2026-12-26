@@ -3,7 +3,7 @@ import {rewardFields,rewardChips} from "./campaign-ui.js";
 import {hasCampaignReward} from "./campaign-rewards.js";
 import {esc,btn,head,clock} from "./ui.js";
 export function mailPage(s,w={},role){
- const list=activeMail(w),when=t=>new Date(t).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"});
+ const list=activeMail({...w,mail:[...(w.mail||[]),...(s.empire?.mail||[])]}),when=t=>new Date(t).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"});
  return head("Correio da Garagem","Comunicados, notas de atualização e presentes.")+
  (role==="admin"?'<div class="mail-admin-link"><a class="btn outline" href="studio.html#mail" target="_blank" rel="noopener">Escrever mensagem no Studio ↗</a></div>':"")+
  '<div class="mail-list">'+(list.length?list.map(m=>{const read=s.mailRead?.includes(m.id),claimed=s.mailClaims?.includes(m.id);return '<article class="panel mail-card '+(!read?"mail-unread":"")+'"><div class="mail-meta"><span class="tag">'+esc(m.type)+'</span><small>'+esc(when(m.start))+' · '+(read?"Lida":"Nova")+'</small></div><h2>'+esc(m.title)+'</h2><p class="mail-text">'+esc(m.body)+'</p><small>Disponível por <b data-countdown="'+m.end+'">'+clock(m.end-Date.now())+'</b></small>'+(hasCampaignReward(m.reward)?rewardChips(m.reward)+btn(claimed?"✓ Presente resgatado":"Resgatar presente","claim-mail",'data-id="'+esc(m.id)+'" '+(claimed?"disabled":""),"primary"):"")+(!read?btn("Marcar como lida","read-mail",'data-id="'+esc(m.id)+'"',"outline small"):"")+'</article>';}).join(""):'<div class="panel empty"><h3>Caixa de entrada vazia</h3><p>Novidades e presentes enviados pela Garagem aparecerão aqui.</p></div>')+'</div>';

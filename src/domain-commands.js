@@ -1,3 +1,4 @@
+import {empireCommand,availableUnit} from "./empire.js";
 import { startResearch } from "./progression.js";
 /* API de domínio simulada no cliente. Regras Firestore protegem UID e papel, não a economia. */
 import * as E from "./engine.js";
@@ -14,15 +15,16 @@ const cosmetics={skin:["Vermelho Competição","Preto Fosco","Azul Oceano","Bran
 export function execute(s,command,args={},role=null){
   refreshLimits(s);updateEventBaselines(s);
   switch(command){
+   case "empire":return empireCommand(s,args,{...E,ensureQuota,noteBuy,noteSale});
    case "refresh":s.proposals=[];E.fillProposals(s);return true;
    case "reject":return E.discard(s,id(args.id));
    case "accept":return E.acceptProposal(s,id(args.id)).id;
    case "selectUnit":return E.selectNegotiationUnit(s,id(args.id),id(args.unit)).id;
-   case "negotiate":return E.negotiate(s,id(args.id),amount(args.amount),args.trade===true,false,{acceptCurrent:args.acceptCurrent===true,boost:args.boost===true,superSale:args.superSale===true});
+   case "negotiate":return E.negotiate(s,id(args.id),amount(args.amount),args.trade===true,false,{acceptCurrent:args.acceptCurrent===true,boost:args.boost===true,superSale:args.superSale===true,finance:args.finance===true,down:Number(args.down),warranty:args.warranty===true});
    case "closeChat":return E.closeChat(s,id(args.id));
    case "chat":return E.chatMessage(s,id(args.id),String(args.text||"").slice(0,300));
    case "contact":return E.contactListing(s,id(args.rival),id(args.id)).id;
-   case "ad":return E.publishAd(s,id(args.id),id(args.plan),amount(args.asking)).id;
+   case "ad":return E.publishAd(s,id(args.id),id(args.plan),amount(args.asking))?.id||null;
    case "buy":return E.buyCar(s,id(args.id),args.color);
    case "repair":return E.repair(s,id(args.id));
    case "clean":return E.cleanCar(s,id(args.id));
@@ -70,7 +72,7 @@ export function adminEdit(s,args,role){
 }
 export function transferVehicle(seller,buyer,unitId,price){
  ensureQuota(seller,"sale");ensureQuota(buyer,"purchase");price=amount(price);if(price===0)throw Error("Preço precisa ser positivo.");
- const i=seller.inventory.findIndex(u=>u.id===unitId);if(i<0)throw Error("Veículo indisponível.");const u=seller.inventory[i];
+ const i=seller.inventory.findIndex(u=>u.id===unitId);if(i<0)throw Error("Veículo indisponível.");const u=seller.inventory[i];if(!availableUnit(u))throw Error("Veículo reservado.");
  if(buyer.cash<price||buyer.inventory.length+E.reservedSlots(buyer)>=buyer.capacity)throw Error("Comprador sem saldo ou vagas.");
  seller.inventory.splice(i,1);buyer.inventory.push({...u,cost:price,acquired:Date.now()});
  buyer.cash-=price;seller.cash+=price;seller.sales++;seller.dailySales++;seller.weekSales++;buyer.purchases++;buyer.xp+=20;seller.xp+=75;

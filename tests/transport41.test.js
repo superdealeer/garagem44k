@@ -22,7 +22,7 @@ test("cegonha: no máximo dois exemplares, respeita retorno e reconcilia após a
 test("frete e comissão em dinheiro virtual seguem valor do lance",()=>{
  const c=getItem("v1"),lower=deliveryQuote(c,50000),higher=deliveryQuote(c,5000000);
  assert(higher.fee>lower.fee);assert(higher.duration>=lower.duration);
- const q=auctionQuote(c,100000);assert.equal(q.auction,5000);assert.equal(q.fee,750);assert.equal(q.total,105750);
+ const q=auctionQuote(c,100000);assert.equal(q.auction,5000);assert.equal(q.fee,900);assert.equal(q.total,105900);
 });
 test("cores reais do mesmo nome são agrupadas, versões diferentes mantêm ficha e preço",()=>{
  const a={id:"a",brand:"Marca",model:"Modelo",year:2027,color:"Azul",category:"Populares",price:100},

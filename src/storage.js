@@ -107,12 +107,13 @@ class FirebaseStore {
     try{await this.worldPulse(now);}catch(e){this.lastClock=0;console.warn("Relógio compartilhado:",e.message);}
     if(command==="init"||now-(this.lastPrizeCheck||0)>60000){try{prizes=await this.pendingPrizes(uid);this.lastPrizeCheck=now;}catch(e){console.warn("Sorteio:",e.message);}}
    }
+   let peers=[];let preview=this.state;if(command==="init"&&!preview){try{preview=(await this.get("players",uid)).data()?.state;}catch(err){console.warn("Exposições:",err.message);}}if(preview?.empire?.exhibitions?.some(x=>!x.done&&x.start+1800000<=now)){try{peers=await this.rank();}catch(err){console.warn("Exposições:",err.message);}}
    const r=await this.tx(async tx=>{
     const [p,roleSnap,w]=await Promise.all([tx.get(this.doc("players",uid)),tx.get(this.doc("roles",uid)),tx.get(this.doc("world","current"))]);
     notBanned(roleSnap.data());const role=roleSnap.data()?.role||null,world=w.data()||{};
     let s=p.data()?.state;
     if(!s){if(command!=="init")throw Error("Crie sua concessionária primeiro.");s=E.newGame(sanitizeName(args.name||this.user?.displayName||"Minha concessionária"));s.tutorialComplete=true;s.tutorial=14;}
-    s=prepare(s,world,now);
+    s=prepare(s,world,now);s.ownerUid=uid;if(peers.length)s.exhibitionPeers=peers.flatMap(p=>(p.exhibitions||[]).map(x=>({...x,uid:p.uid}))).slice(0,800);
     // Todas as leituras precedem as gravações, inclusive custódias.
     const ids=[...new Set(reservations(s).map(r=>r.listingId))];
     const [lots,rewards]=await Promise.all([Promise.all(ids.map(id=>tx.get(this.doc("listings",id)))),Promise.all(prizes.map(ref=>tx.get(ref)))]);
@@ -126,7 +127,7 @@ class FirebaseStore {
       if(Number.isInteger(world.leagueCuts?.[uid]))s.league=world.leagueCuts[uid];
       s.lastLeagueCut=world.leagueDay;
     }
-    const beforeHouse=s.houseSpent||0;if(command!=="bid")E.tick(s,now);
+    const beforeHouse=s.houseSpent||0;if(command!=="bid")E.tick(s,now);delete s.exhibitionPeers;
     let result=null;
     if(command==="claimMail"||command==="readMail"){result=mailAction(s,world,ID(args.id),command,E.grantCampaignReward,now);}
     else if(command==="claimNotice"){
@@ -224,7 +225,7 @@ class FirebaseStore {
       config.category=a.channel==="Mercado"?a.segment:a.channel;config.segment=a.segment;
      }else if(a.segment&&segmentNames().includes(a.segment))config.segment=a.segment;
      if(a.color!==undefined)config.color=colorConfig(a.color);
-     if(a.collection)config.collection=name("collection");
+     if(a.collection)config.collection=name("collection");if(a.categories!==undefined)config.categories=String(a.categories).slice(0,300).split(",").map(x=>x.trim()).filter(Boolean).slice(0,8);
      if(a.levelRequired!==undefined){const n=Number(a.levelRequired);if(a.levelRequired!==""&&(!Number.isSafeInteger(n)||n<1||n>50))throw Error("Nível inválido.");config.levelRequired=a.levelRequired===""?null:n;}
      if(a.fragments!==undefined){const n=Number(a.fragments);if(!Number.isSafeInteger(n)||n<0||n>100000)throw Error("Fragmentos inválidos.");config.fragments=n;}
 
@@ -327,7 +328,7 @@ class FirebaseStore {
    }
    if(["want","offerCar","auctionCar"].includes(op)){
     requireFeature(s,op==="auctionCar"?"auctions":"connect",now);
-    if(op!=="auctionCar"&&!s.club&&!staffRole(r.data()?.role))throw Error("Anuncie no Connect com Super Concessionária.");
+    if(op!=="auctionCar"&&!staffRole(r.data()?.role))requireFeature(s,"connect");
     const model=ID(a.model),c=getItem(model),price=int(a.price);if(!cars.includes(c)||price<1||price>c.price*(op==="auctionCar"&&c.category==="VIP"?30:15))throw Error("Modelo ou preço inválido.");
     const kind=op==="want"?"want":op==="auctionCar"?"auction":"sell",quantity=kind==="sell"?int(a.quantity||1,10):1;
     if(quantity<1)throw Error("Quantidade inválida.");

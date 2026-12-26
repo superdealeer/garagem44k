@@ -81,7 +81,7 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
         '<span class="vehicle-front-art">'+img(artItem)+'</span>'+
         '<span class="vehicle-front-top"><span class="vehicle-category">'+(favorite?'♥ ':'')+esc(badge)+'</span><span class="vehicle-info" aria-hidden="true">i</span></span>'+
         '<span class="vehicle-front-content"><span class="vehicle-brand">'+esc(c.brand)+' · '+esc(c.year)+'</span><strong class="vehicle-name">'+esc(c.model)+'</strong>'+
-        frontMeta+'<span class="vehicle-front-price"><small>'+esc(priceLabel)+'</small><b>'+compact(price)+'</b></span>'+
+        frontMeta+(price===c.price&&c.editableBasePrice?'<small class="market-delta '+(price>c.editableBasePrice?"negative":price<c.editableBasePrice?"positive":"muted")+'">'+(price>c.editableBasePrice?"↑ ":price<c.editableBasePrice?"↓ ":"")+Math.abs(price-c.editableBasePrice).toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0})+(price>c.editableBasePrice?" acima":price<c.editableBasePrice?" abaixo":" estável")+' da base</small>':"")+'<span class="vehicle-front-price"><small>'+esc(priceLabel)+'</small><b>'+compact(price)+'</b></span>'+
         (status?'<span class="vehicle-status">'+esc(status)+'</span>':'')+
         '<span class="vehicle-front-hint">Ficha e detalhes <span aria-hidden="true">⟳</span></span></span>'+
       '</button>'+
@@ -119,7 +119,7 @@ export function stockVehicleCard(c,s,u) {
   const attrs='data-id="'+esc(u.id)+'"';
   const servicing=!!u.service;
   const time=servicing?'<p class="service-timer"> '+(u.service.type==="mechanic"?"Na oficina":"Na estética")+' · <b data-countdown="'+u.service.end+'">'+clock(u.service.end-Date.now())+'</b></p>':"";
-  return vehicleCard(c,s,{key:"stock:"+u.id,priceLabel:"Valor de mercado",status:u.condition+"% condição · "+(u.cleanliness??100)+"% limpeza"+(u.color&&u.color!=="original"?" · "+u.color:""),
+  return vehicleCard(c,s,{key:"stock:"+u.id,priceLabel:"Valor de mercado",status:(u.displayed?"EM COLEÇÃO · ":u.exhibition?"EM EXPOSIÇÃO · ":"")+u.condition+"% condição · "+(u.cleanliness??100)+"% limpeza"+(u.color&&u.color!=="original"?" · "+u.color:""),
     action:servicing?'<button disabled class="btn outline">Em atendimento</button>':btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Connect","advertise",attrs,"primary"),
     backMeta:'<div class="vehicle-stock-info">'+progress(u.condition,100)+'<small>'+u.condition+'% de condição · Custo '+compact(u.cost)+'</small>'+time+'</div>',
     extraActions:servicing?"":'<div class="vehicle-extra-actions">'+btn("Oferecer a jogadores","real-sell",attrs,"outline")+(c.category==="Supercoleção"?"":btn("Anunciar para leilão","list-auction",attrs,"outline"))+(c.category==="Supercoleção"?"":btn("Leilão de jogadores","real-auction",attrs,"outline"))+btn("Enviar à oficina","repair",attrs,"outline")+btn("Estética automotiva","clean",attrs,"outline")+btn("Tuning · "+(u.tuning?.length||0)+"/"+TUNING.length,"tune-menu",attrs,"outline")+'</div>'});

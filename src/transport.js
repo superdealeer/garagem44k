@@ -1,6 +1,7 @@
 /* A cegonha é uma única frota de dois lugares por concessionária.
    Datas absolutas e veículos em custódia persistem no mesmo save do jogador.
    Depois da entrega o caminhão volta vazio antes de iniciar a próxima viagem. */
+import {licensing} from "./vehicle-groups.js";
 import {requiredLevel} from "./season.js";
 export const SPECIAL_DELIVERY=["VIP","CarPass","Fragmentos","Leilão","Supercoleção","Em breve"];
 export const requiresDelivery=c=>!!c&&SPECIAL_DELIVERY.includes(c.category);
@@ -9,9 +10,9 @@ export const auctionFee=price=>Math.round(price*AUCTION_RATE);
 export function deliveryQuote(c,price=c.price){
  const value=Math.max(0,Number(price)||0);
  const minutes=Math.min(30,Math.max(2,Math.ceil(2+requiredLevel(c)*.36+Math.log10(1+value/50000)*3)));
- return {fee:Math.min(200000,Math.max(450,Math.round(value*.0075))),duration:minutes*60000};
+ return {fee:Math.max(450,Math.round(value*(value>=1500000?.022:value>=450000?.014:.009))),duration:minutes*60000};
 }
-export function auctionQuote(c,price){const freight=deliveryQuote(c,price);return {...freight,auction:auctionFee(price),total:price+auctionFee(price)+freight.fee};}
+export function auctionQuote(c,price){const freight=deliveryQuote(c,price);return {...freight,auction:auctionFee(price),license:licensing(c,price),total:price+auctionFee(price)+freight.fee+licensing(c,price)};}
 export const inTransit=s=>(s.transportTrips||[]).flatMap(t=>t.delivered?[]:t.cargo);
 export const transitCount=s=>inTransit(s).length;
 export const transportDue=(s,now)=> (s.transportTrips||[]).some(t=>!t.delivered&&t.arrival<=now||t.delivered&&t.returnAt<=now);
@@ -41,7 +42,7 @@ export function enqueueDelivery(s,unit,c,{source="Compra especial",price=c.price
   const d=Math.max(...last.cargo.map(x=>x.duration));last.arrival=last.start+d;last.returnAt=last.arrival+d;
   return last;
  }
- const start=Math.max(now+15000,last?.returnAt||0);
+ const start=Math.max(now+15000,last?.returnAt||0,...(s.empire?.exhibitions||[]).map(x=>x.returnAt));
  const trip={id:unit.id,start,arrival:start+duration,returnAt:start+duration*2,cargo:[cargo],delivered:false};
  s.transportTrips.push(trip);return trip;
 }

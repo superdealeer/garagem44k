@@ -1,3 +1,4 @@
+import {vehicleGroups,marketNews} from "./vehicle-groups.js";
 import {marketListed} from "./market-schedule.js";
 import {variantLocked} from "./variants.js";
 import {vipTier} from "./garage-evolution.js";
@@ -60,7 +61,7 @@ function hash(s){let x=2166136261; for(const c of String(s)){x=Math.imul(x^c.cha
 export function marketPrice(c,now=Date.now(),base=c.basePrice??c.price){
   // Variação determinística compartilhada, nunca acumulativa (evita inflação exponencial).
   const variation=((hash(c.id+":"+marketBucket(now))%1601)-800)/10000;
-  return Math.max(1,Math.round(base*(1+variation)));
+  return Math.max(1,Math.round(base*(1+variation+(marketNews(now).active&&vehicleGroups(c).includes(marketNews(now).group)?marketNews(now).delta:0))));
 }
 export function sortVehicles(rows,sort="year-price",get=x=>x){
  // O estoque pode ter centenas de unidades; resolva cada modelo uma vez.
@@ -69,5 +70,5 @@ export function sortVehicles(rows,sort="year-price",get=x=>x){
 }
 export function filtersMatch(c,f={}) {
  const q=String(f.query||"").toLowerCase();
- return (!q||(c.brand+" "+c.model+" "+c.year).toLowerCase().includes(q))&&(!f.brand||c.brand===f.brand)&&(!f.category||c.category===f.category||c.segment===f.category)&&(!f.fuel||c.fuel===f.fuel)&&(!f.minYear||c.year>=Number(f.minYear))&&(!f.maxYear||c.year<=Number(f.maxYear))&&(!f.minPrice||c.price>=Number(f.minPrice))&&(!f.maxPrice||c.price<=Number(f.maxPrice));
+ return (!q||(c.brand+" "+c.model+" "+c.year).toLowerCase().includes(q))&&(!f.brand||c.brand===f.brand)&&(!f.category||vehicleGroups(c).includes(f.category))&&(!f.category2||vehicleGroups(c).includes(f.category2))&&(!f.collection||c.collection===f.collection)&&(!f.fuel||c.fuel===f.fuel)&&(!f.minYear||c.year>=Number(f.minYear))&&(!f.maxYear||c.year<=Number(f.maxYear))&&(!f.minPrice||c.price>=Number(f.minPrice))&&(!f.maxPrice||c.price<=Number(f.maxPrice));
 }

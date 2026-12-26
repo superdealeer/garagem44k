@@ -1,3 +1,4 @@
+import {empirePage,empirePages} from "./empire-ui.js";
 import {storage} from "./storage.js";
 import {technicalExtras} from "./vehicle-cards.js";
 import {SCREENS,SECTIONS,THEME_COLORS,normalizeTheme,applyTheme} from "./theme.js";
@@ -56,7 +57,7 @@ function readThemeForm(){
  dirty=true;
 }
 function demoBody(p){
- const u={uid:"preview"};switch(p){case "sales":return V.sales(sample);case "chat":return V.chats(sample,null,"messages");case "market":return V.market(sample,"all","Todas","",1);case "stock":return V.market(sample,"stock","Todas","",1);case "auctions":return V.auctions(sample,"active");case "store":return V.store(sample,"summary");case "progression":return V.progressionPage(sample);case "rank":return V.ranking(sample,[],"all",u);case "events":return marchBanner(sample)+V.events(sample,world);case "club":return V.club(sample,"benefits","admin");case "rewards":return V.rewards(sample,1);case "garage":return V.vipGarage(sample);case "profile":return V.profile(sample,u,"overview","Todos");case "favorites":return B.favoritesPage(sample);case "mail":return mailPage(sample,world,"admin");case "admin":return B.adminPage(sample,"admin",{players:[]},world);default:return V.sales(sample);}
+ const u={uid:"preview"};if(empirePages[p])return empirePage(sample,p,[],u);switch(p){case "sales":return V.sales(sample);case "chat":return V.chats(sample,null,"messages");case "market":return V.market(sample,"all","Todas","",1);case "stock":return V.market(sample,"stock","Todas","",1);case "auctions":return V.auctions(sample,"active");case "store":return V.store(sample,"summary");case "progression":return V.progressionPage(sample);case "rank":return V.ranking(sample,[],"all",u);case "events":return marchBanner(sample)+V.events(sample,world);case "club":return V.club(sample,"benefits","admin");case "rewards":return V.rewards(sample,1);case "garage":return V.vipGarage(sample);case "profile":return V.profile(sample,u,"overview","Todos");case "favorites":return B.favoritesPage(sample);case "mail":return mailPage(sample,world,"admin");case "admin":return B.adminPage(sample,"admin",{players:[]},world);default:return V.sales(sample);}
 }
 function updatePreview(){
  const el=$("#theme-preview");if(!el)return;

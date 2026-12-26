@@ -12,7 +12,7 @@ export function listPager({current,pages,count},action){
  '<span>Página '+current+' de '+pages+' <small>· '+count+' itens</small></span>'+
  btn("→",action,'data-page="'+Math.min(pages,current+1)+'" aria-label="Próxima página" '+(current===pages?"disabled":""),"outline")+'</div>';
 }
-export const FILTER_KEYS=["query","brand","category","fuel","minYear","maxYear","minPrice","maxPrice","sort"];
+export const FILTER_KEYS=["query","brand","category","category2","collection","fuel","minYear","maxYear","minPrice","maxPrice","sort"];
 export const filterCount=f=>FILTER_KEYS.filter(k=>String(f[k]??"").trim()&&(k!=="sort"||f[k]!=="year-price")).length;
 export function readFilters(values){
  const out={};

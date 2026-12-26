@@ -19,10 +19,10 @@ test('Divo é o mais caro, calendário e presentes independentes sem duplicar',(
  const cap=s.capacity;assert.equal(E.grantPassCars(s,SEASON_RELEASE),0);assert.equal(s.capacity,cap);
 });
 test('VIP expira e limite muda; limite diário também considera leilões',()=>{
- const s=E.newGame('beta');E.simPurchase(s,'vip');assert(activeVIP(s));assert.equal(dailyLimit(s),100);
- s.dailySales=100;assert.throws(()=>ensureQuota(s,'sale'),/Limite diário/);
- s.vipUntil=Date.now()-1;refreshLimits(s);assert.equal(dailyLimit(s),50);
- s.dailyPurchases=50;assert.throws(()=>ensureQuota(s,'purchase'),/Limite diário/);
+ const s=E.newGame('beta');E.simPurchase(s,'vip');assert(activeVIP(s));assert.equal(dailyLimit(s),25);
+ s.quotaSales=25;assert.throws(()=>ensureQuota(s,'sale'),/Limite de 8 horas/);
+ s.vipUntil=Date.now()-1;refreshLimits(s);assert.equal(dailyLimit(s),20);
+ s.quotaPurchases=20;assert.throws(()=>ensureQuota(s,'purchase'),/Limite de 8 horas/);
 });
 test('preços determinísticos por intervalo, filtros e ordenação',()=>{
  const n=SEASON_RELEASE,c=cars[0];assert.equal(marketPrice(c,n),marketPrice(c,n+1));

@@ -7,9 +7,9 @@ export function makeMail(a,now,id,reward){
  return {id,title,body,type,start,end,createdAt:now,reward};
 }
 export const activeMail=(world={},now=Date.now())=>(world.mail||[]).filter(m=>m.start<=now&&now<m.end).sort((a,b)=>b.createdAt-a.createdAt);
-export const unreadMail=(world,s,now=Date.now())=>activeMail(world,now).filter(m=>!s?.mailRead?.includes(m.id)).length;
+export const unreadMail=(world,s,now=Date.now())=>activeMail({...world,mail:[...(world.mail||[]),...(s?.empire?.mail||[])]},now).filter(m=>!s?.mailRead?.includes(m.id)).length;
 export function mailAction(s,world,id,command,grant,now=Date.now()){
- const m=activeMail(world,now).find(x=>x.id===id);if(!m)throw Error("Mensagem indisponível.");
+ const m=activeMail({...world,mail:[...(world.mail||[]),...(s.empire?.mail||[])]},now).find(x=>x.id===id);if(!m)throw Error("Mensagem indisponível.");
  s.mailRead??=[];s.mailClaims??=[];
  if(command==="claimMail"){
   if(s.mailClaims.includes(id)||!hasCampaignReward(m.reward))throw Error("Presente indisponível ou já resgatado.");

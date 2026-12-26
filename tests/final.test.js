@@ -30,9 +30,9 @@ test('meta de carreira considera patrimônio e não muda depois que a etapa come
 });
 test('período seguinte começa sem repetir métrica acumulada e mostra tempo legível',()=>{
  const s=E.newGame(),now=Date.now();s.sales=99;s.revenue=3e6;
- const t=now+7200000;updateEventBaselines(s,t);
+ const t=now+14400000;updateEventBaselines(s,t);
  const p=betaEvents(s,t).find(e=>e.group==='Periódico');
- assert.equal(p.start+7200000,p.end);
+ assert.equal(p.start+14400000,p.end);
  if(['sales','revenue','profit','purchases','popularSales','safeSales'].includes(p.metric))assert.equal(p.progress,0);
  assert.equal(clock(86400000+61000),'1d 00h 01m 01s');
 });

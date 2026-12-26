@@ -1,7 +1,7 @@
 /* Evolução de carreira, equipamentos e pesquisas. Valores exclusivamente do jogo.
    O nível da loja continua sendo um atributo independente, preservado nos saves. */
 export const MAX_CAREER_LEVEL=50;
-export const xpForLevel=l=>{const n=Math.max(0,Math.min(MAX_CAREER_LEVEL-1,Math.floor(l)-1));return 100*n+30*n*n;};
+export const xpForLevel=l=>{const n=Math.max(0,Math.min(MAX_CAREER_LEVEL-1,Math.floor(l)-1));return 250*n+85*n*n;};
 export function careerLevel(s){let l=1;while(l<MAX_CAREER_LEVEL&&(s.xp||0)>=xpForLevel(l+1))l++;return Math.min(MAX_CAREER_LEVEL,Math.max(l,Number(s.level)||1));}
 export const titles=["Fundador","Revendedor","Especialista","Empresário","Concessionária Elite","Lenda 44K"];
 export const careerTitle=s=>titles[Math.min(titles.length-1,Math.floor((careerLevel(s)-1)/9))];
@@ -20,7 +20,7 @@ export const researchNodes=[
  {id:"prestige",branch:"Reputação",kind:"Pesquisa",name:"Selo Garagem Elite",level:20,cash:180000,pistons:200,seconds:900,needs:["credit","premiumSales","detail"],effect:"client",value:25,description:"+25% de chance de clientes flexíveis."}
 ];
 export const techBonus=(s,effect)=>researchNodes.filter(n=>n.effect===effect&&(s.researchDone||[]).includes(n.id)).reduce((sum,n)=>sum+n.value,0);
-export const reputation=s=>Math.min(100,10+careerLevel(s)+Math.floor((s.sales||0)/10)+techBonus(s,"risk")*4+techBonus(s,"client"));
+export const reputation=s=>Math.min(100,Math.max(0,10+careerLevel(s)+Math.floor(((s.sales||0)+(s.purchases||0))/15)+Math.min(15,Math.floor((s.revenue||0)/1000000))+Math.max(-15,Math.min(15,Math.round((s.profit||0)/Math.max(1,s.revenue||0)*35))) - (s.defaults||0)*2+techBonus(s,"risk")*4+techBonus(s,"client")-(s.empire?.reputationPenalty||0)));
 export const researchPrice=(s,n,now=Date.now())=>({cash:Math.round(n.cash*(Number(s.vipUntil||0)>now ? .95 : 1)),pistons:n.pistons});
 export function researchBlock(s,n,now=Date.now()){
  if(!n)return "Pesquisa inexistente";

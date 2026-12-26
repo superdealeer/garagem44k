@@ -14,7 +14,7 @@ test("estado inicial, estoque e catálogo coerentes", () => {
   assert.equal(s.rivals.length, 105);
   assert.equal(s.auctions.length, 8);
   assert.equal(getItem(s.auctions[0].modelId).category, "Leilão");
-  assert.equal(cars.length, 165);
+  assert.equal(cars.length, 207);
   assert.equal(collectibles.length, 17);
   assert(cars.every((c) => c.media.local || c.media.render || c.media.image || c.media.wiki));
   assert(s.rivals.every((r) => r.stock === r.garage.length));

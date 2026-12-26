@@ -1,3 +1,4 @@
+import {quotaPanel,bulkPanel,marketTicker,empireLaunch} from "./empire-ui.js";
 import {listPage,listPager,disclosure} from "./list-ui.js";
 import {collapseColorCards} from "./variants.js";
 import {transportSummary} from "./transport-ui.js";
@@ -63,10 +64,11 @@ import { salesDesk, negotiationDesk, chatDealSummary } from "./deal-ui.js";
 export { negotiationDesk };
 export const nav = [
   ["sales", "$", "Vendas"],
-  ["chat", "◉", "Connect"],
+  ["chat", "◉", "Marketplace"],
   ["market", "▦", "Mercado"],
   ["stock","▤","Estoque"],
   ["transport","🚛","Entregas"],
+  ["collection","◆","Coleção"],["bank","▣","Banco 44K & Bolsa"],["salvage","⚒","Ferro-velho"],["investigation","⌕","Investigação"],["exhibitions","★","Exposições"],["empirestaff","♟","Gestão da equipe"],["magnate","♜","Ranking Magnata"],["pilot","◎","Meu piloto"],
   ["auctions", "⚒", "Leilão"],
   ["store", "▤", "Minha loja"],
   ["progression","◇","Evolução"],
@@ -194,7 +196,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
     "</div>"
   );
 }
-export function sales(s) { return salesDesk(s)+(s.club?'<div class="panel auto-team"><b>Equipe de vendedores automática</b>'+btn(s.autoSales?"Pausar equipe":"Ativar equipe","auto-sales",'data-enabled="'+(!s.autoSales)+'"',"outline")+'</div>':""); }
+export function sales(s) { return (s.tutorialComplete?empireLaunch(s)+marketTicker()+quotaPanel(s):"")+salesDesk(s)+(s.tutorialComplete?bulkPanel(s):"")+(s.club?'<div class="panel auto-team"><b>Equipe de vendedores automática</b>'+btn(s.autoSales?"Pausar equipe":"Ativar equipe","auto-sales",'data-enabled="'+(!s.autoSales)+'"',"outline")+'</div>':""); }
 export function chats(s, selected, tab = "messages",compactMode=false) {
   if (tab !== "messages") return socialBrowser(s, tab);
   let list = s.chat,
@@ -203,7 +205,7 @@ export function chats(s, selected, tab = "messages",compactMode=false) {
   const openCount=list.filter(x=>x.status==="open").length;
   return (
     head(
-      "44K Connect",
+      "44K Marketplace",
       "Seu navegador interno de negócios, clientes e classificados.",
     ) + connectTabs("messages") +
     (c
@@ -714,7 +716,7 @@ export function rewards(s,page){
   return '<article class="mission-track-card '+(pr?"mission-premium":"mission-free")+(ready&&!done?" mission-ready":"")+(done?" mission-done":"")+'"><span class="mission-track-label">'+(pr?"✦ CarPass":"Recompensa grátis")+'</span><div class="mission-track-art '+(item?"mission-vehicle":"")+'">'+(item?img(item):'<img loading="lazy" src="assets/reward-'+resource+'.webp" alt="">')+'</div><h3>'+esc(name)+'</h3><div class="mission-track-rewards">'+rewardChips({...r,cash:!item&&r.cash?0:r.cash})+'</div><div class="mission-track-actions">'+btn(label,"claim-reward",'data-level="'+l+'" data-premium="'+pr+'" '+(!ready||done?"disabled":""),ready&&!done?"primary":"outline")+(s.uiRole==="admin"?btn("Editar prêmio","admin-mission-reward",'data-id="'+(pr?"p":"f")+l+'"',"outline small"):"")+'</div></article>';
  };
  const nav=btn("← Anterior","reward-page",'data-page="'+Math.max(1,page-1)+'" '+(page===1?"disabled":""),"outline")+'<span>Etapas '+levels[0]+'–'+levels.at(-1)+' <small>Página '+page+' / '+REWARD_PAGES+'</small></span>'+btn("Próxima →","reward-page",'data-page="'+Math.min(REWARD_PAGES,page+1)+'" '+(page===REWARD_PAGES?"disabled":""),"outline");
- return head("Missões","Sua evolução, suas recompensas.","")+
+ return head("Missões","Sua evolução, suas recompensas.","")+btn("Coletar tudo disponível","empire-action",'data-op="collectAll"',"primary")+
  '<section class="mission-board"><header class="mission-board-hero"><div><span class="eyebrow orange">TRILHA DE EVOLUÇÃO</span><h2>Pista de conquistas 44K</h2><p>Ganhe XP com vendas, compras e eventos.</p></div><div class="mission-board-score"><strong>🏆 '+num(s.xp)+' XP</strong><small>'+num(s.fragments||0)+' fragmentos livres</small>'+btn(s.pass?"CarPass ativo":"Ativar CarPass","pack",'data-id="pass" '+(s.pass?"disabled":""),"outline")+'</div>'+progress(s.xp,MAX_REWARD_LEVEL*100)+'</header>'+
  '<div class="mission-track-head"><span>TRILHA GRÁTIS</span><span>MARCO</span><span>CARPASS PREMIUM</span></div><div class="mission-track-body">'+levels.map(l=>'<div class="mission-track-row">'+cell(l,false)+'<div class="mission-milestone '+(s.xp>=l*100?"reached":"")+'"><span>🏆</span><b>'+num(l*100)+'</b><small>XP · '+l+'</small></div>'+cell(l,true)+'</div>').join("")+'</div><footer class="mission-track-nav">'+nav+'</footer></section>';
 }
@@ -927,10 +929,10 @@ export function auctionDetail(s, a) {
   );
 }
 
-// 44K Connect funciona como uma rede interna. Todo anúncio e lead pertence à simulação.
-const connectTabs=(tab)=>'<div class="connect-address"><span class="connect-lock">◈</span><span>connect.garagem44k.local / '+({messages:"mensagens",browse:"classificados",people:"perfis",ads:"publicidade",real:"jogadores"}[tab]||"feed")+'</span><span class="muted">REDE 44K</span></div><div class="tabs">'+[["messages","Mensagens"],["browse","Classificados"],["people","Perfis"],["ads","Meus anúncios & marketing"],["real","Jogadores reais"]].map(([id,label])=>btn(label,"connect-tab",'data-tab="'+id+'"',tab===id?"active":"ghost")).join("")+'</div>';
+// 44K Marketplace funciona como uma rede interna. Todo anúncio e lead pertence à simulação.
+const connectTabs=(tab)=>'<div class="connect-address"><span class="connect-lock">◈</span><span>marketplace.garagem44k.local / '+({messages:"mensagens",browse:"classificados",people:"perfis",ads:"publicidade",real:"jogadores"}[tab]||"feed")+'</span><span class="muted">REDE 44K</span></div><div class="tabs">'+[["messages","Mensagens"],["browse","Classificados"],["people","Perfis"],["ads","Meus anúncios & marketing"],["real","Jogadores reais"]].map(([id,label])=>btn(label,"connect-tab",'data-tab="'+id+'"',tab===id?"active":"ghost")).join("")+'</div>';
 export function socialBrowser(s,tab) {
-  const top=head("44K Connect","Explore perfis de lojistas, envie propostas e promova seu estoque.")+connectTabs(tab);
+  const top=head("44K Marketplace","Explore perfis de lojistas, envie propostas e promova seu estoque.")+connectTabs(tab);
   if(tab==="real")return top;
   if(tab==="browse"){
     const listings=s.rivals.flatMap(r=>[...new Set(r.garage.map(u=>u.modelId))].slice(0,2).map(id=>({r,c:getItem(id)}))).filter(x=>x.c&&!["VIP","Supercoleção"].includes(x.c.category)).slice(0,36);
