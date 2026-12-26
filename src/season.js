@@ -1,3 +1,4 @@
+import {eventOnly} from "./admin-events.js";
 import {vehicleGroups,marketNews} from "./vehicle-groups.js";
 import {marketListed} from "./market-schedule.js";
 import {variantLocked} from "./variants.js";
@@ -31,7 +32,7 @@ export const releaseAt = c => c.customRelease ? (c.releaseAt||0) : c.season===2 
 export const activeVIP = (s,now=Date.now()) => Number(s.vipUntil||0)>now;
 export const playerReleaseAt=(c,s,now=Date.now())=>c.customRelease?releaseAt(c):c.season===3?(s.pass?MARCH_PASS:activeVIP(s,now)?MARCH_VIP:MARCH_RELEASE):(c.season===2&&activeVIP(s,now)?EARLY_RELEASE:releaseAt(c));
 export const availableAt = (c,s,now=Date.now()) => now>=playerReleaseAt(c,s,now);
-export const auctionNPCAllowed = (c,now=Date.now()) => !variantLocked(c)&&(c.customRelease?now>=releaseAt(c):c.season===3 ? now>=MARCH_RELEASE : c.season===2 ? now>=SEASON_RELEASE+15*DAY : !c.releaseAt||now>=c.releaseAt);
+export const auctionNPCAllowed = (c,now=Date.now()) => !eventOnly(c)&&!variantLocked(c)&&(c.customRelease?now>=releaseAt(c):c.season===3 ? now>=MARCH_RELEASE : c.season===2 ? now>=SEASON_RELEASE+15*DAY : !c.releaseAt||now>=c.releaseAt);
 export const requiredLevel = c => c.levelRequired || ((c.basePrice??c.price)<85000 ? 1 : Math.min(30,Math.max(2,Math.ceil(Math.log2((c.basePrice??c.price)/85000)*2.3))));
 // Seis VIP clássicos: dois por nível, ordenados pelo valor-base. Novas
 // estreias usam a faixa de preço, sem alterar o nível dos modelos existentes.
@@ -46,6 +47,7 @@ export function fragmentLevel(c){
  const i=ids.indexOf(c.id);return c.dynamic?requiredLevel(c):i>=0?7+i:requiredLevel(c);
 }
 export function purchaseBlock(c,s,now=Date.now()){
+  if(eventOnly(c)) return "Exclusivo de eventos";
   if(variantLocked(c)) return "Modelo bloqueado";
   if(!marketListed(c,now)) return "Fora do mercado neste período";
   if(!availableAt(c,s,now)) return "Em breve";

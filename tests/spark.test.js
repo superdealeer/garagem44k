@@ -20,6 +20,7 @@ function fake(){
   collection:(db,c)=>({path:c}),
   doc:(db,c,i)=>c===undefined?ref(db.path+'/auto-'+(++seq)):ref(c+'/'+i),
   getDoc:async r=>snap(r,data.get(r.path)),
+  getDocFromServer:async r=>snap(r,data.get(r.path)),
   query:(c,...filters)=>({path:c.path,filters}),
   limit:n=>({op:'limit',n}),
   where:(field,op,value)=>({op:'where',field,value}),
@@ -354,4 +355,35 @@ test('4.1: categorias podem ser corrigidas ou excluídas sem duplicar; conteúdo
  await a.admin({operation:'editAnnouncement',id:notice.id,title:'Novo título',message:'Depois',type:'Evento',modelId:'v1',image:'assets/hero-market.webp'});
  assert.equal(f.data.get('world/current').announcements[0].id,notice.id);
  assert.equal(f.data.get('world/current').announcements[0].image,'assets/hero-market.webp');
+});
+
+test('5.1: edição completa de futura estreia, persistência e releitura em outra sessão',async()=>{
+ const f=fake(),a=f.client('admin'),b=f.client('player');await a.command('init');await b.command('init');f.data.set('roles/admin',{role:'admin'});
+ const id='v145',c=getItem(id),release=new Date(Date.now()+20*DAY-3*3600000).toISOString().slice(0,16);
+ await a.admin({operation:'vehicleFull',modelId:id,brand:'BMW',model:'Teste estreia 5.1',price:987654,launchPrice:777777,year:2027,power:456,seats:5,fuel:'Híbrido',transmission:'DCT',engine:'Motor teste',torque:'680 Nm',releaseMode:'date',release,channel:'Mercado',segment:'Luxo',variantVisibility:'visible',variantListed:'true'});
+ await b.command('sync');const after=getItem(id);assert.equal(after.model,'Teste estreia 5.1');assert.equal(after.editableBasePrice,987654);assert.equal(after.price,777777);assert.equal(after.launchPrice,777777);assert.equal(after.power,456);assert.equal(after.specs.engine,'Motor teste');assert.equal(after.specs.torque,'680 Nm');
+ assert.equal(f.data.get('world/current').catalog[id].config.normalPrice,987654);
+});
+
+test('5.1: etapas premiadas uma vez, prêmio exclusivo reservado mesmo após encerrar',async()=>{
+ const f=fake(),a=f.client('admin'),b=f.client('player'),second=f.client('player');await a.command('init');await b.command('init');f.data.set('roles/admin',{role:'admin'});
+ const id='v145',now=Date.now(),t=(await import('../src/beta.js')).eventTemplates.find(t=>t.metric==='sales');
+ await a.admin({operation:'vehicleConfig',modelId:id,brand:'BMW',model:'Exclusivo Natal',price:900000,launchPrice:800000,channel:'Exclusivo de eventos',segment:'Luxo',variantVisibility:'visible',variantListed:'true'});
+ const input={operation:'event',template:t.id,title:'Trilha exclusiva',start:now-1000,end:now+DAY,goal:5,carId:id,carQuantity:1,stages:[{title:'Primeira',metric:'sales',goal:2,reward:{pistons:7}},{title:'Segunda',metric:'purchases',goal:1,reward:{cash:2500}}]};
+ await a.admin(input);const ev=f.data.get('world/current').events[0];await b.command('sync');let p=f.data.get('players/player');const old=p.state.pistons, cash=p.state.cash;
+ p.state.sales+=2;f.data.set('players/player',p);await b.command('sync');assert.equal(b.state.pistons,old+7);assert.equal(b.state.adminEventProgress[ev.id].stages.length,1);
+ await second.command('sync');assert.equal(second.state.pistons,old+7);
+ p=f.data.get('players/player');p.state.purchases+=1;p.state.sales+=3;f.data.set('players/player',p);await b.command('sync');assert.equal(b.state.cash,cash+2500);assert(b.state.eventClaims.includes(ev.id));
+ const total=s=>s.inventory.filter(u=>u.modelId===id).length+inTransit(s).filter(v=>v.unit.modelId===id).length;assert.equal(total(b.state),1);
+ assert(b.state.adminEventProgress[ev.id].finished);await second.command('sync');assert.equal(second.state.pistons,old+7);assert.equal(total(second.state),1);
+ await assert.rejects(b.command('buy',{id}),/Exclusivo/i);
+ await assert.rejects(a.admin({...input,title:'Outro'}),/reservado/);
+ await a.admin({operation:'endEvent',id:ev.id});assert.equal(f.data.get('world/current').eventExclusiveAwards[id],ev.id);
+ const late=f.client("late");await late.command("init");const q=f.data.get("players/late");q.state.sales=100;q.state.purchases=100;f.data.set("players/late",q);await late.command("sync");assert.equal(total(late.state),0);assert(!late.state.eventClaims.includes(ev.id));
+ await assert.rejects(a.admin({...input,title:'Outro depois'}),/reservado/);
+});
+test('5.1: coletar tudo é atômico, funciona em duas sessões e não duplica',async()=>{
+ const f=fake(),a=f.client('player'),b=f.client('player');await a.command('init');const p=f.data.get('players/player');p.state.xp=500;p.state.pass=false;f.data.set('players/player',p);
+ assert.equal((await a.command('empire',{op:'collectAll'})).result,5);
+ await b.command('sync');assert.deepEqual(b.state.claimed.filter(k=>/^f[1-5]$/.test(k)),['f1','f2','f3','f4','f5']);assert.equal((await b.command('empire',{op:'collectAll'})).result,0);
 });

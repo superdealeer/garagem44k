@@ -77,6 +77,15 @@ try:
         assert b.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
         b.reload(wait_until='domcontentloaded')
         b.locator('main.content').wait_for(timeout=60000)
+        # Coletar tudo via toque no painel flutuante, confirmado em armazenamento.
+        b.evaluate("""async()=>{const {storage:t}=await import('./src/storage.js');await t.queue;const ref=t.doc('players',t.user.uid),snap=await t.d.getDoc(ref);await t.d.updateDoc(ref,{state:{...snap.data().state,xp:500}});}""")
+        b.reload(wait_until='domcontentloaded')
+        b.locator('main.content').wait_for(timeout=60000)
+        b.locator('button.mobile-menu').tap()
+        b.locator('.sidebar [data-page=rewards]').tap()
+        b.locator('#panel-root [data-op=collectAll]').tap()
+        b.wait_for_function("""async()=>{const {storage}=await import('./src/storage.js');return [1,2,3,4,5].every(i=>storage.state?.claimed.includes('f'+i));}""",timeout=60000)
+        b.locator('#panel-root [data-action=close-panel]').tap()
         # Painéis não substituem a tela que estava aberta.
         a.locator('.sidebar [data-page=rewards]').click()
         a.locator('#panel-root .mission-board').wait_for()

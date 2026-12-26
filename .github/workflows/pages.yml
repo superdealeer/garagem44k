@@ -31,7 +31,7 @@ jobs:
       - name: Preparar arquivos estáticos
         run: |
           mkdir -p public
-          cp index.html studio.html styles.css studio-editor.css .nojekyll public/
+          cp index.html studio.html styles.css studio-editor.css manifest.webmanifest sw.js .nojekyll public/
           cp -r src assets public/
       - uses: actions/upload-pages-artifact@v3
         with:

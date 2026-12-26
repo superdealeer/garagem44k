@@ -500,3 +500,7 @@ Em cada nova atualização, registrar data, versão, commit, telas/sistemas afet
 O histórico Git permanece como fonte de alterações de arquivos; este documento explica o significado das mudanças para estudo e manutenção.
 
 - [5.0 — Império 44K](ATUALIZACAO-5.0.md) — expansão de economia virtual, gestão e 42 novos renders.
+
+## 5.1 — Estreias, eventos em etapas e aplicativo web
+
+Ver [ATUALIZACAO-5.1.md](ATUALIZACAO-5.1.md).

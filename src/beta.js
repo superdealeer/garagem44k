@@ -1,3 +1,4 @@
+import {adminProgress} from "./admin-events.js";
 import {empireNet} from "./empire.js";
 import { careerLevel,rewardMultiplier } from "./progression.js";
 import { cars, getItem, divisions, leagueNames } from "./catalog.js";
@@ -48,7 +49,12 @@ export function betaEvents(s,now=Date.now()){
  const seasonal=make(season.id,"Temporada","Desafio da temporada","revenue",seasonPlan.goal,{baseline:seasonPlan.baseline,end:season.end,fragments:1});
  const current=s.eventWindow;
  const periodic=make(period.id,"Periódico",period.title,period.metric,current.goal,{start:period.start,end:period.end,baseline:current.baseline,templateId:period.templateId||eventTemplates[Math.floor(now/PERIOD)%eventTemplates.length]?.id});
- const custom=(s.adminEvents||[]).filter(e=>e.start<=now+7*DAY&&e.end>=now-7*DAY).map(e=>make(e.id,e.start>now?"Em breve":e.end<=now?"Encerrados":"Em andamento",e.title,e.metric,e.goal,{cash:e.cash,pistons:e.pistons,fragments:e.fragments,fragmentModelId:e.fragmentModelId||null,tuningParts:e.tuningParts||0,carId:e.carId||null,carQuantity:e.carQuantity||1,collectibleId:e.collectibleId||null,collectibleQuantity:e.collectibleQuantity||1,xp:e.xp||0,ipvaTokens:e.ipvaTokens||0,superTokens:e.superTokens||0,megaphones:e.megaphones||0,artModelId:e.artModelId||null,description:e.description||"",image:e.image||"",background:e.background||"",start:e.start,end:e.end,baseline:s.eventBaselines[e.id]}));
+ const custom=(s.adminEvents||[]).filter(e=>e.start<=now+7*DAY&&e.end>=now-7*DAY).map(e=>{
+  const p=s.adminEventProgress?.[e.id],group=e.start>now?"Em breve":e.end<=now?"Encerrados":"Em andamento",r=make(e.id,group,e.title,e.metric,e.goal,{...e,group,baseline:s.eventBaselines[e.id]});
+  if(e.autoRewards){r.progress=p?.best?.[e.metric]||0;r.finished=!!p?.finished;r.stages=(e.stages||[]).map(t=>({...t,progress:p?.best?.[t.metric]||0,done:!!p?.stages?.includes(t.id)}));}
+  else if(group==="Em breve")r.progress=0;
+  return r;
+ });
  const lemans=s.club&&s.lemansUntil>now?[make("lemans-"+s.lemansUntil,"Especial","7 dias de Le Mans","sales",12,{baseline:s.lemansBase||0,end:s.lemansUntil,cash:5000,pistons:20,fragments:1})]:[];
  return [...lemans,...(s.level<=3?novice:novice.filter(e=>!(s.eventClaims||[]).includes(e.id)&&e.progress>=e.goal)),...career,seasonal,periodic,...custom];
 }
@@ -62,7 +68,8 @@ export function updateEventBaselines(s,now=Date.now()){
  for(const t of eventTemplates.slice(0,3)){const id="career-"+ci+"-"+t.id;ids.add(id);s.eventPlans[id]??={baseline:ci===0?0:baseline(s,t.metric),goal:careerGoal(s,t,ci)};}
  // Apenas a rodada atual e a temporada atual precisam de metas e baselines.
  for(const id of Object.keys(s.eventPlans))if(!ids.has(id))delete s.eventPlans[id];
- for(const e of s.adminEvents||[])if(e.start<=now&&now<e.end&&s.eventBaselines[e.id]===undefined)s.eventBaselines[e.id]=baseline(s,e.metric);
- const activeIds=new Set((s.adminEvents||[]).filter(e=>e.end>now).map(e=>e.id));
+ for(const e of s.adminEvents||[])if(e.start<=now&&now<e.end){if(s.eventBaselines[e.id]===undefined)s.eventBaselines[e.id]=baseline(s,e.metric);if(e.autoRewards)adminProgress(s,e,now,metricValue);}
+ const activeIds=new Set((s.adminEvents||[]).filter(e=>e.end>=now-7*DAY).map(e=>e.id));
  for(const id of Object.keys(s.eventBaselines))if(!activeIds.has(id))delete s.eventBaselines[id];
+ for(const id of Object.keys(s.adminEventProgress||{}))if(!activeIds.has(id))delete s.adminEventProgress[id];
 }

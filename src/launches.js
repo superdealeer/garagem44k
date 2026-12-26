@@ -1,3 +1,4 @@
+import {EVENT_CHANNEL,eventOnly} from "./admin-events.js";
 import {variantConfig,variantLocked,colorConfig} from "./variants.js";
 import {BUILTIN_SEGMENTS,segmentNames,chooseBackground} from "./studio.js";
 import {imageReference,visualPatch} from "./visual-assets.js";
@@ -11,7 +12,7 @@ export const LAUNCH_TASKS=Object.freeze([
  {id:"sales-15",label:"Concluir 15 vendas",metric:"sales",goal:15,parts:5},
 ]);
 export const SEGMENTS=BUILTIN_SEGMENTS;
-export const CHANNELS=["Mercado","VIP","CarPass","Fragmentos","Leilão","Supercoleção"];
+export const CHANNELS=["Mercado","VIP","CarPass","Fragmentos","Leilão","Supercoleção",EVENT_CHANNEL];
 export const SPEC_FIELDS=[["engine","Motor"],["displacement","Cilindrada"],["cylinders","Cilindros"],["torque","Torque"],["gearbox","Câmbio"],["drive","Tração"],["weight","Peso"],["acceleration","0–100 km/h"],["speed","Velocidade máxima"],["body","Carroceria"],["trunk","Porta-malas"],["consumption","Consumo"],["battery","Bateria"],["range","Autonomia"],["production","Produção"],["dimensions","Dimensões"],["notes","Notas"]];
 const str=(v,max=100)=>String(v??"").trim().slice(0,max);
 const integer=(value,min,max,label)=>{const n=Number(value);if(value===""||value==null||!Number.isSafeInteger(n)||n<min||n>max)throw Error(label+" inválido.");return n;};
@@ -42,7 +43,7 @@ export function createVehiclePair(a,now,primaryId,variantId,cars=[]){
  first.variantId=variantId;
  return {[primaryId]:{definition:first},[variantId]:{definition:second}};
 }
-export const launchVisible=(c,now=Date.now())=>c.dynamic&&!variantLocked(c)&&now>=c.announceAt;
+export const launchVisible=(c,now=Date.now())=>c.dynamic&&!eventOnly(c)&&!variantLocked(c)&&now>=c.announceAt;
 export const launchActive=(c,now=Date.now())=>launchVisible(c,now)&&now<c.releaseAt;
 export const launchPriceAt=(c,now,base,marketPrice)=>now<c.releaseAt+15*DAY_MS?c.launchPrice:marketPrice(c,now,base);
 export function launchStatus(s,c,now=Date.now()){

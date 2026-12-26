@@ -1,3 +1,4 @@
+import {eventOnly} from "./admin-events.js";
 /* Regras puras para a mesa de negociação. Valores e perfis são balanceamento
    fictício do jogo, não informações financeiras nem tributárias reais. */
 import { getItem } from "./catalog.js";
@@ -108,12 +109,12 @@ export function matchesRequest(p,u){
 }
 export function compatibleUnits(s,p) {
   if(p.type!=="sell")return [];
-  return s.inventory.filter(u=>!u.service&&!u.displayed&&!u.exhibition&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
+  return s.inventory.filter(u=>!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
 }
 export function selectedStock(s,p){
   if(p.type!=="sell")return null;
   const u=s.inventory.find(u=>u.id===p.unitId&&u.modelId===p.modelId);
-  return u&&!u.service&&!u.displayed&&!u.exhibition&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id)?u:null;
+  return u&&!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id)?u:null;
 }
 
 export function selectUnit(s,c,id) {

@@ -74,6 +74,20 @@ try{
  await assert.rejects(b.command('sync'));
  await a.admin({operation:'unban',uid:b.user.uid});
  await b.command('sync');
+ // 5.1: edição integral de estreias, prêmio automático em etapas e recolha em lote.
+ const future='v145',release=new Date(Date.now()+20*86400000-3*3600000).toISOString().slice(0,16);
+ await a.admin({operation:'vehicleFull',modelId:future,brand:'BMW',model:'Estreia emulada',price:987654,launchPrice:777777,year:2027,power:456,seats:5,fuel:'Híbrido',transmission:'DCT',engine:'Motor emulado',torque:'680 Nm',releaseMode:'date',release,channel:'Exclusivo de eventos',segment:'Luxo',variantVisibility:'visible',variantListed:'true'});
+ await c.command('sync');
+ const {getItem}=await import('../src/catalog.js'),{inTransit}=await import('../src/transport.js'),{eventTemplates}=await import('../src/beta.js');
+ assert.equal(getItem(future).editableBasePrice,987654);assert.equal(getItem(future).price,777777);assert.equal(getItem(future).specs.engine,'Motor emulado');
+ const t=eventTemplates.find(x=>x.metric==='sales'),now=Date.now();
+ const event={operation:'event',template:t.id,title:'Emulador etapas',start:now-1000,end:now+86400000,goal:2,carId:future,carQuantity:1,stages:[{metric:'sales',goal:1,reward:{pistons:7}}]};
+ const created=await a.admin(event),id=created.events.at(-1).id;await b.command('sync');const balance=b.state.pistons;
+ await env.withSecurityRulesDisabled(async ctx=>{const ref=db.doc(ctx.firestore(),'players',b.user.uid),doc=await db.getDoc(ref);await db.updateDoc(ref,{state:{...doc.data().state,sales:doc.data().state.sales+2,xp:500}});});
+ await b.command('sync');await c.command('sync');assert(c.state.eventClaims.includes(id));assert.equal(c.state.pistons,balance+7);assert.equal(inTransit(c.state).filter(x=>x.unit.modelId===future).length,1);
+ await assert.rejects(a.admin({...event,title:'Duplicado'}),/reservado/);
+ const result=(await b.command('empire',{op:'collectAll'})).result;assert(result>=5);assert.equal((await c.command('empire',{op:'collectAll'})).result,0);
+ await a.admin({operation:'endEvent',id});
  console.log('OK: Firebase Auth real no emulador, 2 UIDs/3 sessões, regras, admin, entrega, venda, ban/desban e sincronização.');
 }finally{
  await env.cleanup();

@@ -1,3 +1,4 @@
+import {eventOnly} from "./admin-events.js";
 import {TUNING} from "./garage-evolution.js";
 import {variantLocked,variantHidden,variantsOf} from "./variants.js";
 import {vipRequired,fragmentLevel} from "./season.js";
@@ -60,7 +61,7 @@ function variantPreview(item,s){
  if(variantHidden(item)&&!admin)return "";
  if(variantLocked(item)&&!admin)return '<article class="variant-entry"><div class="detail-image variant-obscured">'+img({...item,brand:"Garagem 44K",model:"Versão bloqueada"})+'<span class="variant-lock">VERSÃO BLOQUEADA</span></div><h3>Versão em preparação</h3><p>Disponibilidade será anunciada pela Garagem.</p></article>';
  const block=purchaseBlock(item,s);
- const action=!availableAt(item,s)?'<p class="muted">Lançamento em '+esc(new Date(releaseAt(item)).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}))+' BRT</p>':variantLocked(item)?'<p class="muted">Modelo bloqueado pela administração</p>':item.category==="CarPass"&&!s.pass?btn("Desbloquear CarPass","pack",'data-id="'+esc("pass")+'"',"primary"):item.category==="VIP"&&!s.vip?btn("Ativar Passe VIP","vip-info",'data-id="'+esc(item.id)+'"',"primary"):block?'<p class="muted">'+esc(block)+'</p>':btn(item.category==="Fragmentos"?"Resgatar · "+item.fragments+" fragmentos":"Comprar variante","buy",'data-id="'+esc(item.id)+'"',"primary");
+ const action=eventOnly(item)?'<p class="muted">Exclusivo de eventos · prêmio não comercializável</p>':!availableAt(item,s)?'<p class="muted">Lançamento em '+esc(new Date(releaseAt(item)).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}))+' BRT</p>':variantLocked(item)?'<p class="muted">Modelo bloqueado pela administração</p>':item.category==="CarPass"&&!s.pass?btn("Desbloquear CarPass","pack",'data-id="'+esc("pass")+'"',"primary"):item.category==="VIP"&&!s.vip?btn("Ativar Passe VIP","vip-info",'data-id="'+esc(item.id)+'"',"primary"):block?'<p class="muted">'+esc(block)+'</p>':btn(item.category==="Fragmentos"?"Resgatar · "+item.fragments+" fragmentos":"Comprar variante","buy",'data-id="'+esc(item.id)+'"',"primary");
  return '<article class="variant-entry"><div class="detail-image">'+img(item)+'</div><span class="tag">'+(variantHidden(item)?"Oculta · Admin":variantLocked(item)?"Bloqueada · Admin":"Variante cadastrada")+'</span><h2>'+esc(item.brand+" "+item.model)+'</h2><strong class="orange">'+compact(item.price)+'</strong><details><summary>Ficha técnica da versão</summary>'+technicalPanel(item,s)+'</details>'+action+(admin?btn("Gerenciar variante","admin-vehicle-config",'data-id="'+esc(item.id)+'"',"outline")+btn("Editar imagens da variante","admin-images",'data-id="'+esc(item.id)+'"',"outline"):"")+'</article>';
 }
 export function variantInfo(c,s={}){
@@ -100,6 +101,7 @@ export function marketVehicleCard(c,s) {
   if(variantLocked(c)&&s.uiRole!=="admin")return '<article class="car-card locked-variant-card"><div class="detail-image variant-obscured">'+img({...c,brand:"Garagem 44K",model:"Versão bloqueada"})+'<span class="variant-lock">VERSÃO BLOQUEADA</span></div><div class="variant-teaser-copy"><h3>Versão em preparação</h3><p>Aguarde a liberação.</p></div></article>';
   let label="Comprar veículo", action="buy", id=c.id, status="";
   if(variantLocked(c)){label="Bloqueado pela administração";action="";status=variantHidden(c)?"Oculto · Admin":"Bloqueado · Admin";}
+  else if(eventOnly(c)){label="Exclusivo de eventos";action="";status="Disponível somente como prêmio de evento";}
   else if(!availableAt(c,s)) { label="Em breve · indisponível"; action="";status=c.season===2? "Temporada 2 · 01/01/2027 (BRT)":c.releaseAt?"Lançamento · "+new Date(c.releaseAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}):"Lançamento futuro"; }
   else if(c.category==="CarPass" && !s.pass) { label="Desbloquear CarPass"; action="pack"; id="pass"; }
   else if(c.category==="VIP" && !s.vip) { label="Conhecer Passe VIP"; action="vip-info"; id=c.id; }
@@ -120,9 +122,9 @@ export function stockVehicleCard(c,s,u) {
   const servicing=!!u.service,unavailable=servicing||u.displayed||u.exhibition;
   const time=servicing?'<p class="service-timer"> '+(u.service.type==="mechanic"?"Na oficina":"Na estética")+' · <b data-countdown="'+u.service.end+'">'+clock(u.service.end-Date.now())+'</b></p>':"";
   return vehicleCard(c,s,{key:"stock:"+u.id,priceLabel:"Valor de mercado",status:(u.displayed?"EM COLEÇÃO · ":u.exhibition?"EM EXPOSIÇÃO · ":"")+u.condition+"% condição · "+(u.cleanliness??100)+"% limpeza"+(u.color&&u.color!=="original"?" · "+u.color:""),
-    action:unavailable?'<button disabled class="btn outline">'+(servicing?"Em atendimento":u.displayed?"Em coleção":"Em exposição")+'</button>':btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Marketplace","advertise",attrs,"primary"),
+    action:eventOnly(c)?'<button disabled class="btn outline">Prêmio exclusivo · não negociável</button>':unavailable?'<button disabled class="btn outline">'+(servicing?"Em atendimento":u.displayed?"Em coleção":"Em exposição")+'</button>':btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Marketplace","advertise",attrs,"primary"),
     backMeta:'<div class="vehicle-stock-info">'+progress(u.condition,100)+'<small>'+u.condition+'% de condição · Custo '+compact(u.cost)+'</small>'+(u.history?'<small>Histórico: '+esc(u.history.label)+'</small>':'')+time+'</div>',
-    extraActions:unavailable?"":'<div class="vehicle-extra-actions">'+btn("Oferecer a jogadores","real-sell",attrs,"outline")+(c.category==="Supercoleção"?"":btn("Anunciar para leilão","list-auction",attrs,"outline"))+(c.category==="Supercoleção"?"":btn("Leilão de jogadores","real-auction",attrs,"outline"))+btn("Enviar à oficina","repair",attrs,"outline")+btn("Estética automotiva","clean",attrs,"outline")+btn("Tuning · "+(u.tuning?.length||0)+"/"+TUNING.length,"tune-menu",attrs,"outline")+'</div>'});
+    extraActions:unavailable?"":'<div class="vehicle-extra-actions">'+(eventOnly(c)?"":btn("Oferecer a jogadores","real-sell",attrs,"outline")+(c.category==="Supercoleção"?"":btn("Anunciar para leilão","list-auction",attrs,"outline"))+(c.category==="Supercoleção"?"":btn("Leilão de jogadores","real-auction",attrs,"outline")))+btn("Enviar à oficina","repair",attrs,"outline")+btn("Estética automotiva","clean",attrs,"outline")+btn("Tuning · "+(u.tuning?.length||0)+"/"+TUNING.length,"tune-menu",attrs,"outline")+'</div>'});
 }
 
 export function auctionVehicleCard(c,s,a) {

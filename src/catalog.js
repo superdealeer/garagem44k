@@ -1,3 +1,4 @@
+import {eventOnly} from "./admin-events.js";
 import {empireCars} from "./imperio-catalog.js";
 import {variantLocked,variantsOf} from "./variants.js";
 import {applyStudioConfig} from "./studio.js";
@@ -451,10 +452,10 @@ for(const [i,entry] of marchCars.entries()){
 cars.push(...empireCars);
 // Os dois modelos anteriormente sem data também ganham um lançamento automático.
 for(const c of cars.filter(c=>c.category==="Em breve")){c.releaseAt=SEASON_RELEASE;c.futureCategory=c.brand==="Ford"?"CarPass":"Esportivos";}
-for(const c of cars) { c.basePrice=c.price; c.baseMedia={...c.media}; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category,brand:c.brand,model:c.model,releaseAt:c.releaseAt||0,announceAt:c.announceAt||0,customRelease:!!c.customRelease,marketSchedule:{mode:"always"},launchPrice:null,normalPrice:c.basePrice,color:c.color||"",variantOf:null,variantVisibility:"visible",variantListed:false,levelRequired:c.levelRequired||null,fragments:c.fragments,segment:c.segment||c.category,collection:c.collection||c.category}; }
+for(const c of cars) { c.basePrice=c.price; c.baseMedia={...c.media}; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category,brand:c.brand,model:c.model,releaseAt:c.releaseAt||0,announceAt:c.announceAt||0,customRelease:!!c.customRelease,marketSchedule:{mode:"always"},launchPrice:null,normalPrice:c.basePrice,color:c.color||"",variantOf:null,variantVisibility:"visible",variantListed:false,levelRequired:c.levelRequired||null,fragments:c.fragments,segment:c.segment||c.category,collection:c.collection||c.category,categories:[...(c.categories||[])]}; }
 let lastCatalogKey="";
 export function applyCatalog(now=Date.now(),overrides={}) {
-  const key=Math.floor(now/300000)+":"+JSON.stringify(overrides)+":"+cars.filter(c=>c.releaseAt&&now>=c.releaseAt).map(c=>c.id).join(",");if(key===lastCatalogKey)return;lastCatalogKey=key;
+  const lastOverridesText=JSON.stringify(overrides);const cut=cars.filter(c=>c.releaseAt).map(c=>now<c.releaseAt?0:now<c.releaseAt+15*86400000?1:2).join("");const key=Math.floor(now/300000)+":"+lastOverridesText+":"+cut;if(key===lastCatalogKey)return;lastCatalogKey=key;
   applyStudioConfig(overrides);
   // Stable IDs keep saves, listings, favorites and admin overrides valid.
   for(let i=cars.length-1;i>=0;i--)if(cars[i].dynamic&&!overrides[cars[i].id]?.definition)cars.splice(i,1);
@@ -462,12 +463,12 @@ export function applyCatalog(now=Date.now(),overrides={}) {
     const d=o.definition,entry={...d,id,baseMedia:{...d.media},original:{...d,customRelease:false,marketSchedule:d.marketSchedule||{mode:"always"},variantOf:d.variantOf||null,variantVisibility:d.variantVisibility||"visible",variantListed:!!d.variantListed}};
     const i=cars.findIndex(c=>c.id===id);if(i<0)cars.push(entry);else Object.assign(cars[i],entry);
   }
-  for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);Object.assign(c,o.config||{});c.media=materializeMedia(c.baseMedia,o.media||{});if(c.futureCategory&&!o.config?.category&&now>=c.releaseAt)c.category=c.futureCategory;c.specs={...(c.baseSpecs||{}),...(o.specs||{})};c.variant={name:"Configuração alternativa",price:Math.round(c.basePrice*1.08),level:Math.max(2,Math.min(50,Math.ceil(Math.log2(Math.max(1,c.basePrice/85000))*2.3)+2)),...(o.variant||{}),specs:{...c.specs,...(o.variant?.specs||{})},illustrative:true}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.editableBasePrice=typeof o.price==="number"?o.price:c.basePrice;c.price=(c.dynamic||c.customRelease)&&c.launchPrice?launchPriceAt(c,now,c.editableBasePrice,marketPrice):marketPrice(c,now,c.editableBasePrice);}
+  for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);Object.assign(c,o.config||{});c.media=materializeMedia(c.baseMedia,o.media||{});if(c.futureCategory&&!o.config?.category&&now>=c.releaseAt)c.category=c.futureCategory;c.specs={...(c.baseSpecs||{}),...(o.specs||{})};c.variant={name:"Configuração alternativa",price:Math.round(c.basePrice*1.08),level:Math.max(2,Math.min(50,Math.ceil(Math.log2(Math.max(1,c.basePrice/85000))*2.3)+2)),...(o.variant||{}),specs:{...c.specs,...(o.variant?.specs||{})},illustrative:true}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.editableBasePrice=typeof o.price==="number"?o.price:c.basePrice;c.price=c.releaseAt>0&&c.launchPrice?launchPriceAt(c,now,c.editableBasePrice,marketPrice):marketPrice(c,now,c.editableBasePrice);}
   const divo=cars.find(c=>c.id==="v143"); divo.price=Math.max(divo.price,Math.max(...cars.filter(c=>c!==divo).map(c=>c.price))+1000000);
   for(const c of collectibles)c.media=materializeMedia(c.baseMedia,overrides[c.id]?.media||{});
   items.splice(0,items.length,...cars,...collectibles);itemIndex.clear();for(const item of items)itemIndex.set(item.id,item);
   for(const c of cars){c.variantIds=variantsOf(c,cars).map(v=>v.id);c.variantId=c.variantIds[0]||null;}
-  regularCars.splice(0,regularCars.length,...cars.filter(c=>!variantLocked(c)&&!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes((overrides[c.id]?.config?.category||c.futureCategory||c.category))&&(!c.dynamic&&!c.customRelease||now>=c.releaseAt)));
+  regularCars.splice(0,regularCars.length,...cars.filter(c=>!eventOnly(c)&&!variantLocked(c)&&!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes((overrides[c.id]?.config?.category||c.futureCategory||c.category))&&(!c.dynamic&&!c.customRelease||now>=c.releaseAt)));
 }
 const collectiblesData = [
   [
@@ -532,7 +533,7 @@ const itemIndex=new Map(items.map(c=>[c.id,c]));
 export const getItem = (id) => itemIndex.get(id);
 export const regularCars = cars.filter(
   (x) =>
-    !["CarPass", "Fragmentos", "Leilão", "Coleção", "Em breve", "VIP", "Supercoleção"].includes(
+    !eventOnly(x)&&!["CarPass", "Fragmentos", "Leilão", "Coleção", "Em breve", "VIP", "Supercoleção"].includes(
       x.futureCategory||x.category,
     ),
 );

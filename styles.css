@@ -3832,3 +3832,19 @@ select option{background:var(--control-bg);color:var(--control-ink)}
 @media(max-width:700px){.empire-grid{grid-template-columns:minmax(0,1fr)}.empire-ticker{flex-wrap:wrap;gap:6px}.empire-ticker small{flex:1 1 100%}.empire-quota{gap:5px}.empire-quota .empire-form{flex:1 1 100%;margin:4px 0}.empire-card{padding:12px}.sidebar{height:100dvh;max-height:100dvh;overflow:hidden}.sidebar nav{max-height:none;overflow-y:auto!important}.sidebar .side-bottom{padding:8px}.empire-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .empire-launch{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:16px;padding:18px;margin:0 0 14px;background:linear-gradient(115deg,#13243b,#1a4c91);color:#fff;border-color:#3867a2}.empire-launch h2,.empire-launch p,.empire-launch .eyebrow{color:#fff!important}.empire-launch strong{font-size:clamp(20px,3vw,32px);font-variant-numeric:tabular-nums;color:#b9eaff}.empire-launch-art{display:grid;grid-template-columns:1fr 1fr;gap:5px;overflow:hidden}.empire-launch-art>[data-model-image]{width:100%;border-radius:7px}@media(max-width:650px){.empire-launch{grid-template-columns:1fr;padding:12px}.empire-launch-art{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}}
 .empire-quota>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;cursor:pointer}.empire-quota:not([open])>form{display:none}.empire-quota[open]>form{display:flex;margin:8px 0}.empire-quota>summary small{margin-left:auto}.empire-card .car-photo{max-height:200px}.empire-card .empire-form .empire-row{width:100%}
+
+/* 5.1 — administração, etapas e instalação */
+.event-stage{min-width:0;margin:12px 0;padding:14px;display:grid;gap:10px}
+.event-stage legend{font-weight:700;color:var(--text,#172437)}
+.event-stage-progress{padding:12px 0;border-bottom:1px solid #a8b9d33b}
+.event-stage-progress .campaign-prizes{margin-top:5px}
+.admin-image-picker input[type=search],.admin-image-picker select{width:100%;min-width:0}
+.install-game{min-height:44px}
+@media(max-width:700px){
+ .admin-image-picker{display:grid;grid-template-columns:1fr;gap:10px}
+ .admin-image-picker label,.campaign-reward-fields,.event-stage{min-width:0;max-width:100%}
+ [data-op=collectAll]{min-height:48px;touch-action:manipulation;width:100%;position:relative;z-index:1}
+ .event-card,.launch-event,.admin-event-rewards{content-visibility:auto;contain-intrinsic-size:auto 320px}
+ .event-stage-progress .split{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){.event-stage,.event-card,.launch-event{animation:none!important;transition:none!important}}

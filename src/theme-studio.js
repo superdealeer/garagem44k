@@ -31,7 +31,7 @@ async function openStudio(){
  if(!storage.user){renderGate();return;}
  const r=(await storage.get("roles",storage.user.uid)).data()||{};
  if(r.role!=="admin"||r.banned){renderGate("Esta conta não possui o papel admin. Entre com outra conta.");return;}
- storage.role=r.role;world=(await storage.get("world","current")).data()||{};applyCatalog(Date.now(),world.catalog||{});theme=normalizeTheme(world.theme||{});render();message("Conectado como administrador. Alterações só são publicadas ao salvar.");
+ storage.role=r.role;world=(await storage.d.getDocFromServer(storage.doc("world","current"))).data()||{};applyCatalog(Date.now(),world.catalog||{});theme=normalizeTheme(world.theme||{});render();message("Conectado como administrador. Alterações só são publicadas ao salvar.");
 }
 function top(){
  return '<header class="studio-top"><a class="studio-brand" href="index.html"><span class="logo">44</span><div><b>STUDIO 44K</b><small>Editor de administração</small></div></a><nav>'+[["theme","Tema"],["catalog","Catálogo"],["mail","Correio"],["assets","Biblioteca"]].map(([k,l])=>'<button data-tab="'+k+'" class="'+(tab===k?"active":"")+'">'+l+'</button>').join("")+'</nav><div class="studio-top-actions"><a class="btn outline small" href="index.html" target="_blank" rel="noopener">Abrir jogo ↗</a><button class="btn ghost small" id="studio-logout">Sair</button></div></header>';
@@ -89,7 +89,7 @@ async function perform(fn){
  if(saving)return;saving=true;const buttons=[...root.querySelectorAll('button[type=submit],#publish-theme,#vehicle-form button,.catalog-save button')];buttons.forEach(b=>b.disabled=true);
  try{await fn();}catch(e){message(e.message,true);}finally{saving=false;buttons.forEach(b=>b.disabled=false);}
 }
-async function refreshWorld(){world=(await storage.get("world","current")).data()||{};applyCatalog(Date.now(),world.catalog||{});}
+async function refreshWorld(){world=(await storage.d.getDocFromServer(storage.doc("world","current"))).data()||{};applyCatalog(Date.now(),world.catalog||{});}
 root.addEventListener("click",e=>{
  const t=e.target.closest("button,a");if(!t)return;
  if(t.closest("#theme-preview")){e.preventDefault();const nav=t.closest("[data-page]");if(nav&&SCREENS[nav.dataset.page]){readThemeForm();themeMode="screen";screen=nav.dataset.page;render();}return;}

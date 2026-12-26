@@ -1,3 +1,4 @@
+import {eventOnly} from "./admin-events.js";
 import {quotaPanel,bulkPanel,marketTicker,empireLaunch} from "./empire-ui.js";
 import {listPage,listPager,disclosure} from "./list-ui.js";
 import {collapseColorCards} from "./variants.js";
@@ -169,7 +170,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
           "</button>",
       )
       .join("") +
-    '</nav><div class="side-bottom"><div class="side-division">' +
+    '</nav><div class="side-bottom"><button class="nav-item install-game" data-action="install-app"><span class="nav-icon">↓</span><span class="nav-label">Instalar aplicativo</span></button><div class="side-division">' +
     careerBadge(s)+tag(divisions[s.league||0]?.name||"Bronze","rank") +
     "<b>" +
     num(s.score) +
@@ -291,6 +292,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
     ["vip", "Passe VIP"],
     ["fragments", "Fragmentos"],
     ["upcoming", "Em breve"],
+    ["eventOnly", "Exclusivos de eventos"],
     ["favorites","♥ Favoritos"],
   ];
   let top =
@@ -324,7 +326,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
   if(tab==="upcoming")top+=disclosure("upcoming","Calendário de lançamentos",marchBanner(s)+launchBanner(s),"Ver campanhas");
   const category=customSegments.find(x=>x.name===f.category);
   if(category)top+='<div class="category-cover"><img src="'+esc(category.image||getBackground(category.background)?.file||"assets/hero-market.webp")+'" alt=""><div><h2>'+esc(category.name)+'</h2><p>'+esc(category.description||"")+'</p></div></div>';
-  let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
+  let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>eventOnly(c)||!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):tab==="eventOnly"?eventOnly(c):tab==="all"&&eventOnly(c)?true:availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
   if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
   data=sortVehicles(data.filter(c=>filtersMatch(c,f)||variantsOf(c,cars).some(v=>!variantHidden(v)&&!variantLocked(v)&&!v.variantListed&&filtersMatch(v,f))),f.sort);
   if(tab!=="favorites"&&tab!=="upcoming")data=collapseColorCards(data);

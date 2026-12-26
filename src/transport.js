@@ -3,7 +3,7 @@
    Depois da entrega o caminhão volta vazio antes de iniciar a próxima viagem. */
 import {licensing} from "./vehicle-groups.js";
 import {requiredLevel} from "./season.js";
-export const SPECIAL_DELIVERY=["VIP","CarPass","Fragmentos","Leilão","Supercoleção","Em breve"];
+export const SPECIAL_DELIVERY=["VIP","CarPass","Fragmentos","Leilão","Supercoleção","Em breve","Exclusivo de eventos"];
 export const requiresDelivery=c=>!!c&&SPECIAL_DELIVERY.includes(c.category);
 export const AUCTION_RATE=.05;
 export const auctionFee=price=>Math.round(price*AUCTION_RATE);
