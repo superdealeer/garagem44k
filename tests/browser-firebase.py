@@ -94,6 +94,17 @@ try:
         b.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.purchases>=1}''',timeout=60000)
         b.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.chat.some(c=>c.id==='browser-preferred'&&c.modelBonusReceived>0&&c.status==='done')}''',timeout=60000)
         assert b.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
+        # Gestos de navegação fora do cartão: não devem dispensar clientes.
+        heading=b.locator('#app .workspace[data-screen=sales] .page-heading h1')
+        heading.scroll_into_view_if_needed()
+        r=heading.bounding_box();x=round(r['x']+r['width']*.8);y=round(r['y']+r['height']*.5)
+        cdp=b.context.new_cdp_session(b)
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+        for dx in range(12,121,12):
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x-dx,'y':y}]})
+            b.wait_for_timeout(15)
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        b.locator('#app .workspace[data-screen=chat]').wait_for(timeout=5000)
         b.reload(wait_until='domcontentloaded')
         b.locator('main.content').wait_for(timeout=60000)
         # Coletar tudo via toque no painel flutuante, confirmado em armazenamento.
