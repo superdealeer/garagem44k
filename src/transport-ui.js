@@ -1,5 +1,5 @@
 import {getItem} from "./catalog.js";
-import {inTransit,transitCount} from "./transport.js";
+import {inTransit,transitCount,queueCount} from "./transport.js";
 import {esc,compactImg,btn,BRL,clock,progress,head} from "./ui.js";
 export function deliveryBadge(s){return '<span class="transport-indicator">🚛 '+transitCount(s)+'</span>';}
 export function transportSummary(s){
@@ -10,8 +10,8 @@ export function transportPage(s,now=Date.now()){
  const trips=s.transportTrips||[],pending=inTransit(s);
  const history=s.transportHistory||[];
  return head("Central de logística","Acompanhe suas aquisições do carregamento à garagem.")+
- '<section class="transport-status"><div><span class="eyebrow">CEGONHA 44K</span><h2>'+(trips.length?(trips[0].delivered?"Retorno à base":now<trips[0].start?"Preparando embarque":"Em trânsito"):"Disponível")+'</h2><p>Até 2 modelos por viagem · retorno obrigatório.</p></div><div><strong>'+pending.length+'</strong><span>Veículos aguardando entrega</span></div><div><strong>'+trips.length+'</strong><span>Viagens programadas</span></div></section>'+
- (trips.length?'<div class="transport-timeline">'+trips.map((t,i)=>{
+ '<section class="transport-status"><div><span class="eyebrow">CEGONHA 44K</span><h2>'+(trips.length?(trips[0].delivered?"Retorno à base":now<trips[0].start?"Preparando embarque":"Em trânsito"):"Disponível")+'</h2><p>Até 2 modelos por viagem · 15 na fila · retorno obrigatório.</p></div><div><strong>'+queueCount(s)+' / 15</strong><span>Veículos aguardando entrega</span></div><div><strong>'+trips.length+'</strong><span>Viagens programadas</span></div></section>'+
+ ((s.deliveryEntitlements?.length||0)?'<p class="panel">'+s.deliveryEntitlements.length+' unidades de benefícios aguardam uma vaga na fila.</p>':"")+(trips.length?'<div class="transport-timeline">'+trips.map((t,i)=>{
   const phase=t.delivered?"Retorno":now<t.start?(i?"Na fila":"Carregando"):"A caminho";
   const end=t.delivered?t.returnAt:t.start>now?t.start:t.arrival;
   const from=t.delivered?t.arrival:t.start>now?now:t.start;

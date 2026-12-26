@@ -1,3 +1,7 @@
+# Garagem 44K — 6.0 Final de 2026
+
+[Checklist da atualização final e instruções de configuração](ATUALIZACAO-6.0.md)
+
 # Garagem 44K — Natal · Spark 4.3
 
 Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebase Authentication e Cloud Firestore**. O aplicativo Web já está configurado para o projeto público Web garagem44k fornecido pelo proprietário. Não utiliza Cloud Functions, Cloud Scheduler, Admin SDK, Storage ou dependências npm de backend. Os módulos Firebase Web 12.6.0 são distribuídos localmente, com licença e cabeçalhos originais, para não depender de uma CDN externa durante o login.

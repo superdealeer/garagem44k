@@ -43,6 +43,15 @@ service cloud.firestore {
      && request.resource.data.banned is bool;
    allow delete: if false;
   }
+  // Contador agregado para o início do jogo. Não contém UID, nome ou e-mail.
+  match /publicStats/{id} {
+   allow read: if id == "players";
+   allow create, update: if id == "players" && active()
+    && request.resource.data.keys().hasOnly(["count","updated"])
+    && request.resource.data.count is int && request.resource.data.count >= 0
+    && request.resource.data.count <= 10000000 && request.resource.data.updated is int;
+   allow delete: if false;
+  }
   match /leaderboard/{uid} {
    allow read: if active();
    allow create, update: if (own(uid) || manageable(uid)) && request.resource.data.uid == uid;

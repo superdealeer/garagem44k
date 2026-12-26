@@ -11,7 +11,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda err:errors.append(str(err)))
     page.route('**/src/vendor/firebase/**',lambda route:route.abort()) # nunca chama o projeto real
     page.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/'),wait_until='networkidle')
-    page.get_by_role('button',name='Começar minha garagem').click()
+    page.get_by_role('button',name='Começar minha garagem',exact=False).click()
     for _ in range(2):page.get_by_role('button',name='Continuar →').click()
     page.get_by_role('button',name='Abrir minha concessionária').click()
     assert page.locator('#swipe-card').is_visible()
@@ -114,6 +114,6 @@ with sync_playwright() as p:
     pwa.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/')+'?pwa-test=1',wait_until='domcontentloaded')
     pwa.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
     pwa.evaluate("async()=>{await fetch('./assets/logo.svg');}")
-    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-52')).match('./assets/logo.svg'))",timeout=15000)
-    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-52')")
+    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-60')).match('./assets/logo.svg'))",timeout=15000)
+    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-60')")
     browser.close()

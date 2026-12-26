@@ -35,6 +35,7 @@ test("compra exclusiva exige passe ou fragmentos, leilão não é compra direta"
   s.cash = 5000000;
   assert.throws(() => E.buyCar(s, "v29"), /CarPass/);
   E.simPurchase(s, "pass");
+  while(s.transportTrips.length)advanceTransport(s,s.transportTrips.at(-1).returnAt);
   E.buyCar(s, "v29");
   assert(s.pass);
   assert.throws(() => E.simPurchase(s, "pass"), /ativo/);
@@ -219,7 +220,7 @@ test("CarPass concede todo o catálogo exatamente uma vez e preserva vagas", () 
  const s=game(); E.simPurchase(s,"pass"); const pass=cars.filter(c=>s.passGrants.includes(c.id));
  assert(pass.length>=30); assert.equal(s.passGrants.length,pass.length);
  assert(pass.every(c=>inTransit(s).some(x=>x.unit.modelId===c.id&&x.unit.cost===0)));
- advanceTransport(s,s.transportTrips.at(-1).returnAt);assert(pass.every(c=>s.inventory.some(u=>u.modelId===c.id&&u.cost===0)));
+ while(s.transportTrips.length)advanceTransport(s,s.transportTrips.at(-1).returnAt);assert(pass.every(c=>s.inventory.some(u=>u.modelId===c.id&&u.cost===0)));
  const n=s.inventory.length; E.migrate(s); E.grantPassCars(s); assert.equal(n,s.inventory.length);
  assert(s.capacity>=n+E.reservedSlots(s));
  const removed=s.inventory.findIndex(u=>u.modelId===pass[0].id);s.inventory.splice(removed,1);

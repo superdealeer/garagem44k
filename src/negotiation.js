@@ -29,6 +29,7 @@ export function negotiationBounds(c,trade=offerTrade(c),carPrice=getItem(c.model
 // Recusar a entrada aumenta a pressão de caixa do comprador.
 export function chance(c,amount,boost=false,trade=offerTrade(c)) {
   if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(c.target)||c.target<=0) return 0;
+  if(c.tutorialDeal)return 100;
   const credit=tradeCredit(c);
   if(trade&&amount<credit)return 0;
   const p=profileFor(c), adverse=(amount/c.target-1)*100*(c.type==="sell"?1:-1)+(credit&&!trade?credit/c.target*65:0);
@@ -89,7 +90,7 @@ export function preferredModelId(p){
   return getItem(id)?id:null;
 }
 export function modelBonusPercent(p,modelId){
-  return modelId&&modelId===preferredModelId(p)?clamp(round(Number(p.exactBonus)||0),0,15):0;
+  return modelId&&modelId===preferredModelId(p)?clamp(round(Number(p.exactBonus)||0),0,p.tutorialDemo?100:15):0;
 }
 export const modelBonus=(p,modelId,amount)=>round(Math.max(0,Number(amount)||0)*modelBonusPercent(p,modelId)/100);
 

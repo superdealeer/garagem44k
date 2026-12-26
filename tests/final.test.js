@@ -67,7 +67,7 @@ test('miniaturas possuem identificador; anúncios reais expõem perfil público'
 test('migração de progresso antigo completa NPCs sem apagar saldo ou estoque',()=>{
  const s=E.newGame(),cash=s.cash,inventory=structuredClone(s.inventory);s.rivals=s.rivals.slice(0,20);E.migrate(s);
  assert.equal(s.rivals.length,105);assert.equal(s.cash,cash);assert.deepEqual(s.inventory,inventory);
- assert.equal(new Set(s.rivals.map(x=>x.id)).size,105);for(let l=0;l<7;l++)assert.equal(s.rivals.filter(r=>r.league===l).length,15);
+ assert.equal(new Set(s.rivals.map(x=>x.id)).size,105);assert(s.rivals.slice(20).every(r=>r.league===0));
  assert(JSON.stringify(s).length<800000);
 });
 test('Super Venda com troca dobra o recebimento sem duplicar o veículo de entrada',()=>{

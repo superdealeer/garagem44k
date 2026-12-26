@@ -9,11 +9,13 @@ export const AUCTION_RATE=.05;
 export const auctionFee=price=>Math.round(price*AUCTION_RATE);
 export function deliveryQuote(c,price=c.price){
  const value=Math.max(0,Number(price)||0);
- const minutes=Math.min(30,Math.max(2,Math.ceil(2+requiredLevel(c)*.36+Math.log10(1+value/50000)*3)));
+ const minutes=Math.min(300,Math.max(10,Math.ceil(10+290*Math.pow(Math.max(0,Math.min(1,(value-85000)/(125000000-85000))),.53))));
  return {fee:Math.max(450,Math.round(value*(value>=1500000?.022:value>=450000?.014:.009))),duration:minutes*60000};
 }
 export function auctionQuote(c,price){const freight=deliveryQuote(c,price);return {...freight,auction:auctionFee(price),license:licensing(c,price),total:price+auctionFee(price)+freight.fee+licensing(c,price)};}
-export const inTransit=s=>(s.transportTrips||[]).flatMap(t=>t.delivered?[]:t.cargo);
+export const activeCargo=s=>(s.transportTrips||[]).flatMap(t=>t.delivered?[]:t.cargo);
+export const inTransit=s=>[...activeCargo(s),...(s.deliveryEntitlements||[])];
+export const queueCount=s=>activeCargo(s).length;
 export const transitCount=s=>inTransit(s).length;
 export const transportDue=(s,now)=> (s.transportTrips||[]).some(t=>!t.delivered&&t.arrival<=now||t.delivered&&t.returnAt<=now);
 export function advanceTransport(s,now=Date.now()){
@@ -29,12 +31,21 @@ export function advanceTransport(s,now=Date.now()){
  }
  s.transportTrips=s.transportTrips.filter(t=>t.returnAt>now);
  s.transportHistory=s.transportHistory.slice(0,40);
+ // Benefícios de muitos carros não perdem unidades; apenas 15 ficam na fila de transporte.
+ if(s.deliveryEntitlements?.length){while(queueCount(s)<15&&s.deliveryEntitlements.length){const x=s.deliveryEntitlements.shift();schedule(s,x,getCarDuration(x),now);}}
+
  return count;
 }
-export function enqueueDelivery(s,unit,c,{source="Compra especial",price=c.price,fee=0,now=Date.now()}={}){
+const getCarDuration=x=>x.duration;
+export function enqueueDelivery(s,unit,c,{source="Compra especial",price=c.price,fee=0,now=Date.now(),grant=false}={}){
  advanceTransport(s,now);const {duration}=deliveryQuote(c,price);
  if(s.inventory.some(u=>u.id===unit.id)||inTransit(s).some(x=>x.unit.id===unit.id))throw Error("Unidade já registrada.");
  const cargo={unit,source,fee,duration};
+ if(queueCount(s)>=15){if(!grant)throw Error("Fila da cegonha cheia (15 veículos). Aguarde a próxima entrega.");(s.deliveryEntitlements??=[]).push(cargo);return {deferred:true};}
+ return schedule(s,cargo,duration,now);
+}
+function schedule(s,cargo,duration,now){
+ const unit=cargo.unit;
  const last=s.transportTrips.at(-1);
  // Janela de carregamento de 15 segundos. Após a partida não altera a rota.
  if(last&&!last.delivered&&now<last.start&&last.cargo.length<2){

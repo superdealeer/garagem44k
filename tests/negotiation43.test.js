@@ -40,8 +40,8 @@ test("entrada é debitada uma vez; recebimento, lucro, patrimônio e registro se
  const m=E.negotiationMetrics(s,c,c.offer,false,true);
  assert.equal(m.exchange,30000);assert.equal(m.customerDue,70000);
  assert.equal(m.cash,70000);assert.equal(m.margin,70000-u.cost);assert.equal(m.assetMargin,100000-u.cost);
- assert.match(negotiationDesk(s,c),/Cliente paga em dinheiro/);
- assert.match(negotiationDesk(s,c),/Entrada abatida/);
+ assert.match(negotiationDesk(s,c),/Valor restante/);
+ assert.match(negotiationDesk(s,c),/Valor do veículo de entrada/);
  assert.equal(E.negotiate(s,c.id,c.offer,true,false,{acceptCurrent:true}),true);
  assert.equal(s.cash-before,70000);assert.equal(s.profit-profit,m.margin);assert.equal(s.dailyProfit-daily,m.margin);
  assert.equal(c.cashReceived,70000);assert.equal(c.received,100000);

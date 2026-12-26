@@ -450,6 +450,7 @@ for(const [i,entry] of marchCars.entries()){
  const idx=cars.findIndex(c=>c.id===entry.id);if(idx===-1)cars.push(car);else cars[idx]=car;
 }
 cars.push(...empireCars);
+const dakar=cars.find(c=>c.id==="emp-custom-3");if(dakar){dakar.category="Exclusivo de eventos";dakar.collection="Exclusivo de eventos";}
 // Os dois modelos anteriormente sem data também ganham um lançamento automático.
 for(const c of cars.filter(c=>c.category==="Em breve")){c.releaseAt=SEASON_RELEASE;c.futureCategory=c.brand==="Ford"?"CarPass":"Esportivos";}
 for(const c of cars) { c.basePrice=c.price; c.baseMedia={...c.media}; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category,brand:c.brand,model:c.model,releaseAt:c.releaseAt||0,announceAt:c.announceAt||0,customRelease:!!c.customRelease,marketSchedule:{mode:"always"},launchPrice:null,normalPrice:c.basePrice,color:c.color||"",variantOf:null,variantVisibility:"visible",variantListed:false,levelRequired:c.levelRequired||null,fragments:c.fragments,segment:c.segment||c.category,collection:c.collection||c.category,categories:[...(c.categories||[])]}; }
@@ -527,6 +528,8 @@ const artOrder=[0,7,8,9,13,2];
 collectibles.forEach((c,i)=>{c.media={...c.media,render:i<4?{file:"assets/collection-premium.webp",index:[2,0,3,1][i],rows:2,cols:2}:{file:"assets/collection-3d.webp",index:artOrder[i],rows:4,cols:4},illustrative:true};});
 const extraCollection=[["Relógios","Relógio de alta relojoaria",180000,1],["Colecionáveis","Violino de concerto",110000,3],["Colecionáveis","Colar de diamantes",450000,4],["Colecionáveis","Barra de ouro",280000,5],["Colecionáveis","Obra de arte contemporânea",285000,6],["Colecionáveis","Globo histórico",23000,9],["Colecionáveis","Capacete de automobilismo",48000,10],["Colecionáveis","Jaqueta de corrida",12000,11],["Colecionáveis","Pasta executiva",19000,12],["Colecionáveis","Troféu de automobilismo",160000,14],["Colecionáveis","Escultura equestre",95000,15]];
 for(const [i,r] of extraCollection.entries())collectibles.push({id:"c"+(7+i),category:r[0],brand:r[0],model:r[1],price:r[2],media:{render:{file:"assets/collection-3d.webp",index:r[3],rows:4,cols:4},illustrative:true}});
+for(const [id,index] of [["c1",0],["c3",2],["c4",3],["c6",4]]){const c=collectibles.find(x=>x.id===id);c.media={...c.media,render:{file:"assets/collection-final-2026.webp",index,rows:2,cols:3},illustrative:true};}
+for(const [index,id] of ["c5","c7","c8","c9","c10","c11","c12","c13","c14","c15","c16","c17"].entries()){const c=collectibles.find(x=>x.id===id);c.media={...c.media,render:{file:"assets/collection-final-2026-b.webp",index,rows:3,cols:4},illustrative:true};}
 for(const c of collectibles)c.baseMedia={...c.media};
 export const items = [...cars, ...collectibles];
 const itemIndex=new Map(items.map(c=>[c.id,c]));
@@ -601,8 +604,8 @@ export const staffCatalog = [
   },
 ];
 export const packs = [
-  {id:"collector",name:"Super Colecionador",pistonCost:600000,collector:true},
-  {id:"dual",name:"44K Duplo · CarPass + Passe VIP",pistonCost:14000,pass:true,vip:true,fragments:2,megaphones:5},
+  {id:"collector",name:"Super Colecionador",price:149.90,collector:true},
+  {id:"dual",name:"44K Duplo · CarPass + Passe VIP",price:34.90,pass:true,vip:true,fragments:2,megaphones:5},
   {id:"ipva",name:"10 bônus IPVA",pistonCost:1800,ipvaTokens:10},
   {id:"super-sale",name:"5 Super Vendas",pistonCost:3000,superTokens:5},
   {id:"megaphone",name:"20 megafones",pistonCost:900,megaphones:20},
@@ -614,19 +617,19 @@ export const packs = [
   { id: "fragment100", name: "100 fragmentos", pistonCost: 50000, fragments: 100 },
   { id: "fragment500", name: "500 fragmentos", pistonCost: 250000, fragments: 500 },
 
-  { id: "vip", name: "Passe VIP", pistonCost: 6000, vip: true },
+  { id: "vip", name: "Passe VIP", price: 14.90, vip: true },
 
 
   {
     id: "club",
     name: "Super Concessionária",
-    pistonCost: 48000,
+    price: 24.90,
     club: true,
   },
   {
     id: "pass",
     name: "CarPass",
-    pistonCost: 10000,
+    price: 19.90,
     pass: true,
   },
 ];

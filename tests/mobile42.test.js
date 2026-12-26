@@ -30,7 +30,7 @@ test("4.2: estoque, mercado e leilão respeitam limite sem remover ações",()=>
  const original=s.inventory[0];s.inventory=Array.from({length:19},(_,i)=>({...original,id:"mobile-"+i}));
  const stock=market(s,"stock","Todas","",2,false,{},8,8);
  assert.match(stock,/data-quick-disclosure="stock-overview"/);assert.match(stock,/data-filter-scope="stock"/);
- assert.match(stock,/Página 2 de 3/);assert.equal((stock.match(/data-vehicle-key="stock:/g)||[]).length,8);
+ assert.match(stock,/data-action="market-more"/);assert.equal((stock.match(/data-vehicle-key="stock:/g)||[]).length,16);
  assert.match(stock,/data-action="advertise"/);assert.match(stock,/data-action="nav" data-page="transport"/);
  const html=market(s,"all","Todas","",1,false,{},8,8);
  assert((html.match(/data-vehicle-key="market:/g)||[]).length<=8);assert.match(html,/data-action="buy"/);

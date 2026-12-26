@@ -2,7 +2,9 @@
 
 **Versão de referência do inventário abaixo:** Black Edition / Spark 3.9.0
 
-**Versão atual:** [Spark 4.3 — Aurora legível](ATUALIZACAO-4.3.md), contraste, gesto estável e negociação com entrada.
+**Versão atual:** [Spark 6.0 — Final de 2026](ATUALIZACAO-6.0.md), com revisão de sincronização, experiência inicial, banco, mercado, coleções, pilotos, ranking e logística.
+
+**Versão anterior:** [Spark 4.3 — Aurora legível](ATUALIZACAO-4.3.md), contraste, gesto estável e negociação com entrada.
 
 **Spark 4.2 — Mobile:** filtros recolhidos, navegação e listas compactas. [Notas](ATUALIZACAO-4.2.md).
 **Atualização anterior:** [Spark 4.1 — Natal 2026](ATUALIZACAO-4.1.md), com logística, variantes, compra rápida, administração em categorias e tema claro.  

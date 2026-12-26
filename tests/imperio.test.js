@@ -1,3 +1,5 @@
+import {nextExhibition} from "../src/final-2026.js";
+import {cars as allCars,getItem as getCar} from "../src/catalog.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../src/engine.js";
@@ -21,12 +23,12 @@ test("Império: cota oito horas, VIP 25 e recuperação parcial em pistões",()=
 });
 test("Coleção reserva veículo; personagem preserva dados",()=>{
  const s=game(),u=s.inventory[0];execute(s,"empire",{op:"display",id:u.id});assert(u.displayed);assert.throws(()=>E.listAuction(s,u.id),/exposição/);execute(s,"empire",{op:"display",id:u.id});assert(!u.displayed);
- execute(s,"empire",{op:"avatar",name:"Piloto",helmet:"Azul",suit:"Branco"});assert.equal(s.empire.avatar.suit,"Branco");
+ execute(s,"empire",{op:"avatar",character:3,city:"Pelotas",state:"RS",country:"Brasil"});assert.equal(s.empire.avatar.character,3);assert.equal(s.empire.location.city,"Pelotas");
 });
 test("Banco: crédito limitado, parcelas e recebíveis sem misturar caixa",()=>{
  const s=game(),u=s.inventory[0],now=Date.now();const q=financeQuote({defaultRisk:0},100000,30);assert.equal(q.entry,30000);const before=s.cash;const limit=loanLimit(s);assert(limit>=1000);execute(s,"empire",{op:"loan",amount:1000});assert.equal(s.cash,before+1000);assert.equal(financials(s).debt,1120);
  const entry=createReceivable(s,{name:"NPC",defaultRisk:0},u,100000,30,now);assert.equal(entry,30000);assert(financials(s).receivables>70000);assert.equal(s.cash,before+1000);
- const old=financials(s).debt;advanceEmpire(s,now+12*3600000+10);assert(financials(s).debt<old);assert(s.empire.expenses.some(x=>x.kind.includes("IPVA")));
+ const old=s.empire.loans[0].remaining;advanceEmpire(s,now+12*3600000+10);assert(s.empire.loans[0].remaining<old);assert(s.empire.taxDue>0);execute(s,"empire",{op:"payTax"});assert.equal(s.empire.taxDue,0);assert(s.empire.expenses.some(x=>x.kind.includes("IPVA")));
 });
 test("Bolsa: preços determinísticos, carteira, IPO e caixas distintos",()=>{
  const s=game(),price=stockPrice("popular");assert(price>0);const before=s.cash;execute(s,"empire",{op:"stock",id:"popular",quantity:5,side:"buy"});assert.equal(s.empire.stocks.popular,5);assert(s.cash<before);assert(financials(s).equity>0);
@@ -34,10 +36,10 @@ test("Bolsa: preços determinísticos, carteira, IPO e caixas distintos",()=>{
 });
 test("Exposições: custo, veículo indisponível, correio de resultado único",()=>{
  const s=game();const now=Math.floor(Date.now()/3600000)*3600000+60000;
- const u=s.inventory[0],before=s.pistons,start=exhibitionSlot(now);
+ const u=s.inventory[0],before=s.pistons,start=exhibitionSlot(now);u.modelId=allCars.find(c=>c.brand===nextExhibition(now).brand).id;s.cash=1e9;
  empireCommand(s,{op:"exhibit",id:u.id},{...E,ensureQuota},now);s.empire.exhibitions[0].score=999999;
  const expoId=s.empire.exhibitions[0].id;
- advanceEmpire(s,start+30*60000);assert.equal(s.empire.exhibitions[0].rank,1);assert.equal(u.exhibition,undefined);assert.equal(s.pistons,before-100);
+ advanceEmpire(s,start+30*60000);assert.equal(s.empire.exhibitions[0].rank,1);assert(u.exhibition);advanceEmpire(s,s.empire.exhibitions[0].returnAt);assert.equal(u.exhibition,undefined);assert.equal(s.pistons,before-100);
  const m=s.empire.mail.find(m=>m.id==="expo-"+expoId);assert.deepEqual(m.reward,exhibitionReward(1));const cash=s.cash;mailAction(s,{},m.id,"claimMail",E.grantCampaignReward,start+30*60000);assert.equal(s.cash,cash+100000);assert.throws(()=>mailAction(s,{},m.id,"claimMail",E.grantCampaignReward,start+30*60000),/resgatado/);advanceEmpire(s,start+31*60000);assert.equal(s.empire.mail.filter(m=>m.id==="expo-"+expoId).length,1);
 });
 test("Funcionário: regra específica permite prejuízo em populares, não em luxo",()=>{

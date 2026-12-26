@@ -1,0 +1,19 @@
+/* Atualizações silenciosas: comparação de estado realmente visível, não do relógio
+   ou dos dados internos do motor. Preserva foco, formulários e rolagem. */
+export function screenFingerprint(s,page,world={},shared={},floating=null){
+ const screen=floating||page,inventory=(s.inventory||[]).map(u=>[u.id,u.modelId,u.condition,u.cleanliness,u.service,u.displayed,u.exhibition]);
+ const common=[s.cash,s.pistons,s.fragments,s.xp,s.vipUntil,s.pass,s.club,s.sales,s.purchases,s.capacity];
+ const data={sales:[s.proposals?.[0],s.proposals?.length,s.empire?.bulk,s.chat?.filter(c=>c.status==="open").length,s.profit],stock:[inventory,s.transportTrips],market:[world.catalog,Math.floor(Date.now()/600000)],auctions:[s.auctions,shared.listings],chat:[s.chat,shared.listings,shared.offers,s.ads],mail:[s.empire?.mail,s.mailRead,s.mailClaims,world.mail],transport:[s.transportTrips,s.transportHistory],events:[world.events,s.adminEventProgress,s.eventClaims,s.sales,s.revenue],bank:[s.empire?.loans,s.empire?.receivables,s.empire?.debt,s.empire?.taxDue,s.empire?.insured,s.empire?.finance],rewards:[s.claimed,s.missionRewards],collection:[inventory,s.empire?.collectionClaims],profile:[s.name,s.empire?.avatar,s.empire?.medals,s.collection],progression:[s.researchDone,s.researchActive],rank:[s.score,s.sales],salvage:[s.empire?.salvage],investigation:[s.empire?.investigations],store:[s.staff,s.ledger,s.bills],garage:[inventory,s.garageStyle],club:[s.purchasesSim]};
+ return JSON.stringify([screen,common,data[screen]||null]);
+}
+export function preserveScroll(root){
+ const sels=[".sidebar",".sidebar nav",".content",".admin-subnav",".floating-content",".deal-stock-list"];
+ return sels.map(sel=>{const el=root.querySelector(sel);return [sel,el?.scrollTop||0,el?.scrollLeft||0]});
+}
+export function restoreScroll(root,positions){for(const [sel,top,left] of positions){const el=root.querySelector(sel);if(el){el.scrollTop=top;el.scrollLeft=left;}}}
+export function parseMoney(v){return Number(String(v??"").trim().replace(/\.(?=\d{3}(?:\.|$))/g,"").replace(/\s/g,"").replace(",","."));}
+export function playerAvatar(index,name="Piloto"){
+ const n=Math.max(0,Math.min(5,Math.floor(Number(index)||0)));
+ return '<span class="pilot-portrait" role="img" aria-label="Avatar" style="--pilot-x:'+((n%3)*50)+'%;--pilot-y:'+Math.floor(n/3)*100+'%"></span>';
+}
+export function groupCategory(c){if(!c)return "regular";return c.category==="CarPass"?"pass":c.category==="VIP"?"vip":c.category==="Fragmentos"?"fragments":c.category==="Exclusivo de eventos"||c.eventOnly?"eventOnly":["Leilão","Supercoleção"].includes(c.category)?"auction":c.releaseAt&&c.releaseAt>Date.now()||c.category==="Em breve"?"upcoming":"regular";}

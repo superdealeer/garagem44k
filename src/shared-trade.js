@@ -31,7 +31,7 @@ function addVehicle(s,u,price,delivery=null){
   if(!u||!getItem(u.modelId))throw Error("Veículo de custódia inválido.");
   if(s.inventory.some(x=>x.id===u.id)||inTransit(s).some(x=>x.unit.id===u.id))throw Error("Esta unidade já está no estoque.");
   const unit={...clone(u),cost:price,acquired:Date.now()};
-  if(delivery)enqueueDelivery(s,unit,getItem(u.modelId),delivery);else s.inventory.push(unit);
+  if(delivery)enqueueDelivery(s,unit,getItem(u.modelId),{...delivery,grant:true});else s.inventory.push(unit);
   s.capacity=Math.max(s.capacity,s.inventory.length);
 }
 function sale(s,u,price){

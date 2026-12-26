@@ -1,3 +1,6 @@
+import {empirePage,empirePages} from "./empire-ui.js";
+import {PILOTS,leagueLabel,hash32} from "./final-2026.js";
+import {playerAvatar,groupCategory} from "./final-ui.js";
 import {eventOnly} from "./admin-events.js";
 import {quotaPanel,bulkPanel,marketTicker,empireLaunch} from "./empire-ui.js";
 import {listPage,listPager,disclosure} from "./list-ui.js";
@@ -67,83 +70,29 @@ export const nav = [
   ["sales", "$", "Vendas"],
   ["chat", "◉", "Marketplace"],
   ["market", "▦", "Mercado"],
-  ["stock","▤","Estoque"],
-  ["transport","🚛","Entregas"],
-  ["collection","◆","Coleção"],["bank","▣","Banco 44K & Bolsa"],["salvage","⚒","Ferro-velho"],["investigation","⌕","Investigação"],["exhibitions","★","Exposições"],["empirestaff","♟","Gestão da equipe"],["magnate","♜","Ranking Magnata"],["pilot","◎","Meu piloto"],
+  ["stock","▤","Minha Garagem"],
+  ["transport","🚛","Transporte"],
+  ["collection","◆","Coleção"],["bank","▣","Banco Central"],["salvage","⚒","Ferro-velho"],
   ["auctions", "⚒", "Leilão"],
-  ["store", "▤", "Minha loja"],
+  ["store", "▤", "Concessionária"],["staff","♟","Funcionários"],["bills","▧","Contas a pagar"],
   ["progression","◇","Evolução"],
   ["rank", "▥", "Ranking"],
   ["events", "◈", "Eventos"],
-  ["club", "✦", "Clube 44K"],
+  ["club", "✦", "Clube"],
   ["rewards", "♜", "Missões"],
   ["mail","✉","Correio"],
-  ["garage","▣","Showroom VIP"],
+  ["garage","▣","Garagem 3D"],
   ["profile", "◎", "Perfil"],
 ];
-export function landing() {
-  return (
-    '<main class="landing"><header class="landing-header"><a class="brand" href="./"><span class="logo">44</span><span>GARAGEM <b>44K</b><small>SIMULADOR AUTOMOTIVO</small></span></a><button class="btn outline" data-action="login">Entrar na minha conta ↗</button></header><section class="landing-hero"><div class="landing-text"><div class="eyebrow orange"><i class="live-dot"></i> SEU PRÓXIMO NEGÓCIO COMEÇA AQUI</div><h1>De uma vaga<br>ao seu <em>império.</em></h1><p>Compre, negocie e venda carros reais em uma economia simulada. Monte sua concessionária, encontre oportunidades e conquiste seu lugar entre os maiores.</p><div class="landing-actions">' +
-    btn("Começar minha garagem  →", "start", "", "primary large") +
-    btn("Já tenho uma conta", "login", "", "outline large") +
-    '</div><div class="landing-metrics"><div><strong>' + cars.length + '</strong><small>modelos do catálogo</small></div><div><strong>105</strong><small>lojas rivais virtuais</small></div><div><strong>R$ 125 mil</strong><small>capital inicial</small></div></div></div><div class="landing-image"><div class="image-note"><span class="live-dot"></span> SHOWROOM 44K · ECONOMIA VIRTUAL</div></div></section><section class="landing-footer"><div><h3>Negociação de veículos</h3><p>Aceite e dispense propostas com um gesto.</p></div><div><h3>Mercado dinâmico</h3><p>Veículos, troca, leilão e peças de coleção.</p></div><div><h3>Seu próprio ritmo</h3><p>Dispute sete divisões com lojas virtuais e outros jogadores.</p></div></section><footer class="landing-end">GARAGEM 44K <span>Economia virtual · concorrentes virtuais identificados · pacotes por atendimento manual.</span><span>Arte conceitual 3D · Garagem 44K</span></footer></main>'
-  );
+export function landing(registered=null) {
+ const tiles=[["emp-custom-2","Compre e venda","Negocie "+cars.length+" veículos, obtenha lucro ou prejuízo e evolua sua concessionária."],["emp-custom-extra-1","Super Carros","Superesportivos · Edição Limitada · Competição · CarPass · VIP · Clássicos."],["v143","Domine a competição","Ligas e divisões para você dominar e chegar ao pódio."]];
+ return '<main class="landing landing-final"><header class="landing-header"><a class="brand" href="./"><span class="logo">44K</span><span>GARAGEM <b>44K</b><small>SIMULADOR AUTOMOTIVO</small></span></a>'+btn("Entrar na minha conta ↗","login","","outline")+'</header><section class="landing-hero"><div class="landing-text"><div class="eyebrow">SEU PRÓXIMO NEGÓCIO <strong>COMEÇA AQUI</strong></div><h1>De uma vaga<br>ao seu <em>império.</em></h1><p>Compre, negocie e venda. Domine o mercado, construa sua garagem dos sonhos e conquiste o pódio.</p><div class="landing-actions">'+btn("Começar minha garagem  →","start","","primary large")+btn("Já tenho uma conta","login","","outline large")+'</div><div class="landing-metrics"><div><strong>+'+Math.floor(cars.length/100)*100+'</strong><small>veículos disponíveis no catálogo</small></div><div><strong>'+(registered==null?"105+":num(105+registered))+'</strong><small>'+ (registered==null?"rivais virtuais + jogadores":"competidores · "+num(registered)+" contas reais")+'</small></div><div><strong>Novos sistemas</strong><small>Banco • Bolsa • Ferro-velho • Exposições</small></div></div></div><div class="landing-image"><div class="image-note">SHOWROOM 44K · ECONOMIA VIRTUAL</div></div></section><section class="landing-footer game-features">'+tiles.map(([id,title,desc])=>'<article>'+img(getItem(id))+'<div><h2>'+title+'</h2><p>'+desc+'</p></div></article>').join("")+'</section><footer class="landing-end">GARAGEM 44K <span>Simulação · Gestão · Negociação · Colecionismo · Competição</span><span>Arte Conceitual 3D</span></footer></main>';
 }
-const intro = [
-  [
-    "NEGÓCIOS",
-    "Você escolhe a oportunidade.",
-    "Arraste os cartões para a esquerda para recusar ou para a direita para iniciar uma conversa. Cada cliente tem um orçamento e uma intenção diferentes.",
-    "v11",
-  ],
-  [
-    "NEGOCIAÇÃO",
-    "O risco faz parte do jogo.",
-    "Ofertas agressivas podem aumentar sua margem ou afastar o cliente. Ajuste valores, aceite trocas e veja a chance de fechamento mudar.",
-    "v12",
-  ],
-  [
-    "PRIMEIRO CAPITAL",
-    "R$ 125.000 para começar.",
-    "Além do caixa inicial, sua loja recebe dois veículos usados. Aprenda a negociar sem criar uma conta; depois, registre seu progresso.",
-    "v24",
-  ],
-];
+const intro=[["NEGÓCIOS","Você escolhe a oportunidade.","Deslize para dispensar ou atender cada cliente.","emp-custom-2"],["NEGOCIAÇÃO","O risco faz parte do jogo.","Ajuste o preço, compare o lucro e escolha sua estratégia.","v12"],["SEU IMPÉRIO","Construa uma lenda.","Eventos, exposições, Banco Central, Bolsa, financiamentos e muito mais.","v45"]];
 export function onboarding(step) {
-  const x = intro[step],
-    c = getItem(x[3]);
-  return (
-    '<main class="intro"><header>' +
-    btn("← Voltar", "intro-back", "", "outline") +
-    '<a class="brand"><span class="logo">44</span> GARAGEM 44K</a><span class="muted">0' +
-    (step + 1) +
-    ' / 03</span></header><div class="intro-grid"><div><div class="eyebrow orange">' +
-    x[0] +
-    "</div><h1>" +
-    x[1] +
-    "</h1><p>" +
-    x[2] +
-    '</p><div class="steps">' +
-    intro
-      .map((_, i) => '<i class="' + (i <= step ? "active" : "") + '"></i>')
-      .join("") +
-    "</div>" +
-    btn(
-      step === 2 ? "Abrir minha concessionária →" : "Continuar →",
-      "intro-next",
-      "",
-      "primary large",
-    ) +
-    '</div><div class="intro-card">' +
-    img(c) +
-    "<div><span>" +
-    x[0] +
-    "</span><h3>" +
-    esc(c.brand + " " + c.model) +
-    "</h3><strong>" +
-    compact(c.price) +
-    "</strong></div></div></div></main>"
-  );
+ const x=intro[step],c=getItem(x[3]);
+ const demo=step===0?'<div class="intro-demo swipe-demo"><span class="tag">CLIENTE · COMPRA</span><h2>Marina Duarte</h2>'+img(c)+'<p>Procura um esportivo · R$ 150 mil</p><div class="split"><b class="negative">← Dispensar</b><b class="positive">Atender →</b></div></div>':step===1?'<div class="intro-demo">'+[["Conservadora",90,3500],["Agressiva",42,29000]].map(([name,chance,profit])=>'<article class="demo-offer"><h3>'+name+'</h3><b>'+chance+'% de chance</b>'+progress(chance,100)+'<strong class="positive">+'+BRL(profit)+'</strong></article>').join("")+'</div>':'<div class="intro-demo">'+img(c)+'<div class="intro-systems"><b>🏆 Eventos</b><b>🏁 Exposições</b><b>🏦 Banco Central</b><b>📈 Bolsa</b></div></div>';
+ return '<main class="intro intro-final"><header>'+btn("← Voltar","intro-back","","outline")+'<a class="brand"><span class="logo">44K</span> GARAGEM 44K</a><span>0'+(step+1)+' / 03</span></header><div class="intro-grid"><div><div class="eyebrow">'+x[0]+'</div><h1>'+x[1]+'</h1><p>'+x[2]+'</p><div class="steps">'+intro.map((_,i)=>'<i class="'+(i<=step?"active":"")+'"></i>').join("")+'</div>'+btn(step===2?"Abrir minha concessionária →":"Continuar →","intro-next","","primary large")+'</div>'+demo+'</div></main>';
 }
 export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) {
   const readyEvents=eventList(s).some(e=>e.progress>=e.goal&&!s.eventClaims.includes(e.id))||cars.some(c=>launchActive(c)&&!(s.launchEvents?.[c.id]?.parts>=10));
@@ -151,7 +100,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
   const newEvent=typeof sessionStorage!=="undefined"&&sessionStorage.getItem("44k-event-seen")!==eventWindow().id;
   const chatCount = s.chat.filter((c) => c.status === "open").length;
   return (
-    '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44</span><span><span class="brand-name">GARAGEM <b>44K</b></span><small class="brand-tagline">CONCESSIONÁRIA 44K</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button><div class="side-section">GERENCIAMENTO</div><nav>' +
+    '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44K</span><span><span class="brand-name">GARAGEM <b>44K</b></span><small class="brand-tagline">CONCESSIONÁRIA 44K</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button><div class="side-section">GERENCIAMENTO</div><nav>' +
     [...nav.filter(n=>!["mail","transport"].includes(n[0])||user).map(n=>n),["favorites","♥","Favoritos"],...(privileged(role)?[["admin","⚙","Administração"]]:[])]
       .map(
         ([key, icon, label, extra], i) =>
@@ -171,13 +120,13 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
       )
       .join("") +
     '</nav><div class="side-bottom"><button class="nav-item install-game" data-action="install-app"><span class="nav-icon">↓</span><span class="nav-label">Instalar aplicativo</span></button><div class="side-division">' +
-    careerBadge(s)+tag(divisions[s.league||0]?.name||"Bronze","rank") +
+    careerBadge(s)+tag(leagueLabel(s.score),"rank") +
     "<b>" +
     num(s.score) +
     " pts</b>" +
     progress(s.score, divisions.find((d) => d.min > s.score)?.min || 15000) +
     '</div><button class="account-row" data-action="nav" data-page="profile">' +
-    avatar(s.name) +
+    playerAvatar(s.empire?.avatar?.character,s.name) +
     "<span><strong>" +
     esc(s.name) +
     "</strong><small>" +
@@ -197,7 +146,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
     "</div>"
   );
 }
-export function sales(s) { return (s.tutorialComplete?empireLaunch(s)+marketTicker()+quotaPanel(s):"")+salesDesk(s)+(s.tutorialComplete?bulkPanel(s):"")+(s.club?'<div class="panel auto-team"><b>Equipe de vendedores automática</b>'+btn(s.autoSales?"Pausar equipe":"Ativar equipe","auto-sales",'data-enabled="'+(!s.autoSales)+'"',"outline")+'</div>':""); }
+export function sales(s) { return salesDesk(s)+(s.tutorialComplete?quotaPanel(s)+marketTicker():"")+(s.club?'<div class="panel auto-team"><b>Equipe de vendedores automática</b>'+btn(s.autoSales?"Pausar equipe":"Ativar equipe","auto-sales",'data-enabled="'+(!s.autoSales)+'"',"outline")+'</div>':""); }
 export function chats(s, selected, tab = "messages",compactMode=false) {
   if (tab !== "messages") return socialBrowser(s, tab);
   let list = s.chat,
@@ -284,59 +233,39 @@ export function chats(s, selected, tab = "messages",compactMode=false) {
         ))
   );
 }
+function groupHeader(list,i,group,groups){const k=group(list[i]);return !i||group(list[i-1])!==k?'<h2 class="catalog-section" data-category-section="'+esc(k)+'">'+esc(groups.find(x=>x[0]===k)?.[1]||k)+'</h2>':"";}
 export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pageSize=12,stockSize=24) {
-  const tabs = [
-    ["all", "Mercado"],
-    ["stock", "Estoque (" + s.inventory.length + ")"],
-    ["pass", "CarPass"],
-    ["vip", "Passe VIP"],
-    ["fragments", "Fragmentos"],
-    ["upcoming", "Em breve"],
-    ["eventOnly", "Exclusivos de eventos"],
-    ["favorites","♥ Favoritos"],
-  ];
-  let top =
-    head(
-      tab==="stock"?"Meu estoque":"Mercado de veículos",
-      tab==="stock"?"Gerencie seus veículos e acompanhe as entregas.":"Encontre o próximo ativo da sua concessionária.",
-      tab==="stock"?btn("Comprar veículos","market-tab",'data-tab="all"',"outline"):btn("Ver meu estoque", "market-tab", 'data-tab="stock"', "outline"),
-    ) +
-    '<div class="tabs">' +
-    tabs
-      .map(([id, label]) =>
-        btn(
-          label,
-          "market-tab",
-          'data-tab="' + id + '"',
-          tab === id ? "active" : "ghost",
-        ),
-      )
-      .join("") +
-    "</div>";
-  if (tab === "stock") {
-    const inventory = sortVehicles(s.inventory.filter(u=>(!favoritesOnly || isFavorite(s,u.modelId))&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId));
-    const result=listPage(inventory,page,stockSize),reserved=reservedSlots(s);
+  const stock=tab==="stock"||tab.startsWith("stock:");
+  const groups=[["all","Todos"],["regular","Mercado"],["pass","CarPass"],["vip","VIP"],["fragments","Fragmentos"],["auction","Leilão"],["eventOnly","Eventos"],["upcoming","Em breve"],["favorites","♥ Favoritos"]];
+  const groupOf=c=>groupCategory(c);
+  const stockGroups=groups.filter(([k])=>k==="all"||s.inventory.some(u=>groupOf(getItem(u.modelId))===k)||k==="favorites");
+  const active=stock?(tab.split(":")[1]||"all"):tab;
+  let top=head(stock?"Minha Garagem":"Mercado de veículos",stock?"Organize os seus veículos, manutenção e transporte.":"Explore todos os canais e descubra seu próximo carro.")+
+    '<div class="tabs category-tabs">'+(stock?stockGroups:groups).map(([id,label])=>btn(stock&&id==="regular"?"Convencionais":label,"market-tab",'data-tab="'+(stock?"stock:"+id:id)+'"',active===id?"active":"ghost")).join("")+'</div>';
+  if (stock) {
+    const inventory = sortVehicles(s.inventory.filter(u=>(!favoritesOnly&&active!=="favorites" || isFavorite(s,u.modelId))&& (["all","favorites"].includes(active)||groupOf(getItem(u.modelId))===active)&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId)).sort(active==="all"?(a,b)=>groups.findIndex(x=>x[0]===groupOf(getItem(a.modelId)))-groups.findIndex(x=>x[0]===groupOf(getItem(b.modelId))):()=>0);
+    const result=active==="all"?listPage(inventory,1,stockSize*page):listPage(inventory,page,stockSize),reserved=reservedSlots(s);
     const capacity='<div class="summary-strip stock-capacity"><div><small>Capacidade</small><h2>'+(s.inventory.length+reserved)+' / '+s.capacity+'</h2><small>'+reserved+' em leilão / reserva / transporte</small></div>'+progress(s.inventory.length+reserved,s.capacity)+btn("Expandir loja","upgrade","","outline")+'</div>';
     return top+disclosure("stock-overview","Garagem e entregas",capacity+(s.tutorialComplete?transportSummary(s):""),(s.inventory.length+reserved)+" / "+s.capacity+" vagas","stock-overview")+
       filtersPanel("stock",f)+'<div class="vehicle-list-tools" data-list-start="stock">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+result.count+' veículos</span></div>'+
-      (inventory.length?'<div class="car-grid vehicle-flip-grid">'+result.rows.map(u=>stockVehicleCard(getItem(u.modelId),s,u)).join("")+'</div>'+listPager(result,"market-page"):
+      (inventory.length?'<div class="car-grid vehicle-flip-grid">'+result.rows.map((u,i)=>groupHeader(result.rows,i,x=>groupOf(getItem(x.modelId)),groups)+stockVehicleCard(getItem(u.modelId),s,u)).join("")+'</div>'+(active==="all"&&result.rows.length<inventory.length?btn("Carregar mais veículos","market-more",'data-page="'+(page+1)+'"',"outline load-more-catalog"):listPager(result,"market-page")):
         empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."));
 
   }
   if(tab==="upcoming")top+=disclosure("upcoming","Calendário de lançamentos",marchBanner(s)+launchBanner(s),"Ver campanhas");
   const category=customSegments.find(x=>x.name===f.category);
   if(category)top+='<div class="category-cover"><img src="'+esc(category.image||getBackground(category.background)?.file||"assets/hero-market.webp")+'" alt=""><div><h2>'+esc(category.name)+'</h2><p>'+esc(category.description||"")+'</p></div></div>';
-  let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>eventOnly(c)||!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="upcoming"?(c.category==="Em breve"||!availableAt(c,s)):tab==="favorites"?isFavorite(s,c.id):tab==="eventOnly"?eventOnly(c):tab==="all"&&eventOnly(c)?true:availableAt(c,s)&&(tab==="all"?!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes(c.category):tab==="pass"?c.category==="CarPass":tab==="fragments"?c.category==="Fragmentos":c.category==="VIP"));
+  let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>eventOnly(c)||!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="favorites"?isFavorite(s,c.id):tab==="all"||groupOf(c)===tab);
   if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
   data=sortVehicles(data.filter(c=>filtersMatch(c,f)||variantsOf(c,cars).some(v=>!variantHidden(v)&&!variantLocked(v)&&!v.variantListed&&filtersMatch(v,f))),f.sort);
-  if(tab!=="favorites"&&tab!=="upcoming")data=collapseColorCards(data);
-  const result=listPage(data,page,pageSize),count=result.count,visible=result.rows;
+  if(tab!=="favorites"&&tab!=="upcoming")data=collapseColorCards(data);if(tab==="all")data.sort((a,b)=>groups.findIndex(x=>x[0]===groupOf(a))-groups.findIndex(x=>x[0]===groupOf(b)));
+  const result=tab==="all"?listPage(data,1,pageSize*page):listPage(data,page,pageSize),count=result.count,visible=result.rows;
   let benefits="";
   if (tab === "pass")
     benefits +=
       '<div class="promo-banner pass-banner"><div><div class="eyebrow orange">TEMPORADA 01 · ACESSO ESPECIAL</div><h2>CarPass 44K</h2><p>Receba uma unidade de cada CarPass atual e de futuros lançamentos elegíveis. Cada benefício concede uma unidade por modelo.</p>' +
       btn(
-        s.pass ? "CarPass ativo" : "Resgatar CarPass · pistões",
+        s.pass ? "CarPass ativo" : "Adquirir CarPass",
         "pack",
         'data-id="pass"',
         "primary",
@@ -358,10 +287,10 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
     top + (benefits?disclosure("market-benefits:"+tab,"Benefícios e informações",benefits):"")+
     filtersPanel("market",f)+'<div class="vehicle-list-tools" data-list-start="market">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
     count + ' veículos</span></div><div class="car-grid vehicle-flip-grid">' +
-    visible.map(c=>marketVehicleCard(c,s)).join("") +
+    visible.map((c,i)=>groupHeader(visible,i,groupOf,groups)+marketVehicleCard(c,s)).join("") +
     "</div>" +
     (count
-      ? listPager(result,"market-page")
+      ? (tab==="all"&&visible.length<count?btn("Carregar mais veículos","market-more",'data-page="'+(page+1)+'"',"outline load-more-catalog"):listPager(result,"market-page"))
       : empty(
           "Nenhum modelo encontrado",
           "Altere os filtros para ver mais veículos.",
@@ -382,7 +311,7 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
   return (
     head(
       "Leilão ao vivo",
-      "Lotes exclusivos e veículos de lojistas. Disputas de 80% a 1.500% do valor-base.",
+      "Lotes exclusivos e veículos de lojistas. Disputas de 80% a 1.500% do valor-base (VIP: 110%–3.000%).",
       btn(
         "Anunciar meu veículo",
         "market-tab-go",
@@ -576,6 +505,7 @@ export function vipProgress(s){
  return '<section class="panel vip-progress"><h2>Passe VIP · '+(current?"Nível "+current:"Ganhe seu acesso")+'</h2><p>350 pontos por dia de atividade, creditados na próxima virada de meia-noite (BRT). Ativação válida por 30 dias. Acumule antes de resgatar.</p><strong>'+num(points)+' pontos VIP</strong><div class="vip-tier-grid">'+VIP_TIERS.map(t=>'<article><span class="eyebrow orange">NÍVEL '+t.level+'</span><h3>'+num(t.points)+' pontos</h3>'+progress(Math.min(points,t.points),t.points)+btn(current>=t.level?"Ativo":points>=t.points?"Ativar por 30 dias":"Acumular pontos","activate-vip",'data-level="'+t.level+'" '+(current>=t.level||points<t.points?"disabled":""),"primary")+'</article>').join("")+'</div></section>';
 }
 export function club(s, tab, role=null) {
+ if(tab==="all")return head("Clube 44K","Escolha sua categoria") + ["benefits","pistons","fragments","boosters","skins","decor","history"].map(t=>'<div class="club-category-section">'+club(s,t,role)+'</div>').join("");
   const tabs = [
     ["benefits", "Benefícios"],
     ["pistons", "Pistões"],
@@ -587,8 +517,8 @@ export function club(s, tab, role=null) {
   ];
   let top =
     head(
-      "Clube 44K",
-      "Adquira pistões pelo atendimento; resgate os demais benefícios com pistões.",
+      "Clube",
+      "Pacotes e pistões via atendimento. Peças, bônus e fragmentos em pistões.",
     ) +
     '<div class="tabs">' +
     tabs
@@ -822,11 +752,11 @@ export function profile(s, user, tab, category) {
         ].indexOf(s.activeDecor)
       : "") +
     '"><div class="profile-content">' +
-    avatar(s.name) +
+    playerAvatar(s.empire?.avatar?.character,s.name) +
     "<h1>" +
     esc(s.name) +
     "</h1><p>" +
-    tag(divisions[s.league||0]?.name||"Bronze","rank") +
+    tag(leagueLabel(s.score),"rank") +
     " " +
     num(s.score) +
     " pontos • nível " +
@@ -834,8 +764,8 @@ export function profile(s, user, tab, category) {
     "</p><h2>" +
     BRL(worth(s)) +
     "</h2><p>Patrimônio estimado</p>" +
-    btn("Editar nome da loja", "rename", "", "outline") +
-    '</div></div><div class="stat-grid">' +
+    btn("✎ Editar nome da loja", "rename", "", "outline")+btn("✎ Avatar e região","edit-pilot","","outline")+btn("Ver Garagem 3D","nav",'data-page="garage"',"outline") +
+    '</div></div><div class="profile-medals">'+(s.empire?.medals||[]).map(m=>'<span>🏅 '+esc(m)+'</span>').join("")+'</div><div class="stat-grid">' +
     stat("Vendas", s.sales, "Negócios concluídos") +
     stat("Compras", s.purchases, "Veículos adquiridos") +
     stat("Coleção", s.collection.length, "Itens de luxo") +
@@ -876,7 +806,7 @@ export function profile(s, user, tab, category) {
       ? "Sessão conectada: " + esc(user.email)
       : "Apenas o tutorial fica neste navegador.") +
     "</p>" +
-    btn("Como jogar", "replay-tutorial", "", "outline") +
+    btn("Vincular conta Google · +250 pistões", "link-google", "", "outline")+btn("Como jogar", "replay-tutorial", "", "outline") +
     " " +
     btn("Créditos das imagens", "credits", "", "outline") +
     "</div>"
@@ -934,11 +864,11 @@ export function auctionDetail(s, a) {
 // 44K Marketplace funciona como uma rede interna. Todo anúncio e lead pertence à simulação.
 const connectTabs=(tab)=>'<div class="connect-address"><span class="connect-lock">◈</span><span>marketplace.garagem44k.local / '+({messages:"mensagens",browse:"classificados",people:"perfis",ads:"publicidade",real:"jogadores"}[tab]||"feed")+'</span><span class="muted">REDE 44K</span></div><div class="tabs">'+[["messages","Mensagens"],["browse","Classificados"],["people","Perfis"],["ads","Meus anúncios & marketing"],["real","Jogadores reais"]].map(([id,label])=>btn(label,"connect-tab",'data-tab="'+id+'"',tab===id?"active":"ghost")).join("")+'</div>';
 export function socialBrowser(s,tab) {
-  const top=head("44K Marketplace","Explore perfis de lojistas, envie propostas e promova seu estoque.")+connectTabs(tab);
+  const top=head("44K Marketplace","Explore classificados, faça compras e anuncie se tiver Super Concessionária.",btn("Investigações","nav",'data-page="investigation"',"outline")+btn("Benefícios","marketplace-benefits","","primary"))+connectTabs(tab);
   if(tab==="real")return top;
   if(tab==="browse"){
     const listings=s.rivals.flatMap(r=>[...new Set(r.garage.map(u=>u.modelId))].slice(0,2).map(id=>({r,c:getItem(id)}))).filter(x=>x.c&&!["VIP","Supercoleção"].includes(x.c.category)).slice(0,36);
-    return top+'<div class="car-grid">'+listings.map(({r,c})=>carCard(c,'<div class="seller-line">'+avatar(r.owner)+'<div><b>'+esc(r.name)+'</b><small>Loja virtual · '+esc(r.style)+'</small></div>'+btn("Perfil","connect-profile",'data-id="'+r.id+'"',"outline small")+'</div>',btn("Fazer oferta","contact-listing",'data-rival="'+r.id+'" data-id="'+c.id+'"',"primary"))).join("")+'</div>';
+    return top+'<div class="car-grid">'+listings.map(({r,c})=>carCard(c,'<div class="seller-line">'+avatar(r.owner)+'<div><b>'+esc(r.name)+'</b><small>Loja virtual · '+esc(r.style)+'</small></div>'+btn("Perfil","connect-profile",'data-id="'+r.id+'"',"outline small")+'</div>',btn("Fazer oferta","contact-listing",'data-rival="'+r.id+'" data-id="'+c.id+'"',"primary")+btn("Investigar","investigate-model",'data-rival="'+r.id+'" data-id="'+c.id+'"',"outline"))).join("")+'</div>';
   }
   if(tab==="people")return top+'<div class="feature-grid">'+s.rivals.map(r=>'<article class="panel contact-card">'+avatar(r.owner)+'<h3>'+esc(r.name)+'</h3><p>'+esc(r.owner)+'</p>'+tag(r.style,"orange-tag")+'<div class="spec-grid"><div><small>Vendas</small><b>'+r.sales+'</b></div><div><small>Estoque</small><b>'+r.stock+'</b></div></div>'+btn("Abrir perfil","connect-profile",'data-id="'+r.id+'"',"primary")+'</article>').join("")+'</div>';
   return top+'<div class="promo-banner marketing-banner"><div><div class="eyebrow orange">44K MEDIA</div><h2>Transforme alcance em negócios.</h2><p>Escolha uma campanha, defina seu preço e converse com compradores interessados. Negocie com compradores do mundo virtual.</p>'+btn("Selecionar veículo","market-tab-go",'data-tab="stock"',"primary")+'</div>'+img(getItem("v24"))+'</div><div class="feature-grid">'+adPlans.map(p=>'<article class="panel"><h2>'+p.name+'</h2><p>'+num(p.reach)+' de alcance potencial</p><h3>'+BRL(p.cost)+'</h3><small>'+Math.round(p.duration/60000*10)/10+' min de duração</small></article>').join("")+'</div><div class="panel"><h2>Meus anúncios</h2>'+(s.ads.length?s.ads.map(a=>'<div class="transaction split"><div><strong>'+esc(getItem(a.modelId).model)+'</strong><small>'+BRL(a.asking)+' · '+num(a.views)+' visualizações · '+a.leads+' leads</small></div>'+tag(a.closed?"Encerrado":"Ativo",a.closed?"":"good")+'</div>').join(""):empty("Sem anúncios","Escolha um veículo do estoque e publique uma campanha."))+'</div>';
@@ -948,3 +878,6 @@ export function connectProfile(s,id){
  if(!r)return empty("Perfil indisponível","O vendedor não está mais na rede.");
  return '<div class="contact-profile">'+avatar(r.owner)+'<h1>'+esc(r.name)+'</h1><p>'+esc(r.owner)+' · '+esc(r.style)+' · '+tag("Loja virtual","good")+'</p><div class="spec-grid"><div><small>Vendas</small><b>'+r.sales+'</b></div><div><small>Reputação</small><b>'+r.score+'</b></div><div><small>Nível</small><b>'+r.level+'</b></div></div><h2>Anúncios ativos</h2><div class="car-grid">'+[...new Set(r.garage.map(u=>u.modelId))].filter(id=>!["VIP","Supercoleção"].includes(getItem(id).category)).map(id=>carCard(getItem(id),"",btn("Fazer oferta","contact-listing",'data-rival="'+r.id+'" data-id="'+id+'"',"primary"))).join("")+'</div></div>';
 }
+export function tutorialAuctions(s){return head("Leilões • prévia de elite","Demonstração: modelos raros com lances ilustrativos. Negócios reais após desbloquear Leilão.")+'<div class="car-grid">'+cars.filter(c=>eventOnly(c)||c.category==="Supercoleção"||c.price>5000000).sort((a,b)=>b.price-a.price).slice(0,12).map(c=>carCard(c,'<span class="tag">'+esc(c.category)+'</span><p>Lance demonstrativo '+BRL(Math.round(c.price*1.1))+'</p>','<button disabled class="btn outline">Apenas demonstração</button>')).join("")+'</div>';}
+export function tutorialMarketplace(s){return head("Seu primeiro anúncio","Escolha um veículo. Nesta demonstração você publica e fecha um anúncio de forma garantida.")+'<div class="car-grid">'+s.inventory.map(u=>carCard(getItem(u.modelId),'<p>Custo '+BRL(u.cost)+' · Oferta '+BRL(Math.round(Math.max(u.cost,getItem(u.modelId).price)*1.2))+'</p>',btn("Publicar e vender","tutorial-listing",'data-id="'+esc(u.id)+'"',"primary"))).join("")+'</div>';}
+export function tutorialRewards(s){return head("Missões e recompensas","Experimente as duas pistas. A demonstração não ativa o CarPass.")+'<div class="feature-grid">'+[["free","Trilha livre","R$ 10.000 + 5 pistões"],["premium","Trilha CarPass","R$ 15.000 + 10 pistões"]].map(([id,title,desc])=>'<article class="panel"><img class="tutorial-reward-art" src="assets/reward-fragment.webp" alt=""><h2>'+title+'</h2><h3>'+desc+'</h3>'+btn(s.tutorialClaims?.includes(id)?"Resgatado":"Resgatar","tutorial-claim",'data-id="'+id+'" '+(s.tutorialClaims?.includes(id)?"disabled":""),"primary")+'</article>').join("")+'</div>';}

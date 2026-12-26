@@ -30,10 +30,10 @@ test('preços determinísticos por intervalo, filtros e ordenação',()=>{
  const list=sortVehicles(cars);for(let i=1;i<list.length;i++)assert(list[i].year>list[i-1].year||list[i].year===list[i-1].year&&list[i].price>=list[i-1].price);
  assert(filtersMatch(c,{brand:c.brand,minYear:c.year,maxPrice:c.price}));assert(!filtersMatch(c,{minYear:c.year+1}));
 });
-test('liga tem quinze rivais por divisão e corte promove/rebaixa',()=>{
- const a=leagueRivals();assert.equal(a.length,105);for(let i=0;i<divisions.length;i++)assert.equal(a.filter(p=>p.league===i).length,15);
+test('liga começa em Bronze V para todos NPCs; corte legado continua válido',()=>{
+ const a=leagueRivals();assert.equal(a.length,105);assert(a.every(p=>p.league===0));
  const x={uid:'first',league:1,score:1e12,roundScore:1e12},y={uid:'last',league:1,score:-1,roundScore:-1};
- const cuts=leagueCuts([...a,x,y]);assert.equal(cuts.first,2);assert.equal(cuts.last,0);
+ const cuts=leagueCuts([...a,...Array.from({length:9},(_,i)=>({uid:"test"+i,virtual:true,league:1,score:100+i,roundScore:100+i})),x,y]);assert.equal(cuts.first,2);assert.equal(cuts.last,0);
  assert(rankingScore({sales:2,revenue:1e6,profit:1e5})>rankingScore({sales:3,revenue:10000,profit:0,defaults:1}));
 });
 test('API rejeita snapshots e compras de pacotes sem função privilegiada',()=>{

@@ -45,10 +45,10 @@ export function startResearch(s,id,now=Date.now()){
 export const rewardMultiplier=(s,now=Date.now())=>Number(s?.vipUntil||0)>now?1.3:1;
 
 // Conteúdo de entrada e desbloqueio progressivo de serviços.
-export const featureLevels={auctions:3,connect:5,fragments:7,vip:8};
+export const featureLevels={auctions:3,connect:1,fragments:7,vip:8};
 export function featureUnlocked(s,key,now=Date.now()){
  if(!s.tutorialComplete)return true;
- if(key==="connect"&&s.club)return true;
+ if(key==="connect")return true;
  if(key==="vip"&&Number(s.vipUntil||0)>now)return true;
  return careerLevel(s)>=(featureLevels[key]||1);
 }

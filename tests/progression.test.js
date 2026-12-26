@@ -15,12 +15,12 @@ test("carreira progressiva, gates e pesquisas com custo e conclusão única",()=
  s.xp=xpForLevel(5);assert.equal(careerLevel(s),5);assert(featureUnlocked(s,"connect"));assert(!featureUnlocked(s,"fragments"));
  let now=Date.now();const p=startResearch(s,"crm",now);assert.equal(techBonus(s,"chance"),0);assert(!finishResearch(s,p.end-1));assert(finishResearch(s,p.end));assert.equal(techBonus(s,"chance"),3);assert(!finishResearch(s,p.end+1));
 });
-test("somente pistões são comprados com reais e pacotes de benefícios debitam pistões",()=>{
- for(const p of packs)if(p.price)assert(p.pistons&&!p.pistonCost);
+test("pacotes premium via WhatsApp e itens virtuais por pistões",()=>{
  const s=E.newGame();s.pistons=100000;
- assert.throws(()=>E.buyPack(s,"pistons1"),/WhatsApp/);let p=packs.find(p=>p.id==="vip");E.buyPack(s,p.id);assert.equal(s.pistons,100000-p.pistonCost);assert(s.vipUntil>Date.now()+29*86400000);
+ for(const id of ["vip","pass","club"]){const p=packs.find(p=>p.id===id);assert(p.price&&!p.pistonCost);assert.throws(()=>E.buyPack(s,id),/WhatsApp/);}
+ assert.throws(()=>E.buyPack(s,"pistons4"),/WhatsApp/);
  assert.throws(()=>execute(s,"pack",{id:"pistons1"}),/WhatsApp/);
- s.pistons=0;assert.throws(()=>E.buyPack(s,"pass"),/insuficientes/);
+ const p=packs.find(p=>p.pistonCost&&!p.vip&&!p.pass);E.buyPack(s,p.id);assert.equal(s.pistons,100000-p.pistonCost);
 });
 test("temporada março: 8 renders, acesso antecipado, bônus único mesmo para membro duplo",()=>{
  const list=cars.filter(c=>c.season===3);assert.equal(list.length,8);assert.equal(getItem("v154").season,3);

@@ -13,7 +13,7 @@ export function mailAction(s,world,id,command,grant,now=Date.now()){
  s.mailRead??=[];s.mailClaims??=[];
  if(command==="claimMail"){
   if(s.mailClaims.includes(id)||!hasCampaignReward(m.reward))throw Error("Presente indisponível ou já resgatado.");
-  grant(s,m.reward);s.mailClaims.push(id);
+  grant(s,m.reward);if(m.reward?.carIds?.length)for(const carId of m.reward.carIds)grant(s,{carId,carQuantity:1});if(m.medal){const e=s.empire;e.collectionMedals??=[];if(!e.collectionMedals.includes(m.medal)){e.collectionMedals.push(m.medal);e.medals.push("Colecionador - "+m.medal);}}s.mailClaims.push(id);
  }
  if(!s.mailRead.includes(id))s.mailRead.push(id);
  return true;

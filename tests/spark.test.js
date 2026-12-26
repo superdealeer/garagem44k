@@ -164,8 +164,7 @@ test('loja: compra em pistões, entrega de teste admin, prêmio de evolução e 
  await assert.rejects(b.command('pack',{id:'pistons4'}),/WhatsApp/);
  await a.admin({operation:'resources',uid:'b',pistons:100000,xp:1000});
  await b.command('sync');const before=b.state.pistons;
- await b.command('purchasePack',{id:'vip'});assert.equal(b.state.pistons,before-6000);assert(b.state.vipUntil>Date.now()+29*DAY);
- await assert.rejects(b.command('purchasePack',{id:'vip'}),/ativo/);assert.equal(f.data.get('players/b').state.pistons,before-6000);
+ await assert.rejects(b.command('purchasePack',{id:'vip'}),/WhatsApp/);await b.command('purchasePack',{id:'ipva'});assert.equal(b.state.pistons,before-1800);assert(b.state.ipvaTokens>=10);assert.equal(f.data.get('players/b').state.pistons,before-1800);
  await assert.rejects(b.command('purchasePack',{id:'fragment6'}),/WhatsApp/);
  const cash=b.state.cash;await b.command('reward',{level:1,premium:false});assert(b.state.cash>cash);assert(b.state.claimed.includes('f1'));
  await assert.rejects(b.command('reward',{level:1,premium:false}),/já resgatada/);

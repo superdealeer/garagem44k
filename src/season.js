@@ -72,5 +72,5 @@ export function sortVehicles(rows,sort="year-price",get=x=>x){
 }
 export function filtersMatch(c,f={}) {
  const q=String(f.query||"").toLowerCase();
- return (!q||(c.brand+" "+c.model+" "+c.year).toLowerCase().includes(q))&&(!f.brand||c.brand===f.brand)&&(!f.category||vehicleGroups(c).includes(f.category))&&(!f.category2||vehicleGroups(c).includes(f.category2))&&(!f.collection||c.collection===f.collection)&&(!f.fuel||c.fuel===f.fuel)&&(!f.minYear||c.year>=Number(f.minYear))&&(!f.maxYear||c.year<=Number(f.maxYear))&&(!f.minPrice||c.price>=Number(f.minPrice))&&(!f.maxPrice||c.price<=Number(f.maxPrice));
+ return (!q||(c.brand+" "+c.model+" "+c.year).toLowerCase().includes(q))&&(!f.model||c.model.toLowerCase().includes(String(f.model).toLowerCase()))&&(!f.segment||c.segment===f.segment)&&(!f.minPower||c.power>=Number(f.minPower))&&(!f.maxPower||c.power<=Number(f.maxPower))&&(!f.brand||c.brand===f.brand)&&(!f.category||vehicleGroups(c).includes(f.category))&&(!f.category2||vehicleGroups(c).includes(f.category2))&&(!f.collection||c.collection===f.collection)&&(!f.fuel||c.fuel===f.fuel)&&(!f.minYear||c.year>=Number(f.minYear))&&(!f.maxYear||c.year<=Number(f.maxYear))&&(!f.minPrice||c.price>=Number(f.minPrice))&&(!f.maxPrice||c.price<=Number(f.maxPrice));
 }

@@ -1,3 +1,4 @@
+import {advanceTransport} from "./transport.js";
 import {eventOnly} from "./admin-events.js";
 import {empireCommand,availableUnit} from "./empire.js";
 import { startResearch } from "./progression.js";
@@ -21,7 +22,7 @@ export function execute(s,command,args={},role=null){
    case "reject":return E.discard(s,id(args.id));
    case "accept":return E.acceptProposal(s,id(args.id)).id;
    case "selectUnit":return E.selectNegotiationUnit(s,id(args.id),id(args.unit)).id;
-   case "negotiate":return E.negotiate(s,id(args.id),amount(args.amount),args.trade===true,false,{acceptCurrent:args.acceptCurrent===true,boost:args.boost===true,superSale:args.superSale===true,finance:args.finance===true,down:Number(args.down),warranty:args.warranty===true});
+   case "negotiate":return E.negotiate(s,id(args.id),amount(args.amount),args.trade===true,false,{acceptCurrent:args.acceptCurrent===true,boost:args.boost===true,superSale:args.superSale===true,finance:args.finance===true,down:Number(args.down),installments:Number(args.installments),warranty:args.warranty===true});
    case "closeChat":return E.closeChat(s,id(args.id));
    case "chat":return E.chatMessage(s,id(args.id),String(args.text||"").slice(0,300));
    case "contact":return E.contactListing(s,id(args.rival),id(args.id)).id;
@@ -62,6 +63,7 @@ export function adminEdit(s,args,role){
  if(!staffRole(role))throw Error("Permissão insuficiente.");
  switch(args.operation){
   case "pack":return E.simPurchase(s,id(args.pack));
+  case "completeTransport":{const t=(s.transportTrips||[]).find(x=>x.id===args.trip);if(!t||t.delivered)throw Error("Viagem indisponível.");if(t!==s.transportTrips.find(x=>!x.delivered))throw Error("Conclua a primeira viagem da fila.");t.arrival=Date.now();advanceTransport(s,Date.now());return;}
   case "resources":for(const k of ["cash","pistons","fragments","level","capacity","xp","score","megaphones","ipvaTokens","superTokens","vipPoints","tuningParts"])if(args[k]!==""&&args[k]!=null)s[k]=amount(args[k]);s.capacity=Math.max(s.capacity,s.inventory.length+E.reservedSlots(s));return;
   case "addCar":{const c=getItem(id(args.model));if(!cars.includes(c)||eventOnly(c))throw Error("Modelo exclusivo de eventos ou inválido.");const n=amount(args.quantity);if(n<1||n>50)throw Error("Quantidade entre 1 e 50.");for(let i=0;i<n;i++)E.deliverGrant(s,c,"Entrega administrativa");s.capacity=Math.max(s.capacity,s.inventory.length+E.reservedSlots(s));return;}
   case "removeCar":{const idx=s.inventory.findIndex(u=>u.id===args.unit);if(idx<0)throw Error("Unidade indisponível.");s.inventory.splice(idx,1);E.fillProposals(s);return;}
