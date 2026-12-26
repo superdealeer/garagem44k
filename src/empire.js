@@ -1,4 +1,5 @@
-import {collectionModels,collectionReward,collectionStamp,nextExhibition,taxValue,insurancePricing,insurancePremium,financeConfig,PILOTS,publicLocation,launchMail,UPDATE_ID,hash32} from "./final-2026.js";
+import {RELEASE_NEWS} from "./release-news.js";
+import {collectionModels,collectionReward,collectionStamp,nextExhibition,taxValue,insurancePricing,insurancePremium,financeConfig,PILOTS,publicLocation,launchMail,hash32} from "./final-2026.js";
 import {eventOnly} from "./admin-events.js";
 /* Império 44K — economia virtual, estado persistido no documento do jogador. */
 import {cars,getItem,regularCars} from "./catalog.js";
@@ -25,7 +26,15 @@ export const debtValue=s=>(s.empire?.debt||0)+(s.empire?.taxDue||0)+(s.empire?.l
 export const empireNet=s=>equityValue(s)+receivableValue(s)-debtValue(s)+(s.empire?.salvage||[]).reduce((n,u)=>n+u.cost,0);
 export function financials(s){const held=(s.transportTrips||[]).filter(t=>!t.delivered).flatMap(t=>t.cargo).reduce((n,x)=>n+round((getItem(x.unit.modelId)?.price||0)*x.unit.condition/100),0)+(s.auctions||[]).filter(a=>!a.settled&&(a.seller==="player"||a.leader==="player")).reduce((n,a)=>n+(a.seller==="player"?a.base:a.bid),0)+(s.sharedReservations||[]).reduce((n,r)=>n+(r.vehicle?round((getItem(r.vehicle.modelId)?.price||0)*r.vehicle.condition/100):r.price||0),0)+(s.collection||[]).reduce((n,x)=>n+(getItem(x.modelId)?.price||0),0);const base=stockValue(s)+held;return {cash:s.cash,stock:base,equity:equityValue(s),receivables:receivableValue(s),debt:debtValue(s),net:s.cash+base+empireNet(s)-(s.bills||0)};}
 export function addExpense(s,kind,value,now=Date.now()){const e=empireState(s,now);e.expenses.unshift({kind,value:round(value),at:now});e.expenses=e.expenses.slice(0,80);}
-export function localMail(s,title,body,reward={},now=Date.now(),key=id()){const e=empireState(s,now);if(e.mail.some(m=>m.id===key)||key===UPDATE_ID&&e.finalUpdateMail)return;if(key===UPDATE_ID)e.finalUpdateMail=true;e.mail.unshift({id:key,title,body,type:"Anúncio",start:now,end:now+365*24*H,createdAt:now,reward});e.mail=e.mail.slice(0,150);}
+export function localMail(s,title,body,reward={},now=Date.now(),key=id()){const e=empireState(s,now);if(e.mail.some(m=>m.id===key))return;e.mail.unshift({id:key,title,body,type:"Anúncio",start:now,end:now+365*24*H,createdAt:now,reward});e.mail=e.mail.slice(0,150);}
+// Cada publicação possui um identificador distinto; histórico separado do correio
+// para que a nota não volte a aparecer se mensagens antigas forem removidas.
+export function releaseNotice(s,news=RELEASE_NEWS,now=Date.now()){
+ const e=empireState(s,now);e.releaseNotices??=e.finalUpdateMail?["patch-2026-final-60"]:[];
+ if(!news?.id||e.releaseNotices.includes(news.id))return;
+ localMail(s,news.title,news.body,{},now,news.id);
+ e.releaseNotices.push(news.id);e.releaseNotices=e.releaseNotices.slice(-200);
+}
 function debitOrDebt(s,amount){const e=empireState(s);const paid=Math.min(s.cash,amount);s.cash-=paid;e.debt+=Math.max(0,amount-paid);}
 export function scoreProfile(c){const risk=c.defaultRisk||0;return risk<=2?{name:"Aprovado Ouro",rate:.06,risk:.015}:risk<=8?{name:"Risco médio",rate:.12,risk:.12}:{name:"Alto risco",rate:.22,risk:.28};}
 export function financeQuote(c,amount,down=30,count=6){const p=scoreProfile(c),entry=round(amount*clamp(Number(down)||30,1,99)/100),total=round((amount-entry)*(1+p.rate)),n=clamp(Math.floor(Number(count)||6),1,14);return {...p,entry,total,installment:Math.ceil(total/n),count:n,final:entry+total};}
@@ -81,7 +90,7 @@ export function advanceEmpire(s,now=Date.now()){
  if(!e.founder&&careerLevel(s)>=20){e.stocks.popular=(e.stocks.popular||0)+Math.floor(5000/stockPrice("popular",now));e.founder=true;localMail(s,"Cliente Fundador","Você recebeu aproximadamente R$ 5.000 em ações virtuais da Pátio Popular.",{},now);}
  for(const [threshold,label] of [[1000000,"Magnata Bronze"],[10000000,"Magnata Gold"],[100000000,"Magnata Black"]])if(financials(s).net>=threshold&&!e.medals.includes(label)){e.medals.push(label);if(label!=="Magnata Bronze"){s.decor??=[];if(!s.decor.includes(label))s.decor.push(label);}localMail(s,"Troféu "+label,"Seu patrimônio líquido atingiu uma nova marca.",{},now);}
  if(financials(s).net<0&&!e.insolventSince)e.insolventSince=now;else if(financials(s).net>=0)e.insolventSince=null;
- localMail(s,"Garagem 44K • Final 2026","Nova apresentação e tutorial, negociações claras, mercado e garagem separados, logística, banco, coleções, exposições e interface estável.",{},now,UPDATE_ID);
+ releaseNotice(s,RELEASE_NEWS,now);
  for(const event of s.adminEvents||[])if(event.start<=now&&now<event.end)localMail(s,"Evento iniciado • "+event.title,event.description||"Acesse Eventos para conferir as metas e recompensas.",{},now,"event-start-"+event.id);
  const expo=nextExhibition(now);if(expo.start-now<=30*60000){localMail(s,"Convite • "+expo.title,expo.venue+" · "+expo.location+" · inscrições até "+new Date(expo.cut).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+". Aceite o convite e economize 50% no frete.",{},now,"invite-"+expo.id);const m=e.mail.find(x=>x.id==="invite-"+expo.id);if(m){m.exhibition=expo;m.end=expo.cut;}}
  launchMail(s,now,localMail);

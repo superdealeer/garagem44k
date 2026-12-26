@@ -5,7 +5,7 @@ import {eventOnly} from "./admin-events.js";
 import {auctionNPCAllowed,releaseAt,activeVIP} from "./season.js";
 export const DAY=86400000,HOUR=3600000,HALF_DAY=12*HOUR;
 export const FINAL_RELEASE=Date.parse("2026-12-26T00:00:00-03:00");
-export const UPDATE_ID="patch-2026-final-60";
+export { RELEASE_NEWS } from "./release-news.js";
 export const hash32=v=>{let h=2166136261;for(const c of String(v))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 export const money=Math.round;
 export function collectionModels(brand,now=Date.now()){return cars.filter(c=>c.brand===brand&&!variantHidden(c)&&!variantLocked(c)&&(!releaseAt(c)||releaseAt(c)<=now));}

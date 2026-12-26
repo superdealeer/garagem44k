@@ -35,3 +35,18 @@ test("6.0: telas geram HTML, packs reais e marketplace disponível",()=>{
  assert.match(V.landing(),/COMEÇA AQUI/);assert.match(V.onboarding(0),/Dispensar/);assert.match(V.market(s,"stock:all","Todas","",1),/Garagem/);
  assert(packs.find(p=>p.id==="vip").price);assert(packs.find(p=>p.id==="club").price===24.9);
 });
+
+test("correio: nova publicação é entregue uma vez, mesmo após remoção das antigas",async()=>{
+ const {releaseNotice,empireState}=await import("../src/empire.js");
+ const s={};const e=empireState(s);
+ e.finalUpdateMail=true;
+ releaseNotice(s,{id:"patch-2026-final-60",title:"Antiga",body:"antiga"},100);
+ assert.equal(e.mail.length,0);
+ const news={id:"deployment-1",title:"Nova",body:"mudanças"};
+ releaseNotice(s,news,100);releaseNotice(s,news,200);
+ assert.equal(e.mail.length,1);
+ e.mail=[];
+ releaseNotice(s,news,300);assert.equal(e.mail.length,0);
+ releaseNotice(s,{id:"deployment-2",title:"Nova 2",body:"correção"},400);
+ assert.equal(e.mail.length,1);assert.equal(e.mail[0].id,"deployment-2");
+});

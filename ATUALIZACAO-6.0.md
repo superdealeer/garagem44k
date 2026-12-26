@@ -25,7 +25,7 @@
 | Piloto e perfil | Seis retratos renderizados, edição no avatar, região pública opcional. Imagens de colecionáveis redesenhadas em WebP, contraste. |
 | Evolução | Compras, vendas, lucro, veículos liberados/próximos e recursos, pesquisas existentes. |
 | Clube | Painel flutuante, agrupamento por categoria, itens virtuais em pistões, pacotes premium e pistões por WhatsApp; VIP R$14,90, CarPass R$19,90, duplo R$34,90, Super Concessionária R$24,90, Super Colecionador R$149,90. Os benefícios continuam com as regras anteriores de validade/entrega. |
-| Correio | Nota 6.0 idempotente, evento, convites e avisos de estreia 15/10 dias; presente de estreia resgatável por uma hora após entrar; preservadas exclusividades e presentes prévios de passe. Cada nova versão deve incrementar UPDATE_ID e atualizar o texto da nota no código. |
+| Correio | Nota 6.0 idempotente, evento, convites e avisos de estreia 15/10 dias; presente de estreia resgatável por uma hora após entrar; preservadas exclusividades e presentes prévios de passe. O deploy gera automaticamente uma nota por commit publicado, com os títulos dos commits recentes, e invalida o cache do PWA. A nota é enviada uma vez por publicação ao atualizar o estado da conta. |
 | Garagem 3D | Cena em perspectiva com até 10 renders dos carros mais valiosos possuídos, personalização e acesso pelo perfil público. Não são malhas 3D interativas; carros não têm rotação física. |
 | Legibilidade e desempenho | Controle de reconstruções de fundo, cache PWA versão 60, imagens compactas, busca/filtros retráteis e carregamento incremental. |
 
