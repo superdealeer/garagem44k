@@ -50,7 +50,7 @@ with sync_playwright() as p:
     # disparava o listener de responsividade do tutorial, que pode reconstruir
     # a tela de cadastro depois da montagem do HTML de teste (corrida de eventos).
     page.close()
-    for w in [1440,390,360]:
+    for w in [1440,390,360,320]:
       page=browser.new_page(viewport={'width':w,'height':900 if w==1440 else 844},has_touch=True)
       page.on('pageerror',lambda err:errors.append(str(err)))
       page.route('**/src/vendor/firebase/**',lambda route:route.abort())
@@ -81,6 +81,13 @@ with sync_playwright() as p:
         if screen=='sales':
           assert page.locator('[data-preferred-model]').is_visible()
           assert page.locator('.preference-art [data-model-image]').is_visible()
+          assert page.get_by_role('button',name='Encontrar modelo',exact=False).is_visible()
+          name=page.locator('#swipe-card .request-name h2').bounding_box()
+          assert name['width']>80 and name['height']<100,(w,name)
+          if w<=720:
+            assert page.locator('.mobile-menu').is_visible()
+            assert page.locator('.mobile-menu-badge').is_visible()
+            assert page.locator('.mobile-menu > span').first.evaluate('e=>getComputedStyle(e).color')=='rgb(255, 255, 255)'
         if screen=='rewards':
           row=page.locator('.mission-track-row').first
           assert row.locator('.mission-free').is_visible() and row.locator('.mission-premium').is_visible()
@@ -122,6 +129,6 @@ with sync_playwright() as p:
     pwa.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/')+'?pwa-test=1',wait_until='domcontentloaded')
     pwa.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
     pwa.evaluate("async()=>{await fetch('./assets/logo.svg');}")
-    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-601')).match('./assets/logo.svg'))",timeout=15000)
-    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-601')")
+    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-610')).match('./assets/logo.svg'))",timeout=15000)
+    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-610')")
     browser.close()

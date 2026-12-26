@@ -95,10 +95,11 @@ export function onboarding(step) {
  return '<main class="intro intro-final"><header>'+btn("← Voltar","intro-back","","outline")+'<a class="brand"><span class="logo">44K</span> GARAGEM 44K</a><span>0'+(step+1)+' / 03</span></header><div class="intro-grid"><div><div class="eyebrow">'+x[0]+'</div><h1>'+x[1]+'</h1><p>'+x[2]+'</p><div class="steps">'+intro.map((_,i)=>'<i class="'+(i<=step?"active":"")+'"></i>').join("")+'</div>'+btn(step===2?"Abrir minha concessionária →":"Continuar →","intro-next","","primary large")+'</div>'+demo+'</div></main>';
 }
 export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) {
-  const readyEvents=eventList(s).some(e=>e.progress>=e.goal&&!s.eventClaims.includes(e.id))||cars.some(c=>launchActive(c)&&!(s.launchEvents?.[c.id]?.parts>=10));
-  const readyRewards=Array.from({length:Math.min(MAX_REWARD_LEVEL,Math.floor(s.xp/100))},(_,i)=>i+1).some(i=>!s.claimed.includes("f"+i)||s.pass&&!s.claimed.includes("p"+i));
+  const readyEvents=eventList(s).filter(e=>e.progress>=e.goal&&!s.eventClaims.includes(e.id)).length+cars.filter(c=>launchActive(c)&&!(s.launchEvents?.[c.id]?.parts>=10)).length;
+  const readyRewards=Array.from({length:Math.min(MAX_REWARD_LEVEL,Math.floor(s.xp/100))},(_,i)=>i+1).reduce((n,i)=>n+Number(!s.claimed.includes("f"+i))+Number(!!s.pass&&!s.claimed.includes("p"+i)),0);
   const newEvent=typeof sessionStorage!=="undefined"&&sessionStorage.getItem("44k-event-seen")!==eventWindow().id;
   const chatCount = s.chat.filter((c) => c.status === "open").length;
+  const notices=chatCount+Number(mailUnread||0)+(readyEvents+Number(newEvent))+Number(readyRewards)+transitCount(s);
   return (
     '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44K</span><span><span class="brand-name">GARAGEM <b>44K</b></span><small class="brand-tagline">CONCESSIONÁRIA 44K</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button><div class="side-section">GERENCIAMENTO</div><nav>' +
     [...nav.filter(n=>!["mail","transport"].includes(n[0])||user).map(n=>n),["favorites","♥","Favoritos"],...(privileged(role)?[["admin","⚙","Administração"]]:[])]
@@ -131,7 +132,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
     esc(s.name) +
     "</strong><small>" +
     (user ? "Conta registrada" : "Sessão visitante") +
-    '</small></span><span>›</span></button>'+(role==='admin'?'<a class="studio-side-link" href="studio.html" target="_blank" rel="noopener">✦ Studio 44K ↗</a>':"")+'</div></aside><button type="button" class="menu-scrim" data-action="toggle-menu" aria-label="Fechar menu"></button><section class="workspace" data-screen="' + esc(page) + '"><header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu" aria-expanded="false">☰</button><div class="breadcrumb">Minha garagem <span>/</span> ' +
+    '</small></span><span>›</span></button>'+(role==='admin'?'<a class="studio-side-link" href="studio.html" target="_blank" rel="noopener">✦ Studio 44K ↗</a>':"")+'</div></aside><button type="button" class="menu-scrim" data-action="toggle-menu" aria-label="Fechar menu"></button><section class="workspace" data-screen="' + esc(page) + '"><header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu" aria-expanded="false"><span aria-hidden="true">☰</span>'+(notices?'<span class="mobile-menu-badge" aria-label="'+notices+' notificações">'+(notices>99?"99+":notices)+'</span>':"")+'</button><div class="breadcrumb">Minha garagem <span>/</span> ' +
     '<span class="breadcrumb-label">'+esc(nav.find((n) => n[0] === page)?.[2]||({favorites:"Favoritos",admin:"Administração"}[page])||"")+'</span>' +
     '</div><div class="top-balances"><div><small>DINHEIRO</small><strong id="top-cash">' +
     compact(s.cash) +
@@ -255,10 +256,11 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
   if(tab==="upcoming")top+=disclosure("upcoming","Calendário de lançamentos",marchBanner(s)+launchBanner(s),"Ver campanhas");
   const category=customSegments.find(x=>x.name===f.category);
   if(category)top+='<div class="category-cover"><img src="'+esc(category.image||getBackground(category.background)?.file||"assets/hero-market.webp")+'" alt=""><div><h2>'+esc(category.name)+'</h2><p>'+esc(category.description||"")+'</p></div></div>';
-  let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>eventOnly(c)||!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="favorites"?isFavorite(s,c.id):tab==="all"||groupOf(c)===tab);
+  let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>eventOnly(c)||!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="favorites"?isFavorite(s,c.id):tab==="all"||tab==="upcoming"&&releaseAt(c)>Date.now()||groupOf(c)===tab);
+  if(f.requestMode)data=cars.filter(c=>!variantHidden(c)&&!variantLocked(c)&&!eventOnly(c)&&marketListed(c)&&!purchaseBlock(c,s)&&filtersMatch(c,f));
   if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
-  data=sortVehicles(data.filter(c=>filtersMatch(c,f)||variantsOf(c,cars).some(v=>!variantHidden(v)&&!variantLocked(v)&&!v.variantListed&&filtersMatch(v,f))),f.sort);
-  if(tab!=="favorites"&&tab!=="upcoming")data=collapseColorCards(data);if(tab==="all")data.sort((a,b)=>groups.findIndex(x=>x[0]===groupOf(a))-groups.findIndex(x=>x[0]===groupOf(b)));
+  data=sortVehicles(data.filter(c=>filtersMatch(c,f)||!f.requestMode&&variantsOf(c,cars).some(v=>!variantHidden(v)&&!variantLocked(v)&&!v.variantListed&&filtersMatch(v,f))),f.sort);
+  if(!f.requestMode&&tab!=="favorites"&&tab!=="upcoming")data=collapseColorCards(data);if(tab==="all")data.sort((a,b)=>groups.findIndex(x=>x[0]===groupOf(a))-groups.findIndex(x=>x[0]===groupOf(b)));
   const result=tab==="all"?listPage(data,1,pageSize*page):listPage(data,page,pageSize),count=result.count,visible=result.rows;
   let benefits="";
   if (tab === "pass")
@@ -285,7 +287,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
       "</div>";
   return (
     top + (benefits?disclosure("market-benefits:"+tab,"Benefícios e informações",benefits):"")+
-    filtersPanel("market",f)+'<div class="vehicle-list-tools" data-list-start="market">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
+    (f.requestMode?'<div class="client-filter-banner"><b>Modelos compatíveis com o cliente</b><span>Requisitos e faixa de preço aplicados.</span>'+btn("Limpar busca","clear-filters",'data-scope="market"',"outline small")+'</div>':"")+filtersPanel("market",f)+'<div class="vehicle-list-tools" data-list-start="market">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
     count + ' veículos</span></div><div class="car-grid vehicle-flip-grid">' +
     visible.map((c,i)=>groupHeader(visible,i,groupOf,groups)+marketVehicleCard(c,s)).join("") +
     "</div>" +

@@ -1,5 +1,6 @@
+import {segmentsFor} from "./vehicle-traits.js";
 export function vehicleGroups(c={}){
- const groups=new Set([c.category,c.segment,c.collection,...(c.categories||[])].filter(Boolean));
+ const groups=new Set([c.category,c.segment,c.collection,...segmentsFor(c),...(c.categories||[])].filter(Boolean));
  if(c.fuel==="Elétrico")groups.add("Elétricos");
  if((c.editableBasePrice??c.basePrice??c.price)>=450000)groups.add("Luxo");
  if((c.editableBasePrice??c.basePrice??c.price)>=1500000)groups.add("Exóticos");

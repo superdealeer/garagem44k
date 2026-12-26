@@ -1,3 +1,4 @@
+import {criteriaMatch,segmentOf,transmissionOf,accelerationSeconds} from "./vehicle-traits.js";
 import {eventOnly} from "./admin-events.js";
 /* Regras puras para a mesa de negociação. Valores e perfis são balanceamento
    fictício do jogo, não informações financeiras nem tributárias reais. */
@@ -64,6 +65,7 @@ export function requestFor(p,scope="model") {
     scope:p.lockedUnit?"unit":scope,
     modelId:c.id, brand:c.brand, category:c.category,
     minYear:scope==="model"?c.year:Math.max(c.year>=2010?2010:1900,c.year-5),
+    segment:scope==="segment"?segmentOf(c):null,transmission:scope==="transmission"?transmissionOf(c):null,maxAcceleration:scope==="acceleration"?accelerationSeconds(c):null,
     minPower:scope==="power"&&c.power>0?Math.max(1,Math.floor(c.power*.8)):0, fuel:scope==="fuel"?c.fuel:null,
     minAmount:round(p.target*.8),
     maxAmount:Math.max(round(p.ceiling*1.12),round(p.target*1.15)),
@@ -85,11 +87,12 @@ export function quoteFor(p,u) {
 // A preferência fica vinculada à intenção do cliente, não ao veículo
 // atualmente selecionado. Saves 3.2 usam request.modelId como referência.
 export function preferredModelId(p){
-  if(p.type!=="sell"||!(Number(p.exactBonus)>0))return null;
+  if(p.type!=="sell"||p.desiredBrand||!(Number(p.exactBonus)>0))return null;
   const id=p.desiredModelId||p.request?.modelId||p.quoteBasis?.modelId||p.modelId;
   return getItem(id)?id:null;
 }
 export function modelBonusPercent(p,modelId){
+  if(p.type==="sell"&&p.desiredBrand)return getItem(modelId)?.brand===p.desiredBrand?clamp(round(Number(p.brandBonus)||0),5,15):0;
   return modelId&&modelId===preferredModelId(p)?clamp(round(Number(p.exactBonus)||0),0,p.tutorialDemo?100:15):0;
 }
 export const modelBonus=(p,modelId,amount)=>round(Math.max(0,Number(amount)||0)*modelBonusPercent(p,modelId)/100);
@@ -100,10 +103,8 @@ export function matchesRequest(p,u){
   const req=requestFor(p),c=getItem(u.modelId);
   if(!c||p.type!=="sell")return false;
   if(req.scope==="unit")return u.id===p.unitId&&u.modelId===p.modelId;
-  if(req.scope==="model"&&c.id!==req.modelId&&(!req.allowAlternatives||c.category!==req.category))return false;
-  if(req.scope==="brand"&&c.brand!==req.brand)return false;
-  if(req.scope==="category"&&c.category!==req.category)return false;
-  if(c.year<req.minYear||req.minPower&&c.power<req.minPower||req.fuel&&c.fuel!==req.fuel)return false;
+  if(!criteriaMatch(c,req))return false;
+  if(req.catalogBudget)return c.price>=req.minAmount&&c.price<=req.maxAmount;
   if(u.id===quoteBasis(p).unitId&&u.modelId===quoteBasis(p).modelId)return true;
   const q=quoteFor(p,u);
   return q.target>=req.minAmount&&q.target<=req.maxAmount;

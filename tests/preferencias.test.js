@@ -18,12 +18,13 @@ function fixture(){
 }
 test('gerador inclui preferências opcionais com bônus de 4 a 15%',()=>{
   const s=E.newGame('Teste');s.proposalCounter=0;s.inventory=[];
-  let count=0;
+  let count=0,brands=0;
   for(let i=0;i<20;i++){
     const p=E.proposal(s);
+    if(p.desiredBrand){brands++;assert.equal(p.desiredBrand,getItem(p.modelId).brand);assert(p.brandBonus>=5&&p.brandBonus<=15);}
     if(E.preferredModelId(p)){count++;assert.equal(p.desiredModelId,p.modelId);assert(p.exactBonus>=4&&p.exactBonus<=15);assert(getItem(p.desiredModelId));}
   }
-  assert.equal(count,10);
+  assert.equal(count,6);assert.equal(brands,6);
 });
 test('preferência permanece mesmo ao trocar exemplar; bônus real e lucro conferem',()=>{
   const {s,u,alt,p}=fixture(),c=E.acceptProposal(s,p.id);

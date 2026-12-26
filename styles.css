@@ -3920,3 +3920,62 @@ button[aria-busy=true]{cursor:progress;opacity:.75}
 .landing-final .brand .logo,.intro-final .brand .logo,.auth-brand .logo{background:linear-gradient(145deg,#73b8ff,#145df2)!important;color:#fff!important;box-shadow:0 5px 18px #236af184}
 .auth-brand{display:flex;align-items:center;gap:10px;margin:0 0 15px;color:#1956a8;font-weight:900}
 @media(max-width:480px){.request-preference .preference-art{height:140px;min-height:140px}.request-preference .preference-art .car-render>span{width:min(100%,140px)}}
+
+/* 6.1 — mobile-first: identidade do cliente, navegação, notificações e tags */
+.mobile-menu{position:relative!important;background:#1459d9!important;color:white!important;border:1px solid #74a7ff!important;box-shadow:0 3px 12px #0e3f9b33}
+.mobile-menu>span:first-child{color:#fff!important;font-size:24px;font-weight:800;line-height:1}
+.mobile-menu-badge{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 4px;color:#fff!important;background:#d7193f;border:2px solid #fff;border-radius:999px;font-size:10px;font-weight:900;line-height:1;box-shadow:0 2px 6px #96152b40;z-index:2}
+.request-head{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-width:0}
+.request-head .avatar{grid-column:1;grid-row:1}
+.request-name{grid-column:2;grid-row:1;min-width:0;width:100%}
+.request-name .eyebrow{display:block;line-height:1.35;white-space:normal;overflow-wrap:normal}
+.request-name h2{word-break:normal!important;overflow-wrap:break-word!important;line-height:1.15;margin:4px 0}
+.request-head .deal-profile-tag{grid-column:3;grid-row:1;justify-self:end;margin:0!important;max-width:100%;white-space:normal}
+.request-head .proposal-clock{grid-column:1/3;grid-row:2;max-width:none!important;text-align:left;white-space:normal;line-height:1.4}
+.request-head>button{grid-column:3;grid-row:2;justify-self:end}
+.request-find{display:flex;justify-content:flex-start;padding-top:10px}
+.request-find .btn{min-height:42px;font-weight:750;text-align:center;white-space:normal}
+.client-filter-banner{padding:13px 16px;border:1px solid #9dbbf2;border-radius:12px;background:#eaf2ff;color:#193c76;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.client-filter-banner span{flex:1;min-width:130px}
+.brand-preference{padding:16px!important;display:flex;flex-direction:column;gap:10px}
+.brand-preference-name{font-size:clamp(20px,4vw,29px);color:#174da3;font-weight:850;overflow-wrap:anywhere}
+.broadcast-pop{position:fixed!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%);width:min(410px,calc(100vw - 30px));max-height:85dvh;overflow-y:auto;z-index:1500;border-radius:18px;padding:20px;box-shadow:0 20px 80px #07173066;background:#102347;color:white;display:grid;gap:12px}
+.broadcast-heading{display:flex;gap:12px;align-items:center;min-width:0}.broadcast-heading>div{min-width:0;display:grid;gap:3px}.broadcast-heading strong{color:white;overflow-wrap:anywhere}.broadcast-heading .pilot-portrait{flex:none;width:56px;height:56px}.broadcast-heading small{color:#b9d3fc!important;text-transform:uppercase;letter-spacing:.08em}
+.broadcast-pop p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}.broadcast-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.broadcast-actions .btn{min-height:44px}.broadcast-actions .outline{color:white!important;border-color:#8eb6ed!important;background:transparent!important}
+.staff-rule-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;border-bottom:1px solid #d7e2f1;padding:10px 0}.staff-rule-row .empire-form{margin:0}
+.vehicle-front-top{align-items:flex-start;gap:5px}
+.vehicle-classification{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start;min-width:0;flex:1}
+.vehicle-classification .vehicle-category{max-width:100%!important;font-size:10px;line-height:1.15;padding:4px 6px;white-space:normal;overflow-wrap:anywhere;background:#0c1c33ed!important;color:#d1e7ff!important;border:1px solid #5d9ce9!important;font-weight:750}
+.vehicle-classification .vehicle-category:first-child{background:#154d9f!important;color:white!important}
+.vehicle-classification .access-badge{border-color:#e8bd72!important;color:#ffe1a6!important;background:#182238!important}
+.vehicle-front .vehicle-name{color:#a9d5ff!important;font-weight:900!important;letter-spacing:-.025em;text-shadow:0 2px 4px #000,0 0 12px #071426;font-size:clamp(19px,1.6vw,25px)}
+.vehicle-front .vehicle-brand{font-size:12px!important;font-weight:850!important;letter-spacing:.04em;color:#c1e1ff!important;text-shadow:0 1px 4px #000}
+.vehicle-back .vehicle-brand,.vehicle-back h3{font-weight:850}
+.vehicle-back .vehicle-classification{padding:7px 10px;flex:none}
+@media(max-width:720px){
+ .workspace,.content,.floating-content{min-width:0;touch-action:pan-y}
+ .topbar,.floating-header{touch-action:pan-y}
+ .request-head{grid-template-columns:44px minmax(0,1fr) minmax(0,auto);gap:8px}
+ .request-name h2{font-size:clamp(19px,5.5vw,24px)!important}
+ .request-name .eyebrow{font-size:9px!important;letter-spacing:.035em}
+ .request-head .deal-profile-tag{font-size:10px!important;padding:6px;max-width:86px}
+ .request-head .proposal-clock{font-size:11px;line-height:1.35}
+ .request-head>button{min-width:0;font-size:11px;padding:7px 9px}
+ .request-main,.request-insights,.request-criteria,.request-preference{min-width:0}
+ .request-find .btn{width:100%;font-size:13px}
+ .request-insights{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+ .request-insights>div{min-width:0;padding:9px 6px!important;overflow-wrap:break-word}
+ .request-insights strong{font-size:clamp(11px,3.5vw,16px)!important}
+ .request-insights small,.request-insights span{font-size:10px!important;line-height:1.25}
+ .mobile-menu{margin:4px 3px 4px 0;flex:none;position:relative}
+ .vehicle-classification .vehicle-category{font-size:9px;padding:3px 5px}
+ .vehicle-front .vehicle-name{font-size:clamp(19px,5vw,24px)}
+ .staff-rule-row{grid-template-columns:minmax(0,1fr) auto;gap:7px}.staff-rule-row form{grid-column:1/-1}
+ .client-filter-banner .btn{width:100%}
+ .tabs,.category-tabs,.vehicle-flip-card,.deal-desk,.filter-form,.table-wrap{touch-action:auto}
+}
+@media(max-width:355px){.request-head{grid-template-columns:40px minmax(0,1fr) auto}.request-head .deal-profile-tag{max-width:67px;font-size:9px!important}.request-name h2{font-size:18px!important}}
+.vip-client .request-head{display:flex!important;flex-direction:column;align-items:flex-start}
+.vehicle-front-top{align-items:flex-start!important}
+.vehicle-classification .vehicle-category{width:auto;max-width:100%;flex:0 1 auto}
+.vehicle-classification .vehicle-category:last-child{border-color:#84b6ff}

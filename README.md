@@ -93,3 +93,5 @@ Estúdio de imagens para veículos e colecionáveis: artes originais exportávei
 
 ## Império 44K (5.0)
 Consulte [ATUALIZACAO-5.0.md](ATUALIZACAO-5.0.md) para regras, calendário, limites e homologação.
+
+**6.1.0:** [Mega Patch — mobilidade, novas negociações e catálogo](ATUALIZACAO-6.1.md).

@@ -1,3 +1,4 @@
+import {segmentOf} from "./vehicle-traits.js";
 import {eventOnly} from "./admin-events.js";
 import {TUNING} from "./garage-evolution.js";
 import {variantLocked,variantHidden,variantsOf} from "./variants.js";
@@ -33,6 +34,7 @@ export function toggleFavorite(s, id) {
 export const favoriteFilter = (active, action) =>
   '<button type="button" class="btn outline favorite-filter'+(active?' active':'')+'" data-action="'+esc(action)+'" aria-pressed="'+active+'">'+(active?'♥':'♡')+' Favoritos</button>';
 
+const classificationBadges=(c,badge=c.category,favorite=false)=>'<span class="vehicle-classification">'+[...new Set([c.collection,segmentOf(c),...(c.categories||[]),badge,eventOnly(c)?"Exclusivo de eventos":null,releaseAt(c)>Date.now()?"Em breve":null].filter(Boolean))].map((v,i)=>'<span class="vehicle-category'+(["Em breve","Exclusivo de eventos","VIP","CarPass","Fragmentos","Leilão"].includes(v)?" access-badge":"")+'">'+(favorite&&i===0?"♥ ":"")+esc(v)+'</span>').join("")+'</span>';
 const fieldRows=(c,t)=>[
  ["Motor",t.engine,true,"engine"],["Cilindrada",t.displacement,false,"displacement"],["Cilindros",t.cylinders,false,"cylinders"],
  ["Potência",c.power?c.power+" cv":null,false,"power",c.power],["Torque",t.torque,false,"torque"],
@@ -62,7 +64,7 @@ function variantPreview(item,s){
  if(variantLocked(item)&&!admin)return '<article class="variant-entry"><div class="detail-image variant-obscured">'+img({...item,brand:"Garagem 44K",model:"Versão bloqueada"})+'<span class="variant-lock">VERSÃO BLOQUEADA</span></div><h3>Versão em preparação</h3><p>Disponibilidade será anunciada pela Garagem.</p></article>';
  const block=purchaseBlock(item,s);
  const action=eventOnly(item)?'<p class="muted">Exclusivo de eventos · prêmio não comercializável</p>':!availableAt(item,s)?'<p class="muted">Lançamento em '+esc(new Date(releaseAt(item)).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}))+' BRT</p>':variantLocked(item)?'<p class="muted">Modelo bloqueado pela administração</p>':item.category==="CarPass"&&!s.pass?btn("Desbloquear CarPass","pack",'data-id="'+esc("pass")+'"',"primary"):item.category==="VIP"&&!s.vip?btn("Ativar Passe VIP","vip-info",'data-id="'+esc(item.id)+'"',"primary"):block?'<p class="muted">'+esc(block)+'</p>':btn(item.category==="Fragmentos"?"Resgatar · "+item.fragments+" fragmentos":"Comprar variante","buy",'data-id="'+esc(item.id)+'"',"primary");
- return '<article class="variant-entry"><div class="detail-image">'+img(item)+'</div><span class="tag">'+(variantHidden(item)?"Oculta · Admin":variantLocked(item)?"Bloqueada · Admin":"Variante cadastrada")+'</span><h2>'+esc(item.brand+" "+item.model)+'</h2><strong class="orange">'+compact(item.price)+'</strong><details><summary>Ficha técnica da versão</summary>'+technicalPanel(item,s)+'</details>'+action+(admin?btn("Gerenciar variante","admin-vehicle-config",'data-id="'+esc(item.id)+'"',"outline")+btn("Editar imagens da variante","admin-images",'data-id="'+esc(item.id)+'"',"outline"):"")+'</article>';
+ return '<article class="variant-entry"><div class="detail-image">'+img(item)+'</div><span class="tag">'+(variantHidden(item)?"Oculta · Admin":variantLocked(item)?"Bloqueada · Admin":"Variante cadastrada")+'</span>'+classificationBadges(item)+'<h2>'+esc(item.brand+" "+item.model)+'</h2><strong class="orange">'+compact(item.price)+'</strong><details><summary>Ficha técnica da versão</summary>'+technicalPanel(item,s)+'</details>'+action+(admin?btn("Gerenciar variante","admin-vehicle-config",'data-id="'+esc(item.id)+'"',"outline")+btn("Editar imagens da variante","admin-images",'data-id="'+esc(item.id)+'"',"outline"):"")+'</article>';
 }
 export function variantInfo(c,s={}){
  const parent=c.variantOf?getItem(c.variantOf)||c:c;
@@ -80,7 +82,7 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
     '<div class="vehicle-flip-inner">'+
       '<button type="button" class="vehicle-face vehicle-front" data-flip-control="open" aria-expanded="false" aria-label="Girar cartão: '+esc(name)+'">'+
         '<span class="vehicle-front-art">'+img(artItem)+'</span>'+
-        '<span class="vehicle-front-top"><span class="vehicle-category">'+(favorite?'♥ ':'')+esc(badge)+'</span><span class="vehicle-info" aria-hidden="true">i</span></span>'+
+        '<span class="vehicle-front-top">'+classificationBadges(c,badge,favorite)+'<span class="vehicle-info" aria-hidden="true">i</span></span>'+
         '<span class="vehicle-front-content"><span class="vehicle-brand">'+esc(c.brand)+' · '+esc(c.year)+'</span><strong class="vehicle-name">'+esc(c.model)+'</strong>'+
         frontMeta+(price===c.price&&c.editableBasePrice?'<small class="market-delta '+(price>c.editableBasePrice?"negative":price<c.editableBasePrice?"positive":"muted")+'">'+(price>c.editableBasePrice?"↑ ":price<c.editableBasePrice?"↓ ":"")+Math.abs(price-c.editableBasePrice).toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0})+(price>c.editableBasePrice?" acima":price<c.editableBasePrice?" abaixo":" estável")+' da base</small>':"")+'<span class="vehicle-front-price"><small>'+esc(priceLabel)+'</small><b>'+compact(price)+'</b></span>'+
         (status?'<span class="vehicle-status">'+esc(status)+'</span>':'')+
@@ -88,11 +90,11 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
       '</button>'+
       '<section class="vehicle-face vehicle-back" aria-label="Ficha de '+esc(name)+'" aria-hidden="true" inert>'+
         '<div class="vehicle-back-art" aria-hidden="true">'+img(artItem)+'</div>'+
-        '<header class="vehicle-back-head"><div><span class="vehicle-brand">'+esc(c.brand)+'</span><h3>'+esc(c.model)+'</h3></div>'+
+        '<header class="vehicle-back-head"><div><span class="vehicle-brand">'+esc(c.brand)+' · '+esc(c.year)+'</span><h3>'+esc(c.model)+'</h3></div>'+
           '<div class="vehicle-back-controls"><button type="button" class="vehicle-round vehicle-favorite" data-flip-control="favorite" aria-pressed="'+favorite+'" aria-label="'+(favorite?'Remover dos favoritos':'Adicionar aos favoritos')+'">'+(favorite?'♥':'♡')+'</button>'+
           '<button type="button" class="vehicle-round" data-flip-control="close" aria-label="Voltar à frente do cartão">×</button></div></header>'+
         '<div class="vehicle-back-price"><div><small>'+esc(priceLabel)+'</small><strong>'+compact(price)+'</strong></div>'+action+'</div>'+
-        '<div class="vehicle-back-scroll" data-flip-scroll>'+backMeta+extraActions+(s.uiRole==="admin"?spec("Preço-base do modelo",compact(c.editableBasePrice??c.basePrice??c.price),true,{id:c.id,key:"price",raw:c.editableBasePrice??c.basePrice??c.price}):"")+(s.uiRole&&["admin","gm"].includes(s.uiRole)?btn("Editar ficha","admin-catalog",'data-id="'+esc(c.id)+'"',"outline"):"")+(s.uiRole==="admin"?btn("Editar imagens","admin-images",'data-id="'+esc(c.id)+'"',"outline"):"")+specifications(c,s)+(related.length?btn("Ver versões · "+related.length,"variant-detail",'data-id="'+esc(c.id)+'"',"outline"):"")+(s.uiRole==="admin"&&cars.includes(c)?btn("Gerenciar modelo e variantes","admin-vehicle-config",'data-id="'+esc(c.id)+'"',"outline"):"")+'</div>'+
+        '<div class="vehicle-back-scroll" data-flip-scroll>'+classificationBadges(c,badge)+backMeta+extraActions+(s.uiRole==="admin"?spec("Preço-base do modelo",compact(c.editableBasePrice??c.basePrice??c.price),true,{id:c.id,key:"price",raw:c.editableBasePrice??c.basePrice??c.price}):"")+(s.uiRole&&["admin","gm"].includes(s.uiRole)?btn("Editar ficha","admin-catalog",'data-id="'+esc(c.id)+'"',"outline"):"")+(s.uiRole==="admin"?btn("Editar imagens","admin-images",'data-id="'+esc(c.id)+'"',"outline"):"")+specifications(c,s)+(related.length?btn("Ver versões · "+related.length,"variant-detail",'data-id="'+esc(c.id)+'"',"outline"):"")+(s.uiRole==="admin"&&cars.includes(c)?btn("Gerenciar modelo e variantes","admin-vehicle-config",'data-id="'+esc(c.id)+'"',"outline"):"")+'</div>'+
       '</section>'+
     '</div>'+(frontAction?'<div class="vehicle-quick-action">'+frontAction+'</div>':'')+'</article>';
 }

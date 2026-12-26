@@ -5,7 +5,7 @@ import {makeMail,mailAction} from "./mail.js";
 import {marketSchedule} from "./market-schedule.js";
 import {variantConfig,colorConfig} from "./variants.js";
 import {normalizeCampaignReward,hasCampaignReward} from "./campaign-rewards.js";
-import {makeSegment,changeSegment,customSegments,sceneId,segmentNames} from "./studio.js";
+import {makeSegment,changeSegment,customSegments,sceneId,segmentNames,registerClassifications} from "./studio.js";
 import {visualPatch} from "./visual-assets.js";
 import {makeAnnouncement} from "./announcements.js";
 import { createVehiclePair,CHANNELS } from "./launches.js";
@@ -236,7 +236,8 @@ class FirebaseStore {
     }
     if(op==="createVehicle"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador pode criar veículos.");
-     const id="custom-"+E.uid(),variantId="custom-"+E.uid(),pair=createVehiclePair(a,now,id,variantId,cars),catalog={...(world.catalog||{}),...pair};
+     const classifications=registerClassifications(a,world.catalog||{},cars);
+     const id="custom-"+E.uid(),variantId="custom-"+E.uid(),pair=createVehiclePair(classifications.input,now,id,variantId,cars,classifications.allowed),catalog={...classifications.catalog,...pair};
      // Firestore limita cada documento a 1 MiB. Reserve margem para eventos e overhead.
      if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do catálogo compartilhado. Use URL de imagem HTTPS ou reduza as imagens enviadas.");
      tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,model:id,at:now});return {ok:true,id,catalog};
@@ -244,6 +245,7 @@ class FirebaseStore {
     if(op==="vehicleConfig"||op==="vehicleFull"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
      const c=getItem(ID(a.modelId));if(!cars.includes(c))throw Error("Modelo inválido.");
+     const classifications=registerClassifications(a,world.catalog||{},cars);a=classifications.input;
      const cfg=variantConfig(a,cars,c.id);
      const name=k=>String(a[k]||"").trim().slice(0,100);
      const brand=name("brand"),model=name("model");if(!brand||!model)throw Error("Informe marca e modelo.");
@@ -252,9 +254,9 @@ class FirebaseStore {
      const old=world.catalog?.[c.id]||{};
      const config={...(old.config||{}),...cfg,brand,model,launchPrice,normalPrice:price};
      if(a.channel&&a.channel!=="keep"){
-      if(!CHANNELS.includes(a.channel)||!segmentNames().includes(a.segment))throw Error("Categoria inválida.");
+      if(!CHANNELS.includes(a.channel)||!classifications.allowed.includes(a.segment))throw Error("Categoria inválida.");
       config.category=a.channel==="Mercado"?a.segment:a.channel;config.segment=a.segment;
-     }else if(a.segment&&segmentNames().includes(a.segment))config.segment=a.segment;
+     }else if(a.segment&&classifications.allowed.includes(a.segment))config.segment=a.segment;
      if(world.eventExclusiveAwards?.[c.id]&&!eventOnly({...c,...config}))throw Error("Este modelo já foi reservado como prêmio exclusivo e não pode voltar a outros canais.");
      if(a.color!==undefined)config.color=colorConfig(a.color);
      if(a.collection!==undefined)config.collection=name("collection")||config.category||c.category;if(a.categories!==undefined)config.categories=String(a.categories).slice(0,300).split(",").map(x=>x.trim()).filter(Boolean).slice(0,8);
@@ -276,7 +278,7 @@ class FirebaseStore {
        extra.media={...(old.media||{}),...visualPatch({...a,background:a.background??c.media?.background??"",existingCompact:!!c.media?.compactImage&&!a.clearCompact,...(a.clearCompact?{layered:false}:{})})};
       }
      }
-     const catalog={...(world.catalog||{}),[c.id]:{...old,...extra,price,config}};
+     const catalog={...classifications.catalog,[c.id]:{...old,...extra,price,config}};
      if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do catálogo compartilhado.");
      if(w.exists())tx.update(worldRef,{catalog});else tx.set(worldRef,{catalog});tx.set(this.auto("audit"),{actor:uid,op,model:c.id,at:now});return {ok:true,catalog};
     }

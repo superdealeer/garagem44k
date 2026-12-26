@@ -4,7 +4,7 @@ export function screenFingerprint(s,page,world={},shared={},floating=null){
  const screen=floating||page,inventory=(s.inventory||[]).map(u=>[u.id,u.modelId,u.condition,u.cleanliness,u.service,u.displayed,u.exhibition]);
  const common=[s.cash,s.pistons,s.fragments,s.xp,s.vipUntil,s.pass,s.club,s.sales,s.purchases,s.capacity];
  const data={sales:[s.proposals?.[0],s.proposals?.length,s.empire?.bulk,s.chat?.filter(c=>c.status==="open").length,s.profit],stock:[inventory,s.transportTrips],market:[world.catalog,Math.floor(Date.now()/600000)],auctions:[s.auctions,shared.listings],chat:[s.chat,shared.listings,shared.offers,s.ads],mail:[s.empire?.mail,s.mailRead,s.mailClaims,world.mail],transport:[s.transportTrips,s.transportHistory],events:[world.events,s.adminEventProgress,s.eventClaims,s.sales,s.revenue],bank:[s.empire?.loans,s.empire?.receivables,s.empire?.debt,s.empire?.taxDue,s.empire?.insured,s.empire?.finance],rewards:[s.claimed,s.missionRewards],collection:[inventory,s.empire?.collectionClaims],profile:[s.name,s.empire?.avatar,s.empire?.medals,s.collection],progression:[s.researchDone,s.researchActive],rank:[s.score,s.sales],salvage:[s.empire?.salvage],investigation:[s.empire?.investigations],store:[s.staff,s.ledger,s.bills],garage:[inventory,s.garageStyle],club:[s.purchasesSim]};
- return JSON.stringify([screen,common,data[screen]||null]);
+ return JSON.stringify([screen,common,data[screen]||null,s.chat?.filter(c=>c.status==="open").length,s.empire?.mail?.length,s.mailRead,world.mail?.length,s.eventClaims,s.claimed,s.transportTrips?.map(t=>[t.id,t.delivered])]);
 }
 export function preserveScroll(root){
  const sels=[".sidebar",".sidebar nav",".content",".admin-subnav",".floating-content",".deal-stock-list"];

@@ -1,5 +1,6 @@
+import {segmentOf,transmissionOf,accelerationSeconds} from "./vehicle-traits.js";
 import {eventOnly,processAdminEvents} from "./admin-events.js";
-import {empireState,advanceEmpire,empireNet,availableUnit,noteSpecialty,createReceivable,staffActive,staffAllows,historyFor,addExpense,localMail,financeQuote} from "./empire.js";
+import {empireState,advanceEmpire,empireNet,availableUnit,noteSpecialty,createReceivable,staffActive,staffAllows,staffCanHandle,historyFor,addExpense,localMail,financeQuote} from "./empire.js";
 import {licensing} from "./vehicle-groups.js";
 import {requiresDelivery,deliveryQuote,auctionQuote,auctionFee,inTransit,transitCount,queueCount,enqueueDelivery,advanceTransport} from "./transport.js";
 import {variantLocked} from "./variants.js";
@@ -247,12 +248,23 @@ export function proposal(s) {
   if(sell) {
     // Aproximadamente metade dos compradores tem preferência por um modelo
     // específico. Outros exemplares que cumpram os requisitos continuam válidos.
-    const wantsModel=n%2===1||car.category==="Supercoleção";
-    const scopes=["brand","category","fuel","any",...(car.power>0?["power"]:[])];
+    // Todas as exigências partem de um exemplar real do catálogo, evitando
+    // combinações impossíveis. Preferência opcional não restringe a busca.
+    const scopes=["brand","category","fuel","any",...(car.power>0?["power"]:[]),...(segmentOf(car)?["segment"]:[]),...(transmissionOf(car)?["transmission"]:[]),...(accelerationSeconds(car)?["acceleration"]:[])];
     const scope=car.category==="Supercoleção"?"model":pick(scopes);
-    p.exactBonus=wantsModel?money(rand(4,15)):0;
-    p.desiredModelId=wantsModel?car.id:null;
+    const preference=car.category==="Supercoleção"?1:n%3;
+    p.exactBonus=preference===1?money(rand(5,15)):0;
+    p.desiredModelId=preference===1?car.id:null;
+    if(preference===2){p.desiredBrand=car.brand;p.brandBonus=money(rand(5,15));}
     p.request=requestFor(p,scope);
+    if(s.tutorialComplete){
+      p.request.catalogBudget=true;
+      if(n%4===0&&car.power>0)p.request.minPower=Math.max(1,Math.floor(car.power*.8));
+      if(n%5===0&&transmissionOf(car))p.request.transmission=transmissionOf(car);
+      if(n%7===0&&accelerationSeconds(car))p.request.maxAcceleration=accelerationSeconds(car);
+      p.request.minAmount=Math.min(p.request.minAmount,Math.round(car.price*.8));
+      p.request.maxAmount=Math.max(p.request.maxAmount,Math.round(car.price*1.2));
+    }
     p.quoteBasis=quoteBasis(p);
   }
   return p;
@@ -321,7 +333,7 @@ function greeting(p) {
           `Preciso vender meu ${model}. Aceito discutir uma proposta justa.`,
         ];
   return (
-    pick(phrases) + (p.type==="sell"&&preferredModelId(p)?" Meu modelo preferido é "+getItem(preferredModelId(p)).model+"; pago "+p.exactBonus+"% a mais por ele.":"") +
+    pick(phrases) + (p.type==="sell"&&p.desiredBrand?" Prefiro a marca "+p.desiredBrand+"; pago "+p.brandBonus+"% a mais.":"") + (p.type==="sell"&&preferredModelId(p)?" Meu modelo preferido é "+getItem(preferredModelId(p)).model+"; pago "+p.exactBonus+"% a mais por ele.":"") +
     (p.tradeId
       ? " Posso incluir meu " + getItem(p.tradeId).model + " na troca."
       : "")
@@ -889,14 +901,9 @@ export function tick(s, now = Date.now(), force = false) {
     s.inventory.length &&
     Math.random() < 0.12
   ) {
-    let u = s.inventory.find(
-      (v) => availableUnit(v)&&getItem(v.modelId).category !== "Supercoleção" && !s.chat.some((c) => c.status === "open" && c.unitId === v.id),
-    );
-    if (u) {
-      let p = money(
-        (getItem(u.modelId).price * rand(0.95, 1.11) * u.condition) / 100,
-      );
-      if(!staffAllows(s,u,p))return false;
+    const candidate=s.inventory.filter(v=>availableUnit(v)&&staffCanHandle(s,v)&&!s.chat.some(c=>c.status==="open"&&c.unitId===v.id)).map(u=>({u,p:money(getItem(u.modelId).price*rand(.95,1.11)*u.condition/100)})).find(({u,p})=>staffAllows(s,u,p));
+    if (candidate) {
+      const {u,p}=candidate;
       removeUnit(s, u.id);noteSpecialty(s,getItem(u.modelId));
       s.cash += p; noteSale(s,p,u.cost);
       s.sales++;
@@ -1008,9 +1015,8 @@ export function updateAds(s,now) {
 
 export function autoTeamSale(s,now=Date.now()){
  if((s.quotaSales||0)>=(s.vip?25:20)||!s.club||!s.autoSales||now-(s.lastAutoSale||0)<600000)return false;
- const u=s.inventory.find(v=>availableUnit(v)&&getItem(v.modelId)?.price<=150000&&!s.chat.some(c=>c.status==="open"&&c.unitId===v.id));
- if(!u)return false;const c=getItem(u.modelId),price=money(Math.max(u.cost,c.price*u.condition/100)*1.025);
- if(!staffAllows(s,u,price))return false;removeUnit(s,u.id);noteSpecialty(s,c);const total=price+Math.max(0,price-u.cost);s.cash+=total;s.sales++;s.dailySales++;s.weekSales++;s.revenue+=total;s.profit+=total-u.cost;
+ const candidate=s.inventory.filter(v=>availableUnit(v)&&getItem(v.modelId)?.price<=150000&&staffCanHandle(s,v)&&!s.chat.some(c=>c.status==="open"&&c.unitId===v.id)).map(u=>{const c=getItem(u.modelId),price=money(Math.max(u.cost,c.price*u.condition/100)*1.025);return {u,c,price,total:price+Math.max(0,price-u.cost)};}).find(({u,total})=>staffAllows(s,u,total));
+ if(!candidate)return false;const {u,c,total}=candidate;removeUnit(s,u.id);noteSpecialty(s,c);s.cash+=total;s.sales++;s.dailySales++;s.weekSales++;s.revenue+=total;s.profit+=total-u.cost;
  if(c.category==="Populares")s.popularSales++;noteSale(s,total,u.cost);gain(s,75);s.lastAutoSale=now;record(s,"Equipe automática",total,c.model);fillProposals(s);return true;
 }
 export function contactBroadcastNPC(s,rivalId,modelId,intent){

@@ -1,3 +1,4 @@
+import {filtersForRequest} from "./vehicle-traits.js";
 let googleBusy=false,categoryObserver=null,catalogObserver=null;
 import {publicGarage} from "./progression-ui.js";
 import {nextExhibition,financeConfig,leagueLabel} from "./final-2026.js";
@@ -184,7 +185,7 @@ let lastDisclosureScreen="", resetDisclosures=false, moreBalances=false;
 const stockScope=()=>page==="stock"||marketTab.startsWith("stock");
 const currentList=()=>stockScope()?"stock":page==="auctions"?"auction":"market";
 function updateFilters(scope,values){
- const f=readFilters(values);if(scope==="auction"){auctionFilters=f;auctionPage=sharedAuctionPage=1;}
+ const f=readFilters(values);if(f.requestCategory&&f.category!==f.requestCategory)delete f.requestCategory;if(scope==="auction"){auctionFilters=f;auctionPage=sharedAuctionPage=1;}
  else if(scope==="stock"){stockFilters=f;marketPage=1;}
  else {marketFilters=f;marketPage=1;}
 }
@@ -630,7 +631,7 @@ function action(name,d={}){
  if(name==="investigate-model"){if(!storage.user)return;showModal("Investigação",B.investigationCard(s,d.rival,d.id));return;}
  if(name==="invite-expo"){serverCommand("empire",{op:"expoInvite",id:d.id}).then(()=>{closeModal();eventTab="expo";floating="events";renderPanel();}).catch(e=>notify(e.message,true));return;}
  if(name==="dismiss-broadcast"){document.querySelector(".broadcast-pop")?.remove();return;}
- if(name==="find-request"){const p=s.proposals.find(x=>x.id===d.id)||s.chat.find(x=>x.id===d.id);if(!p)return;const r=E.requestFor(p);marketFilters={minYear:r.minYear,minPrice:r.minAmount,maxPrice:r.maxAmount,...(r.scope==="brand"?{brand:r.brand}:{}),...(r.fuel?{fuel:r.fuel}:{}),...(r.minPower?{minPower:r.minPower}:{})};marketTab="all";closeModal();go("market");return;}
+ if(name==="find-request"){const p=s.proposals.find(x=>x.id===d.id)||s.chat.find(x=>x.id===d.id);if(!p)return;marketFilters=filtersForRequest(E.requestFor(p));marketTab="all";marketFavorites=false;marketFilter="Todas";marketQuery="";closeModal();go("market");requestAnimationFrame(()=>listStart("market"));return;}
  if(name==="tutorial-listing"){const u=s.inventory.find(u=>u.id===d.id);if(!u||s.tutorial!==5)return;const c=getItem(u.modelId),q=Math.round(Math.max(u.cost,c.price)*1.2),lead={id:E.uid(),name:"Loja Alpha",style:"flexível",type:"sell",modelId:c.id,unitId:u.id,target:q,offer:q,ceiling:q*2,floor:q,condition:u.condition,status:"open",messages:[],attempts:0,defaultRisk:0,lockedUnit:true,tutorialDeal:true};s.chat.unshift(lead);E.negotiate(s,lead.id,q,false,true);s.ads.unshift({id:E.uid(),unitId:u.id,modelId:c.id,asking:q,closed:true,views:120,leads:1});saleCelebration(lead);advance();return;}
  if(name==="tutorial-claim"){if(s.tutorial!==12)return;s.tutorialClaims??=[];if(s.tutorialClaims.includes(d.id))return;s.tutorialClaims.push(d.id);E.grantCampaignReward(s,d.id==="premium"?{cash:15000,pistons:10}:{cash:10000,pistons:5});save();if(s.tutorialClaims.length===2){showModal("Missões desbloqueadas","<p>A trilha Premium exige CarPass. A trilha gratuita continuará entregando recompensas a cada etapa.</p>"+btn("Continuar","tutorial-rewards-next","","primary"));}render();return;}
  if(name==="tutorial-rewards-next"){closeModal();advance();return;}
@@ -1594,5 +1595,23 @@ function saleCelebration(c){const amount=c.received||c.offer||0,profit=c.realize
 }
 let lastBroadcastId="",broadcastInitialized=false;
 function showBroadcast(rows){if(!rows?.length)return;const x=rows[0];if(!broadcastInitialized){broadcastInitialized=true;lastBroadcastId=x.id;if(Date.now()-x.at>60000)return;}else if(x.id===lastBroadcastId)return;lastBroadcastId=x.id;
- document.querySelector(".broadcast-pop")?.remove();const el=document.createElement("aside");el.className="broadcast-pop";el.innerHTML=playerAvatar(x.avatar,x.name)+'<div><strong>'+esc(x.name)+'</strong><p>'+esc(x.text)+'</p>'+btn("Contatar","broadcast-contact",'data-id="'+esc(x.id)+'"',"primary small")+'</div>'+btn("×","dismiss-broadcast","","ghost");document.body.append(el);setTimeout(()=>el.remove(),12000);
+ document.querySelector(".broadcast-pop")?.remove();const el=document.createElement("aside");el.className="broadcast-pop";el.setAttribute("role","status");el.innerHTML='<div class="broadcast-heading">'+playerAvatar(x.avatar,x.name)+'<div><small>Megafone</small><strong>'+esc(x.name)+'</strong></div></div><p>'+esc(x.text)+'</p><div class="broadcast-actions">'+btn("Contatar","broadcast-contact",'data-id="'+esc(x.id)+'"',"primary")+btn("Fechar","dismiss-broadcast","","outline")+'</div>';document.body.append(el);setTimeout(()=>el.remove(),5000);
 }
+
+// Navegação horizontal móvel, sem capturar gestos do cartão do cliente, controles ou listas horizontais.
+let navGesture=null;
+const gestureTarget=e=>e.target.closest(".workspace");
+const ignoreGesture=e=>e.target.closest("#swipe-card,.swipe-stage,button,a,input,select,textarea,summary,[contenteditable],.tabs,.vehicle-flip-card,.deal-desk,.filter-form,.table-wrap,.admin-form,.studio-body,.mission-board")||document.querySelector(".menu-open")||modalRoot.firstChild||document.querySelector(".broadcast-pop");
+document.addEventListener("pointerdown",e=>{
+ if(e.pointerType!=="touch"||!e.isPrimary||!s?.tutorialComplete||stage!=="game"||!gestureTarget(e)||ignoreGesture(e))return;
+ navGesture={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),screen:floating||page};
+},{passive:true});
+document.addEventListener("pointercancel",e=>{if(navGesture?.id===e.pointerId)navGesture=null;},{passive:true});
+document.addEventListener("pointerup",e=>{
+ const g=navGesture;navGesture=null;if(!g||g.id!==e.pointerId||!s||g.screen!==(floating||page)||ignoreGesture(e))return;
+ const dx=e.clientX-g.x,dy=e.clientY-g.y;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.65||performance.now()-g.t>900)return;
+ const ids=[...app.querySelectorAll(".sidebar .nav-item[data-page]")].map(b=>b.dataset.page).filter(id=>!["admin","staff","bills"].includes(id)&&featureUnlocked(s,id==="chat"?"connect":id));
+ const i=ids.indexOf(g.screen),next=ids[i+(dx<0?1:-1)];if(i<0||!next)return;
+ if(next==="market"){marketTab="all";marketFilters={};marketFavorites=false;}
+ go(next);
+},{passive:true});

@@ -1,6 +1,2 @@
-// Fallback para execução local: o GitHub Pages gera este módulo em cada publicação.
-export const RELEASE_NEWS = {
-  id: "patch-2026-final-60",
-  title: "Garagem 44K • Final 2026",
-  body: "Nova apresentação e tutorial, negociações claras, mercado e garagem separados, logística, banco, coleções, exposições e interface estável."
-};
+// Fallback local; GitHub Pages gera este módulo a cada publicação.
+export const RELEASE_NEWS={id:"patch-61-mobilidade",title:"Garagem 44K • Mega Patch 6.1",body:"Clientes com novas preferências, busca compatível, menu móvel por gesto, classificação de veículos, regras de equipe e lançamentos de janeiro e março."};

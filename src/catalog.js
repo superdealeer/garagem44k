@@ -1,3 +1,4 @@
+import {patch61Cars} from "./patch61-catalog.js";
 import {eventOnly} from "./admin-events.js";
 import {empireCars} from "./imperio-catalog.js";
 import {variantLocked} from "./variants.js";
@@ -449,11 +450,11 @@ for(const [i,entry] of marchCars.entries()){
  const car={...entry,season:3,releaseAt:MARCH_RELEASE,transmission:entry.specs.gearbox||"Automática",fragments:0,baseSpecs:entry.specs,media:{render:{file:"assets/march-2027.webp",index:i,rows:2,cols:4},illustrative:true}};
  const idx=cars.findIndex(c=>c.id===entry.id);if(idx===-1)cars.push(car);else cars[idx]=car;
 }
-cars.push(...empireCars);
+cars.push(...empireCars,...patch61Cars);
 const dakar=cars.find(c=>c.id==="emp-custom-3");if(dakar){dakar.category="Exclusivo de eventos";dakar.collection="Exclusivo de eventos";}
 // Os dois modelos anteriormente sem data também ganham um lançamento automático.
 for(const c of cars.filter(c=>c.category==="Em breve")){c.releaseAt=SEASON_RELEASE;c.futureCategory=c.brand==="Ford"?"CarPass":"Esportivos";}
-for(const c of cars) { c.basePrice=c.price; c.baseMedia={...c.media}; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category,brand:c.brand,model:c.model,releaseAt:c.releaseAt||0,announceAt:c.announceAt||0,customRelease:!!c.customRelease,marketSchedule:{mode:"always"},launchPrice:null,normalPrice:c.basePrice,color:c.color||"",variantOf:null,variantVisibility:"visible",variantListed:false,levelRequired:c.levelRequired||null,fragments:c.fragments,segment:c.segment||c.category,collection:c.collection||c.category,categories:[...(c.categories||[])]}; }
+for(const c of cars) { if(/fusca/i.test(c.model))c.transmission="Manual";c.basePrice=c.price; c.baseMedia={...c.media}; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category,brand:c.brand,model:c.model,releaseAt:c.releaseAt||0,announceAt:c.announceAt||0,customRelease:!!c.customRelease,marketSchedule:{mode:"always"},launchPrice:null,normalPrice:c.basePrice,color:c.color||"",variantOf:c.variantOf||null,variantVisibility:c.variantVisibility||"visible",variantListed:!!c.variantListed,levelRequired:c.levelRequired||null,fragments:c.fragments,segment:c.segment||c.category,collection:c.collection||c.category,categories:[...(c.categories||[])]}; }
 let lastCatalogKey="";const catalogFingerprints=new WeakMap();
 export function applyCatalog(now=Date.now(),overrides={},immutable=false) {
   let lastOverridesText=immutable?catalogFingerprints.get(overrides):undefined;if(lastOverridesText===undefined){lastOverridesText=JSON.stringify(overrides);if(immutable)catalogFingerprints.set(overrides,lastOverridesText);}const cut=cars.filter(c=>c.releaseAt).map(c=>now<c.releaseAt?0:now<c.releaseAt+15*86400000?1:2).join("");const key=Math.floor(now/300000)+":"+lastOverridesText+":"+cut;if(key===lastCatalogKey)return;lastCatalogKey=key;
@@ -536,7 +537,7 @@ const itemIndex=new Map(items.map(c=>[c.id,c]));
 export const getItem = (id) => itemIndex.get(id);
 export const regularCars = cars.filter(
   (x) =>
-    !eventOnly(x)&&!["CarPass", "Fragmentos", "Leilão", "Coleção", "Em breve", "VIP", "Supercoleção"].includes(
+    !eventOnly(x)&&(!x.customRelease||Date.now()>=x.releaseAt)&&!["CarPass", "Fragmentos", "Leilão", "Coleção", "Em breve", "VIP", "Supercoleção"].includes(
       x.futureCategory||x.category,
     ),
 );

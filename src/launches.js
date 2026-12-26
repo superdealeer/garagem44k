@@ -16,9 +16,9 @@ export const CHANNELS=["Mercado","VIP","CarPass","Fragmentos","Leilão","Superco
 export const SPEC_FIELDS=[["engine","Motor"],["displacement","Cilindrada"],["cylinders","Cilindros"],["torque","Torque"],["gearbox","Câmbio"],["drive","Tração"],["weight","Peso"],["acceleration","0–100 km/h"],["speed","Velocidade máxima"],["body","Carroceria"],["trunk","Porta-malas"],["consumption","Consumo"],["battery","Bateria"],["range","Autonomia"],["production","Produção"],["dimensions","Dimensões"],["notes","Notas"]];
 const str=(v,max=100)=>String(v??"").trim().slice(0,max);
 const integer=(value,min,max,label)=>{const n=Number(value);if(value===""||value==null||!Number.isSafeInteger(n)||n<min||n>max)throw Error(label+" inválido.");return n;};
-export function createDefinition(a,now){
+export function createDefinition(a,now,allowed=segmentNames()){
  const brand=str(a.brand),model=str(a.model),segment=str(a.segment),channel=str(a.channel);
- if(!brand||!model||!segmentNames().includes(segment)||!CHANNELS.includes(channel))throw Error("Preencha marca, modelo, categoria e coleção.");
+ if(!brand||!model||!allowed.includes(segment)||!CHANNELS.includes(channel))throw Error("Preencha marca, modelo, categoria e coleção.");
  const releaseAt=a.release?Date.parse(String(a.release)+"-03:00"):now+30*DAY_MS;
  if(!Number.isFinite(releaseAt)||releaseAt<now-60000||releaseAt>now+3650*DAY_MS)throw Error("Data de lançamento inválida. Use horário de Brasília.");
  const launchPrice=integer(a.launchPrice,1,1e12,"Preço de lançamento"),normalPrice=integer(a.normalPrice,1,1e12,"Preço normal");
@@ -26,8 +26,8 @@ export function createDefinition(a,now){
  const media={...visualPatch({...a,layered:useLayer,background:a.background||(useLayer?chooseBackground({segment,category:channel}).id:"")}),image:imageReference(a.image||a.compactImage),custom:true,illustrative:true};
  return {brand,model,color:colorConfig(a.color),year:integer(a.year,1886,2100,"Ano"),power:integer(a.power||0,0,10000,"Potência"),fuel:str(a.fuel)||"Não informado",transmission:str(a.gearbox)||"Não informado",seats:integer(a.seats||2,1,100,"Lugares"),category:channel==="Mercado"?segment:channel,segment,categories:str(a.categories,300).split(",").map(x=>x.trim()).filter(Boolean).slice(0,8),collection:str(a.collection)||channel,fragments:channel==="Fragmentos"?integer(a.fragments||0,0,100000,"Fragmentos"):0,levelRequired:integer(a.levelRequired||1,1,50,"Nível"),dynamic:true,releaseAt,announceAt:Math.max(now,releaseAt-15*DAY_MS),createdAt:now,launchPrice,normalPrice,price:normalPrice,basePrice:normalPrice,media,baseSpecs:Object.fromEntries(SPEC_FIELDS.filter(([k])=>str(a[k])).map(([k])=>[k,str(a[k],180)]))};
 }
-export function createVehiclePair(a,now,primaryId,variantId,cars=[]){
- const first={...createDefinition(a,now),...variantConfig(a,cars,primaryId)};
+export function createVehiclePair(a,now,primaryId,variantId,cars=[],allowed=segmentNames()){
+ const first={...createDefinition(a,now,allowed),...variantConfig(a,cars,primaryId)};
  if(!a.addVariant)return {[primaryId]:{definition:first}};
  if(first.variantOf)throw Error("Cadastre novas variantes diretamente no modelo principal.");
  const v={...a};
@@ -38,7 +38,7 @@ export function createVehiclePair(a,now,primaryId,variantId,cars=[]){
  // Não copie o render do modelo principal: a versão tem arte própria.
  v.image=a.variant_image||a.variant_compactImage;v.compactImage=a.variant_compactImage||"";
  v.layered=a.variant_layered==="on"||a.variant_layered===true;v.background=a.variant_background||a.background||"";
- const second=createDefinition(v,now);
+ const second=createDefinition(v,now,allowed);
  Object.assign(second,variantConfig({variantOf:primaryId,variantVisibility:a.variant_variantVisibility,variantListed:a.variant_variantListed},[...cars,{...first,id:primaryId}],variantId));
  first.variantId=variantId;
  return {[primaryId]:{definition:first},[variantId]:{definition:second}};

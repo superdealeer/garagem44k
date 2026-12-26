@@ -16,7 +16,7 @@ test('Divo é o mais caro, calendário e presentes independentes sem duplicar',(
  assert(purchaseBlock(divo,s,EARLY_RELEASE-1));
  E.grantPassCars(s,EARLY_RELEASE-1);assert(!s.inventory.some(u=>u.modelId===divo.id));
  E.grantPassCars(s,EARLY_RELEASE);for(const c of future)assert.equal(inTransit(s).filter(x=>x.unit.modelId===c.id).length,2);
- const cap=s.capacity;assert.equal(E.grantPassCars(s,SEASON_RELEASE),0);assert.equal(s.capacity,cap);
+ const newlyReleased=cars.filter(c=>c.id.startsWith("p61-")&&c.category==="CarPass"&&c.releaseAt===SEASON_RELEASE);assert.equal(E.grantPassCars(s,SEASON_RELEASE),newlyReleased.length);const cap=s.capacity;assert.equal(E.grantPassCars(s,SEASON_RELEASE),0);assert.equal(s.capacity,cap);
 });
 test('VIP expira e limite muda; limite diário também considera leilões',()=>{
  const s=E.newGame('beta');E.simPurchase(s,'vip');assert(activeVIP(s));assert.equal(dailyLimit(s),25);

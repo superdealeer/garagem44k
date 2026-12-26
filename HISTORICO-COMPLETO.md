@@ -510,3 +510,6 @@ Ver [ATUALIZACAO-5.1.md](ATUALIZACAO-5.1.md).
 ## 5.2 — Operações responsivas e cache
 
 Ver [ATUALIZACAO-5.2.md](ATUALIZACAO-5.2.md).
+
+## 6.1.0 — Mega Patch (26/12/2026)
+Veja [ATUALIZACAO-6.1.md](ATUALIZACAO-6.1.md) para as mudanças, regras de equipe, classificações e calendário dos 28 novos veículos.

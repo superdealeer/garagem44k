@@ -1,3 +1,4 @@
+import {BODY_SEGMENTS} from "./vehicle-traits.js";
 import {themeImage} from "./theme.js";
 /* Cenários reutilizáveis e segmentos administrativos. Os CDs de acesso
    (VIP, CarPass, leilão etc.) nunca são redefinidos por uma categoria visual. */
@@ -9,10 +10,12 @@ export const BACKGROUNDS=[
  {id:"museum",label:"Galeria de luxo",categories:["Relógios","Colecionáveis","Aeronaves","Iates","Imóveis","Supercoleção","Luxo","Coleção"]},
  {id:"electric",label:"Estúdio futurista",categories:["CarPass","VIP","Esportivos","Sedãs e hatches"]}
 ].map(b=>({...b,file:"assets/studio-"+b.id+".webp"})).concat([["sales","Concessionária noturna"],["market","Showroom de supercarros"],["auction","Leilão de clássicos"],["club","Clube executivo"],["events","Circuito noturno"],["rank","Galeria de campeões"]].map(([id,label])=>({id:"hero-"+id,label,categories:[],file:"assets/hero-"+id+".webp"})));
-export const BUILTIN_SEGMENTS=["Populares","Clássicos","Sedãs e hatches","SUVs e picapes","Esportivos","Luxo"];
+export const BUILTIN_SEGMENTS=["Populares","Clássicos","Sedãs e hatches","SUVs e picapes","Esportivos","Luxo",...BODY_SEGMENTS];
 const reserved=["Mercado","VIP","CarPass","Fragmentos","Leilão","Supercoleção","Coleção","Em breve","Todos"];
-export const customSegments=[];
+export const customSegments=[],savedCollections=[];
+export const collectionNames=(cars=[])=>[...new Set([...savedCollections,...cars.map(c=>c.collection).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,"pt-BR"));
 export function applyStudioConfig(catalog={}){
+ savedCollections.splice(0,savedCollections.length,...(Array.isArray(catalog.__collections?.entries)?catalog.__collections.entries.filter(x=>typeof x==="string"):[]));
  customSegments.splice(0,customSegments.length,...(Array.isArray(catalog.__segments?.entries)?catalog.__segments.entries.filter(x=>x&&typeof x.name==="string"&&getBackground(x.background)):[]));
 }
 export const segmentNames=()=>[...BUILTIN_SEGMENTS,...customSegments.map(x=>x.name)];
@@ -44,4 +47,21 @@ export function changeSegment(catalog,cars,entries,oldName,replacement){
   if(Object.keys(patch).length){const old=catalog[c.id]||{};next[c.id]={...old,config:{...(old.config||{}),...patch}};}
  }
  return next;
+}
+
+// Resolve segment and collection additions against the transaction's actual catalogue.
+export function registerClassifications(input,catalog={},cars=[]){
+ const a={...input},next={...catalog},custom=[...(catalog.__segments?.entries||[])],allowed=[...BUILTIN_SEGMENTS,...custom.map(x=>x.name)];
+ for(const prefix of ["",...(a.addVariant?["variant_"]:[])]){
+  const raw=String(a[prefix+"newSegment"]||"").trim();
+  if(raw){const existing=allowed.find(x=>x.toLocaleLowerCase("pt-BR")===raw.toLocaleLowerCase("pt-BR"));if(existing)a[prefix+"segment"]=existing;else{const entry=makeSegment(raw,a[prefix+"segmentBackground"]||"street",custom);custom.push(entry);allowed.push(entry.name);a[prefix+"segment"]=entry.name;}}
+ }
+ if(custom.length)next.__segments={entries:custom};
+ const entries=[...new Set([...(catalog.__collections?.entries||[]),...cars.map(c=>c.collection).filter(Boolean)])];
+ for(const prefix of ["",...(a.addVariant?["variant_"]:[])]){
+  const raw=String(a[prefix+"collection"]||"").trim().slice(0,100);
+  if(raw){const prev=entries.find(x=>x.toLocaleLowerCase("pt-BR")===raw.toLocaleLowerCase("pt-BR"));if(!prev){if(entries.length>=300)throw Error("Limite de 300 coleções.");entries.push(raw);}a[prefix+"collection"]=prev||raw;}
+ }
+ if(entries.length)next.__collections={entries};
+ return {input:a,catalog:next,allowed};
 }

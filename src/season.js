@@ -1,3 +1,4 @@
+import {segmentsFor,transmissionOf,accelerationSeconds} from "./vehicle-traits.js";
 import {eventOnly} from "./admin-events.js";
 import {vehicleGroups,marketNews} from "./vehicle-groups.js";
 import {marketListed} from "./market-schedule.js";
@@ -38,6 +39,7 @@ export const requiredLevel = c => c.levelRequired || ((c.basePrice??c.price)<850
 // estreias usam a faixa de preço, sem alterar o nível dos modelos existentes.
 export function vipRequired(c){
  if(c.category!=="VIP")return 0;
+ if(c.vipRequired)return Math.max(1,Math.min(3,c.vipRequired));
  const original=["v113","v112","v110","v108","v109","v111"];
  const i=original.indexOf(c.id);return i>=0?Math.floor(i/2)+1:(c.basePrice??c.price)<=1500000?1:(c.basePrice??c.price)<=2500000?2:3;
 }
@@ -72,5 +74,5 @@ export function sortVehicles(rows,sort="year-price",get=x=>x){
 }
 export function filtersMatch(c,f={}) {
  const q=String(f.query||"").toLowerCase();
- return (!q||(c.brand+" "+c.model+" "+c.year).toLowerCase().includes(q))&&(!f.model||c.model.toLowerCase().includes(String(f.model).toLowerCase()))&&(!f.segment||c.segment===f.segment)&&(!f.minPower||c.power>=Number(f.minPower))&&(!f.maxPower||c.power<=Number(f.maxPower))&&(!f.brand||c.brand===f.brand)&&(!f.category||vehicleGroups(c).includes(f.category))&&(!f.category2||vehicleGroups(c).includes(f.category2))&&(!f.collection||c.collection===f.collection)&&(!f.fuel||c.fuel===f.fuel)&&(!f.minYear||c.year>=Number(f.minYear))&&(!f.maxYear||c.year<=Number(f.maxYear))&&(!f.minPrice||c.price>=Number(f.minPrice))&&(!f.maxPrice||c.price<=Number(f.maxPrice));
+ return (!q||(c.brand+" "+c.model+" "+c.year).toLowerCase().includes(q))&&(!f.model||c.model.toLowerCase().includes(String(f.model).toLowerCase()))&&(!f.modelId||c.id===f.modelId)&&(!f.segment||segmentsFor(c).includes(f.segment))&&(!f.transmission||transmissionOf(c)===f.transmission)&&(!f.maxAcceleration||accelerationSeconds(c)!==null&&accelerationSeconds(c)<=Number(f.maxAcceleration))&&(!f.minPower||c.power>=Number(f.minPower))&&(!f.maxPower||c.power<=Number(f.maxPower))&&(!f.brand||c.brand===f.brand)&&(!f.category||vehicleGroups(c).includes(f.category))&&(!f.requestCategory||c.category===f.requestCategory)&&(!f.category2||vehicleGroups(c).includes(f.category2))&&(!f.collection||c.collection===f.collection)&&(!f.fuel||c.fuel===f.fuel)&&(!f.minYear||c.year>=Number(f.minYear))&&(!f.maxYear||c.year<=Number(f.maxYear))&&(!f.minPrice||c.price>=Number(f.minPrice))&&(!f.maxPrice||c.price<=Number(f.maxPrice));
 }
