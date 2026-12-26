@@ -34,3 +34,5 @@ Nenhuma Cloud Function, Blaze ou servidor adicional. Para login Google: Authenti
 
 ## Verificação
 129 testes Node, incluindo regras da temporada, fila, restauração, cálculos, persistência em Firestore simulado, telas e segurança de papéis. Sintaxe de JS verificada. Chromium local indisponível no ambiente; o workflow de homologação do GitHub continua exigindo Chromium e Firebase emuladores, além dos testes Node, antes da publicação no Pages. Nenhum dado de produção foi alterado para testes.
+
+**Ajuste de homologação 6.0.1:** o Chromium detectou a miniatura favorita invisível na largura de 390 px; a arte agora possui dimensão independente do flex. Também foram reforçados o contraste do nome/patrimônio no perfil e o logo no login/tela inicial. O teste mobile continua obrigatório. O primeiro workflow comprovou os testes Node e Firebase em emuladores, mas bloqueou o Pages devido à miniatura.

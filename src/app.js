@@ -579,7 +579,7 @@ function authModal(type) {
   const register = type === "register";
   showModal(
     register ? "Criar conta" : "Entrar na conta",
-    '<p class="muted">' +
+    '<div class="auth-brand"><span class="logo">44K</span><b>GARAGEM 44K</b></div><p class="muted">' +
       (storage.configured?"Conta Firebase · progresso na nuvem.":"Firebase não configurado. Somente a introdução está disponível.") +
       '</p><form id="auth-form" data-type="' +
       type +

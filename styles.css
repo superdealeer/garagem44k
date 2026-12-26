@@ -3909,3 +3909,14 @@ button[aria-busy=true]{cursor:progress;opacity:.75}
 .proposal-clock{font-size:.75rem;color:#305b8c;max-width:150px;text-align:right}
 .load-more-catalog{display:block;margin:22px auto}
 @media(max-width:720px){.landing-final .landing-footer{grid-template-columns:1fr;gap:14px}.landing-final .landing-image{min-height:260px}.landing-final .landing-metrics{gap:12px}.landing-final .landing-header{height:auto;min-height:70px;flex-wrap:wrap}.intro-demo{padding:14px}.proposal-clock{max-width:110px;font-size:.69rem}}
+/* 6.0: correção identificada na homologação Chromium em 390 px.
+   A arte é um bloco com tamanho próprio, independente do flex do cartão. */
+.request-preference .preference-art{display:block;flex:0 0 auto;width:100%;height:clamp(126px,17vw,195px);min-height:126px;max-height:195px;background:#e4edf8!important}
+.request-preference .preference-art>.car-render,.request-preference .preference-art>.vehicle-photo-frame{display:block;width:100%;height:100%;min-height:126px;aspect-ratio:auto;position:relative;overflow:hidden}
+.request-preference .preference-art .car-render>span{width:min(100%,185px);height:auto;aspect-ratio:1;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+.request-preference .preference-art img{display:block;width:100%;height:100%;object-fit:contain}
+.profile-banner .profile-content h1{color:#b4ddff!important;text-shadow:0 2px 8px #071323}
+.profile-banner .profile-content h2,.profile-banner .profile-content p{color:#e0efff!important;text-shadow:0 2px 8px #071323}
+.landing-final .brand .logo,.intro-final .brand .logo,.auth-brand .logo{background:linear-gradient(145deg,#73b8ff,#145df2)!important;color:#fff!important;box-shadow:0 5px 18px #236af184}
+.auth-brand{display:flex;align-items:center;gap:10px;margin:0 0 15px;color:#1956a8;font-weight:900}
+@media(max-width:480px){.request-preference .preference-art{height:140px;min-height:140px}.request-preference .preference-art .car-render>span{width:min(100%,140px)}}

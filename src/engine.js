@@ -971,7 +971,7 @@ export function contactListing(s,rivalId,modelId) {
   if(!r || !r.garage.some(x=>x.modelId===modelId) || !car || eventOnly(car) || ["Supercoleção","VIP"].includes(car.category)) throw Error("Anúncio indisponível.");
   const existing=s.chat.find(x=>x.status==="open" && x.rivalId===rivalId && x.modelId===modelId);
   if(existing)return existing;
-  const history=historyFor(rivalId,modelId);if(s.tutorialComplete&&!history.factor)throw Error("Anúncio bloqueado por irregularidade documental.");const known=s.empire?.investigations?.[rivalId+":"+modelId];const target=money(car.price*.98*(known?.factor||1));
+  const history=historyFor(rivalId,modelId);if(s.tutorialComplete&&!history.factor)throw Error("Anúncio bloqueado por irregularidade documental.");const known=s.empire?.investigations?.[rivalId+":"+modelId];const target=money(car.price*.98*(known&&(!known.readyAt||known.readyAt<=Date.now())?known.factor||1:1));
   return openSocialChat(s,{name:r.owner,style:r.style,type:"buy",modelId,unitId:null,rivalId,target,floor:money(target*0.83),ceiling:money(target*1.15),condition:92,created:Date.now()});
 }
 export function publishAd(s,id,planId,asking,now=Date.now()) {
