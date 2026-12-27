@@ -11,7 +11,7 @@ prestige:["Azul|Preto|Prata|Prata|Roxo|Amarelo|Preto|Azul|Preto|Branco|Verde|Ver
 vip:["Prata|Azul|Prata|Verde","Preto|Prata|Preto|Branco"],
 legends:["Branco|Prata|Vermelho|Azul|Verde escuro|Bege|Vermelho|Prata|Branco|Vermelho|Azul|Vermelho|Cinza|Prata|Azul|Branco","Preto|Preto|Prata|Prata|Branco|Azul|Prata|Preto|Prata|Branco|Prata|Prata|Prata|Preto|Branco|Preto"]
 };
-export const modelRoot73=id=>String(id||"").replace(/^color73-/,"");
+export const modelRoot73=id=>String(id||"").replace(/^color74-(.+)-[123]$/,"$1").replace(/^color73-/,"");
 export function addColors73(cars){
  const additions=[];
  for(const c of cars){

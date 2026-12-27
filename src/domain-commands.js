@@ -1,3 +1,5 @@
+import {buyerConfig74} from "./buyer74.js";
+import {repaint74} from "./variants74.js";
 import {editState73} from "./balance73.js";
 import {claimAchievement} from "./official-2026.js";
 import {command72} from "./career72.js";
@@ -38,6 +40,8 @@ export function execute(s,command,args={},role=null){
    case "chat":return E.chatMessage(s,id(args.id),String(args.text||"").slice(0,300));
    case "contact":return E.contactListing(s,id(args.rival),id(args.id)).id;
    case "ad":return E.publishAd(s,id(args.id),id(args.plan),amount(args.asking),Date.now(),args.reach)?.id||null;
+   case "buyerConfig74":return buyerConfig74(s,args);
+   case "paint74":return repaint74(s,id(args.id),id(args.model));
    case "buy":return E.buyCar(s,id(args.id),args.color);
    case "repair":{const result=E.repair(s,id(args.id));noteUnit70(s.inventory.find(u=>u.id===args.id),"Oficina solicitada");return result;}
    case "clean":{const result=E.cleanCar(s,id(args.id));noteUnit70(s.inventory.find(u=>u.id===args.id),"Estética solicitada");return result;}
@@ -96,7 +100,7 @@ export function transferVehicle(seller,buyer,unitId,price){
  ensureQuota(seller,"sale");ensureQuota(buyer,"purchase");price=amount(price);if(price===0)throw Error("Preço precisa ser positivo.");
  const i=seller.inventory.findIndex(u=>u.id===unitId);if(i<0)throw Error("Veículo indisponível.");const u=seller.inventory[i];if(!availableUnit(u))throw Error("Veículo reservado.");
  if(buyer.cash<price||buyer.inventory.length+E.reservedSlots(buyer)>=buyer.capacity)throw Error("Comprador sem saldo ou vagas.");
- seller.inventory.splice(i,1);buyer.inventory.push({...u,cost:price,acquired:Date.now()});
+ seller.inventory.splice(i,1);buyer.inventory.push({...u,cost:price,purchaseCost74:price,acquired:Date.now()});
  buyer.cash-=price;seller.cash+=price;seller.sales++;seller.dailySales++;seller.weekSales++;buyer.purchases++;buyer.xp+=20;seller.xp+=75;
  seller.revenue+=price;seller.profit+=price-u.cost;noteSale(seller,price,u.cost,0,"marketplace",getItem(u.modelId));noteBuy(buyer,"marketplace",getItem(u.modelId));E.fillProposals(seller);E.fillProposals(buyer);return u;
 }

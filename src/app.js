@@ -1,3 +1,5 @@
+import {buyerShared74} from "./buyer74.js";
+import {family74,paintOptions74,paintFee74,variantReason74} from "./variants74.js";
 import {houseAuctions,playerLots73,lotCreate73,lotDetails73,myLots73} from "./house73-ui.js";
 import {missionRows73,rewardSummaryDetails} from "./reward-summary73.js";
 import {patchDOM} from "./dom73.js";
@@ -256,14 +258,15 @@ function serverCommand(cmd,args={}){
   const beforeCash=s.cash,beforeIds=new Set(s.inventory.map(u=>u.id));const r=await storage.command(cmd,{...args,requestId});if(storage.user?.uid!==uid)throw Error("Sua sessão mudou.");acceptServer(r);if(s.cash<beforeCash&&cmd!=="negotiate")moneyNotice(beforeCash-s.cash,cmd,true);const received=s.inventory.filter(u=>!beforeIds.has(u.id));if(received.length)deliveryNotice(received);return r.result;
  });
 }
+let buyerScan74=0;
 function requestSync(){
  if(!storage.user||storage.blocked()||backgroundOperation||serverBusy||navigator.onLine===false||Date.now()<nextSyncAttempt)return;
  nextSyncAttempt=Date.now()+5000;const reconcile=reservationsDirty;reservationsDirty=false;
- serverCommand("sync",{}).then(()=>{syncFailures=0;nextSyncAttempt=Date.now()+5000;scheduleWatchRender();}).catch(e=>{if(reconcile)reservationsDirty=true;syncFailures=Math.min(5,syncFailures+1);nextSyncAttempt=Date.now()+Math.min(60000,3000*2**syncFailures);console.warn("Sincronização:",e.message);});
+ serverCommand("sync",{}).then(()=>{syncFailures=0;nextSyncAttempt=Date.now()+5000;scheduleWatchRender();if(Date.now()-buyerScan74>=60000&&s.buyer74?.enabled){buyerScan74=Date.now();const opportunity=buyerShared74(s,shared.listings||[],storage.user?.uid);if(opportunity)storage.exchange(opportunity).then(r=>{if(r?.state){s=storage.state||r.state;s.uiRole=storage.role;scheduleWatchRender();}}).catch(e=>console.warn("Aquisições:",e.message));}}).catch(e=>{if(reconcile)reservationsDirty=true;syncFailures=Math.min(5,syncFailures+1);nextSyncAttempt=Date.now()+Math.min(60000,3000*2**syncFailures);console.warn("Sincronização:",e.message);});
 }
 window.addEventListener("online",()=>{nextSyncAttempt=0;syncFailures=0;requestSync();});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){scheduleWatchRender();if(Date.now()-lastSync>60000)requestSync();}});
-async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const r=await storage.admin(a);if(a.operation==="list")admin.players=r.players;else if(a.operation==="audit")admin.audit=r.audit;else if(a.operation==="inspect"){admin={...admin,target:a.uid,...r};}else{if(r.state)s=r.state;if(admin.target&&a.uid){try{const x=await storage.admin({operation:"inspect",uid:admin.target});Object.assign(admin,x);}catch(e){console.warn("Conta:",e.message);}}if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(r.announcements)storage.world={...storage.world,announcements:r.announcements};if(r.events)storage.world={...storage.world,events:r.events};if(["catalog","createVehicle","vehicleConfig","vehicleFull","createSegment","editSegment","deleteSegment","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(a.operation)){nextSyncAttempt=0;requestSync();}notify(r.maintenance&&r.publicStatus===false?"Estado salvo. Publique as regras do Firestore para atualizar também a tela pública.":r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
+async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const r=await storage.admin(a);if(a.operation==="list")admin.players=r.players;else if(a.operation==="audit")admin.audit=r.audit;else if(a.operation==="inspect"){admin={...admin,target:a.uid,...r};}else{if(r.state)s=r.state;if(admin.target&&a.uid){try{const x=await storage.admin({operation:"inspect",uid:admin.target});Object.assign(admin,x);}catch(e){console.warn("Conta:",e.message);}}if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(r.announcements)storage.world={...storage.world,announcements:r.announcements};if(r.events){storage.world={...storage.world,events:r.events};s.adminEvents=r.events;}if(r.eventRewardOverrides){storage.world={...storage.world,eventRewardOverrides:r.eventRewardOverrides};s.eventRewardOverrides=r.eventRewardOverrides;}if(["catalog","createVehicle","vehicleConfig","vehicleFull","createSegment","editSegment","deleteSegment","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editMissionReward","eventToggle74","endEvent","startEvent"].includes(a.operation)){nextSyncAttempt=0;requestSync();}notify(r.maintenance&&r.publicStatus===false?"Estado salvo. Publique as regras do Firestore para atualizar também a tela pública.":r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
 async function runExchange(a){
  if(!storage.user)throw Error("Entre para negociar com jogadores.");
  const uid=storage.user.uid,key=accountKey("exchange",a),opened=modalRoot.firstChild;
@@ -297,7 +300,7 @@ function salvageHub(){return subTabs([["projects","Restaurações"],["explore","
 function storeHub(){return V.store(s,storeTab)+(storeTab==="staff"?empirePage(s,"empirestaff"):storeTab==="strategy"?specializations72(s)+branchPanel72(s)+'<details class="panel"><summary>Plano estratégico anterior</summary>'+expansion70Page(s,[],storage.user?.uid,"strategy")+'</details>':"");}
 function clubHub(){return subTabs([["all","Loja e benefícios"],["community","Clubes de jogadores"]],clubTab==="community"?"community":"all","club71-tab")+(clubTab==="community"?expansion70Page(s,clubs70,storage.user?.uid,"clubs")+clubExtras72(s,clubs70,storage.user?.uid,shared):V.club(s,clubTab,storage.role));}
 function profileHub(){const tabs=subTabs([["overview","Perfil"],["progression","Evolução"],["rewards","Missões"+(missionReady(s).length?" · "+missionReady(s).length:"")],["rank","Ranking"],["collection","Colecionáveis"],["mail","Correio"]],profileTab,"profile-tab");return tabs+(profileTab==="mail"?mailPage(s,storage.world,storage.role):profileTab==="progression"?V.progressionPage(s)+careerGoals72(s):profileTab==="rewards"?V.rewards(s,rewardPage):profileTab==="rank"?V.ranking(s,others,rankDivision,storage.user):V.profile(s,storage.user,profileTab,collectionCategory));}
-function garageHub(listSize,stockSize){return subTabs([["vehicles","Meus Veículos"],["transport","Entregas"],["displayed","Veículos na coleção"],["bills","Contas a pagar"],["favorites","Favoritos"],["showroom","Garagem 3D"]],garageTab,"garage-tab")+(garageTab==="displayed"?V.displayedVehicles(s):garageTab==="transport"?transportPage(s):garageTab==="bills"?V.store(s,"bills",true):garageTab==="favorites"?B.favoritesPage(s):garageTab==="showroom"?V.vipGarage(s):V.market(s,marketTab.startsWith("stock")?marketTab:"stock:all", marketFilter,marketQuery,marketPage,marketFavorites,stockFilters,listSize,stockSize));}
+function garageHub(listSize,stockSize){return subTabs([["vehicles","Meus Veículos"],["paint","Pinturas"],["transport","Entregas"],["displayed","Veículos na coleção"],["bills","Contas a pagar"],["favorites","Favoritos"],["showroom","Garagem 3D"]],garageTab,"garage-tab")+(garageTab==="paint"?V.paintWorkshop74(s):garageTab==="displayed"?V.displayedVehicles(s):garageTab==="transport"?transportPage(s):garageTab==="bills"?V.store(s,"bills",true):garageTab==="favorites"?B.favoritesPage(s):garageTab==="showroom"?V.vipGarage(s):V.market(s,marketTab.startsWith("stock")?marketTab:"stock:all", marketFilter,marketQuery,marketPage,marketFavorites,stockFilters,listSize,stockSize));}
 function missionReady(state){if(!state)return [];const claimed=new Set(state.claimed||[]),out=[];for(let n=1;n<=Math.min(E.MAX_REWARD_LEVEL,Math.floor((state.xp||0)/100));n++){if(!missionEligible(n,state))continue;if(!claimed.has("f"+n))out.push("f"+n);if(state.pass&&!claimed.has("p"+n))out.push("p"+n);}return out;}
 function checkMissionNotice(){if(!storage.user||!s?.tutorialComplete)return;const key="44k-missions-notified:"+storage.user.uid,ready=missionReady(s);let seen=[];try{seen=JSON.parse(localStorage.getItem(key)||"[]");}catch{}const fresh=ready.filter(x=>!seen.includes(x));if(!fresh.length)return;try{localStorage.setItem(key,JSON.stringify([...new Set([...seen,...fresh])].slice(-5000)));}catch{}document.querySelector(".mission-notice")?.remove();const el=document.createElement("aside");el.className="broadcast-pop mission-notice";el.setAttribute("role","status");el.innerHTML='<div class="broadcast-heading"><img src="assets/reward-pistons.webp" alt=""><div><small>MISSÕES</small><strong>'+fresh.length+(fresh.length===1?" recompensa disponível":" recompensas disponíveis")+'</strong></div></div><p>Parabéns! Resgate as conquistas no seu perfil.</p><div class="broadcast-actions">'+btn("Ver missões","mission-notice","","primary")+btn("Fechar","dismiss-mission","","outline")+'</div>';document.body.append(el);setTimeout(()=>el.remove(),5000);}
 function acknowledgeDeliveries(){if(!storage.user||!s.deliveryUnread?.length)return;const ids=[...s.deliveryUnread];serverCommand("seenDeliveries",{ids}).then(()=>render()).catch(e=>console.warn("Entregas:",e.message));}
@@ -674,7 +677,7 @@ function doMutation(fn, msg, { next = false, close = true } = {}) {
   if (msg) notify(typeof msg === "function" ? msg(result) : msg);
   return result;
 }
-const remoteCommands={"activate-vip":["activateVIP"],"execute-clean":["clean"],"execute-tune":["tune"],"execute-fragment-convert":["convertFragments"],research:["research"],undo:["undo"],"auto-sales":["autoSales"],"garage-style":["garageStyle"],"execute-purchase-pack":["purchasePack"],"npc-broadcast":["contactBroadcast"],
+const remoteCommands={"execute-paint":["paint74"],"activate-vip":["activateVIP"],"execute-clean":["clean"],"execute-tune":["tune"],"execute-fragment-convert":["convertFragments"],research:["research"],undo:["undo"],"auto-sales":["autoSales"],"garage-style":["garageStyle"],"execute-purchase-pack":["purchasePack"],"npc-broadcast":["contactBroadcast"],
  "refresh-proposals":["refresh"],reject:["reject"],accept:["accept"],"deal-unit":["selectUnit"],"close-chat":["closeChat"],"contact-listing":["contact"],"execute-buy":["buy"],repair:["repair"],"execute-auction":["auction"],bid:["bid"],"execute-upgrade":["upgrade"],"execute-staff":["staff"],"execute-bills":["bills"],"claim-event":["event"],"claim-notice":["claimNotice"],"claim-mail":["claimMail"],"read-mail":["readMail"],"execute-pack":["pack"],redeem:["redeem"],cosmetic:["cosmetic"],"equip-cosmetic":["equip"],"claim-reward":["reward"],"execute-collectible":["collectible"],"execute-sellcollectible":["sellCollectible"],negotiate:["negotiate"],"accept-price":["negotiate"]
 };
 function action(name,d={}){
@@ -715,7 +718,7 @@ function action(name,d={}){
  if(name==="club70-refresh"){loadClubs70();return;}
  if(name==="club70-action"){if(d.op==="clubLeave70"&&!window.confirm("Sair do clube?"))return;runExchange({operation:d.op,id:d.id}).then(loadClubs70).catch(e=>notify(e.message,true));return;}
  if(name==="expansion70-action"){if(!storage.user)return authModal("register");serverCommand("expansion70",{op:d.op,id:d.id}).then(()=>render()).catch(e=>notify(e.message,true));return;}
- if(name==="career72-action"){serverCommand("career72",{op:d.op,id:d.id,branch:d.branch||"",kit:d.kit||"",kind:d.kind||""}).then(()=>{if(["certificate","tuneCash"].includes(d.op))closeModal();render();notify("Concluído!");}).catch(e=>notify(e.message,true));return;}
+ if(name==="career72-action"){const opened=modalRoot.firstChild,scroll=modalRoot.querySelector(".modal-body")?.scrollTop||0;serverCommand("career72",{op:d.op,id:d.id,branch:d.branch||"",kit:d.kit||"",kind:d.kind||""}).then(()=>{if(d.op==="certificate")closeModal();render();if(d.op==="tuneCash"&&modalKind==="tuning74"&&modalRoot.firstChild===opened){action("tune-menu",{id:d.id});const b=modalRoot.querySelector(".modal-body");if(b)b.scrollTop=scroll;}notify("Concluído!");}).catch(e=>notify(e.message,true));return;}
  if(name==="house-bid73"){runExchange({operation:"houseBid73",id:d.id}).catch(e=>notify(e.message,true));return;}
  if(name==="lot73-create"){showModal("Leiloar uma coleção",lotCreate73(s));return;}
  if(name==="lot73-detail"){showModal("Leilão em lote",lotDetails73((shared.listings||[]).find(l=>l.id===d.id),storage.user));return;}
@@ -739,7 +742,7 @@ function action(name,d={}){
  window.open(B.whatsappURL.split("?")[0]+"?text="+encodeURIComponent(p.id==="club"?"Quero adquirir o pacote Super Concessionária":"Olá, gostaria de comprar "+p.name+" no Garagem44k"),"_blank","noopener,noreferrer");return;
 }
 if(name==="test-pack"){if(storage.role!=="admin")throw Error("Acesso restrito.");confirm("Entrega de teste","<p>Entrega administrativa sem custo.</p>","execute-pack",'data-id="'+esc(d.id)+'"');return;}
-if(name==="variant-detail"){const c=getItem(d.id);if(!c||variantHidden(c)&&storage.role!=="admin")return;showModal("Versões · "+c.model,variantInfo(c,s));return;}
+if(name==="variant-detail"){const c=getItem(d.id);if(!c||variantHidden(c)&&storage.role!=="admin")return;showModal("Showroom · "+c.model,variantInfo(c,s,d.unit?"stock":"browse",s.inventory.find(u=>u.id===d.unit)),"versions74");return;}
 if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove();
  const x=shared.broadcasts.find(v=>v.id===d.id);if(!x)throw Error("Mensagem indisponível.");
  if(x.virtual){const r=s.rivals.find(r=>r.id===x.rivalId||r.name===x.name||r.name.replace(" · "," ")===x.name.replace(" · "," ")||r.owner===x.name);
@@ -784,6 +787,9 @@ if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove(
  }
  if(name==="cancel-listing"||name==="accept-offer"){runExchange({operation:name==="cancel-listing"?"cancel":"acceptOffer",id:d.id,offer:d.offer}).catch(e=>notify(e.message,true));return;}
  if(name==="vip-info"){clubTab="benefits";go("club");return;}
+ if(name==="event-create74"){if(storage.role==="admin")showModal("Criar evento",B.eventCreate74());return;}
+ if(name==="event-toggle74"){if(storage.role==="admin")runAdmin({operation:"eventToggle74",id:d.id,disabled:d.disabled}).catch(e=>notify(e.message,true));return;}
+ if(name==="event-template74"){if(storage.role!=="admin")return;const r=E.eventList(s).find(x=>x.id===d.id);if(!r)return;showModal("Recompensas das próximas rodadas",'<form class="admin-form" data-admin-operation="editBuiltInReward"><input type="hidden" name="id" value="template-'+esc(d.template)+'">'+rewardFields(r,"Prêmio padrão")+'<button class="btn primary">Salvar futuras rodadas</button></form>'+btn("Desativar futuras rodadas","event-toggle74",'data-id="template-'+esc(d.template)+'" data-disabled="true"',"outline")+btn("Reativar futuras rodadas","event-toggle74",'data-id="template-'+esc(d.template)+'" data-disabled="false"',"outline"));return;}
  if(name==="admin-event-reward"||name==="admin-mission-reward"){
   if(storage.role!=="admin")return;const isMission=name==="admin-mission-reward",id=d.id;
   const r=isMission?E.rewardFor(Number(id.slice(1)),id[0]==="p",s):E.eventList(s).find(x=>x.id===id);if(!r)return;
@@ -795,8 +801,10 @@ if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove(
   confirm("Fragmentos · "+c.model,'<div class="fragment-exchange"><img src="assets/reward-fragment.webp" alt="Peça de quebra-cabeça laranja"><div><h3>'+esc(c.model)+'</h3><p>'+num(s.modelFragments?.[c.id]||0)+' / '+num(c.fragments)+' peças específicas. Saldo livre: '+num(s.fragments)+'</p><label>Quantidade a converter<input type="number" min="1" max="'+Math.max(1,s.fragments)+'" value="'+Math.min(need,Math.max(1,s.fragments))+'" data-fragment-amount></label></div></div>',"fragment-convert",'data-id="'+esc(c.id)+'"');return;
  }
  if(name==="clean"){confirm("Estética automotiva","<p>O veículo ficará indisponível até terminar a limpeza.</p>","clean",'data-id="'+esc(d.id)+'"');return;}
+ if(name==="version-step"){const track=modalRoot.querySelector(".version-track74");if(track){const card=track.querySelector(".version-card74");track.scrollBy({left:Number(d.step)*(card.offsetWidth+parseFloat(getComputedStyle(track).gap||16)),behavior:"smooth"});}return;}
+ if(name==="paint-menu"){const u=s.inventory.find(x=>x.id===d.id);if(!u)return;const c=getItem(u.modelId),options=paintOptions74(c,s);showModal("Estúdio de pintura · "+c.model,'<p>Escolha uma pintura real. Custo fixo de 5% do valor pago pelo exemplar: <b>'+BRL(paintFee74(u))+'</b>.</p><div class="version-track74">'+options.map(v=>'<article class="version-card74"><div class="version-art74">'+img(v)+'</div><div class="version-body74"><h3>'+esc(v.color)+'</h3>'+btn("Pintar · "+BRL(paintFee74(u)),"execute-paint",'data-id="'+esc(u.id)+'" data-model="'+esc(v.id)+'"',"primary")+'</div></article>').join("")+'</div>'+(options.length?"":'<p>Não há outra pintura liberada para esta configuração.</p>'),"versions74");return;}
  if(name==="tune-menu"){const u=s.inventory.find(x=>x.id===d.id);if(!u)return;
-  showModal("Oficina de tuning · "+getItem(u.modelId).model,'<div class="modal-car">'+img(getItem(u.modelId))+'</div><p>Peças universais disponíveis: '+num(s.tuningParts||0)+'</p>'+TUNING.map(k=>'<article class="panel split"><div><b>'+esc(k.name)+'</b><small>'+(k.level&&careerLevel(s)<k.level?"Nível "+k.level+" · ":"")+((u.tuning||[]).includes(k.id)?"Instalada":num(tuningCost(k,getItem(u.modelId).price))+" pistões ou 1 peça · "+esc(k.description||"Preparação automotiva"))+'</small></div>'+((u.tuning||[]).includes(k.id)?'':btn("Usar peça","execute-tune",'data-id="'+esc(u.id)+'" data-kit="'+k.id+'" data-pay="false" '+((s.tuningParts||0)<1||careerLevel(s)<(k.level||1)?"disabled":""),"outline")+btn("Comprar","execute-tune",'data-id="'+esc(u.id)+'" data-kit="'+k.id+'" data-pay="true" '+(s.pistons<tuningCost(k,getItem(u.modelId).price)||careerLevel(s)<(k.level||1)?"disabled":""),"primary")+tuningCashButton72(s,u,k))+'</article>').join(""));return;}
+  showModal("Oficina de tuning · "+getItem(u.modelId).model,'<div class="modal-car">'+img(getItem(u.modelId))+'</div><p>Peças universais disponíveis: '+num(s.tuningParts||0)+'</p>'+TUNING.map(k=>'<article class="panel split"><div><b>'+esc(k.name)+'</b><small>'+(k.level&&careerLevel(s)<k.level?"Nível "+k.level+" · ":"")+((u.tuning||[]).includes(k.id)?"Instalada":num(tuningCost(k,getItem(u.modelId).price))+" pistões ou 1 peça · "+esc(k.description||"Preparação automotiva"))+'</small></div>'+((u.tuning||[]).includes(k.id)?'':btn("Usar peça","execute-tune",'data-id="'+esc(u.id)+'" data-kit="'+k.id+'" data-pay="false" '+((s.tuningParts||0)<1||careerLevel(s)<(k.level||1)?"disabled":""),"outline")+btn("Comprar","execute-tune",'data-id="'+esc(u.id)+'" data-kit="'+k.id+'" data-pay="true" '+(s.pistons<tuningCost(k,getItem(u.modelId).price)||careerLevel(s)<(k.level||1)?"disabled":""),"primary")+tuningCashButton72(s,u,k))+'</article>').join(""),"tuning74",u.id);return;}
  if(storage.user&&remoteCommands[name]){
   // Capture valores na hora do toque, antes de qualquer espera ou redesenho.
   (async()=>{let actionKey=null,lockedButton=null;const initialUid=storage.user?.uid;try{
@@ -820,7 +828,7 @@ if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove(
    else if(name==="contact-listing"){selectedChat=result;connectTab="messages";closeModal();go("chat");}
    else if(name==="deal-unit"){render();if(wasModal&&sameModal)openDeal(d.id);}
    else if(name==="negotiate"||name==="accept-price"){const c=s.chat.find(x=>x.id===d.id);if(sameModal)closeModal();render();if(!result&&c?.status==="open"&&wasModal&&sameModal)openDeal(d.id);if(result&&c?.type==="sell")saleCelebration(c);else notify(result?"Negócio concluído!":c?.status==="closed"?"Cliente encerrou a negociação.":"Cliente fez contraproposta.");}
-   else {if(name==="claim-reward"&&rewardPage<E.REWARD_PAGES&&Array.from({length:5},(_,i)=>(rewardPage-1)*5+i+1).every(l=>s.claimed.includes("f"+l)&&(!s.pass||s.claimed.includes("p"+l))))rewardPage++;if(sameModal)closeModal();render();if(name==="execute-buy"&&requiresDelivery(getItem(d.id)))notify("Compra registrada. Acompanhe em Entregas.");if(["execute-purchase-pack","execute-pack","claim-reward","claim-event","claim-notice","claim-mail"].includes(name))notify(name==="execute-pack"?"Entrega administrativa concluída.":name==="execute-purchase-pack"?"Benefício adquirido.":"Recompensa resgatada.");}
+   else {if(name==="claim-reward"&&rewardPage<E.REWARD_PAGES&&Array.from({length:5},(_,i)=>(rewardPage-1)*5+i+1).every(l=>s.claimed.includes("f"+l)&&(!s.pass||s.claimed.includes("p"+l))))rewardPage++;if(name==="execute-tune"&&sameModal){const scroll=modalRoot.querySelector(".modal-body")?.scrollTop||0;render();action("tune-menu",{id:d.id});const body=modalRoot.querySelector(".modal-body");if(body)body.scrollTop=scroll;return;}if(sameModal)closeModal();render();if(name==="execute-paint")notify("Pintura concluída!");if(name==="execute-buy"&&requiresDelivery(getItem(d.id)))notify("Compra registrada. Acompanhe em Entregas.");if(["execute-purchase-pack","execute-pack","claim-reward","claim-event","claim-notice","claim-mail"].includes(name))notify(name==="execute-pack"?"Entrega administrativa concluída.":name==="execute-purchase-pack"?"Benefício adquirido.":"Recompensa resgatada.");}
   }catch(e){if(initialUid===storage.user?.uid)notify(e.message,true);}finally{if(actionKey)remoteInFlight.delete(actionKey);if(lockedButton?.isConnected){lockedButton.disabled=false;lockedButton.removeAttribute("aria-busy");}}})();return;
  }
  return actionLocal(name,d);
@@ -1055,10 +1063,8 @@ function actionLocal(name,d) {
     }
     case "buy": case "choose-version": case "choose-color": {
       const c=getItem(d.id);if(!c||variantLocked(c))throw Error("Modelo bloqueado.");
-      const versions=name==="buy"?versionChooser(c,s):null;
-      if(versions){showModal("Comparar versões",versions);break;}
-      const colors=name!=="choose-color"?colorChooser(c,s):null;
-      if(colors){showModal("Escolher cor",colors);break;}
+      if(name==="buy"&&family74(c,s.uiRole==="admin").length>1){showModal("Escolha sua versão · "+c.model,variantInfo(c,s),"versions74");break;}
+      if(name==="choose-color"&&variantReason74(c,s))throw Error(variantReason74(c,s));
       confirm("Comprar "+c.model+"?",purchaseSummary(c,s),"buy",'data-id="'+esc(c.id)+'"');
       break;
     }
@@ -1425,7 +1431,11 @@ document.addEventListener("click", (e) => {
     const card=flip.closest(".vehicle-flip-card");
     if(!card) return;
     switch(flip.dataset.flipControl) {
-      case "open": setFlipped(card,true,true); break;
+      case "open": {
+        const c=getItem(card.dataset.modelId),key=card.dataset.vehicleKey||"";
+        if(s.tutorialComplete&&c&&family74(c,s.uiRole==="admin").length>1&&/^(market|stock):/.test(key)&&!e.target.closest(".vehicle-info")){action("variant-detail",{id:c.id,unit:key.startsWith("stock:")?key.slice(6):undefined});break;}
+        setFlipped(card,true,true);break;
+      }
       case "close":
         setFlipped(card,false,true);
         card.classList.add("is-turning");
@@ -1565,6 +1575,7 @@ document.addEventListener("submit", async (e) => {
  if(form.matches("[data-barn71-bid]")){try{await serverCommand("barn71",{op:"lotBid",amount:Number(data.get("amount"))});render();notify("Lance reservado.");}catch(err){notify(err.message,true);}return;}
  if(form.matches("[data-club72]")){try{await runExchange({operation:form.dataset.club72,...Object.fromEntries(data)});await loadClubs70();}catch(e){notify(e.message,true);}return;}
  if(form.matches("[data-club70-create]")){try{await runExchange({operation:"clubCreate70",name:data.get("name")});await loadClubs70();}catch(e){notify(e.message,true);}return;}
+ if(form.matches("[data-buyer74]")){try{await serverCommand("buyerConfig74",{models:data.getAll("models").join(","),channels:data.getAll("channels").join(","),margin:data.get("margin"),enabled:data.get("enabled")||"false"});render();notify("Estratégia de aquisição salva.");}catch(e){notify(e.message,true);}return;}
  if(form.matches("[data-empire-op]")){try{await serverCommand("empire",{...Object.fromEntries(data),op:form.dataset.empireOp});if(["avatar","bulk"].includes(form.dataset.empireOp))closeModal();render();}catch(err){notify(err.message,true);}return;}
   if(form.matches(".filter-form")){
     const scope=form.closest("[data-filter-scope]").dataset.filterScope;updateFilters(scope,Object.fromEntries(data));

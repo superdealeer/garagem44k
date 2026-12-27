@@ -18,6 +18,7 @@ export const profiles = Object.freeze({
   "agressivo": { base:83, slope:3.25, title:"Agressivo", detail:"Busca a melhor margem para si." },
   "premium": { base:92, slope:2.05, title:"Premium", detail:"Valoriza exclusividade e conveniência." },
 });
+export function tuningPreference74(p,u){if(p.type!=="sell"||!p.tuningPreference74)return 0;const n=new Set(u?.tuning||[]).size;return p.tuningPreference74==="original"?(n?-Math.min(22,6+n*3):8):p.tuningPreference74==="tuned"?(n?Math.min(22,5+n*4):-9):0;}
 export const profileFor = c=>profiles[c.style] || profiles["flexível"];
 
 // A condição de pagamento faz parte da oferta, inclusive em partidas antigas.
@@ -37,7 +38,7 @@ export function chance(c,amount,boost=false,trade=offerTrade(c)) {
   if(trade&&amount<credit)return 0;
   const p=profileFor(c), adverse=(amount/c.target-1)*100*(c.type==="sell"?1:-1)+(credit&&!trade?credit/c.target*65:0);
   const pressure=Math.min(8, Math.max(0,Number(c.attempts||0))*2);
-  const base=p.base+Number(c.salesBoost||0)-pressure+(boost?IPVA_BONUS:0);
+  const base=p.base+Number(c.salesBoost||0)+Number(c.tuningChance74||0)-pressure+(boost?IPVA_BONUS:0);
   let value=base-p.slope*adverse;
   const limit=c.type==="sell"?(Number(c.ceiling)/c.target-1)*100:(1-Number(c.floor)/c.target)*100;
   if(Number.isFinite(limit)){
@@ -130,7 +131,7 @@ export function selectUnit(s,c,id) {
   c.quoteBasis=quoteBasis(c);
   c.desiredModelId=preferredModelId(c);
   const q=quoteFor(c,u);
-  c.unitId=u.id; c.modelId=u.modelId; c.condition=u.condition;
+  c.unitId=u.id; c.modelId=u.modelId;c.tuningChance74=tuningPreference74(c,u); c.condition=u.condition;
   c.target=q.target; c.floor=q.floor; c.ceiling=q.ceiling; c.offer=q.target;c.offerTrade=offerTrade(c);
   c.messages.push({by:"npc",text:"Este "+getItem(c.modelId).model+" também atende ao que procuro. Podemos negociar pelo valor indicado."});
   return c;
@@ -156,6 +157,6 @@ export function negotiationMetrics(s,c,amount,boost=false,trade=offerTrade(c),su
   const stockAvailable=!sell||!!u;
   const settlement=sell&&u?saleSettlement(s,c,u,amount,trade,superSale):{exchange:0,bonus:0,customerDue:0,gameBonus:0,gross:0,cash:sell?0:amount,margin:sell?0:reference-amount,assetMargin:0};
   const delta=c.target>0?round((amount/c.target-1)*100):0;
-  return {...settlement,probability:stockAvailable?chance(c,amount,boost,trade):0,delta,reference,cost,stockAvailable,
+  return {...settlement,probability:stockAvailable?chance({...c,tuningChance74:tuningPreference74(c,u)},amount,boost,trade):0,delta,reference,cost,stockAvailable,
     bonusPercent:u?modelBonusPercent(c,u.modelId):0,label:sell?"Lucro em dinheiro":"Diferença para referência"};
 }

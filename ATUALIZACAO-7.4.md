@@ -1,0 +1,12 @@
+# Garagem 44K — Patch 7.4, Showroom & Aquisições
+27/12/2026 · Correção e evolução da interface, sem envio automático de correio.
+
+- Showroom flutuante: selecione um carro com variantes no Mercado ou Pátio. Arraste horizontalmente ou use as setas para navegar. Cada card possui sua própria ficha, diferenças técnicas, render, valor e motivo de bloqueio. O botão i preserva a ficha e ações tradicionais.
+- Oficina de tuning: mantém a janela após comprar com pistões, peça universal ou dinheiro. O valor do exemplar incorpora tuning; NPCs de perfil original, modificado ou neutro podem atribuir bônus/penalidade nas chances.
+- Pinturas: Garagem > Pinturas e Concessionária > Pinturas. O botão também aparece nas ações do exemplar. Troque apenas entre cores da mesma configuração técnica, já lançadas. A taxa é 5% do custo de aquisição; saves antigos sem custo de aquisição separado usam o custo registrado. Não muda o ID do exemplar.
+- Aquisições: Concessionária > Funcionários > Especialista em aquisições (nível 5). Escolha até 30 modelos, fontes e teto de margem; autorize a operação e mantenha a conta conectada. Uma oportunidade por 5 minutos, respeitando quotas, saldo e vagas. Marketplace usa ofertas que precisam de aprovação; leilões usam custódia/lances reais; ferro-velho inicia restauração (demais fases continuam sob gestão do jogador). A automação depende da sessão conectada, pois não há Functions no Spark.
+- Fundo: duas janelas de sorteio em 24 horas, reiniciando às 21h BRT (00h UTC). A primeira janela do novo dia descarta saldo anterior. Arremates oficiais reais alimentam o fundo quando liquidados.
+- Jaguar XE R-Sport e BYD Dolphin GT 2027: dois atlas WebP com quatro renders independentes cada. A aplicação reconhece os cadastros dinâmicos por marca/modelo, conserva IDs, preço, ficha e lançamento. Prata + três cores; alterações posteriores pelo editor de imagens têm prioridade.
+- Eventos: administrador pode criar pela tela de eventos, editar recompensa de evento ativo, remover/reativar eventos automáticos e configurar futuras rodadas periódicas. Resgates e etapas já entregues não são refeitos; edição de metas/etapas ativas permanece protegida. Eventos exclusivos preservam o registro de premiação.
+- Cache 740: atualização de CSS e módulos via import map/service worker. Regras Firestore mantidas.
+- Homologação: testes do motor (178), mais validação de Firebase e navegador no workflow do GitHub.

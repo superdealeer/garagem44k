@@ -1,3 +1,4 @@
+import {addArt74} from "./art74.js";
 import {addColors73} from "./color73.js";
 import {setBalance73} from "./balance73.js";
 import {RELEASE_73} from "./release73.js";
@@ -467,13 +468,14 @@ export function applyCatalog(now=Date.now(),overrides={},immutable=false) {
   let lastOverridesText=immutable?catalogFingerprints.get(overrides):undefined;if(lastOverridesText===undefined){lastOverridesText=JSON.stringify(overrides);if(immutable)catalogFingerprints.set(overrides,lastOverridesText);}const cut=cars.filter(c=>c.releaseAt).map(c=>now<c.releaseAt?0:now<c.releaseAt+15*86400000?1:2).join("");const key=Math.floor(now/60000)+":"+lastOverridesText+":"+cut;if(key===lastCatalogKey)return;lastCatalogKey=key;
   applyStudioConfig(overrides);setMarketControl(overrides.__marketControl);setBalance73(overrides.__balance73);
   // Stable IDs keep saves, listings, favorites and admin overrides valid.
-  for(let i=cars.length-1;i>=0;i--)if(cars[i].dynamic&&!overrides[cars[i].id]?.definition)cars.splice(i,1);
+  for(let i=cars.length-1;i>=0;i--)if(cars[i].color74||cars[i].dynamic&&!overrides[cars[i].id]?.definition)cars.splice(i,1);
   for(const [id,o] of Object.entries(overrides))if(id.startsWith("custom-")&&o.definition?.dynamic){
     const d=o.definition,entry={...d,id,baseMedia:{...d.media},original:{...d,customRelease:false,marketSchedule:d.marketSchedule||{mode:"always"},variantOf:d.variantOf||null,variantVisibility:d.variantVisibility||"visible",variantListed:!!d.variantListed}};
     const i=cars.findIndex(c=>c.id===id);if(i<0)cars.push(entry);else Object.assign(cars[i],entry);
   }
-  for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);Object.assign(c,o.config||{});c.media=materializeMedia(c.baseMedia,o.media||{});if(c.futureCategory&&!o.config?.category&&now>=c.releaseAt)c.category=c.futureCategory;c.specs={...(c.baseSpecs||{}),...(o.specs||{})};c.variant={name:"Configuração alternativa",price:Math.round(c.basePrice*1.08),level:Math.max(2,Math.min(50,Math.ceil(Math.log2(Math.max(1,c.basePrice/85000))*2.3)+2)),...(o.variant||{}),specs:{...c.specs,...(o.variant?.specs||{})},illustrative:true}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.editableBasePrice=typeof o.price==="number"?o.price:c.basePrice;c.price=c.releaseAt>0&&c.launchPrice?launchPriceAt(c,now,c.editableBasePrice,marketPrice):marketPrice(c,now,c.editableBasePrice);}
-  const roots=new Map(cars.map(c=>[c.id,c]));for(const c of cars.filter(c=>c.color73)){const p=roots.get(c.variantOf);if(p&&!overrides[c.id]?.price){c.editableBasePrice=p.editableBasePrice;c.price=p.price;}if(p&&!overrides[c.id]?.config?.category)c.category=p.category;}
+  addArt74(cars,overrides);
+  for(const c of cars) {const o=overrides[c.id]||{};Object.assign(c,c.original);Object.assign(c,o.config||{});c.media=materializeMedia(c.baseMedia,c.art74&&!o.media74?{}:o.media||{});if(c.artColor74&&!o.media74)c.color=c.artColor74;if(c.futureCategory&&!o.config?.category&&now>=c.releaseAt)c.category=c.futureCategory;c.specs={...(c.baseSpecs||{}),...(o.specs||{})};c.variant={name:"Configuração alternativa",price:Math.round(c.basePrice*1.08),level:Math.max(2,Math.min(50,Math.ceil(Math.log2(Math.max(1,c.basePrice/85000))*2.3)+2)),...(o.variant||{}),specs:{...c.specs,...(o.variant?.specs||{})},illustrative:true}; for(const k of ["power","fuel","year","transmission","seats"])if(o[k]!=null)c[k]=o[k];c.editableBasePrice=typeof o.price==="number"?o.price:c.basePrice;c.price=c.releaseAt>0&&c.launchPrice?launchPriceAt(c,now,c.editableBasePrice,marketPrice):marketPrice(c,now,c.editableBasePrice);}
+  const roots=new Map(cars.map(c=>[c.id,c]));for(const c of cars.filter(c=>c.color74)){const p=roots.get(c.variantOf);if(!p)continue;const o=overrides[c.id]||{};for(const k of ["power","fuel","year","transmission","seats","category","releaseAt","customRelease","launchPrice","levelRequired","vipRequired","fragments","eventOnly","basePrice","segment","collection","categories","marketSchedule"])if(o[k]==null&&o.config?.[k]==null)c[k]=p[k];c.specs={...p.specs,...o.specs};}for(const c of cars.filter(c=>c.color73)){const p=roots.get(c.variantOf);if(p&&!overrides[c.id]?.price){c.editableBasePrice=p.editableBasePrice;c.price=p.price;}if(p&&!overrides[c.id]?.config?.category)c.category=p.category;}
   const divo=cars.find(c=>c.id==="v143"); divo.price=Math.max(divo.price,Math.max(...cars.filter(c=>c!==divo).map(c=>c.price))+1000000);
   for(const c of collectibles)c.media=materializeMedia(c.baseMedia,overrides[c.id]?.media||{});
   items.splice(0,items.length,...cars,...collectibles);itemIndex.clear();for(const item of items)itemIndex.set(item.id,item);
@@ -587,6 +589,7 @@ const firstNames=["Helena","Lucas","Sofia","Rafael","Alice","Miguel","Isabela","
 const surnames=["Santana","Borges","Klein","Castro","Almeida","Ferraz","Mendes"];
 export const leagueNames=divisions.flatMap((d,l)=>firstNames.map((n,i)=>({name:n+" "+surnames[l],league:l,id:"rival-"+l+"-"+i})));
 export const staffCatalog = [
+ {id:"buyer74",name:"Especialista em aquisições",desc:"Busca os modelos da sua lista de compras, respeitando o teto de preço e os canais escolhidos.",wage:1200,fee:22000},
   {id:"painter",name:"Especialista em pintura",desc:"Melhora limpeza e conservação da frota.",wage:900,fee:16000},
   {id:"seniorSeller",name:"Consultor sênior",desc:"Amplia o volume e a margem das vendas automáticas.",wage:1600,fee:30000},
   {id:"manager",name:"Gerente operacional",desc:"Paga contas disponíveis e coordena a equipe.",wage:1800,fee:35000},

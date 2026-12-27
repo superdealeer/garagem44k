@@ -8,3 +8,7 @@ export function chooseLottery(players,pot,random=randomInt){
  const pick=players[random(players.length)], percentage=5+random(21);
  return {uid:pick.uid,percentage,prize:Math.min(pot,Math.floor(pot*percentage/100))};
 }
+
+// Uma janela diária contém dois sorteios. O fundo não atravessa o corte de 24h.
+export const lotteryDay74=slot=>Number.isInteger(slot)?Math.floor(slot/2):-1;
+export const dailyPot74=(world,now=Date.now())=>lotteryDay74(world.lastDraw)===lotteryDay74(lotteryWindow(now))?Math.max(0,world.lotteryPot||0):0;

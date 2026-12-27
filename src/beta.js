@@ -57,7 +57,7 @@ const baseline=(s,m)=>cumulative(m)?metricValue(s,m):0;
 export function betaEvents(s,now=Date.now()){
  updateEventBaselines(s,now);
  const factor=scale(s),period=eventWindow(now),season=seasonInfo(now),index=careerIndex(s);
- const make=(id,group,title,metric,goal,extra={})=>{const progress=Math.max(0,metricValue(s,metric)-(extra.baseline||0));const cash=Math.min(12000,Math.max(400,Math.round((goal*(metric==="revenue"?.008:metric==="profit"?.04:350))*Math.min(factor,3))));const r={id,group,title,metric,goal,progress,cash,pistons:Math.min(35,5+Math.floor(careerLevel(s)/2)),fragments:group==="Temporada"?1:0,...extra,...(s.eventRewardOverrides?.[id]||{})};if(!["Especial","Em breve","Em andamento","Encerrados"].includes(group)){r.pistons=Math.round(Math.min(35,r.pistons)*rewardMultiplier(s));r.cash=Math.round(r.cash*rewardMultiplier(s));}return r;};
+ const make=(id,group,title,metric,goal,extra={})=>{const progress=Math.max(0,metricValue(s,metric)-(extra.baseline||0));const cash=Math.min(12000,Math.max(400,Math.round((goal*(metric==="revenue"?.008:metric==="profit"?.04:350))*Math.min(factor,3))));const override={...(s.eventRewardOverrides?.["template-"+extra.templateId]||{}),...(s.eventRewardOverrides?.[id]||{})};const r={id,group,title,metric,goal,progress,cash,pistons:Math.min(35,5+Math.floor(careerLevel(s)/2)),fragments:group==="Temporada"?1:0,...extra,...override};if(!override.edited74&&!["Especial","Em breve","Em andamento","Encerrados"].includes(group)){r.pistons=Math.round(Math.min(35,r.pistons)*rewardMultiplier(s));r.cash=Math.round(r.cash*rewardMultiplier(s));}return r;};
  const novice=[["popular","Venda de Populares","popularSales",2],["sales","Mestre de Vendas","sales",3],["revenue","Faturando Alto","revenue",150000]].map(([id,t,m,g])=>make("novice-"+id,"Início",t,m,g,{cash:id==="revenue"?7500:3500,pistons:10,carId:id==="sales"?"v1":null}));
  const career=eventTemplates.slice(0,3).map(t=>{const id="career-"+index+"-"+t.id,plan=s.eventPlans[id];return make(id,"Carreira",t.title,t.metric,plan.goal,{baseline:plan.baseline});});
  const seasonPlan=s.eventPlans[season.id];
@@ -71,7 +71,7 @@ export function betaEvents(s,now=Date.now()){
   return r;
  });
  const lemans=s.club&&s.lemansUntil>now?[make("lemans-"+s.lemansUntil,"Especial","7 dias de Le Mans","sales",12,{baseline:s.lemansBase||0,end:s.lemansUntil,cash:5000,pistons:20,fragments:1})]:[];
- return [...lemans,...(s.level<=3?novice:novice.filter(e=>!(s.eventClaims||[]).includes(e.id)&&e.progress>=e.goal)),...career,seasonal,periodic,...custom];
+ return [...lemans,...(s.level<=3?novice:novice.filter(e=>!(s.eventClaims||[]).includes(e.id)&&e.progress>=e.goal)),...career,seasonal,periodic,...custom].filter(e=>!e.disabled74||s.uiRole==="admin");
 }
 export function updateEventBaselines(s,now=Date.now()){
  s.eventClaims??=[];s.eventPlans??={};s.eventBaselines??={};

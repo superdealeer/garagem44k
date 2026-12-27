@@ -1,3 +1,4 @@
+import {tuningPreference74} from "./negotiation.js";
 import {restrictedAuction,activePlayerListing} from "./house73.js";
 import {career72,advance72,customer72,noteClient72,count72,SPECIALTIES72} from "./career72.js";
 import {stamp72,log72,historyValue72,transfer72} from "./identity72.js";
@@ -50,6 +51,7 @@ const unit = (modelId, cost, condition = 100, color = "original") => stamp72({
   id: uid(),
   modelId,
   cost,
+  purchaseCost74:cost,
   condition,
   acquired: Date.now(), provenance70:[{action:"Entrada no estoque",at:Date.now()}], color:getItem(modelId)?.color||"original", cleanliness:100,tuning:[],wearAt:Date.now(),
 });
@@ -257,6 +259,7 @@ export function proposal(s) {
   };
   if(sell&&s.empire?.debt>0&&Math.random()<.8)p.defaultRisk=Math.max(25,p.defaultRisk);
   if(sell) {
+    if(s.tutorialComplete){p.tuningPreference74=n%3===0?"tuned":n%3===1?"original":"neutral";p.tuningChance74=tuningPreference74(p,vehicle);}
     // Aproximadamente metade dos compradores tem preferência por um modelo
     // específico. Outros exemplares que cumpram os requisitos continuam válidos.
     // Todas as exigências partem de um exemplar real do catálogo, evitando
@@ -319,7 +322,7 @@ export function acceptProposal(s, id) {
     c.desiredModelId=preferredModelId(p);c.salesBoost=salesBonus(s);
     if(!options.some(u=>u.id===c.unitId)) selectUnit(s,c,[...options].sort((a,b)=>modelBonusPercent(c,b.modelId)-modelBonusPercent(c,a.modelId))[0].id);
   }
-  c.messages=[{by:"npc",text:greeting(c)}];
+  c.tuningChance74=tuningPreference74(c,s.inventory.find(u=>u.id===c.unitId));c.messages=[{by:"npc",text:greeting(c)}];
   s.chat.unshift(c);
   s.chat=s.chat.slice(0,50);
   fillProposals(s);
@@ -385,7 +388,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
   const superSale=!finance&&!!options.superSale&&c.type==="sell"&&!forceTutorial;
   if(boosted && (s.ipvaTokens||0)<1 && s.pistons<IPVA_COST) throw Error("Pistões insuficientes ou bônus IPVA indisponível.");
   if(superSale&&(s.superTokens||0)<1)throw Error("Super Venda indisponível.");
-  const originalChance=chance(c,amount,boosted,trade);
+  c.tuningChance74=tuningPreference74(c,selectedStock(s,c));const originalChance=chance(c,amount,boosted,trade);
   const probability=Math.min(100,originalChance+(finance?financeBonus(originalChance,options.down,options.installments):0));
   if(boosted){if(s.ipvaTokens>0)s.ipvaTokens--;else s.pistons-=IPVA_COST;}
   if(superSale)s.superTokens--;
@@ -549,7 +552,7 @@ export function repair(s, id) {
   requireFunds(s, fee);
   s.cash -= fee;
   u.service={type:"mechanic",end:Date.now()+Math.max(60000,(100-u.condition)*30000*(1+Math.log10(1+getItem(u.modelId).price/100000)))};
-  u.cost += fee;
+  u.purchaseCost74??=u.cost;u.cost += fee;
   record(s, "Manutenção", -fee, getItem(u.modelId).model);
 }
 export function simPurchase(s, id) {
@@ -643,7 +646,7 @@ export function claimReward(s, level, premium) {
 export const eventList=(s,now=Date.now())=>betaEvents(s,now);
 export function cleanCar(s,id){
  const u=requireAvailableUnit(s.inventory.find(x=>x.id===id));if((u.cleanliness??100)>=100)throw Error("Veículo já está limpo.");
- const fee=Math.max(50,Math.round(getItem(u.modelId).price*.001));requireFunds(s,fee);s.cash-=fee;u.cost+=fee;u.service={type:"detail",end:Date.now()+Math.max(60000,(100-u.cleanliness)*10000*(1+Math.log10(1+getItem(u.modelId).price/100000)))};record(s,"Estética", -fee,getItem(u.modelId).model);
+ const fee=Math.max(50,Math.round(getItem(u.modelId).price*.001));requireFunds(s,fee);s.cash-=fee;u.purchaseCost74??=u.cost;u.cost+=fee;u.service={type:"detail",end:Date.now()+Math.max(60000,(100-u.cleanliness)*10000*(1+Math.log10(1+getItem(u.modelId).price/100000)))};record(s,"Estética", -fee,getItem(u.modelId).model);
 }
 export function tuneCar(s,id,kit,pay){const u=s.inventory.find(x=>x.id===id);installTuning(s,u,kit,pay,getItem(u?.modelId)?.price||0);log72(u,"Tuning instalado",Date.now(),kit);count72(s,"tuning");}
 export function tuneCash72(s,u,kit){installTuning(s,u,kit,"cash",getItem(u?.modelId)?.price||0);}
@@ -668,7 +671,7 @@ export function settleAdminEvents(s,now=Date.now()){
 }
 export function claimEvent(s,id){
   updateEventBaselines(s); const e=eventList(s).find(x=>x.id===id);
-  if(!e||e.autoRewards||e.start>Date.now()||e.end<=Date.now()||e.progress<e.goal||s.eventClaims.includes(id))throw Error("Evento ainda não concluído ou já resgatado.");
+  if(!e||e.disabled74||e.autoRewards||e.start>Date.now()||e.end<=Date.now()||e.progress<e.goal||s.eventClaims.includes(id))throw Error("Evento ainda não concluído ou já resgatado.");
   s.eventClaims.push(id);rank64Add(s,"eventCount");rank64Add(s,"eventCars",e.carQuantity||0);rank64Add(s,"eventCash",e.cash||0);rank64Add(s,"eventXP",e.xp||0);rank64Add(s,"eventPistons",e.pistons||0);if(e.group==="Temporada"){const remaining=Math.max(1,e.end-Date.now());for(let i=0;i<4;i++){const due=Date.now()+Math.floor(remaining*i/4);localMail(s,e.title+" · "+(i+1)+"/4","Recompensa gradual de temporada",{cash:Math.floor(e.cash/4)+(i===3?e.cash%4:0),pistons:Math.floor(e.pistons/4)+(i===3?e.pistons%4:0),fragments:i===3?e.fragments:0},due,id+"-"+i);}}else grantCampaignReward(s,e,e.id.startsWith("admin-"));
   gain(s,100);record(s,"Evento",e.cash,e.title);updateEventBaselines(s);
 }
@@ -917,7 +920,7 @@ export function tick(s, now = Date.now(), force = false) {
     s.inventory.length &&
     Math.random() < Math.min(.4,salesTeam(s).reduce((n,id)=>n+.12*staffEfficiency(s,id),0))
   ) {
-    const candidate=s.inventory.filter(v=>availableUnit(v)&&staffCanHandle(s,v)&&!s.chat.some(c=>c.status==="open"&&c.unitId===v.id)).map(u=>({u,p:staffSalePrice(s,salesTeam(s).sort((a,b)=>staffEfficiency(s,b)-staffEfficiency(s,a))[0],getItem(u.modelId).price,u.condition,Math.random())})).find(({u,p})=>staffAllows(s,u,p));
+    const candidate=s.inventory.filter(v=>availableUnit(v)&&staffCanHandle(s,v)&&!s.chat.some(c=>c.status==="open"&&c.unitId===v.id)).map(u=>({u,p:staffSalePrice(s,salesTeam(s).sort((a,b)=>staffEfficiency(s,b)-staffEfficiency(s,a))[0],vehicleValue(getItem(u.modelId),100,u.tuning),u.condition,Math.random())})).find(({u,p})=>staffAllows(s,u,p));
     if (candidate) {
       const {u,p}=candidate;
       removeUnit(s, u.id);noteSpecialty(s,getItem(u.modelId));

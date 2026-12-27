@@ -38,7 +38,7 @@ try:
         a.locator('.filter-form button[type=submit]').click()
         assert not a.locator('[data-filter-scope=market]').evaluate('(el) => el.open')
         a.locator('[data-vehicle-key="market:v1"] [data-flip-control=open]').click()
-        a.locator('[data-vehicle-key="market:v1"] .vehicle-back [data-action=buy]').click()
+        a.locator('#modal-root .version-track74').wait_for()
         # 7.3: a compra de um modelo com duas cores exige escolher a pintura.
         # Verifique ambas as opções e compre a nova variante, preservando a
         # prova de que a seleção chega corretamente ao Firestore.

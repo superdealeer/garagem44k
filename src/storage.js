@@ -1,3 +1,5 @@
+import {buyerCan74,buyerDone74,buyerLocal74} from "./buyer74.js";
+import {auctionQuote,requiresDelivery,deliveryQuote} from "./transport.js";
 import {normalizeBalance73} from "./balance73.js";
 import {houseSchedule,houseStanding,restrictedAuction,activePlayerListing} from "./house73.js";
 import {maintenanceDefault,maintenanceBlocked,maintenanceEnabled,maintenanceConfig,assertPlayable} from "./maintenance.js";
@@ -25,7 +27,7 @@ import * as E from "./engine.js";
 import { leagueDayKey,dayKey,publicSummary,leagueCuts,leagueRivals,eventTemplates,updateEventBaselines,ensureQuota,metricValue } from "./beta.js";
 import { execute,adminEdit,privileged,staffRole,sanitizeName } from "./domain-commands.js";
 import { virtualReply } from "./broadcast.js";
-import { lotteryWindow,chooseLottery } from "./lottery.js";
+import { lotteryWindow,chooseLottery,dailyPot74,lotteryDay74 } from "./lottery.js";
 import { reserve,reservations,finalListing,settleReservation,acceptWant } from "./shared-trade.js";
 const KEY="garagem44k-v3-tutorial";
 export const localGuest=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}};
@@ -110,7 +112,7 @@ class FirebaseStore {
  // Relógio compartilhado: só um cliente vence a transação de cada rodada.
  // Sem jogadores conectados, a próxima abertura recupera a rodada pendente.
  async worldPulse(now){
-  if(now-this.lastClock<60000)return;this.lastClock=now;const uid=this.user?.uid;
+  if(now-this.lastClock<60000&&lotteryDay74(lotteryWindow(now))===lotteryDay74(lotteryWindow(this.lastClock)))return;this.lastClock=now;const uid=this.user?.uid;
   const worldRef=this.doc("world","current"),old=(await deadline(this.d.getDoc(worldRef),4000)).data()||{};
   const day=leagueDayKey(now),draw=lotteryWindow(now),slot=Math.floor(now/300000);
   const needsCut=old.leagueDay!==day,needsDraw=old.lastDraw!==draw,needsBroadcast=old.broadcastSlot!==slot;
@@ -128,8 +130,8 @@ class FirebaseStore {
     }
     let prize=null;
     if(w.lastDraw!==draw&&needsDraw){
-      patch.lastDraw=draw;const pick=chooseLottery(players,w.lotteryPot||0);
-      if(pick?.prize){const winner=players.find(p=>p.uid===pick.uid);prize={...pick,draw,claimed:false,name:winner.name,at:now};patch.lotteryPot=Math.max(0,(w.lotteryPot||0)-pick.prize);patch.lastWinner={name:winner.name,prize:pick.prize,percentage:pick.percentage,at:now};}
+      const pot=dailyPot74(w,now);patch.lastDraw=draw;patch.lotteryPot=pot;const pick=chooseLottery(players,pot);
+      if(pick?.prize){const winner=players.find(p=>p.uid===pick.uid);prize={...pick,draw,claimed:false,name:winner.name,at:now};patch.lotteryPot=Math.max(0,pot-pick.prize);patch.lastWinner={name:winner.name,prize:pick.prize,percentage:pick.percentage,at:now};}
     }
     let broadcast=null;
     if(w.broadcastSlot!==slot&&needsBroadcast){const rivals=leagueRivals(now),r=rivals[slot%rivals.length];patch.broadcastSlot=slot;broadcast={name:r.name,rivalId:r.id,intent:"buy",text:["Busco bons populares com documentação em dia.","Tenho interesse em veículos de luxo em condições impecáveis.","Aceito propostas para ampliar meu showroom."][slot%3],virtual:true,at:now};}
@@ -144,7 +146,7 @@ class FirebaseStore {
   const run=async()=>{
    const now=Date.now();if(this.user?.uid!==uid||this.session!==session)throw Error("Sua sessão mudou.");assertPlayable(this.world,this.role,this.maintenanceFallback);
    let prizes=[];
-   if(command==="init"||command==="sync"){
+   if(command==="init"||command==="sync"||lotteryDay74(this.world?.lastDraw)!==lotteryDay74(lotteryWindow(now))){
     try{await deadline(this.worldPulse(now),command==="init"?2200:1200);}catch(e){console.warn("Relógio compartilhado:",e.message);}
     if(command==="init"||now-(this.lastPrizeCheck||0)>60000){try{prizes=await deadline(this.pendingPrizes(uid),1200);this.lastPrizeCheck=now;}catch(e){console.warn("Sorteio:",e.message);}}
    }
@@ -163,7 +165,7 @@ class FirebaseStore {
     const map=new Map(lots.map((snap,i)=>[ids[i],snap.data()]));
     const closed=[];
     for(const [id,l] of map){const f=finalListing(l,now);if(l&&f.status!==l.status){closed.push([id,f.status]);map.set(id,f);}}
-    for(const reserve of [...reservations(s)])settleReservation(s,reserve,map.get(reserve.listingId),now);
+    const beforeHouse=s.houseSpent||0;for(const reserve of [...reservations(s)]){const l=map.get(reserve.listingId);if(settleReservation(s,reserve,l,now)&&reserve.kind==="bid"&&l?.house73&&l.status==="sold"&&l.bidId===reserve.id)s.houseSpent=(s.houseSpent||0)+reserve.price;}
     let claimed=[];
     for(const prize of rewards){const v=prize.data();if(v&&v.uid===uid&&!v.claimed&&Number.isSafeInteger(v.prize)&&v.prize>0){s.cash+=v.prize;claimed.push(prize.ref);}}
     if(world.leagueDay&&world.leagueDay!==s.lastLeagueCut){
@@ -171,7 +173,7 @@ class FirebaseStore {
       s.lastLeagueCut=world.leagueDay;
     }
     applyRank64Cut(s,world.leagueDay||leagueDayKey(now),world.leagueCuts?._rank64?.[uid]);
-    const beforeHouse=s.houseSpent||0;if(command!=="bid")E.tick(s,now);processMailVehicles(s,E.grantCampaignReward);delete s.exhibitionPeers;
+    if(command!=="bid")E.tick(s,now);processMailVehicles(s,E.grantCampaignReward);delete s.exhibitionPeers;if(command==="sync")buyerLocal74(s,{buy:E.buyCar,salvage:(state,id)=>execute(state,"empire",{op:"salvage",id},role)},now);
     let result=null;
     if(command==="eventTrack"){result=claimTrack(s,ID(args.id),world.catalog?.__eventTracks||{},metricValue,E.grantCampaignReward,now);}
     else if(command==="mailAll"){result=mailAll(s,world,E.grantCampaignReward,now);}
@@ -183,7 +185,7 @@ class FirebaseStore {
     }else if(command!=="init"&&command!=="sync")result=execute(s,command,args,role);
     for(const [id,status] of closed)tx.update(this.doc("listings",id),{status});
     for(const ref of claimed)tx.update(ref,{claimed:true,claimedAt:now});
-    if((s.houseSpent||0)>beforeHouse){const pot=Math.round((world.lotteryPot||0)+s.houseSpent-beforeHouse);tx.set(this.doc("world","current"),{lotteryPot:pot},{merge:true});world.lotteryPot=pot;}
+    if((s.houseSpent||0)>beforeHouse){const pot=Math.round(dailyPot74(world,now)+s.houseSpent-beforeHouse);tx.set(this.doc("world","current"),{lotteryPot:pot,...(lotteryDay74(world.lastDraw)!==lotteryDay74(lotteryWindow(now))?{lastDraw:lotteryWindow(now)}:{})},{merge:true});world.lotteryPot=pot;if(lotteryDay74(world.lastDraw)!==lotteryDay74(lotteryWindow(now)))world.lastDraw=lotteryWindow(now);}
     rememberReceipt(s,requestId,command,plain(result),now);this.writePlayer(tx,uid,s,now);
     return {state:plain(s),result:plain(result),role,world,now};
    });
@@ -221,7 +223,7 @@ class FirebaseStore {
    try{await this.d.setDoc(this.doc("publicStats","maintenance"),{enabled:cfg.enabled,message:cfg.message,updated:now});}catch{publicStatus=false;}
    return {ok:true,maintenance:cfg,publicStatus};
   }
-  if(["balance73","editTrack","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(op)){
+  if(["balance73","editTrack","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editMissionReward","eventToggle74","endEvent","startEvent"].includes(op)){
    return this.tx(async tx=>{
     const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
     const world=w.data()||{};
@@ -249,12 +251,12 @@ class FirebaseStore {
      if(w.exists())tx.update(worldRef,patch);else tx.set(worldRef,patch);
      tx.set(this.auto("audit"),{actor:uid,op,at:now});return {ok:true,...patch};
     }
-    if(op==="editBuiltInReward"||op==="editMissionReward"){
+    if(["editBuiltInReward","editMissionReward","eventToggle74"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
      const key=op==="editMissionReward"?"missionRewards":"eventRewardOverrides",id=ID(a.id);
      if(op==="editMissionReward"&&!/^[fp][1-9][0-9]{0,3}$/.test(id)||op==="editMissionReward"&&Number(id.slice(1))>E.MAX_REWARD_LEVEL)throw Error("Missão inválida.");
-     if(op==="editBuiltInReward"&&!/^(novice-|career-|season-|period-|lemans-)/.test(id))throw Error("Evento inválido.");
-     const entries={...(world[key]||{}),[id]:normalizeCampaignReward(a,rewardLookup)};
+     if(op!=="editMissionReward"&&!/^(novice-|career-|season-|period-|lemans-|template-)/.test(id))throw Error("Evento inválido.");
+     const old=world[key]?.[id]||{};const entries={...(world[key]||{}),[id]:op==="eventToggle74"?{...old,disabled74:a.disabled==="true"}:{...old,...normalizeCampaignReward(a,rewardLookup),edited74:true}};
      if(new TextEncoder().encode(JSON.stringify({...world,[key]:entries})).length>760000)throw Error("Limite do documento compartilhado.");
      tx.set(worldRef,{[key]:entries},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,id,at:now});return {ok:true,[key]:entries};
     }
@@ -325,7 +327,7 @@ class FirebaseStore {
      const previous=world.catalog?.[c.id]||{},patch=visualPatch({...a,background:a.background??c.media?.background??"",...(a.clearCompact?{layered:false}:{}),existingCompact:!!c.media?.compactImage&&!a.clearCompact});
      if(a.image&&a.resetImage)throw Error("Escolha uma nova imagem ou restaure a original.");
      if(a.compactImage&&a.clearCompact)throw Error("Escolha um render ou remova o render antigo.");
-     const catalog={...(world.catalog||{}),[c.id]:{...previous,media:{...(previous.media||{}),...patch}}};
+     const catalog={...(world.catalog||{}),[c.id]:{...previous,media74:true,media:{...(c.art74&&!previous.media74?{}:previous.media||{}),...patch}}};
      if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do catálogo compartilhado. Use URL HTTPS para as imagens.");
      if(w.exists())tx.update(worldRef,{catalog});else tx.set(worldRef,{catalog});tx.set(this.auto("audit"),{actor:uid,op,model:c.id,at:now});return {ok:true,catalog};
     }
@@ -355,7 +357,7 @@ class FirebaseStore {
      let registry=world.eventExclusiveAwards||{};
      if(op==="endEvent"){if(!e)throw Error("Evento inexistente.");if(e.autoRewards)e.end=Math.min(now,e.end);else events=events.filter(v=>v.id!==e.id);}
      else if(op==="startEvent"){if(!e||e.start<=now)throw Error("Somente eventos programados podem ser iniciados.");const duration=Math.max(60000,e.end-e.start);e.start=now;e.end=now+duration;}
-     else if(op==="editEventReward"){if(!e)throw Error("Evento inexistente.");if(e.autoRewards&&e.start<=now)throw Error("As recompensas de um evento em andamento são fixas.");Object.assign(e,normalizeCampaignReward(a,eventRewardLookup));registry=exclusiveRewardRegistry(registry,events,e,getItem);}
+     else if(op==="editEventReward"){if(!e)throw Error("Evento inexistente.");if(e.end<=now)throw Error("Evento encerrado.");Object.assign(e,normalizeCampaignReward(a,eventRewardLookup));registry=exclusiveRewardRegistry(registry,events,e,getItem);}
      else{
       if(op==="editEvent"&&!e)throw Error("Evento inexistente.");
       if(e?.autoRewards&&e.start<=now)throw Error("Evento em andamento: encerre-o para criar novas metas.");
@@ -449,7 +451,7 @@ class FirebaseStore {
    if(op==="houseBid73"){
     requireFeature(s,"auctions",now);const current=houseSchedule(cars,now).find(x=>x.id===a.id&&x.at<=now&&now<x.end);if(!current)throw Error("Rodada encerrada.");
     const ref=this.doc("listings",current.id),snap=await tx.get(ref),l=snap.exists()?snap.data():current;if(!l.house73||l.status!=="open"||l.end<=now||l.modelId!==current.modelId)throw Error("Lote indisponível.");
-    const stand=houseStanding(l,now);if(stand.leader===uid)throw Error("Você já está liderando.");const price=stand.next,id=E.uid();if(l.leader===uid){const previous=s.sharedReservations.find(r=>r.kind==="bid"&&r.id===l.bidId);if(previous){s.cash+=previous.total||previous.price;s.sharedReservations=s.sharedReservations.filter(r=>r!==previous);}}reserve(s,{kind:"bid",id,listingId:ref.id,price,modelId:l.modelId});const change={leader:uid,leaderName:s.name,price,bidId:id,bidCount:(l.bidCount||0)+1,bidHistory:[...(l.bidHistory||[]),{name:s.name,amount:price,at:now}].slice(-30)};
+    const stand=houseStanding(l,now);if(stand.leader===uid)throw Error("Você já está liderando.");const price=stand.next,id=E.uid();if(a.buyer74){const c=getItem(l.modelId),total=auctionQuote(c,price).total;if(!buyerCan74(s,c,"auction",total,now))throw Error("A oportunidade excede as regras de aquisição.");buyerDone74(s,c,"auction",total,now);}if(l.leader===uid){const previous=s.sharedReservations.find(r=>r.kind==="bid"&&r.id===l.bidId);if(previous){s.cash+=previous.total||previous.price;s.sharedReservations=s.sharedReservations.filter(r=>r!==previous);}}reserve(s,{kind:"bid",id,listingId:ref.id,price,modelId:l.modelId});const change={leader:uid,leaderName:s.name,price,bidId:id,bidCount:(l.bidCount||0)+1,bidHistory:[...(l.bidHistory||[]),{name:s.name,amount:price,at:now}].slice(-30)};
     if(snap.exists())tx.update(ref,change);else {const {id:_,...data}=current;tx.set(ref,{...data,...change});}return finish({ok:true});
    }
    if(op==="auctionLot73"){
@@ -499,6 +501,7 @@ class FirebaseStore {
     if(l.kind!=="auction"){const profile=(await tx.get(this.doc("leaderboard",l.uid))).data();if(profile?.marketPrivacy&&profile.marketPrivacy!=="public")throw Error("Este jogador não recebe propostas.");}
     requireFeature(s,l.kind==="auction"?"auctions":"connect",now);
     if(l.uid===uid)throw Error("Seu próprio anúncio.");const price=l.kind==="auction"&&a.autoMinimum==="true"?(l.leader?l.price+Math.max(100,Math.round(l.price*.035)):l.price):int(a.price);if(price<1||price>(l.basePrice||getItem(l.modelId).price)*(l.kind==="auction"&&getItem(l.modelId)?.category==="VIP"?30:15))throw Error("Valor inválido.");
+    if(a.buyer74){const c=getItem(l.modelId),channel=l.kind==="auction"?"auction":"marketplace",total=channel==="auction"?auctionQuote(c,price).total:price+(requiresDelivery(c)?deliveryQuote(c,price).fee:0);if(l.lot73||!["auction","sell"].includes(l.kind)||!buyerCan74(s,c,channel,total,now))throw Error("A oportunidade excede as regras de aquisição.");buyerDone74(s,c,channel,total,now);}
     if(l.kind==="auction"){
      if(l.leader===uid)throw Error("Você já lidera.");if(price<(l.leader?l.price+Math.max(100,Math.round(l.price*.035)):l.price))throw Error("Lance abaixo do mínimo.");
      const id=E.uid();reserve(s,{kind:"bid",id,listingId:listing.id,price,modelId:l.modelId,...(l.lot73?{vehicles:l.vehicles,lot73:true}:{})});

@@ -114,7 +114,7 @@ with sync_playwright() as p:
               assert front_card.bounding_box()['y']<page.viewport_size['height']*.65,(screen,w,front_card.bounding_box())
         if screen=='market':
           front=page.locator('[data-flip-control="open"]').first
-          front.tap()
+          front.locator(".vehicle-info").tap()
           card=page.locator('.vehicle-flip-card.is-flipped').first
           assert card.is_visible()
           card.locator('[data-flip-control="expand"]').tap()
@@ -144,6 +144,6 @@ with sync_playwright() as p:
     pwa.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/')+'?pwa-test=1',wait_until='domcontentloaded')
     pwa.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
     pwa.evaluate("async()=>{await fetch('./assets/logo.svg');}")
-    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-730')).match('./assets/logo.svg'))",timeout=15000)
-    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-730')")
+    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-740')).match('./assets/logo.svg'))",timeout=15000)
+    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-740')")
     browser.close()

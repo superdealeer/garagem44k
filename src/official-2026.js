@@ -12,6 +12,7 @@ export function financeBonus(probability,down,installments){
  return Math.round(30*((100-entry)/99)*Math.min(1,months/6)*Math.min(1,probability/30));
 }
 export const RELEASE_LOG=[
+ ["7.4 · Showroom e aquisições","Carrossel de versões, pinturas reais, tuning com preferência do comprador, funcionário de aquisições e administração de eventos."],
  ["7.3 · Temporadas e Casa de Leilões","Atualizações sem reconstrução de tela, conquistas em 10 níveis, leilões diários, coleções em lote, calendário trimestral, recompensas e administração programável."],
  ["Interface","Navegação consolidada, barra de recursos compacta, colecionáveis e correio no perfil, e entregas junto aos veículos."],
  ["Negociação","Financiamento considera entrada e parcelas (até cinco por ciclo de oito horas); propostas inviáveis não ganham chance artificial. Garantia estendida tem retorno, conserto e carro de empréstimo."],
