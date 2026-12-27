@@ -1,3 +1,5 @@
+import {barnCommand} from "./barn71.js";
+import {contractCommand} from "./contracts71.js";
 import {command70,noteUnit70} from "./expansion70.js";
 import {advanceTransport} from "./transport.js";
 import {eventOnly} from "./admin-events.js";
@@ -18,6 +20,8 @@ const cosmetics={skin:["Vermelho Competição","Preto Fosco","Azul Oceano","Bran
 export function execute(s,command,args={},role=null){
   refreshLimits(s);updateEventBaselines(s);
   switch(command){
+   case "barn71":return barnCommand(s,args,Date.now(),E);
+   case "brandContract":return contractCommand(s,args);
    case "expansion70":return command70(s,args,Date.now(),E);
    case "seenDeliveries":{const seen=new Set(Array.isArray(args.ids)?args.ids:[]);s.deliveryUnread=(s.deliveryUnread||[]).filter(x=>!seen.has(x));return true;}
    case "empire":return empireCommand(s,args,{...E,ensureQuota,noteBuy,noteSale});
@@ -88,5 +92,5 @@ export function transferVehicle(seller,buyer,unitId,price){
  if(buyer.cash<price||buyer.inventory.length+E.reservedSlots(buyer)>=buyer.capacity)throw Error("Comprador sem saldo ou vagas.");
  seller.inventory.splice(i,1);buyer.inventory.push({...u,cost:price,acquired:Date.now()});
  buyer.cash-=price;seller.cash+=price;seller.sales++;seller.dailySales++;seller.weekSales++;buyer.purchases++;buyer.xp+=20;seller.xp+=75;
- seller.revenue+=price;seller.profit+=price-u.cost;noteSale(seller,price,u.cost);noteBuy(buyer);E.fillProposals(seller);E.fillProposals(buyer);return u;
+ seller.revenue+=price;seller.profit+=price-u.cost;noteSale(seller,price,u.cost,0,"marketplace",getItem(u.modelId));noteBuy(buyer,"marketplace",getItem(u.modelId));E.fillProposals(seller);E.fillProposals(buyer);return u;
 }

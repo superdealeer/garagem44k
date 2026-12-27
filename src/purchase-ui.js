@@ -1,3 +1,4 @@
+import {brandDiscount,supplierPrice} from "./contracts71.js";
 import {licensing} from "./vehicle-groups.js";
 import {cars,getItem} from "./catalog.js";
 import {purchaseFamily,colorGroup,colorName,variantLocked} from "./variants.js";
@@ -15,16 +16,16 @@ export function purchaseOptions(c,s){
  }
  return groups;
 }
-const itemCard=(c,action,label)=>'<article class="purchase-choice"><div class="purchase-choice-art">'+img(c)+'</div><div><small>'+esc(c.brand)+' · '+c.year+'</small><h3>'+esc(c.model)+'</h3><span>'+esc(c.color||"Arte original")+'</span><div class="purchase-specs"><b>'+esc(c.power||"—")+' cv</b><b>'+esc(c.fuel||"—")+'</b><b>'+esc(c.transmission||"—")+'</b></div><strong>'+ (c.category==="Fragmentos"?c.fragments+' fragmentos':BRL(c.price))+'</strong>'+btn(label,action,'data-id="'+esc(c.id)+'"',"primary")+'</div></article>';
+const itemCard=(c,action,label,s={})=>'<article class="purchase-choice"><div class="purchase-choice-art">'+img(c)+'</div><div><small>'+esc(c.brand)+' · '+c.year+'</small><h3>'+esc(c.model)+'</h3><span>'+esc(c.color||"Arte original")+'</span><div class="purchase-specs"><b>'+esc(c.power||"—")+' cv</b><b>'+esc(c.fuel||"—")+'</b><b>'+esc(c.transmission||"—")+'</b></div><strong>'+ (c.category==="Fragmentos"?c.fragments+' fragmentos':BRL(supplierPrice(s,c)))+'</strong>'+btn(label,action,'data-id="'+esc(c.id)+'"',"primary")+'</div></article>';
 export function versionChooser(c,s){
  const groups=purchaseOptions(c,s);if(groups.length<2)return null;
- return '<p>Compare as versões disponíveis. Cada uma tem preço, arte e ficha próprios.</p><div class="purchase-grid">'+groups.map(g=>itemCard(g.find(v=>v.id===c.id)||g[0],"choose-version","Escolher versão"+(g.length>1?" · "+g.length+" cores":""))).join("")+'</div>';
+ return '<p>Compare as versões disponíveis. Cada uma tem preço, arte e ficha próprios.</p><div class="purchase-grid">'+groups.map(g=>itemCard(g.find(v=>v.id===c.id)||g[0],"choose-version","Escolher versão"+(g.length>1?" · "+g.length+" cores":""),s)).join("")+'</div>';
 }
 export function colorChooser(c,s){
  const group=colorGroup(c,purchaseFamily(c,cars)).filter(x=>canChoose(x,s));if(group.length<2)return null;
- return '<p>Escolha a pintura disponível. A imagem corresponde ao veículo cadastrado, não a um efeito de cor.</p><div class="purchase-grid">'+group.map(v=>itemCard(v,"choose-color","Selecionar "+(colorName(v)||"original"))).join("")+'</div>';
+ return '<p>Escolha a pintura disponível. A imagem corresponde ao veículo cadastrado, não a um efeito de cor.</p><div class="purchase-grid">'+group.map(v=>itemCard(v,"choose-color","Selecionar "+(colorName(v)||"original"),s)).join("")+'</div>';
 }
-export function purchaseSummary(c){
- const special=requiresDelivery(c),q=deliveryQuote(c),fragment=c.category==="Fragmentos",price=fragment?0:c.price;
- return '<div class="purchase-summary"><div class="purchase-choice-art">'+img(c)+'</div><h2>'+esc(c.brand+" "+c.model)+'</h2>'+(c.color?'<p>Cor: '+esc(c.color)+'</p>':"")+'<div class="split"><span>'+ (fragment?"Fragmentos do modelo":"Veículo")+'</span><b>'+(fragment?c.fragments+" peças":BRL(price))+'</b></div>'+(special?'<div class="split"><span>Frete da cegonha</span><b>'+BRL(q.fee)+'</b></div><div class="split"><span>Viagem de ida (após embarque)</span><b>'+clock(q.duration)+'</b></div><p>O transporte leva até dois veículos de cada vez. A fila e o retorno podem aumentar o prazo.</p>':'<p>Entrega imediata no estoque.</p>')+(licensing(c,price)?'<div class="split"><span>Licenciamento</span><b>'+BRL(licensing(c,price))+'</b></div>':'')+'<div class="split purchase-total"><strong>Total em dinheiro virtual</strong><strong>'+BRL(price+(special?q.fee:0)+licensing(c,price))+'</strong></div></div>';
+export function purchaseSummary(c,s={}){
+ const special=requiresDelivery(c),q=deliveryQuote(c),fragment=c.category==="Fragmentos",price=supplierPrice(s,c),discount=fragment?0:brandDiscount(s,c);
+ return '<div class="purchase-summary"><div class="purchase-choice-art">'+img(c)+'</div><h2>'+esc(c.brand+" "+c.model)+'</h2>'+(c.color?'<p>Cor: '+esc(c.color)+'</p>':"")+'<div class="split"><span>'+ (fragment?"Fragmentos do modelo":"Veículo")+'</span><b>'+(fragment?c.fragments+" peças":BRL(price))+'</b></div>'+(discount?'<div class="split"><span>Preço de tabela</span><b>'+BRL(c.price)+'</b></div><div class="split positive"><span>Contrato da marca −'+discount+'%</span><b>−'+BRL(c.price-price)+'</b></div>':"")+(special?'<div class="split"><span>Frete da cegonha</span><b>'+BRL(q.fee)+'</b></div><div class="split"><span>Viagem de ida (após embarque)</span><b>'+clock(q.duration)+'</b></div><p>O transporte leva até dois veículos de cada vez. A fila e o retorno podem aumentar o prazo.</p>':'<p>Entrega imediata no estoque.</p>')+(licensing(c,price)?'<div class="split"><span>Licenciamento</span><b>'+BRL(licensing(c,price))+'</b></div>':'')+'<div class="split purchase-total"><strong>Total em dinheiro virtual</strong><strong>'+BRL(price+(special?q.fee:0)+licensing(c,price))+'</strong></div></div>';
 }

@@ -1,3 +1,4 @@
+import {brandDiscount,supplierPrice} from "./contracts71.js";
 import {vehicleValue} from "./official-2026.js";
 import {segmentOf} from "./vehicle-traits.js";
 import {eventOnly} from "./admin-events.js";
@@ -113,7 +114,8 @@ export function marketVehicleCard(c,s) {
   else if(c.category==="CarPass" && s.passGrants.includes(c.id)) { label="Comprar outra unidade"; status="Presente entregue"; }
   if(c.category==="VIP")status="VIP "+vipRequired(c)+" · "+(status||"acesso exclusivo");
   if(c.category==="Fragmentos")status="Nível "+fragmentLevel(c)+" · "+(s.modelFragments?.[c.id]||0)+"/"+c.fragments+" peças";
-  return vehicleCard(c,s,{key:"market:"+c.id,status,
+  const discount=action==="buy"&&c.category!=="Fragmentos"?brandDiscount(s,c):0;
+  return vehicleCard(c,s,{key:"market:"+c.id,price:discount?supplierPrice(s,c):c.price,priceLabel:discount?"Preço com contrato −"+discount+"%":"Valor de mercado",status:(discount?"Contrato "+discount+"% de desconto · tabela "+compact(c.price)+(status?" · ":""):"")+status,
     action: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
     extraActions:c.category==="Fragmentos"?btn("Converter fragmentos livres","fragment-convert",'data-id="'+c.id+'"',"outline"):"",
     frontAction: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',

@@ -8,6 +8,7 @@ import * as app from 'firebase/app';
 import * as auth from 'firebase/auth';
 import * as db from 'firebase/firestore';
 import {FirebaseStore} from '../src/storage.js';
+import {contractOffers} from '../src/contracts71.js';
 const projectId='demo-garagem44k';
 const firestoreHost=process.env.FIRESTORE_EMULATOR_HOST;
 const authHost=process.env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -103,6 +104,16 @@ try{
  await assertFails(db.updateDoc(db.doc(b.db,'clubs70',clubId),{name:'Invasão'}));
  await b.exchange({operation:'clubLeave70'});
  await a.exchange({operation:'clubLeave70'});
+ // 7.1: contratos e expedições persistem em duas sessões, sem cobranças duplicadas.
+ await env.withSecurityRulesDisabled(async ctx=>{const ref=db.doc(ctx.firestore(),'players',b.user.uid),doc=await db.getDoc(ref);await db.updateDoc(ref,{state:{...doc.data().state,cash:Math.max(1000000,doc.data().state.cash),level:50,xp:10000000}});});
+ await b.command('sync');const contract=contractOffers(b.state)[0];assert(contract);
+ await b.command('brandContract',{op:'brandAccept',id:contract.brand});
+ await c.command('sync');assert.equal(c.state.brandContracts71[contract.brand].active.stage,1);
+ const searchRequest='barn-search-'+Date.now();
+ await b.command('barn71',{op:'search',id:'rural',requestId:searchRequest});
+ await c.command('barn71',{op:'search',id:'rural',requestId:searchRequest});
+ assert.equal(c.state.barn71.visited.rural,1);assert(c.state.barn71.searches.rural.items.length>0);
+ assert.equal(c.state.barn71.searches.rural.ready,b.state.barn71.searches.rural.ready);
  // Maintenance: authenticated players, direct SDK writes and anonymous status.
  const closed=await a.admin({operation:'maintenance',enabled:true,message:'Homologação'});
  assert.equal(closed.publicStatus,true);

@@ -76,7 +76,6 @@ export const nav = [
   ["bank","▣","Banco Central"],["salvage","⚒","Ferro-velho"],
   ["auctions", "⚒", "Leilão"],
   ["events", "◈", "Eventos"],
-  ["expansion70","✦","Império 44K"],
   ["club", "✦", "Clube"],
   ["updates","↻","Atualizações"],
   ["profile", "◎", "Perfil"],
@@ -351,6 +350,7 @@ export function store(s, tab, garage=false) {
     ["summary", "Visão geral"],
     ...(s.tutorialComplete?[["vehicles","Meus Veículos"]]:[]),
     ["staff", "Funcionários"],
+    ...(s.tutorialComplete&&!garage?[["strategy","Estratégia e franquias"]]:[]),
     ...(!s.tutorialComplete||garage?[["bills","Contas a pagar"]]:[]),
     ["ledger", "Extrato"],
   ];
@@ -377,6 +377,7 @@ export function store(s, tab, garage=false) {
       )
       .join("") +
     "</div>";
+  if(tab==="strategy")return top;
   if(tab==="staff"){const level=careerLevel(s);return top+Object.entries(STAFF_GROUPS).map(([key,label])=>{
     const hired=s.staff.filter(id=>staffRole(id)?.group===key).length;
     return '<h2 class="section-title">'+label+' · '+hired+' / '+staffLimit(level,key)+'</h2><div class="feature-grid staff-grid">'+staffCatalog.filter(f=>staffRole(f.id)?.group===key).map(f=>{const active=s.staff.includes(f.id),blocked=staffHireBlock(s,f.id,level),h=staffHappiness(s,f.id),w=staffWage(s,f.id),state=h>=75?"Muito feliz":h>=45?"Satisfeito":"Insatisfeito";return '<article class="panel employee"><div class="employee-icon">'+({care:"⚙",sales:"↗",management:"▤"}[key])+'</div><h2>'+esc(f.name)+'</h2><p>'+esc(f.desc)+'</p><div class="split"><span>Contratação</span><b>'+BRL(f.fee)+'</b></div><div class="split"><span>Salário / dia</span><b>'+BRL(w)+'</b></div>'+(active?'<div class="staff-happiness"><b>'+state+' · '+h+'%</b>'+progress(h,100)+'<small>Produtividade '+Math.round(staffEfficiency(s,f.id)*100)+'%</small></div><form class="empire-form" data-empire-op="staffWage"><input type="hidden" name="id" value="'+f.id+'"><label>Reajustar salário (R$)<input name="wage" type="number" min="'+Math.ceil(f.wage*.5)+'" max="'+f.wage*3+'" value="'+w+'" required></label><button class="btn primary" type="submit">Salvar salário</button></form>':blocked?'<p class="muted">🔒 '+esc(blocked)+'</p>':"")+btn(active?"Demitir":"Contratar","staff",'data-id="'+f.id+'" '+(!active&&blocked?"disabled":""),active?"outline":"primary")+'</article>';}).join("")+'</div>';

@@ -4125,3 +4125,74 @@ button[aria-busy=true]{cursor:progress;opacity:.75}
 .maintenance-screen section{width:min(100%,560px);padding:clamp(24px,6vw,48px);border:1px solid #6aa4ff70;background:#0b182de8;border-radius:24px;box-shadow:0 24px 90px #050a15a0}
 .maintenance-screen h1{font-size:clamp(30px,6vw,56px);color:white;margin:16px 0}.maintenance-screen p{color:#c9dbf7;line-height:1.6}.maintenance-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px}.maintenance-actions .btn.outline{color:#fff;border-color:#61799f;background:#172a45}
 .expansion70-hero{min-height:200px;display:flex;align-items:center;padding:clamp(20px,4vw,40px);background:linear-gradient(90deg,#101d33ed 0%,#122849c7 45%,#11294730 100%),url("assets/hero-market.webp") center/cover;color:white;border-radius:22px;overflow:hidden}.expansion70-hero h1{font-size:clamp(25px,4vw,43px);color:white;margin:.4em 0}.expansion70-hero p{color:#deebff;max-width:540px}.empire-card [data-club70-create]{display:grid;gap:12px}.empire-card [data-club70-create] input{width:100%}.expansion70-hero~.empire-grid .empire-card img{width:100%;max-height:190px;object-fit:contain}.expansion70-hero~.empire-grid .empire-card h2{overflow-wrap:anywhere}.expansion70-hero~.empire-grid .empire-card .btn{white-space:normal}
+
+/* 7.1 — Contratos em Eventos e expedições no Ferro-velho. */
+.contract71-hero,.barn71-hero{position:relative;display:flex;align-items:end;min-height:180px;padding:clamp(18px,3vw,36px);border-radius:18px;overflow:hidden;background:#13233b center/cover no-repeat;color:#fff;isolation:isolate;margin:12px 0 18px}
+.contract71-hero{background-image:linear-gradient(90deg,#0d2039 4%,#0d2039ef 35%,#0d203950),url("assets/hero-events.webp")}
+.barn71-hero{background-image:linear-gradient(90deg,#101e31f5 4%,#101e31c9 52%,#101e3140),url("assets/barn71-locations.webp");background-position:center,top left;background-size:cover,200% 200%}
+.barn71-lot-hero{background-image:linear-gradient(90deg,#101e31f5 4%,#101e31c9 52%,#101e3140),url("assets/barn71-locations.webp");background-position:center,bottom left}
+.contract71-hero>div,.barn71-hero>div{max-width:650px;min-width:0}
+.contract71-hero h1,.barn71-hero h1{color:#fff;margin:5px 0 8px;font-size:clamp(23px,3vw,34px);line-height:1.12}
+.contract71-hero p,.barn71-hero p{color:#e5edfa;font-size:14px;max-width:60ch;margin:0;line-height:1.5}
+.contract71-count{display:inline-grid;gap:3px;margin-top:14px;padding:9px 13px;background:#142d4c;border:1px solid #ffffff38;border-radius:10px;color:#fff}
+.contract71-count b{font-size:17px;color:#b9d9ff;font-variant-numeric:tabular-nums}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:15px 0 10px}
+.section-heading h2{margin:0;font-size:clamp(16px,2vw,21px)}
+.section-heading>span{font-size:12px;color:#435775}
+.contract71-grid,.barn71-sites{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.contract71-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;background:#fff;border:1px solid #d8e3f2;border-radius:16px;margin:0}
+.contract71-title{display:flex;align-items:center;gap:12px;min-width:0}
+.contract71-title>div:nth-child(2){flex:1;min-width:0}
+.contract71-title h2{margin:3px 0;font-size:22px;overflow-wrap:anywhere;color:#172c44}
+.contract71-title small{font-size:10px;color:#536985;letter-spacing:.08em}
+.contract71-logo{width:54px;height:54px;flex:none;background:#102138;border-radius:12px;padding:3px;display:grid;place-items:center;overflow:hidden}
+.contract71-logo .brand-emblem{width:48px!important;height:48px!important;min-width:0!important;max-width:100%}
+.contract71-discount{font-size:23px;font-weight:850;color:#1557be;background:#edf5ff;border:1px solid #c2dbfc;padding:7px 10px;border-radius:10px;white-space:nowrap}
+.contract71-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.contract71-steps>div{display:grid;gap:3px;justify-items:center;border-radius:9px;background:#f0f4f8;color:#4e5d70;padding:9px 3px;font-size:14px;border:1px solid #e2e8f0}
+.contract71-steps small{font-size:11px;white-space:nowrap}
+.contract71-steps>.active{border-color:#1c67d5;background:#eaf3ff;color:#1456ba}
+.contract71-steps>.done{border-color:#9fdbc9;background:#e6f9f0;color:#116246}
+.contract-progress .split{gap:8px;font-size:13px;line-height:1.4}
+.contract-progress .split b{white-space:nowrap}
+.contract-progress .progress{margin-top:5px}
+.contract71-card p{font-size:12px;line-height:1.5;margin:0}
+.contract71-card>.btn{margin-top:auto;width:100%}
+.contract71-benefits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.contract71-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;background:linear-gradient(120deg,#eaf3ff,#f5f9ff);border:1px solid #c5daf4;border-radius:12px;margin:10px 0;color:#182f51;min-width:0}
+.contract71-banner>div{min-width:0}
+.contract71-banner p{margin:4px 0 0;color:#4b6280;font-size:12px}
+.contract71-banner button{flex-shrink:0}
+.barn71-site{padding:0!important;overflow:hidden;border:1px solid #d4e0ee;border-radius:16px;min-width:0;background:#fff;margin:0}
+.barn71-location{aspect-ratio:1.5;position:relative;background-image:url("assets/barn71-locations.webp");background-size:200% 200%;background-repeat:no-repeat;background-color:#1c2a37}
+.barn71-location.art-0{background-position:0 0}.barn71-location.art-1{background-position:100% 0}.barn71-location.art-2{background-position:0 100%}.barn71-location.art-3{background-position:100% 100%}
+.barn71-location-caption{position:absolute;inset:auto 0 0;padding:30px 15px 14px;background:linear-gradient(transparent,#08182eea);color:#fff}
+.barn71-location-caption small{font-weight:750;letter-spacing:.07em;font-size:11px;color:#cfe4ff}
+.barn71-location-caption h2{font-size:clamp(18px,2.3vw,23px);margin:5px 0 0;color:#fff}
+.barn71-body{padding:14px;display:grid;gap:11px;min-width:0}
+.barn71-body p{margin:0;line-height:1.5}
+.barn71-meta{display:flex;gap:7px;flex-wrap:wrap}
+.barn71-meta span{border:1px solid #d9e5f3;background:#f2f7ff;color:#2a4569;padding:5px 8px;border-radius:7px;font-weight:650;font-size:12px;white-space:nowrap}
+.barn71-status{display:grid;gap:4px;background:#edf4ff;color:#183e72;border:1px solid #c8daf4;border-radius:10px;padding:10px 12px;font-variant-numeric:tabular-nums}
+.barn71-status b{font-size:15px;white-space:nowrap}
+.barn71-finds{display:grid;gap:10px}
+.barn71-find{display:grid;gap:7px;padding:10px;border:1px solid #d8e3ef;border-radius:12px;background:#f8fbff;min-width:0}
+.barn71-find h3{margin:0;color:#183c67;line-height:1.3}
+.barn71-find .split{font-size:12px;gap:5px;flex-wrap:wrap}
+.barn71-find-art{aspect-ratio:1.65;overflow:hidden;border-radius:8px;background:#17202b}
+.barn71-find-art .car-photo,.barn71-find-art .vehicle-photo-frame,.barn71-lot-vehicles .car-photo,.barn71-lot-vehicles .vehicle-photo-frame{width:100%;height:100%;display:block;object-fit:cover}
+.barn71-lot{display:grid;gap:15px;min-width:0}
+.barn71-lot>header{gap:8px;flex-wrap:wrap}
+.barn71-lot h2{margin:3px 0}
+.barn71-lot-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:8px}
+.barn71-lot-summary>div{display:grid;gap:5px;background:#f0f6ff;border:1px solid #cdddf1;border-radius:10px;padding:12px;min-width:0;color:#24466e}
+.barn71-lot-summary strong{font-size:18px;color:#173964}
+.barn71-lot-vehicles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.barn71-lot-vehicles>article{display:grid;gap:6px;padding:8px;border:1px solid #d8e3ef;border-radius:10px;min-width:0;background:#f8fbff}
+.barn71-lot-vehicles>article>.car-photo,.barn71-lot-vehicles>article>.vehicle-photo-frame,.barn71-lot-vehicles>article>.studio-scene{aspect-ratio:1.5;height:auto;border-radius:7px;overflow:hidden}
+.barn71-lot-vehicles strong{overflow-wrap:anywhere;color:#214670}
+.barn71-bid{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.barn71-bid label{display:grid;gap:4px;flex:1;min-width:min(100%,180px)}
+.barn71-bid input{width:100%;min-width:0}
+.barn71-bid button{min-height:42px}
+@media(max-width:530px){.contract71-hero,.barn71-hero{min-height:150px;padding:17px;border-radius:13px}.contract71-grid,.barn71-sites{grid-template-columns:minmax(0,1fr)}.contract71-card{padding:12px}.contract71-title{gap:8px}.contract71-title h2{font-size:18px}.contract71-discount{font-size:19px;padding:7px}.contract71-banner{padding:11px;gap:8px}.contract71-banner .btn{font-size:12px;min-width:auto;padding-inline:10px}.barn71-lot-vehicles{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}.barn71-bid button{width:100%}.contract71-steps small{font-size:10px}}
