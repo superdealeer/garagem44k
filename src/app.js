@@ -251,7 +251,7 @@ function closePanel(){
 }
 function renderPanel(){
  if(!floating||!s||!storage.user){closePanel();return;}
- const p=floating,old=panelRoot.querySelector(".floating-content"),scroll=old?.scrollTop||0,opened=!!old,focus=document.activeElement;
+ s.salvageSettings=storage.world.theme?.content?.salvage||{};const p=floating,old=panelRoot.querySelector(".floating-content"),scroll=old?.scrollTop||0,opened=!!old,focus=document.activeElement;
  const body=empirePages[p]?empirePage(s,p,others,storage.user):p==="rewards"?V.rewards(s,rewardPage):p==="store"?V.store(s,storeTab)+(storeTab==="staff"?empirePage(s,"empirestaff"):""):p==="club"?V.club(s,clubTab,storage.role):p==="events"?eventTabs():p==="progression"?V.progressionPage(s):p==="rank"?V.ranking(s,others,rankDivision,storage.user):p==="favorites"?B.favoritesPage(s):p==="garage"?V.vipGarage(s):p==="transport"?transportPage(s):mailPage(s,storage.world,storage.role);
  panelRoot.innerHTML=floatingMarkup(p,storage.world.theme?.screens?.[p]?.nav||(empirePages[p]||SCREENS[p]?.[0]||p),body);
  applyTheme(panelRoot.querySelector(".floating-panel"),storage.world.theme||{},p==="events"&&eventTab==="expo"?"exhibitions":p==="events"&&eventTab==="collection"?"collection":p);updateFavoriteMarkers(panelRoot);observeCardArt(app,panelRoot,modalRoot);revealActiveTabs(panelRoot);

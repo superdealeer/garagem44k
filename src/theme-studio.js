@@ -16,7 +16,7 @@ import * as B from "./beta-ui.js";
 import {marchBanner} from "./progression-ui.js";
 const root=document.querySelector("#studio"),status=document.querySelector("#studio-status"),$=q=>document.querySelector(q);
 let theme=normalizeTheme(),world={},tab=location.hash==="#mail"?"mail":"theme",screen="chat",section="launch",themeMode="screen",eventEditId="",selected="",dirty=false,saving=false,search="",draftVehicle=null,previewMobile=false;
-const sample=E.newGame("Estúdio de demonstração");sample.tutorialComplete=true;sample.level=25;sample.xp=2800;sample.cash=350000;sample.pass=true;sample.vipUntil=Date.now()+86400000;sample.vip=true;
+const sample=E.newGame("Estúdio de demonstração");sample.tutorialComplete=true;sample.level=50;sample.xp=2800;sample.cash=350000;sample.pass=true;sample.vipUntil=Date.now()+86400000;sample.vip=true;
 const input=(label,name,value="",type="text",attrs="")=>'<label>'+esc(label)+'<input name="'+esc(name)+'" type="'+type+'" value="'+esc(value??"")+'" '+attrs+'></label>';
 const select=(label,name,items,value)=>'<label>'+esc(label)+'<select name="'+esc(name)+'">'+items.map(i=>{const [v,l]=Array.isArray(i)?i:[i,i];return '<option value="'+esc(v)+'" '+(String(v)===String(value??"")?"selected":"")+'>'+esc(l)+'</option>';}).join("")+'</select></label>';
 const textarea=(label,name,value)=>'<label>'+esc(label)+'<textarea name="'+esc(name)+'" rows="3" maxlength="500">'+esc(value||"")+'</textarea></label>';

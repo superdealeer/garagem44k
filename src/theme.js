@@ -65,9 +65,9 @@ export function applyTheme(root,raw={},screen=null){
  const create=(tag,cls,text)=>{const el=root.ownerDocument.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
  for(const el of host.querySelectorAll("[data-event-id]")){
   const q=t.content.events[el.dataset.eventId]||t.content.events[el.dataset.eventTemplate];if(!q)continue;
-  if(q.title)replaceText(el.querySelector(".event-overlay h2"),q.title);
-  if(q.description){let desc=el.querySelector(".studio-event-description");if(!desc){desc=create("p","studio-event-description");el.querySelector(".event-visual")?.after(desc);}replaceText(desc,q.description);}
-  if(q.image){const art=el.querySelector(".event-art");if(art){const im=create("img","theme-art");im.src=q.image;im.alt="";art.replaceChildren(im);}}
+  if(q.title)replaceText(el.querySelector(".event-overlay h2,.split h2"),q.title);
+  if(q.description){let desc=el.querySelector(".studio-event-description")||(el.classList.contains("launch-banner")?el.querySelector("p"):null);if(!desc){desc=create("p","studio-event-description");el.querySelector(".event-visual")?.after(desc);}replaceText(desc,q.description);}
+  if(q.image){const art=el.querySelector(".event-art,.launch-banner-image");if(art){const im=create("img","theme-art");im.src=q.image;im.alt="";art.replaceChildren(im);}}
  }
  const block=t.content.pages[p];host.querySelector(".studio-content-block")?.remove();
  if(block&&(block.title||block.description||block.image)&&heading){const el=create("section","panel studio-content-block"),copy=create("div");if(block.title)copy.append(create("h2","",block.title));if(block.description)copy.append(create("p","",block.description));el.append(copy);if(block.image){const im=create("img");im.src=block.image;im.alt="";el.append(im);}heading.after(el);}

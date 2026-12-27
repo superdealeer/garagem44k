@@ -23,7 +23,7 @@ test("6.2: funcionários por setor, salário altera felicidade, produção e pre
  const s=E.newGame();empireState(s);s.cash=1e8;s.level=1;s.xp=0;
  assert.equal(staffLimit(1,"management"),0);assert.throws(()=>E.hire(s,"manager"),/nível/);E.hire(s,"seller");E.hire(s,"analyst");assert.throws(()=>E.hire(s,"advisor"),/nível|Limite/);
  setStaffWage(s,"seller",425);const low=staffEfficiency(s,"seller"),price=staffSalePrice(s,"seller",100000,100);assert.equal(staffHappiness(s,"seller"),0);
- setStaffWage(s,"seller",1700);assert.equal(staffHappiness(s,"seller"),100);assert(staffEfficiency(s,"seller")>low);assert(staffSalePrice(s,"seller",100000,100)>price);assert.throws(()=>setStaffWage(s,"seller",0));
+ setStaffWage(s,"seller",1700);assert.equal(staffHappiness(s,"seller"),100);assert(staffEfficiency(s,"seller")>low);assert(staffSalePrice(s,"seller",100000,100)>price);assert.throws(()=>setStaffWage(s,"seller",0));setStaffWage(s,"seller",850);const before=staffEfficiency(s,"seller");s.level=10;E.hire(s,"manager");setStaffWage(s,"manager",3600);assert(staffEfficiency(s,"seller")>before);
 });
 test("6.2: Studio preserva seleção, títulos e banners sem escrever no mercado",()=>{
  const t=normalizeTheme({content:{salvage:{models:["v1","v1","v2"],titles:{v1:"Meu restauro"}},events:{"launch:v1":{image:"assets/hero-market.webp",title:"Estreia"}},pages:{salvage:{title:"História"},market:{title:"Não permitido"}}}});

@@ -36,7 +36,7 @@ export function createVehicleForm(){
 export function launchBanner(s,now=Date.now()){
  const active=cars.filter(c=>launchActive(c,now)).sort((a,b)=>a.releaseAt-b.releaseAt);
  if(!active.length)return "";
- return '<section class="panel launch-banner"><div class="split"><div><span class="eyebrow orange">PRÓXIMAS ESTREIAS</span><h2>'+esc(active[0].brand+" "+active[0].model)+'</h2><p>Conquiste peças e receba um exemplar no lançamento.</p><strong class="launch-clock" data-countdown="'+active[0].releaseAt+'">'+clock(active[0].releaseAt-now)+'</strong></div><div class="launch-banner-image">'+img(active[0])+'</div></div><div class="split"><b>'+launchStatus(s,active[0],now).parts+' / 10 peças'+(active.length>1?" · +"+(active.length-1)+" estreias":"")+'</b>'+btn("Ver campanhas","nav",'data-page="events"',"primary")+'</div></section>';
+ return '<section class="panel launch-banner" data-event-id="launch:'+esc(active[0].id)+'"><div class="split"><div><span class="eyebrow orange">PRÓXIMAS ESTREIAS</span><h2>'+esc(active[0].brand+" "+active[0].model)+'</h2><p>Conquiste peças e receba um exemplar no lançamento.</p><strong class="launch-clock" data-countdown="'+active[0].releaseAt+'">'+clock(active[0].releaseAt-now)+'</strong></div><div class="launch-banner-image">'+img(active[0])+'</div></div><div class="split"><b>'+launchStatus(s,active[0],now).parts+' / 10 peças'+(active.length>1?" · +"+(active.length-1)+" estreias":"")+'</b>'+btn("Ver campanhas","nav",'data-page="events"',"primary")+'</div></section>';
 }
 export function launchEvents(s,now=Date.now()){
  const list=cars.filter(c=>launchVisible(c,now)&&(launchActive(c,now)||s.launchEvents?.[c.id])).sort((a,b)=>a.releaseAt-b.releaseAt);
