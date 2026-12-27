@@ -93,6 +93,16 @@ try{
  await b.command('favorite',{id:'v1',requestId:rid});await c.command('favorite',{id:'v1',requestId:rid});
  assert.equal(c.state.favoriteCars.includes('v1'),!prevFavorite);
  const beforeRevision=c.state.syncRevision;await b.command('sync');await c.command('sync');assert(c.state.syncRevision>=beforeRevision);
+ // Clubes cooperativos: a associação e a ficha pessoal são gravadas atomicamente.
+ await a.exchange({operation:'clubCreate70',name:'Clube homologado'});
+ const clubId=a.state.expansion70.clubId;assert(clubId);
+ await b.exchange({operation:'clubJoin70',id:clubId});
+ assert.equal(b.state.expansion70.clubId,clubId);
+ await b.exchange({operation:'clubContribute70'});
+ const club=(await a.get('clubs70',clubId)).data();assert.equal(Object.keys(club.members).length,2);
+ await assertFails(db.updateDoc(db.doc(b.db,'clubs70',clubId),{name:'Invasão'}));
+ await b.exchange({operation:'clubLeave70'});
+ await a.exchange({operation:'clubLeave70'});
  // Maintenance: authenticated players, direct SDK writes and anonymous status.
  const closed=await a.admin({operation:'maintenance',enabled:true,message:'Homologação'});
  assert.equal(closed.publicStatus,true);

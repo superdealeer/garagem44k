@@ -36,7 +36,7 @@ import {normalizeFrame} from "./visual-assets.js";
 import {optimizeVehicleImage,originalCanvas} from "./vehicle-image.js";
 import {priceForChance, offerTrade, negotiationBounds} from "./negotiation.js";
 import {packPrice} from "./catalog.js";
-import { featureUnlocked } from "./progression.js";
+import { featureUnlocked, careerLevel } from "./progression.js";
 import { lockedFeature,marchBanner } from "./progression-ui.js";
 import { eventWindow } from "./beta.js";
 import { availableAt } from "./season.js";
@@ -287,7 +287,10 @@ function garageHub(listSize,stockSize){return subTabs([["vehicles","Meus Veícul
 function missionReady(state){if(!state)return [];const claimed=new Set(state.claimed||[]),out=[];for(let n=1;n<=Math.min(E.MAX_REWARD_LEVEL,Math.floor((state.xp||0)/100));n++){if(!missionEligible(n,state))continue;if(!claimed.has("f"+n))out.push("f"+n);if(state.pass&&!claimed.has("p"+n))out.push("p"+n);}return out;}
 function checkMissionNotice(){if(!storage.user||!s?.tutorialComplete)return;const key="44k-missions-notified:"+storage.user.uid,ready=missionReady(s);let seen=[];try{seen=JSON.parse(localStorage.getItem(key)||"[]");}catch{}const fresh=ready.filter(x=>!seen.includes(x));if(!fresh.length)return;try{localStorage.setItem(key,JSON.stringify([...new Set([...seen,...fresh])].slice(-5000)));}catch{}document.querySelector(".mission-notice")?.remove();const el=document.createElement("aside");el.className="broadcast-pop mission-notice";el.setAttribute("role","status");el.innerHTML='<div class="broadcast-heading"><img src="assets/reward-pistons.webp" alt=""><div><small>MISSÕES</small><strong>'+fresh.length+(fresh.length===1?" recompensa disponível":" recompensas disponíveis")+'</strong></div></div><p>Parabéns! Resgate as conquistas no seu perfil.</p><div class="broadcast-actions">'+btn("Ver missões","mission-notice","","primary")+btn("Fechar","dismiss-mission","","outline")+'</div>';document.body.append(el);setTimeout(()=>el.remove(),5000);}
 function acknowledgeDeliveries(){if(!storage.user||!s.deliveryUnread?.length)return;const ids=[...s.deliveryUnread];serverCommand("seenDeliveries",{ids}).then(()=>render()).catch(e=>console.warn("Entregas:",e.message));}
+let clubs70=[];
+async function loadClubs70(){try{clubs70=await storage.listClubs70();if(page==="expansion70")render();}catch(e){notify(e.message,true);}}
 function go(p) {
+ if(p==="expansion70"&&storage.user)loadClubs70();
  let requested=p;
  if(storage.user){
   if(p==="staff"){storeTab="staff";p="store";}
@@ -415,7 +418,7 @@ function render(background=false) {
   const listSize=mobileListSize(mobileLists.matches),stockSize=mobileListSize(mobileLists.matches,24);
   if(!storage.user)E.migrate(s);
   let body =
-    page==="expansion70"?expansion70Page(s):page==="updates"?V.updatesPage():storage.user&&page==="profile"?profileHub():storage.user&&page==="stock"?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"stock","sales-channel")+garageHub(listSize,stockSize):empirePages[page]?empirePage(s,page,others,storage.user):page === "sales"
+    page==="expansion70"?expansion70Page(s,clubs70,storage.user?.uid):page==="updates"?V.updatesPage():storage.user&&page==="profile"?profileHub():storage.user&&page==="stock"?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"stock","sales-channel")+garageHub(listSize,stockSize):empirePages[page]?empirePage(s,page,others,storage.user):page === "sales"
       ? (storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"sales","sales-channel"):"")+V.sales(s,storage.user?'<div class="broadcast-tools">'+btn("📣 Megafone","megaphone","","outline small")+'</div>':"")
       : page === "chat"
         ? ((storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"chat","sales-channel"):"")+V.chats(s,selectedChat,connectTab,mobileLists.matches)+(["real","browse"].includes(connectTab)&&storage.user?B.socialReal(s,shared,storage.user,others,connectTab):""))
@@ -687,6 +690,8 @@ function action(name,d={}){
 
  if(name==="protect-unit"){serverCommand("empire",{op:"protectUnit",id:d.id}).then(()=>{closeModal();render();}).catch(e=>notify(e.message,true));return;}
  if(name==="mail-all"){serverCommand("mailAll",{}).then(r=>{render();notify(r.claimed+" presentes resgatados. "+r.read+" mensagens lidas.");}).catch(e=>notify(e.message,true));return;}
+ if(name==="club70-refresh"){loadClubs70();return;}
+ if(name==="club70-action"){if(d.op==="clubLeave70"&&!window.confirm("Sair do clube?"))return;runExchange({operation:d.op,id:d.id}).then(loadClubs70).catch(e=>notify(e.message,true));return;}
  if(name==="expansion70-action"){if(!storage.user)return authModal("register");serverCommand("expansion70",{op:d.op,id:d.id}).then(()=>render()).catch(e=>notify(e.message,true));return;}
  if(name==="history70"){const u=s.inventory.find(x=>x.id===d.id);if(u)showModal("Histórico do exemplar",history70UI(u));return;}
  if(name==="empire-action"){if(!storage.user)return authModal("register");const oldClaims=new Set(s.claimed||[]);if(d.op==="collectAll"){const b=document.querySelector('[data-op="collectAll"]');if(collectingAll)return;collectingAll=true;if(b){b.disabled=true;b.textContent="Coletando…";}}serverCommand("empire",d).then(result=>{if(d.op==="investigate"){showModal("Investigação",B.investigationCard(s,d.rival,d.id));}if(d.op==="collectAll"){while(rewardPage<E.REWARD_PAGES&&Array.from({length:5},(_,i)=>(rewardPage-1)*5+i+1).every(l=>s.claimed.includes("f"+l)&&(!s.pass||s.claimed.includes("p"+l))))rewardPage++;if(result)rewardReceipt(s.claimed.filter(x=>!oldClaims.has(x)));else notify("Nenhuma recompensa disponível.");}render();}).catch(e=>notify(e.message,true)).finally(()=>{if(d.op==="collectAll"){collectingAll=false;const b=document.querySelector('[data-op="collectAll"]');if(b){b.disabled=false;b.textContent="Coletar tudo disponível";}}});return;}
@@ -764,7 +769,7 @@ if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove(
  }
  if(name==="clean"){confirm("Estética automotiva","<p>O veículo ficará indisponível até terminar a limpeza.</p>","clean",'data-id="'+esc(d.id)+'"');return;}
  if(name==="tune-menu"){const u=s.inventory.find(x=>x.id===d.id);if(!u)return;
-  showModal("Oficina de tuning · "+getItem(u.modelId).model,'<div class="modal-car">'+img(getItem(u.modelId))+'</div><p>Peças universais disponíveis: '+num(s.tuningParts||0)+'</p>'+TUNING.map(k=>'<article class="panel split"><div><b>'+esc(k.name)+'</b><small>'+((u.tuning||[]).includes(k.id)?"Instalada":num(tuningCost(k,getItem(u.modelId).price))+" pistões ou 1 peça")+'</small></div>'+((u.tuning||[]).includes(k.id)?'':btn("Usar peça","execute-tune",'data-id="'+esc(u.id)+'" data-kit="'+k.id+'" data-pay="false" '+((s.tuningParts||0)<1?"disabled":""),"outline")+btn("Comprar","execute-tune",'data-id="'+esc(u.id)+'" data-kit="'+k.id+'" data-pay="true" '+(s.pistons<tuningCost(k,getItem(u.modelId).price)?"disabled":""),"primary"))+'</article>').join(""));return;}
+  showModal("Oficina de tuning · "+getItem(u.modelId).model,'<div class="modal-car">'+img(getItem(u.modelId))+'</div><p>Peças universais disponíveis: '+num(s.tuningParts||0)+'</p>'+TUNING.map(k=>'<article class="panel split"><div><b>'+esc(k.name)+'</b><small>'+(k.level&&careerLevel(s)<k.level?"Nível "+k.level+" · ":"")+((u.tuning||[]).includes(k.id)?"Instalada":num(tuningCost(k,getItem(u.modelId).price))+" pistões ou 1 peça")+'</small></div>'+((u.tuning||[]).includes(k.id)?'':btn("Usar peça","execute-tune",'data-id="'+esc(u.id)+'" data-kit="'+k.id+'" data-pay="false" '+((s.tuningParts||0)<1||careerLevel(s)<(k.level||1)?"disabled":""),"outline")+btn("Comprar","execute-tune",'data-id="'+esc(u.id)+'" data-kit="'+k.id+'" data-pay="true" '+(s.pistons<tuningCost(k,getItem(u.modelId).price)||careerLevel(s)<(k.level||1)?"disabled":""),"primary"))+'</article>').join(""));return;}
  if(storage.user&&remoteCommands[name]){
   // Capture valores na hora do toque, antes de qualquer espera ou redesenho.
   (async()=>{let actionKey=null,lockedButton=null;const initialUid=storage.user?.uid;try{
@@ -1526,7 +1531,8 @@ document.addEventListener("submit", async (e) => {
   e.preventDefault();
   const form = e.target,
     data = new FormData(form);
-  if(form.matches("[data-empire-op]")){try{await serverCommand("empire",{...Object.fromEntries(data),op:form.dataset.empireOp});if(["avatar","bulk"].includes(form.dataset.empireOp))closeModal();render();}catch(err){notify(err.message,true);}return;}
+  if(form.matches("[data-club70-create]")){try{await runExchange({operation:"clubCreate70",name:data.get("name")});await loadClubs70();}catch(e){notify(e.message,true);}return;}
+ if(form.matches("[data-empire-op]")){try{await serverCommand("empire",{...Object.fromEntries(data),op:form.dataset.empireOp});if(["avatar","bulk"].includes(form.dataset.empireOp))closeModal();render();}catch(err){notify(err.message,true);}return;}
   if(form.matches(".filter-form")){
     const scope=form.closest("[data-filter-scope]").dataset.filterScope;updateFilters(scope,Object.fromEntries(data));
     closeListFilters(scope);render();listStart(scope);return;

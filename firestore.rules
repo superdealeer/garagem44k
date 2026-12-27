@@ -76,6 +76,15 @@ service cloud.firestore {
    allow update: if id == 'current' && validWorld() && ((playing() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clockKeys())) || admin() || (playing() && staff() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["theme","mail","maintenance","system70","drawQueue70"])));
    allow delete: if false;
   }
+  match /clubs70/{id} {
+   function member() { return request.resource.data.members[request.auth.uid]; }
+   function validMember() { return member().keys().hasOnly(['name','joined','startSales','week','score']) && member().name is string && member().name.size() <= 50 && member().joined is int && member().startSales is int && member().startSales >= 0 && member().week is int && member().score is int && member().score >= 0; }
+   function linked() { return getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data.state.expansion70.get('clubId',null) == id; }
+   allow read: if playing();
+   allow create: if playing() && request.resource.data.keys().hasOnly(['name','owner','created','members']) && request.resource.data.owner == request.auth.uid && request.resource.data.name is string && request.resource.data.name.size() <= 50 && request.resource.data.created is int && request.resource.data.members.keys().hasOnly([request.auth.uid]) && validMember() && linked();
+   allow update: if playing() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']) && request.resource.data.members is map && request.resource.data.members.size() <= 25 && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]) && request.resource.data.members.keys().hasAll([resource.data.owner]) && ((request.auth.uid in request.resource.data.members && validMember() && linked()) || (!(request.auth.uid in request.resource.data.members) && !linked()));
+   allow delete: if playing() && resource.data.owner == request.auth.uid && resource.data.members.size() == 1 && !linked();
+  }
   function lotPath(id) { return /databases/$(database)/documents/listings/$(id); }
   function offerPath(id) { return /databases/$(database)/documents/offers/$(id); }
   function validVehicle(v,model) {

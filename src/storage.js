@@ -99,6 +99,7 @@ class FirebaseStore {
  enqueue(fn){const uid=this.user?.uid,session=this.session;this.foreground++;const p=this.queue.catch(()=>{}).then(()=>{if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");if(typeof navigator!=="undefined"&&navigator.onLine===false)throw Error("Sem conexão. Reconecte para continuar.");return fn();}).finally(()=>{this.foreground=Math.max(0,this.foreground-1);});this.queue=p;return p;}
  background(fn){if(this.syncTask)return this.syncTask;const p=Promise.resolve().then(fn).finally(()=>{if(this.syncTask===p)this.syncTask=null;});this.syncTask=p;return p;}
  writePlayer(tx,uid,s,now){E.settleAdminEvents(s,now);E.grantLaunchRewards(s,now);s.syncRevision=revision(s)+1;const safe=plain(s);delete safe.uiRole;tx.set(this.doc("players",uid),{state:safe,updated:now});tx.set(this.doc("leaderboard",uid),publicSummary(safe,uid,now));}
+ async listClubs70(){this.check();if(this.blocked())throw Error("Jogo em manutenção.");const d=this.d,snap=await deadline(d.getDocs(d.query(this.col("clubs70"),d.limit(30))),5000);const rows=snap.docs.map(doc=>({id:doc.id,...doc.data()}));const own=this.state?.expansion70?.clubId;if(own&&!rows.some(x=>x.id===own)){const c=await this.get("clubs70",own);if(c.exists())rows.unshift({id:own,...c.data()});}return rows;}
  async profile(uid){this.check();const snap=await this.get("leaderboard",uid);if(!snap.exists())throw Error("Perfil indisponível.");return snap.data();}
  async rank(fresh=false){if(!this.user)return [];const uid=this.user.uid,session=this.session;
   if(!fresh&&this.rankCache?.uid===uid&&Date.now()-this.rankCache.at<20000)return this.rankCache.rows;
@@ -408,6 +409,14 @@ class FirebaseStore {
    if(receipt)return {...receipt.result,state:plain(raw)};
    const s=prepare(raw,w.data()||{},now);
    const finish=result=>{rememberReceipt(s,requestId,kind,result,now);this.writePlayer(tx,uid,s,now);return {...result,state:plain(s)};};
+   if(["clubCreate70","clubJoin70","clubLeave70","clubContribute70"].includes(op)){
+    s.expansion70??={};const e=s.expansion70,member={name:s.name,joined:now,startSales:s.sales||0,week:Math.floor((now+3*86400000)/604800000),score:0};
+    if(op==="clubCreate70"){if(e.clubId)throw Error("Saia do clube atual primeiro.");const name=sanitizeName(a.name);const ref=this.auto("clubs70");tx.set(ref,{name,owner:uid,created:now,members:{[uid]:member}});e.clubId=ref.id;return finish({ok:true});}
+    const ref=this.doc("clubs70",ID(op==="clubJoin70"?a.id:e.clubId)),c=(await tx.get(ref)).data();if(!c)throw Error("Clube indisponível.");const members={...c.members},current=members[uid];if(op==="clubJoin70"){if(e.clubId||current||Object.keys(members).length>=25)throw Error("Clube cheio ou associação já ativa.");members[uid]=member;e.clubId=ref.id;}
+    else{if(!current||e.clubId!==ref.id)throw Error("Você não participa deste clube.");if(op==="clubLeave70"){if(c.owner===uid&&Object.keys(members).length>1)throw Error("O fundador só pode dissolver o clube quando for o único membro.");delete e.clubId;delete members[uid];if(c.owner===uid){tx.delete(ref);return finish({ok:true});}}
+    else{const week=member.week,baseline=current.week===week?current.startSales:(s.sales||0);members[uid]={...current,name:s.name,week,startSales:baseline,score:Math.max(0,(s.sales||0)-baseline)};}}
+    tx.update(ref,{members});return finish({ok:true});
+   }
    if(op==="broadcastReply"){
     const source=(await tx.get(this.doc("broadcasts",ID(a.id)))).data(),text=String(a.text||"").trim().slice(0,160);
     if(!source||source.virtual||!source.uid||!text)throw Error("Mensagem indisponível.");

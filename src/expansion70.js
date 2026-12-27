@@ -1,3 +1,7 @@
+import {salvageOffers,salvageEligible,newSalvage} from "./salvage.js";
+import {garageCount} from "./official-2026.js";
+import {ensureQuota,noteBuy} from "./beta.js";
+import {rank64Add} from "./rank64.js";
 // Persistent career activities. All rewards are virtual, deterministic and claimed once.
 import {getItem} from "./catalog.js";
 import {careerLevel} from "./progression.js";
@@ -17,7 +21,7 @@ export const franchises70=[{level:5,cost:65000,slots:4},{level:12,cost:250000,sl
 export const week70=now=>Math.floor((now+3*DAY)/WEEK);
 export function state70(s,now=Date.now()){
  const e=s.expansion70??={route:"trader",contracts:{},clients:{},franchise:0,partners:{},results:[],competition:null};
- e.contracts??={};e.clients??={};e.partners??={};e.results??=[];
+ e.route??="trader";e.franchise??=0;e.contracts??={};e.clients??={};e.partners??={};e.results??=[];
  const week=week70(now);
  if(e.week!==week){e.week=week;e.contracts={};}
  return e;
@@ -63,13 +67,15 @@ export function advance70(s,now=Date.now()){
  const won=r.score>=r.target,prize=won?r.prize:0;
  s.cash+=prize;e.results.unshift({...r,won,prize});e.results=e.results.slice(0,12);e.competition=null;
 }
-export function command70(s,args,now=Date.now()){
+export function command70(s,args,now=Date.now(),api={}){
  advance70(s,now);const e=state70(s,now),l=careerLevel(s),op=args.op;
  if(op==="route"){if(!routes70[args.id])throw Error("Especialização inválida.");if(e.routeChanged&&now-e.routeChanged<DAY)throw Error("Aguarde 24h para mudar sua estratégia.");e.route=args.id;e.routeChanged=now;return true;}
  if(op==="contract"){const c=challenges70.find(x=>x.id===args.id);if(!c||l<c.level||e.contracts[c.id])throw Error("Contrato indisponível.");e.contracts[c.id]={progress:0,accepted:now,claimed:false};return true;}
  if(op==="claim"){const c=challenges70.find(x=>x.id===args.id),p=e.contracts[args.id];if(!c||!p||p.claimed||p.progress<c.goal)throw Error("Contrato não concluído.");p.claimed=true;s.cash+=contractReward70(s,c,now);return true;}
  if(op==="franchise"){const t=franchises70[e.franchise||0];if(!t||l<t.level||s.cash<t.cost)throw Error("Expansão indisponível: confira nível e saldo.");s.cash-=t.cost;s.capacity+=t.slots;e.franchise++;return true;}
  if(op==="partner"){const brand=String(args.id||"");if((s.empire?.soldBrands?.[brand]||0)<20||e.partners[brand])throw Error("Venda 20 veículos da marca primeiro.");e.partners[brand]={at:now};return true;}
+ if(op==="barnStart"){if(l<3||e.barn?.week===week70(now))throw Error("Uma pista por semana, a partir do nível 3.");const offered=salvageOffers(s,now,s.salvageSettings||{});const o=offered.find(x=>!s.empire?.salvage?.some(v=>v.offer===x.id));if(!o)throw Error("Nenhuma pista disponível.");e.barn={week:week70(now),offer:o,revealAt:now+15*60000,used:false};return true;}
+ if(op==="barnBuy"){const b=e.barn,c=getItem(b?.offer?.modelId),o=b?.offer;if(!b||b.used||b.week!==week70(now)||b.revealAt>now||!salvageEligible(c,s,now)||!o)throw Error("Pista indisponível.");const projects=s.empire?.salvage;if(!projects||projects.length>=10||projects.some(v=>v.offer===o.id))throw Error("Projeto já em andamento ou limite atingido.");if(garageCount(s)+(api.reservedSlots?.(s)||0)>=s.capacity)throw Error("Garagem lotada.");const cost=Math.max(1,Math.round(o.cost*.8));if(s.cash<cost)throw Error("Saldo insuficiente.");ensureQuota(s,"purchase");s.cash-=cost;s.purchases++;noteBuy(s);rank64Add(s,"salvageSpent",cost);projects.push(newSalvage({...o,cost},api.uid?.()||"barn-"+now,now));b.used=true;return true;}
  if(op==="compete"){
   if(l<3||e.competition||e.lastCompetition&&now-e.lastCompetition<6*HOUR)throw Error("Próxima competição indisponível.");
   const u=s.inventory.find(x=>x.id===args.id),c=getItem(u?.modelId);

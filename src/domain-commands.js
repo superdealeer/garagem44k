@@ -18,7 +18,7 @@ const cosmetics={skin:["Vermelho Competição","Preto Fosco","Azul Oceano","Bran
 export function execute(s,command,args={},role=null){
   refreshLimits(s);updateEventBaselines(s);
   switch(command){
-   case "expansion70":return command70(s,args);
+   case "expansion70":return command70(s,args,Date.now(),E);
    case "seenDeliveries":{const seen=new Set(Array.isArray(args.ids)?args.ids:[]);s.deliveryUnread=(s.deliveryUnread||[]).filter(x=>!seen.has(x));return true;}
    case "empire":return empireCommand(s,args,{...E,ensureQuota,noteBuy,noteSale});
    case "refresh":s.proposals=[];E.fillProposals(s);return true;

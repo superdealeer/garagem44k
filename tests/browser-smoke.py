@@ -55,16 +55,18 @@ with sync_playwright() as p:
     for w in [1440,390,360,320]:
       page=browser.new_page(viewport={'width':w,'height':900 if w==1440 else 844},has_touch=True)
       page.on('pageerror',lambda err:errors.append(str(err)))
+      page.route('**/src/firebase-config.js*',lambda r:r.fulfill(status=200,content_type='application/javascript',body='export const firebaseConfig={enabled:false,emulator:false};'))
       page.route('**/src/vendor/firebase/**',lambda route:route.abort())
       page.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/'),wait_until='networkidle')
       page.get_by_role('button',name='Começar minha garagem',exact=False).wait_for()
-      for screen in ['sales','chat','market','stock','auctions','store','rank','events','club','rewards','profile','favorites','admin','progression','garage','bank','collection','pilot','salvage','investigation','exhibitions','empirestaff','magnate','updates']:
+      for screen in ['sales','chat','market','stock','auctions','store','rank','events','club','rewards','profile','favorites','admin','progression','garage','bank','collection','pilot','salvage','investigation','exhibitions','empirestaff','magnate','updates','expansion70']:
         result=page.evaluate('''async page => {
           const v=await import('./src/views.js'), b=await import('./src/beta-ui.js'), e=await import('./src/engine.js'), em=await import('./src/empire-ui.js');
           const s=e.newGame('Concessionária teste');s.tutorialComplete=true;
           const unit=s.inventory[0];s.proposals.unshift({id:'fixture-pref',name:'Eduardo Guimarães',style:'flexível',type:'sell',modelId:unit.modelId,desiredModelId:unit.modelId,exactBonus:8,unitId:unit.id,target:50000,floor:40000,ceiling:65000,condition:unit.condition,defaultRisk:5});
           s.uiRole='admin';s.vipUntil=Date.now()+86400000;s.vip=true;const u={uid:'fixture',email:'fixture@example.test'};
-          const screens={updates:()=>v.updatesPage(),sales:()=>v.sales(s)+b.broadcastPanel({},s),chat:()=>v.chats(s,null,'real')+b.socialReal(s,{},u),market:()=>v.market(s,'all','Todas','',1,false,{},innerWidth<=720?8:12),stock:()=>v.market(s,'stock','Todas','',1,false,{},8,innerWidth<=720?8:24),auctions:()=>v.auctions(s,'active',false,{},1,innerWidth<=720?8:12)+b.sharedAuctions(s,{},u),store:()=>v.store(s,'overview'),rank:()=>v.ranking(s,[],'all',u),events:()=>v.events(s,{}),club:()=>v.club(s,'all','admin'),rewards:()=>v.rewards(s,1),profile:()=>v.profile(s,u,'overview','Todas'),favorites:()=>b.favoritesPage(s),admin:()=>b.adminPage(s,'admin',{players:[],state:s,target:'fixture'},{}),progression:()=>v.progressionPage(s),garage:()=>v.vipGarage(s)};
+          const expansion=await import('./src/expansion70-ui.js');
+          const screens={expansion70:()=>expansion.expansion70Page(s,[],u.uid),updates:()=>v.updatesPage(),sales:()=>v.sales(s)+b.broadcastPanel({},s),chat:()=>v.chats(s,null,'real')+b.socialReal(s,{},u),market:()=>v.market(s,'all','Todas','',1,false,{},innerWidth<=720?8:12),stock:()=>v.market(s,'stock','Todas','',1,false,{},8,innerWidth<=720?8:24),auctions:()=>v.auctions(s,'active',false,{},1,innerWidth<=720?8:12)+b.sharedAuctions(s,{},u),store:()=>v.store(s,'overview'),rank:()=>v.ranking(s,[],'all',u),events:()=>v.events(s,{}),club:()=>v.club(s,'all','admin'),rewards:()=>v.rewards(s,1),profile:()=>v.profile(s,u,'overview','Todas'),favorites:()=>b.favoritesPage(s),admin:()=>b.adminPage(s,'admin',{players:[],state:s,target:'fixture'},{}),progression:()=>v.progressionPage(s),garage:()=>v.vipGarage(s)};
           document.querySelector('#app').innerHTML=v.shell(s,page,screens[page]?screens[page]():em.empirePage(s,page,[],u),'firebase',u,'','admin');
           return {width:document.documentElement.scrollWidth-innerWidth,heading:!!document.querySelector('main.content h1')};
         }''',screen)
@@ -123,9 +125,18 @@ with sync_playwright() as p:
       assert page.locator('.deal-preference-note').is_visible()
       assert page.locator('[data-deal-bonus]').inner_text()!='—'
       page.evaluate("document.querySelector('#modal-root').innerHTML=''")
-      print(f'24 telas e modal com preferência, largura {w}px: OK')
+      print(f'25 telas e modal com preferência, largura {w}px: OK')
       page.close()
     assert not errors,errors
+    # Production default blocks even if Firebase SDK is unreachable.
+    maintenance=browser.new_page(viewport={'width':390,'height':844})
+    maintenance.route('**/src/vendor/firebase/**',lambda route:route.abort())
+    maintenance.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/'),wait_until='networkidle')
+    assert maintenance.get_by_role('heading',name='Em manutenção').is_visible()
+    assert maintenance.get_by_role('button',name='Entrar como administrador').is_visible()
+    assert not maintenance.get_by_role('button',name='Começar minha garagem',exact=False).is_visible()
+    assert maintenance.evaluate('document.documentElement.scrollWidth <= innerWidth+2')
+    maintenance.close()
     # PWA: versão atual, cache estático e cache de arte, sem autenticar em produção.
     pwa=browser.new_page(viewport={'width':390,'height':844})
     pwa.route('**/src/firebase-config.js*',lambda r:r.fulfill(status=200,content_type='application/javascript',body='export const firebaseConfig={enabled:false,emulator:false};'))

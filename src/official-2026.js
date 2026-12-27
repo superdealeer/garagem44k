@@ -3,8 +3,8 @@ export function vehicleValue(car,condition=100,tuning=0){
  if(!car)return 0;
  const quality=Math.max(0,Math.min(100,Number(condition)||0));
  const base=car.editableBasePrice??car.basePrice??car.price??0;
- const stage=Array.isArray(tuning)?Math.min(3,new Set(tuning).size):Math.min(3,Math.max(0,Math.floor(Number(tuning)||0)));
- return Math.round((quality>90?car.price??base:base)*quality/100*[1,1.03,1.05,1.10][stage]);
+ const stage=Array.isArray(tuning)?Math.min(6,new Set(tuning).size):Math.min(3,Math.max(0,Math.floor(Number(tuning)||0)));
+ return Math.round((quality>90?car.price??base:base)*quality/100*[1,1.03,1.05,1.10,1.13,1.16,1.20][stage]);
 }
 export function financeBonus(probability,down,installments){
  if(probability<=0)return 0;

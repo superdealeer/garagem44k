@@ -1,8 +1,9 @@
+import {careerLevel} from "./progression.js";
 /* Evolução de garagem. Dados novos são opcionais para compatibilidade com saves antigos.
    O relógio do jogo usa dias civis de Brasília, sem tarefas de servidor. */
 export const DAY_MS=86400000;
 export const VIP_TIERS=[{level:1,points:10500},{level:2,points:21000},{level:3,points:31500}];
-export const TUNING=[{id:"engine",name:"Kit de performance",cost:850},{id:"wheels",name:"Rodas esportivas",cost:350},{id:"aero",name:"Kit aerodinâmico",cost:550}];
+export const TUNING=[{id:"engine",name:"Kit de performance",cost:850},{id:"wheels",name:"Rodas esportivas",cost:350},{id:"aero",name:"Kit aerodinâmico",cost:550},{id:"suspension",name:"Suspensão ajustável",cost:900,level:10},{id:"brakes",name:"Freios de competição",cost:1200,level:15},{id:"interior",name:"Acabamento artesanal",cost:1400,level:20}];
 export const civilDay=(now=Date.now())=>Math.floor((now-3*3600000)/DAY_MS);
 export function vipDaily(s,now=Date.now()){
  const day=civilDay(now);s.vipPoints??=0;
@@ -43,7 +44,7 @@ export function consumeFragments(s,c){
 }
 export const tuningCost=(kit,price=0)=>Math.round(kit.cost*(1+Math.log10(1+price/100000)));
 export function installTuning(s,u,kit,pay,price=0){
- requireAvailableUnit(u);const t=TUNING.find(k=>k.id===kit);if(!t)throw Error("Peça inválida.");u.tuning??=[];
+ requireAvailableUnit(u);const t=TUNING.find(k=>k.id===kit);if(!t)throw Error("Peça inválida.");if(careerLevel(s)<(t.level||1))throw Error("Peça liberada no nível "+t.level+".");u.tuning??=[];
  if(u.tuning.includes(kit))throw Error("Peça já instalada.");
  const cost=tuningCost(t,price);if(pay){if(s.pistons<cost)throw Error("Pistões insuficientes.");s.pistons-=cost;}
  else {if((s.tuningParts||0)<1)throw Error("Peças de tuning insuficientes.");s.tuningParts--;}
