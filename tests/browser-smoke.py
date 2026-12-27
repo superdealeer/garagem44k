@@ -70,6 +70,7 @@ with sync_playwright() as p:
         assert result['heading'],(screen,w,result)
         assert result['width']<=2,(screen,w,result)
         if screen=='admin':
+          page.get_by_text('Recursos e evolução',exact=True).click()
           assert page.get_by_label('Caixa (R$)').is_visible()
           contrast=page.locator('.admin-form input[name=cash]').evaluate('''el=>{
             const rgb=v=>v.match(/[\d.]+/g).slice(0,3).map(Number);
