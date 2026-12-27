@@ -10,7 +10,8 @@ export function makeMail(a,now,id,reward){
  if(!title||!body||!MAIL_TYPES.includes(type)||!Number.isFinite(start)||!Number.isFinite(end)||end<=Math.max(start,now)||end>now+365*86400000)throw Error("Informe título, mensagem, tipo e período válido (BRT, até 365 dias).");
  return {id,title,body,type,start,end,createdAt:now,reward};
 }
-export const activeMail=(world={},now=Date.now())=>(world.mail||[]).filter(m=>m.start<=now&&now<m.end).sort((a,b)=>b.createdAt-a.createdAt);
+const patchMail73={id:"update-73-2026",title:"Garagem 44K 7.3 · Temporadas e Casa de Leilões",body:"O calendário de 2027, os novos leilões, as conquistas em dez níveis e trilhas de recompensas estão disponíveis. Veja o registro completo em Atualizações. Boas festas!",type:"Nota de atualização",start:Date.parse("2026-12-27T00:00:00-03:00"),end:Date.parse("2027-12-31T23:59:59-03:00"),createdAt:Date.parse("2026-12-27T00:00:00-03:00"),reward:{}};
+export const activeMail=(world={},now=Date.now())=>[...new Map([patchMail73,...(world.mail||[])].map(m=>[m.id,m])).values()].filter(m=>m.start<=now&&now<m.end).sort((a,b)=>b.createdAt-a.createdAt);
 export const unreadMail=(world,s,now=Date.now())=>activeMail({...world,mail:[...(world.mail||[]),...(s?.empire?.mail||[])]},now).filter(m=>!s?.mailRead?.includes(m.id)).length;
 export function mailAction(s,world,id,command,grant,now=Date.now()){
  const m=activeMail({...world,mail:[...(world.mail||[]),...(s.empire?.mail||[])]},now).find(x=>x.id===id);if(!m)throw Error("Mensagem indisponível.");

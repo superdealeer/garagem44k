@@ -15,7 +15,7 @@ import {mailAction} from "../src/mail.js";
 const game=()=>{const s=E.newGame();s.tutorialComplete=true;s.cash=2000000;s.level=25;empireState(s);return s;};
 test("Império: IDs estáveis, 42 novos renders e calendário exato",()=>{
  assert.equal(empireCars.length,42);assert.equal(new Set(empireCars.map(c=>c.id)).size,42);
- const c=getItem("emp-ev1-1");assert(!availableAt(c,game(),EMPIRE_RELEASE-1));assert(availableAt(c,game(),EMPIRE_RELEASE));assert(vehicleGroups(c).includes("Elétricos"));assert(vehicleGroups(c).includes("Luxo"));assert(filtersMatch(c,{category:"Elétricos",category2:"Luxo",collection:"Elétricos"}));assert(licensing(c)>0);
+ const c=getItem("emp-ev1-1");assert(!availableAt(c,game(),c.releaseAt-1));assert(availableAt(c,game(),c.releaseAt));assert(vehicleGroups(c).includes("Elétricos"));assert(vehicleGroups(c).includes("Luxo"));assert(filtersMatch(c,{category:"Elétricos",category2:"Luxo",collection:"Elétricos"}));assert(licensing(c)>0);
  assert(marketNews(EMPIRE_RELEASE+300000).active);
 });
 test("Império: cota oito horas, VIP 25 e recuperação parcial em pistões",()=>{

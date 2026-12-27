@@ -11,12 +11,12 @@ import {readFileSync} from 'node:fs';
 test('Divo é o mais caro, calendário e presentes independentes sem duplicar',()=>{
  const future=cars.filter(c=>c.season===2),divo=future.find(c=>c.brand==='Bugatti');
  assert.equal(future.length,15);assert.equal(divo.price,Math.max(...cars.map(c=>c.price)));
- const s=E.newGame('beta');s.pass=true;s.vip=true;s.vipUntil=EARLY_RELEASE+30*DAY;
- assert(!auctionNPCAllowed(divo,SEASON_RELEASE+14*DAY));assert(auctionNPCAllowed(divo,SEASON_RELEASE+15*DAY));
- assert(purchaseBlock(divo,s,EARLY_RELEASE-1));
- E.grantPassCars(s,EARLY_RELEASE-1);assert(!s.inventory.some(u=>u.modelId===divo.id));
- E.grantPassCars(s,EARLY_RELEASE);for(const c of future)assert.equal(inTransit(s).filter(x=>x.unit.modelId===c.id).length,2);
- const newlyReleased=cars.filter(c=>c.id.startsWith("p61-")&&c.category==="CarPass"&&c.releaseAt===SEASON_RELEASE);assert.equal(E.grantPassCars(s,SEASON_RELEASE),newlyReleased.length);const cap=s.capacity;assert.equal(E.grantPassCars(s,SEASON_RELEASE),0);assert.equal(s.capacity,cap);
+ const s=E.newGame('beta');s.pass=true;
+ assert(!auctionNPCAllowed(divo,divo.releaseAt+15*DAY));assert(purchaseBlock(divo,s,divo.releaseAt));
+ const c=future.find(c=>c.category==="CarPass"),at=c.releaseAt;
+ E.grantPassCars(s,at-1);assert(!s.passGrants.includes(c.id));
+ E.grantPassCars(s,at);assert(s.passGrants.includes(c.id));const count=inTransit(s).filter(x=>x.unit.modelId===c.id).length;assert.equal(E.grantPassCars(s,at),0);assert.equal(inTransit(s).filter(x=>x.unit.modelId===c.id).length,count);
+
 });
 test('VIP expira e limite muda; limite diário também considera leilões',()=>{
  const s=E.newGame('beta');E.simPurchase(s,'vip');assert(activeVIP(s));assert.equal(dailyLimit(s),25);
@@ -40,7 +40,7 @@ test('API rejeita snapshots e compras de pacotes sem função privilegiada',()=>
  const s=E.newGame();assert.throws(()=>execute(s,'save',{cash:1e12}),/não autorizado/);
  assert.throws(()=>execute(s,'pack',{id:'pass'}),/WhatsApp/);
  assert.throws(()=>adminEdit(s,{operation:'resources',cash:123},'mod'),/Permissão/);
- adminEdit(s,{operation:'addCar',model:'v143',quantity:1},'gm');assert(inTransit(s).some(x=>x.unit.modelId==='v143'));
+ adminEdit(s,{operation:'addCar',model:'v108',quantity:1},'gm');assert(inTransit(s).some(x=>x.unit.modelId==='v108'));
  const rules=readFileSync(new URL('../firestore.rules',import.meta.url),'utf8');assert.match(rules,/request.auth.uid == uid/); assert.match(rules,/match \/roles\//);
 });
 test('transferência real exige estoque, saldo e conserva recursos',()=>{

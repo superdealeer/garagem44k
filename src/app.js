@@ -1,3 +1,6 @@
+import {houseAuctions,playerLots73,lotCreate73,lotDetails73,myLots73} from "./house73-ui.js";
+import {missionRows73,rewardSummaryDetails} from "./reward-summary73.js";
+import {patchDOM} from "./dom73.js";
 import {clubExtras72} from "./club72-ui.js";
 import {dossierPanel72,specializations72,branchPanel72,ordersPanel72,customerPanel72,competitionsPanel72,careerGoals72,tuningCashButton72} from "./career72-ui.js";
 import {contractsPage,contractBanner} from "./contracts71-ui.js";
@@ -157,7 +160,7 @@ const tutorial = [
   ],
   [
     "Colecione e evolua",
-    "Abra o perfil para conhecer sua coleção e finalize a introdução.",
+    "Perfil reúne Evolução, Ranking e Missões. Garagem reúne favoritos e contas. Concessionária reúne equipe e estratégias. Eventos reúne coleções e desafios; Ferro-Velho possui expedições e Leilão possui lotes. Confira tudo no menu após iniciar.",
     "profile",
   ],
 ];
@@ -186,21 +189,22 @@ async function resumeAccess(){
 function authGate(){
  app.innerHTML='<main class="auth-gate"><div class="panel"><span class="logo">44K</span><h1>Sua concessionária começa agora</h1><p>Sua jornada rumo ao pódio começa aqui. Desbloqueie novos carros, dispute leilões e siga sua evolução em qualquer dispositivo. Crie sua identidade 44K ou entre.</p>'+btn("Criar conta","register","","primary")+btn("Entrar","login","","outline")+'</div></main>';
 }
-let collectingAll=false;
+let collectingAll=false,pointerHeld=false;
 let swipeActive=false,watchFrame=0,reservationSyncTimer=0,interactionUntil=0,backgroundOperation=null;
 let nextSyncAttempt=0,syncFailures=0,watchDirty=false,reservationsDirty=false;
 const requests=new RequestGate(b=>{serverBusy=b;document.body.classList.toggle("operation-pending",b);});
 const remoteInFlight=new Set();
 const accountKey=(kind,args)=>String(storage.user?.uid||"guest")+":"+operationKey(kind,args);
-const allowWatchRender=()=>page!=="admin"&&!serverBusy&&!swipeActive&&!interacting()&&!editingNewModel()&&!modalRoot.firstChild&&!document.querySelector(".menu-open")&&!["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)&&stage==="game"&&s;
+const allowWatchRender=()=>page!=="admin"&&!serverBusy&&!swipeActive&&!pointerHeld&&!interacting()&&!editingNewModel()&&!modalRoot.firstChild&&!document.querySelector(".menu-open")&&!["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)&&stage==="game"&&s;
 let lastFingerprint="";
 function scheduleWatchRender(){watchDirty=true;if(watchFrame||document.hidden)return;watchFrame=requestAnimationFrame(()=>{watchFrame=0;if(watchDirty&&allowWatchRender()){watchDirty=false;if(storage.state&&revision(storage.state)>revision(s)){s=storage.state;s.uiRole=storage.role;}const next=screenFingerprint(s,page==="profile"&&profileTab!=="overview"?profileTab:page==="stock"&&garageTab==="favorites"?"favorites":page,storage.world,shared,floating==="events"&&eventTab==="collection"?"collection":floating==="events"&&eventTab==="expo"?"exhibitions":floating);if(lastFingerprint!==next)render(true);}});}
 
 const interacting=()=>Date.now()<interactionUntil;
-document.addEventListener("pointerdown",()=>{interactionUntil=Date.now()+600;},{capture:true,passive:true});
+document.addEventListener("pointerdown",()=>{pointerHeld=true;interactionUntil=Date.now()+600;},{capture:true,passive:true});
 document.addEventListener("wheel",()=>{interactionUntil=Date.now()+900;},{capture:true,passive:true});
 document.addEventListener("scroll",()=>{interactionUntil=Date.now()+650;},{capture:true,passive:true});
-document.addEventListener("pointerup",()=>{interactionUntil=Date.now()+220;},{capture:true,passive:true});
+document.addEventListener("pointerup",()=>{pointerHeld=false;interactionUntil=Date.now()+300;},{capture:true,passive:true});
+for(const event of ["pointercancel","lostpointercapture"])document.addEventListener(event,()=>{pointerHeld=false;},{capture:true,passive:true});window.addEventListener("blur",()=>{pointerHeld=false;});
 const mobileLists=window.matchMedia("(max-width:720px)");
 let lastDisclosureScreen="", resetDisclosures=false, moreBalances=false;
 const stockScope=()=>page==="stock"||marketTab.startsWith("stock");
@@ -275,20 +279,21 @@ function closePanel(){
  floating=null;panelRoot.innerHTML="";app.inert=false;document.body.classList.remove("floating-open");
  const last=panelReturn;panelReturn=null;if(last?.isConnected)last.focus({preventScroll:true});else app.querySelector('.nav-item.active')?.focus({preventScroll:true});
 }
-function renderPanel(){
+function renderPanel(background=false){
  if(!floating||!s||!storage.user){closePanel();return;}
  s.salvageSettings=storage.world.theme?.content?.salvage||{};const p=floating,old=panelRoot.querySelector(".floating-content"),scroll=old?.scrollTop||0,opened=!!old,focus=document.activeElement;
  const body=p==="salvage"?salvageHub():empirePages[p]?empirePage(s,p,others,storage.user):p==="rewards"?V.rewards(s,rewardPage):p==="store"?storeHub():p==="club"?clubHub():p==="events"?eventTabs():p==="progression"?V.progressionPage(s):p==="rank"?V.ranking(s,others,rankDivision,storage.user):p==="favorites"?B.favoritesPage(s):p==="garage"?V.vipGarage(s):p==="transport"?transportPage(s):mailPage(s,storage.world,storage.role);
- panelRoot.innerHTML=floatingMarkup(p,storage.world.theme?.screens?.[p]?.nav||(empirePages[p]||SCREENS[p]?.[0]||p),body);
+ const panelMarkup=floatingMarkup(p,storage.world.theme?.screens?.[p]?.nav||(empirePages[p]||SCREENS[p]?.[0]||p),body);
+ if(background&&opened){const t=document.createElement("template");t.innerHTML=panelMarkup;patchDOM(panelRoot.firstElementChild,t.content.firstElementChild);}else panelRoot.innerHTML=panelMarkup;
  applyTheme(panelRoot.querySelector(".floating-panel"),storage.world.theme||{},p==="events"&&eventTab==="expo"?"exhibitions":p==="events"&&eventTab==="collection"?"collection":p);updateFavoriteMarkers(panelRoot);observeCardArt(app,panelRoot,modalRoot);revealActiveTabs(panelRoot);
  panelRoot.querySelector(".floating-content").scrollTop=scroll;
  app.inert=true;document.body.classList.add("floating-open");
  if(!opened&&!modalRoot.firstChild)panelRoot.querySelector(".floating-close")?.focus({preventScroll:true});
- else if(old?.contains(focus)&&!modalRoot.firstChild)panelRoot.querySelector(".floating-close")?.focus({preventScroll:true});
+ else if(!background&&old?.contains(focus)&&!modalRoot.firstChild)panelRoot.querySelector(".floating-close")?.focus({preventScroll:true});
 }
 const subTabs=(rows,active,action)=>'<div class="tabs hub-tabs">'+rows.map(([id,label])=>btn(label,action,'data-tab="'+id+'"',active===id?"active":"ghost")).join("")+'</div>';
 function eventTabs(){return subTabs([["events","Eventos"],["contracts","Contratos"],["season","Temporada"],["daily","Login Diário"],["expo","Exposições"],["collection","Coleções"]],eventTab,"event-tab")+(["season","daily"].includes(eventTab)?trackPage(s,eventTab,storage.world,storage.role):eventTab==="contracts"?contractsPage(s):eventTab==="expo"?empirePage(s,"exhibitions",others,storage.user)+competitionsPanel72(s)+expansion70Page(s,[],storage.user?.uid,"contest"):eventTab==="collection"?empirePage(s,"collection",others,storage.user):eventTab==="luxury"?V.profile(s,storage.user,"collection",collectionCategory):contractBanner(s)+announcementBanner(storage.world,true,Date.now(),s)+marchBanner(s)+V.events(s,storage.world));}
-function salvageHub(){return subTabs([["projects","Restaurações"],["explore","Achados de galpão"],["lots","Leilões de lotes"]],salvageTab,"salvage71-tab")+(salvageTab==="explore"?barnExplorePage(s):salvageTab==="lots"?barnLotsPage(s):'<section class="contract71-banner"><div><strong>Expedições e leilões de galpões</strong><p>Encontre veículos até 2025 e encaminhe-os à restauração.</p></div>'+btn("Explorar","salvage71-tab",'data-tab="explore"',"primary small")+'</section>'+empirePage(s,"salvage",others,storage.user));}
+function salvageHub(){return subTabs([["projects","Restaurações"],["explore","Achados de galpão"]],salvageTab,"salvage71-tab")+(salvageTab==="explore"?barnExplorePage(s):salvageTab==="lots"?barnLotsPage(s):'<section class="contract71-banner"><div><strong>Expedições e leilões de galpões</strong><p>Encontre veículos até 2025 e encaminhe-os à restauração.</p></div>'+btn("Explorar","salvage71-tab",'data-tab="explore"',"primary small")+'</section>'+empirePage(s,"salvage",others,storage.user));}
 function storeHub(){return V.store(s,storeTab)+(storeTab==="staff"?empirePage(s,"empirestaff"):storeTab==="strategy"?specializations72(s)+branchPanel72(s)+'<details class="panel"><summary>Plano estratégico anterior</summary>'+expansion70Page(s,[],storage.user?.uid,"strategy")+'</details>':"");}
 function clubHub(){return subTabs([["all","Loja e benefícios"],["community","Clubes de jogadores"]],clubTab==="community"?"community":"all","club71-tab")+(clubTab==="community"?expansion70Page(s,clubs70,storage.user?.uid,"clubs")+clubExtras72(s,clubs70,storage.user?.uid,shared):V.club(s,clubTab,storage.role));}
 function profileHub(){const tabs=subTabs([["overview","Perfil"],["progression","Evolução"],["rewards","Missões"+(missionReady(s).length?" · "+missionReady(s).length:"")],["rank","Ranking"],["collection","Colecionáveis"],["mail","Correio"]],profileTab,"profile-tab");return tabs+(profileTab==="mail"?mailPage(s,storage.world,storage.role):profileTab==="progression"?V.progressionPage(s)+careerGoals72(s):profileTab==="rewards"?V.rewards(s,rewardPage):profileTab==="rank"?V.ranking(s,others,rankDivision,storage.user):V.profile(s,storage.user,profileTab,collectionCategory));}
@@ -436,7 +441,7 @@ function render(background=false) {
         : (page === "market"||page==="stock")
           ? V.market(s, page==="stock"?(marketTab.startsWith("stock")?marketTab:"stock:all"):marketTab, marketFilter, marketQuery, marketPage, marketFavorites,stockScope()?stockFilters:marketFilters,listSize,stockSize)
           : page === "auctions"
-            ? V.auctions(s, auctionTab, auctionFavorites,auctionFilters,auctionPage,listSize)+(storage.user?B.sharedAuctions(s,shared,storage.user,auctionFilters,sharedAuctionPage,listSize):"")
+            ? V.auctions(s, auctionTab, auctionFavorites,auctionFilters,auctionPage,listSize)+(storage.user?(auctionTab==="lots"?playerLots73(s,shared,storage.user)+barnLotsPage(s):auctionTab==="mine"?myLots73(s,shared,storage.user)+barnLotsPage(s):["active","super"].includes(auctionTab)?houseAuctions(s,shared,storage.user,auctionTab)+(auctionTab==="active"?B.sharedAuctions(s,shared,storage.user,auctionFilters,sharedAuctionPage,listSize):""):""):"")
             : page === "store"
               ? V.store(s, storeTab)+(storeTab==="staff"?empirePage(s,"empirestaff"):"")
               : page === "rank"
@@ -468,10 +473,10 @@ function render(background=false) {
    if(oldSidebar.querySelectorAll(".nav-item[data-page]").length===newSidebar.querySelectorAll(".nav-item[data-page]").length){for(const sel of [".side-division",".account-row"]){const a=oldSidebar.querySelector(sel),b=newSidebar.querySelector(sel);if(a&&b&&a.innerHTML!==b.innerHTML)a.innerHTML=b.innerHTML;}if(!background)newSidebar.replaceWith(oldSidebar);}}
   if(background&&oldSidebar&&newSidebar&&oldScreen===page){
    const oldWorkspace=app.querySelector(".workspace"),newWorkspace=tmp.content.querySelector(".workspace");
-   oldWorkspace.querySelector(".topbar").replaceWith(newWorkspace.querySelector(".topbar"));
+   patchDOM(oldWorkspace.querySelector(".topbar"),newWorkspace.querySelector(".topbar"));
    const oldContent=oldWorkspace.querySelector(".content"),newContent=newWorkspace.querySelector(".content");
    // Compare markup ignoring interactive countdown text; do not restart unchanged cards.
-   if(oldContent&&newContent){oldContent.replaceWith(newContent);}
+   if(oldContent&&newContent){patchDOM(oldContent,newContent);}
   }else app.replaceChildren(tmp.content);
   if(menuOpen&&background)app.querySelector(".app-shell")?.classList.add("menu-open");
   restoreScroll(app,oldScreen===page?scrollPositions:scrollPositions.filter(([x])=>x.includes("sidebar")));
@@ -480,7 +485,7 @@ function render(background=false) {
   revealActiveTabs(app);
   if(moreBalances){app.querySelector(".topbar")?.classList.add("balances-expanded");app.querySelector(".balance-more")?.setAttribute("aria-expanded","true");}
   if(storage.user)applyTheme(app,storage.world.theme||{},page==="profile"&&["progression","rewards","rank"].includes(profileTab)?profileTab:page==="stock"&&garageTab==="favorites"?"favorites":page);
-  if(floating)renderPanel();
+  if(floating)renderPanel(background);
   restoreCards(app,cardStates);
   observeCardArt(app,panelRoot,modalRoot);
   // O coração acompanha cada imagem do modelo, inclusive propostas e Marketplace.
@@ -597,15 +602,15 @@ function syncDeal(desk,activeControl=null) {
 function bindDealInputs(root) {
   for(const desk of root.querySelectorAll("[data-deal-id]")) {
     const input=desk.querySelector("[data-deal-input]"),slider=desk.querySelector("[data-deal-slider]");
-    input.addEventListener("input",()=>{syncDeal(desk,input);});
-    slider.addEventListener("input",()=>{input.value=slider.value;syncDeal(desk,slider);});
-    desk.querySelector("[data-probability-slider]")?.addEventListener("input",e=>{
+    input.oninput=()=>{syncDeal(desk,input);};
+    slider.oninput=()=>{input.value=slider.value;syncDeal(desk,slider);};
+    const probability=desk.querySelector("[data-probability-slider]");if(probability)probability.oninput=e=>{
      const c=s.chat.find(x=>x.id===desk.dataset.dealId);if(!c)return;
      const trade=!!desk.querySelector("[data-deal-trade]")?.checked,bounds=negotiationBounds(c,trade);
      input.value=priceForChance(c,Number(e.target.value),!!desk.querySelector("[data-deal-boost]")?.checked,bounds.min,Math.max(bounds.max,Number(slider.max)),trade,p=>p+(desk.querySelector("[data-deal-finance]")?.checked?financeBonus(p,Number(desk.querySelector("[data-deal-down]")?.value),Number(desk.querySelector("[data-deal-installments]")?.value)):0));
      syncDeal(desk,e.target);
-    });
-    for(const toggle of desk.querySelectorAll("[data-deal-boost],[data-deal-trade],[data-deal-super],[data-deal-finance],[data-deal-down],[data-deal-installments],[data-deal-warranty]"))toggle.addEventListener("change",()=>syncDeal(desk));
+    };
+    for(const toggle of desk.querySelectorAll("[data-deal-boost],[data-deal-trade],[data-deal-super],[data-deal-finance],[data-deal-down],[data-deal-installments],[data-deal-warranty]"))toggle.onchange=()=>syncDeal(desk);
     syncDeal(desk);
   }
 }
@@ -681,6 +686,8 @@ function action(name,d={}){
  if(name==="event-track-claim"){serverCommand("eventTrack",{id:d.id}).then(()=>{render();notify("Recompensa resgatada.");}).catch(e=>notify(e.message,true));return;}
  if(name==="contract71-action"){serverCommand("brandContract",{op:d.op,id:d.id}).then(()=>{render();notify(d.op==="brandClaim"?"Desconto ativado nos Fornecedores.":"Contrato aceito.");}).catch(e=>notify(e.message,true));return;}
  if(name==="salvage71-tab"){salvageTab=d.tab;renderPanel();return;}
+ if(name==="reward-preview73"){const entries=storage.world.catalog?.__eventTracks||{},rows=d.kind==="missions"?missionRows73(s,E.MAX_REWARD_LEVEL,E.rewardFor):d.kind.startsWith("event:")?((e)=>e?[e,...(e.stages||[]).flatMap(t=>[t.reward,...(t.conditions||[]).map(c=>c.reward)])]:[])(E.eventList(s).find(x=>x.id===d.kind.slice(6))):Object.values(entries).filter(t=>t.kind===d.kind).map(t=>t.reward);showModal("Todas as recompensas",rewardSummaryDetails(rows)+btn("OK","modal-close","","primary"));return;}
+ if(name==="achievement73"){serverCommand("achievement73",{id:d.id}).then(()=>{render();notify("Troféu e recompensa conquistados!");}).catch(e=>notify(e.message,true));return;}
  if(name==="barn71-action"){serverCommand("barn71",{op:d.op,id:d.id}).then(()=>{render();if(d.op==="recover"){salvageTab="projects";renderPanel();notify("Projeto encaminhado para restauração.");}}).catch(e=>notify(e.message,true));return;}
  if(name==="club71-tab"){clubTab=d.tab;renderPanel();if(d.tab==="community")loadClubs70();return;}
  if(name==="event-tab"){eventTab=d.tab;renderPanel();return;}
@@ -709,6 +716,9 @@ function action(name,d={}){
  if(name==="club70-action"){if(d.op==="clubLeave70"&&!window.confirm("Sair do clube?"))return;runExchange({operation:d.op,id:d.id}).then(loadClubs70).catch(e=>notify(e.message,true));return;}
  if(name==="expansion70-action"){if(!storage.user)return authModal("register");serverCommand("expansion70",{op:d.op,id:d.id}).then(()=>render()).catch(e=>notify(e.message,true));return;}
  if(name==="career72-action"){serverCommand("career72",{op:d.op,id:d.id,branch:d.branch||"",kit:d.kit||"",kind:d.kind||""}).then(()=>{if(["certificate","tuneCash"].includes(d.op))closeModal();render();notify("Concluído!");}).catch(e=>notify(e.message,true));return;}
+ if(name==="house-bid73"){runExchange({operation:"houseBid73",id:d.id}).catch(e=>notify(e.message,true));return;}
+ if(name==="lot73-create"){showModal("Leiloar uma coleção",lotCreate73(s));return;}
+ if(name==="lot73-detail"){showModal("Leilão em lote",lotDetails73((shared.listings||[]).find(l=>l.id===d.id),storage.user));return;}
  if(name==="shared-bid72"){runExchange({operation:"makeOffer",id:d.id,autoMinimum:"true"}).catch(e=>notify(e.message,true));return;}
  if(name==="history70"){const u=s.inventory.find(x=>x.id===d.id);if(u)showModal("Histórico do exemplar",dossierPanel72(u,getItem(u.modelId),s));return;}
  if(name==="empire-action"){if(!storage.user)return authModal("register");const oldClaims=new Set(s.claimed||[]);if(d.op==="collectAll"){const b=document.querySelector('[data-op="collectAll"]');if(collectingAll)return;collectingAll=true;if(b){b.disabled=true;b.textContent="Coletando…";}}serverCommand("empire",d).then(result=>{if(d.op==="investigate"){showModal("Investigação",B.investigationCard(s,d.rival,d.id));}if(d.op==="collectAll"){while(rewardPage<E.REWARD_PAGES&&Array.from({length:5},(_,i)=>(rewardPage-1)*5+i+1).every(l=>s.claimed.includes("f"+l)&&(!s.pass||s.claimed.includes("p"+l))))rewardPage++;if(result)rewardReceipt(s.claimed.filter(x=>!oldClaims.has(x)));else notify("Nenhuma recompensa disponível.");}render();}).catch(e=>notify(e.message,true)).finally(()=>{if(d.op==="collectAll"){collectingAll=false;const b=document.querySelector('[data-op="collectAll"]');if(b){b.disabled=false;b.textContent="Coletar tudo disponível";}}});return;}
@@ -1329,7 +1339,9 @@ function actionLocal(name,d) {
       break;
   }
 }
+let swipeBinding;
 function bindSwipe() {
+ swipeBinding?.abort();swipeBinding=new AbortController();const listen=(el,event,fn)=>el.addEventListener(event,fn,{signal:swipeBinding.signal});
  const card=$("#swipe-card"),stamp=$("#swipe-stamp"),stage=card?.closest(".swipe-stage");if(!card||!stamp||!stage)return;
  let pointer=null,x=0,y=0,dx=0,axis=null,frame=0,start=0;
  const canAccept=()=>!card.closest(".sales-swipe-wrap")?.querySelector('[data-action="accept"]')?.disabled;
@@ -1343,33 +1355,33 @@ function bindSwipe() {
    card.classList.remove("dragging");card.style.transform="";stamp.style.opacity=0;
    if(id!==null&&stage.hasPointerCapture(id))stage.releasePointerCapture(id);if(pendingCardRefresh)requestAnimationFrame(()=>{if(!swipeActive&&pendingCardRefresh)render();});
  };
- stage.addEventListener("pointerdown",e=>{if(pointer!==null||e.button!==0||!e.isPrimary||!card.contains(e.target)||e.target.closest("button,a,input,select,textarea,summary"))return;
+ listen(stage,"pointerdown",e=>{if(pointer!==null||e.button!==0||!e.isPrimary||!card.contains(e.target)||e.target.closest("button,a,input,select,textarea,summary"))return;
    pointer=e.pointerId;x=e.clientX;y=e.clientY;dx=0;axis=null;start=performance.now();swipeActive=true;
    try{stage.setPointerCapture(pointer);}catch{}
  });
- stage.addEventListener("pointermove",e=>{if(e.pointerId!==pointer)return;dx=e.clientX-x;const dy=e.clientY-y;
+ listen(stage,"pointermove",e=>{if(e.pointerId!==pointer)return;dx=e.clientX-x;const dy=e.clientY-y;
    if(!axis&&Math.max(Math.abs(dx),Math.abs(dy))>7){
      if(Math.abs(dx)>Math.abs(dy)*1.07){axis="x";card.classList.add("dragging");}
      else if(Math.abs(dy)>Math.abs(dx)*1.15){reset();return;}
    }
    if(axis==="x"&&!frame)frame=requestAnimationFrame(draw);
  });
- stage.addEventListener("pointerup",e=>{if(pointer!==e.pointerId)return;dx=e.clientX-x;
+ listen(stage,"pointerup",e=>{if(pointer!==e.pointerId)return;dx=e.clientX-x;
    const velocity=Math.abs(dx)/Math.max(1,performance.now()-start),threshold=Math.min(65,Math.max(32,card.clientWidth*.14));
    const complete=axis==="x"&&(Math.abs(dx)>=threshold||Math.abs(dx)>26&&velocity>.38),right=dx>0;
    reset();if(!complete)return;if(right&&!canAccept()){notify("Compre um veículo compatível antes de atender.",true);return;}
    try{action(right?"accept":"reject",{id:card.dataset.id});}catch(err){notify(err.message,true);}
  });
- stage.addEventListener("pointercancel",e=>{if(e.pointerId===pointer)reset();});
- stage.addEventListener("lostpointercapture",e=>{if(e.pointerId===pointer)reset();});
- card.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight"].includes(e.key)||e.target!==card)return;e.preventDefault();if(e.key==="ArrowRight"&&!canAccept())return;try{action(e.key==="ArrowRight"?"accept":"reject",{id:card.dataset.id});}catch(err){notify(err.message,true);}});
+ listen(stage,"pointercancel",e=>{if(e.pointerId===pointer)reset();});
+ listen(stage,"lostpointercapture",e=>{if(e.pointerId===pointer)reset();});
+ listen(card,"keydown",e=>{if(!["ArrowLeft","ArrowRight"].includes(e.key)||e.target!==card)return;e.preventDefault();if(e.key==="ArrowRight"&&!canAccept())return;try{action(e.key==="ArrowRight"?"accept":"reject",{id:card.dataset.id});}catch(err){notify(err.message,true);}});
 }
 function bindInputs() {
   // Filtros são aplicados de uma só vez pelo evento submit; não reconstruímos a tela a cada escolha.
 
   const search = $("#market-search");
   if (search)
-    search.addEventListener("input", () => {
+    search.oninput = () => {
       marketQuery = search.value;
       marketPage = 1;
       const pos = search.selectionStart;
@@ -1377,12 +1389,12 @@ function bindInputs() {
       const inp = $("#market-search");
       inp?.focus();
       inp?.setSelectionRange(pos, pos);
-    });
-  $("#market-filter")?.addEventListener("change", (e) => {
+    };
+  const filter=$("#market-filter");if(filter)filter.onchange=(e) => {
     marketFilter = e.target.value;
     marketPage = 1;
     render();
-  });
+  };
   bindDealInputs(app);
 }
 function startInlineEdit(el){
@@ -1549,6 +1561,7 @@ document.addEventListener("submit", async (e) => {
   const form = e.target,
     data = new FormData(form);
   if(form.matches("[data-career72]")){const button=form.querySelector("button");if(button?.disabled)return;if(button)button.disabled=true;try{await serverCommand("career72",{...Object.fromEntries(data),op:form.dataset.career72});render();notify("Concluído!");}catch(err){notify(err.message,true);}finally{if(button)button.disabled=false;}return;}
+ if(form.matches(".lot73-form")){try{await runExchange({operation:"auctionLot73",units:data.getAll("unit"),price:Number(data.get("price"))});}catch(err){notify(err.message,true);}return;}
  if(form.matches("[data-barn71-bid]")){try{await serverCommand("barn71",{op:"lotBid",amount:Number(data.get("amount"))});render();notify("Lance reservado.");}catch(err){notify(err.message,true);}return;}
  if(form.matches("[data-club72]")){try{await runExchange({operation:form.dataset.club72,...Object.fromEntries(data)});await loadClubs70();}catch(e){notify(e.message,true);}return;}
  if(form.matches("[data-club70-create]")){try{await runExchange({operation:"clubCreate70",name:data.get("name")});await loadClubs70();}catch(e){notify(e.message,true);}return;}
@@ -1631,11 +1644,11 @@ boot();
 let visibilitySignature="",lastVisibilityCheck=0;
 let lastMarketBucket=-1;
 setInterval(()=>{
- if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&!modalRoot.firstChild&&Date.now()-lastVisibilityCheck>=5000){lastVisibilityCheck=Date.now();if(Math.floor(Date.now()/60000)!==lastMarketBucket){lastMarketBucket=Math.floor(Date.now()/60000);applyCatalog(Date.now(),storage.world.catalog||{},true);}const sign=(s?.empire?.salvage||[]).map(v=>v.id+":"+(v.phaseAt<=Date.now())).join("|")+":"+Math.floor(Date.now()/60000)+":"+contractCycle(Date.now())+":"+barnSlot(Date.now())+":"+lotSlot(Date.now())+":"+(Date.now()%LOT_WINDOW>=LOT_WINDOW-LOT_DURATION)+":"+Object.values(s?.barn71?.searches||{}).map(x=>[x.ready<=Date.now(),x.expires<=Date.now()]).join("|")+":"+cars.filter(c=>marketListed(c)).map(c=>c.id).join("|")+":"+unreadMail(storage.world,s)+":"+(storage.world.mail||[]).filter(m=>m.start<=Date.now()&&Date.now()<m.end).map(m=>m.id).join("|");if(visibilitySignature&&sign!==visibilitySignature)scheduleWatchRender();visibilitySignature=sign;}
+ if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&!modalRoot.firstChild&&Date.now()-lastVisibilityCheck>=5000){lastVisibilityCheck=Date.now();if(Math.floor(Date.now()/(page==="auctions"?10000:60000))!==lastMarketBucket){lastMarketBucket=Math.floor(Date.now()/(page==="auctions"?10000:60000));applyCatalog(Date.now(),storage.world.catalog||{},true);}const sign=(s?.empire?.salvage||[]).map(v=>v.id+":"+(v.phaseAt<=Date.now())).join("|")+":"+Math.floor(Date.now()/60000)+":"+contractCycle(Date.now())+":"+barnSlot(Date.now())+":"+lotSlot(Date.now())+":"+(Date.now()%LOT_WINDOW>=LOT_WINDOW-LOT_DURATION)+":"+Object.values(s?.barn71?.searches||{}).map(x=>[x.ready<=Date.now(),x.expires<=Date.now()]).join("|")+":"+cars.filter(c=>marketListed(c)).map(c=>c.id).join("|")+":"+unreadMail(storage.world,s)+":"+(storage.world.mail||[]).filter(m=>m.start<=Date.now()&&Date.now()<m.end).map(m=>m.id).join("|");if(visibilitySignature&&sign!==visibilitySignature)scheduleWatchRender();visibilitySignature=sign;}
  if(document.hidden)return;
  const now=Date.now();document.querySelectorAll("[data-countdown]").forEach(x=>{if(x.closest("details:not([open])")||x.closest("[inert]"))return;const value=clock(Number(x.dataset.countdown)-now);if(x.textContent!==value)x.textContent=value;});
  if(watchDirty&&allowWatchRender())scheduleWatchRender();
- if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!backgroundOperation&&!swipeActive&&!interacting()&&now>=nextSyncAttempt){
+ if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!backgroundOperation&&!swipeActive&&!pointerHeld&&!interacting()&&now>=nextSyncAttempt){
   const due=s?.career72?.contests?.some(x=>x.end<=now)||Object.values(s?.career72?.research||{}).some(x=>x.active&&x.active<=now)||barnDue(s,now)||reservationsDirty||s?.empire?.salvage?.some(v=>v.phase===5&&v.phaseAt<=now&&v.phaseAt>lastSync)||now-lastSync>60000||transportDue(s||{},now)||s?.inventory?.some(u=>u.service&&u.service.end<=now&&u.service.end>lastSync)||(storage.world.announcements||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||(storage.world.events||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||cars.some(c=>c.dynamic&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=now))||s?.researchActive&&s.researchActive.end<=now||s?.marchGrants?.length<8&&now>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&now-lastSync>60000;
   if(due)requestSync();
  }

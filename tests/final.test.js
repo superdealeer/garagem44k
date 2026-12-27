@@ -45,10 +45,10 @@ test('VIP não reinicia quando já ativo; após expirar novo pacote dura 30 dias
 });
 test('modelos antigos Em breve recebem data e categoria no lançamento',()=>{
  const legacy=cars.filter(c=>c.futureCategory);
- assert.equal(legacy.length,2);
+ assert.equal(legacy.length,1);
  try {
-  applyCatalog(SEASON_RELEASE-1);assert(legacy.every(c=>c.category==='Em breve'&&!auctionNPCAllowed(c,SEASON_RELEASE-1)));
-  applyCatalog(SEASON_RELEASE);assert(legacy.every(c=>c.category===c.futureCategory));
+  const at=legacy[0].releaseAt;applyCatalog(at-1);assert(legacy.every(c=>c.category==='Em breve'&&!auctionNPCAllowed(c,at-1)));
+  applyCatalog(at);assert(legacy.every(c=>c.category===c.futureCategory));
  } finally {applyCatalog(Date.now());}
 });
 test('megafone de compra e venda encontra concorrente qualificado e não responde texto genérico',()=>{

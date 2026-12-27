@@ -46,7 +46,7 @@ test("7.2: galpão registra procedência, negociação e preservação",()=>{
 });
 test("7.2: clientes lembram negociações e contratos de carreira são idempotentes",()=>{
  const s=game(),c=getItem("v1"),p={id:"p",type:"sell",name:"Cliente fiel",modelId:c.id,target:10000,floor:9000,ceiling:12000,defaultRisk:2};
- noteClient72(s,c,10000,8000,p,now-3600000);customer72(s,p,5,now);assert.equal(p.name,"Cliente fiel");assert(p.relationshipBonus72>0);assert(p.target>10000);const e=career72(s);e.stats.sold=30;command72(s,{op:"goalClaim",id:"sold"},api,now);assert.match(careerGoals72(s),/Recompensa recebida/);assert.throws(()=>command72(s,{op:"goalClaim",id:"sold"},api,now));
+ noteClient72(s,c,10000,8000,p,now-3600000);customer72(s,p,5,now);assert.equal(p.name,"Cliente fiel");assert(p.relationshipBonus72>0);assert(p.target>10000);const e=career72(s);e.stats.sold=30;command72(s,{op:"goalClaim",id:"sold"},api,now);assert.match(careerGoals72(s),/Negociante · 2\/10/);assert.throws(()=>command72(s,{op:"goalClaim",id:"sold"},api,now));
 });
 test("7.2: evento econômico compartilhado e controle administrativo expira",()=>{
  const m={title:"Teste",group:"Importados",delta:.12,start:now-1,end:now+1000};setMarketControl({story:m});assert.equal(macroEvent72(now).title,"Teste");assert.notEqual(macroEvent72(now+1001).title,"Teste");setMarketControl(null);

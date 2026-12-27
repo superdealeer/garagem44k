@@ -110,9 +110,10 @@ test('relógio compartilhado sorteia uma vez e permite recuperar o crédito no l
  a.lastClock=0;a.lastPrizeCheck=0;await a.command('sync');assert.equal(a.state.cash,cash+prize.prize);
 });
 test('VIP que estava ativo no lançamento e voltou após expirar recebe sem duplicar',()=>{
- const s=E.newGame();s.vipHistory=[{start:EARLY_RELEASE-DAY,end:EARLY_RELEASE+DAY}];s.vip=false;s.vipUntil=EARLY_RELEASE+DAY;
- E.grantPassCars(s,EARLY_RELEASE+2*DAY);assert.equal([...s.inventory,...inTransit(s).map(x=>x.unit)].filter(x=>x.modelId==='v143').length,1);
- E.grantPassCars(s,EARLY_RELEASE+3*DAY);assert.equal([...s.inventory,...inTransit(s).map(x=>x.unit)].filter(x=>x.modelId==='v143').length,1);
+ const c=getItem("v144"),at=c.releaseAt,s=E.newGame();s.vipHistory=[{start:at-DAY,end:at+DAY}];s.vip=false;s.vipUntil=at+DAY;
+ E.grantPassCars(s,at+2*DAY);assert.equal([...s.inventory,...inTransit(s).map(x=>x.unit)].filter(x=>x.modelId===c.id).length,1);
+ E.grantPassCars(s,at+3*DAY);assert.equal([...s.inventory,...inTransit(s).map(x=>x.unit)].filter(x=>x.modelId===c.id).length,1);
+
 });
 test('leilão de jogador não abre abaixo de 80% da avaliação',async()=>{
  const f=fake(),a=f.client('a');await a.command('init');
@@ -276,9 +277,9 @@ test('3.8: VIP diário sem duplicação, níveis, expiração e leilão VIP até
  t.mock.timers.setTime(now+120000);await a.command('sync');assert.equal(a.state.vipPoints,10500);
  await a.command('sync');assert.equal(a.state.vipPoints,10500);
  await a.command('activateVIP',{level:1});assert.equal(a.state.vipPoints,0);assert.equal(a.state.vipLevel,1);
- await a.command('buy',{id:'v113',color:'blue'});assert.equal(inTransit(a.state).at(-1).unit.color,'original');
+ await a.command('buy',{id:'v113',color:'blue'});assert.equal(inTransit(a.state).at(-1).unit.color,getItem('v113').color||'original');
  await assert.rejects(a.command('buy',{id:'v111'}),/VIP nível 3/);
- const unit=inTransit(a.state).at(-1).unit,s=structuredClone(a.state);assert.throws(()=>E.listAuction(s,unit.id),/estoque/);advanceTransport(s,s.transportTrips.at(-1).arrival);E.listAuction(s,unit.id);const auction=s.auctions.at(-1);assert.equal(auction.bid,Math.round(auction.base*1.1));assert.equal(E.auctionCeiling(auction),auction.base*30);
+ const unit=inTransit(a.state).at(-1).unit,s=structuredClone(a.state);assert.throws(()=>E.listAuction(s,unit.id),/estoque/);advanceTransport(s,s.transportTrips.at(-1).arrival);assert.throws(()=>E.listAuction(s,unit.id),/exclusivos/i);
  t.mock.timers.setTime(now+31*DAY);await a.command('sync');assert.equal(a.state.vip,false);assert(a.state.inventory.some(u=>u.id===unit.id));
 });
 test('3.8: envelhecimento, oficina com prazo, limpeza, tuning e fragmentos independentes',async()=>{
@@ -290,7 +291,7 @@ test('3.8: envelhecimento, oficina com prazo, limpeza, tuning e fragmentos indep
  await a.command('tune',{id:u.id,kit:'engine',pay:false});assert.equal(a.state.tuningParts,0);assert(a.state.inventory[0].tuning.includes('engine'));
  await a.command('clean',{id:u.id});assert.equal(a.state.inventory[0].service.type,'detail');
  await a.command('convertFragments',{id:'v34',amount:3});assert.equal(a.state.fragments,5);await assert.rejects(a.command('buy',{id:'v35'}),/Fragmentos/);
- await a.command('buy',{id:'v34',color:'copper'});assert.equal(a.state.modelFragments.v34,0);assert.equal(inTransit(a.state).at(-1).unit.color,'original');
+ await a.command('buy',{id:'v34',color:'copper'});assert.equal(a.state.modelFragments.v34,0);assert.equal(inTransit(a.state).at(-1).unit.color,getItem('v34').color||'original');
 });
 
 test('3.9: variantes de imagem própria, publicação independente, bloqueio, ocultação e lançamento editável',async(t)=>{
@@ -303,7 +304,7 @@ test('3.9: variantes de imagem própria, publicação independente, bloqueio, oc
  const secret=await a.admin({...base,model:'Uno Segredo',image:'https://example.com/secret.webp',variantVisibility:'hidden',variantListed:'true'});
  const locked=await a.admin({...base,model:'Uno Oculto Turbo',image:'https://example.com/locked.webp',variantVisibility:'locked',variantListed:'false'});
  await p.command('sync');const original=getItem('v1');
- assert.equal(original.variantIds.length,4);assert.notEqual(getItem(red.id).media.image,getItem(blue.id).media.image);
+ assert.equal(original.variantIds.length,5);assert.notEqual(getItem(red.id).media.image,getItem(blue.id).media.image);
  assert.match(variantInfo(original,p.state),/Uno Azul 2 portas/);assert.doesNotMatch(variantInfo(original,p.state),/Uno Segredo/);assert.match(variantInfo(original,p.state),/VERSÃO BLOQUEADA/);
  assert.equal(purchaseBlock(getItem(locked.id),p.state,now),'Modelo bloqueado');assert(!auctionNPCAllowed(getItem(secret.id),now+31*DAY));
  await assert.rejects(p.command('buy',{id:locked.id}),/bloqueado/i);

@@ -1,3 +1,5 @@
+import {normalizeBalance73} from "./balance73.js";
+import {houseSchedule,houseStanding,restrictedAuction,activePlayerListing} from "./house73.js";
 import {maintenanceDefault,maintenanceBlocked,maintenanceEnabled,maintenanceConfig,assertPlayable} from "./maintenance.js";
 import {advanceLogin,editTrack,claimTrack} from "./event-tracks.js";
 import {MARKET_NEWS,DISASTERS,MACRO_EVENTS72,vehicleGroups} from "./vehicle-groups.js";
@@ -219,11 +221,12 @@ class FirebaseStore {
    try{await this.d.setDoc(this.doc("publicStats","maintenance"),{enabled:cfg.enabled,message:cfg.message,updated:now});}catch{publicStatus=false;}
    return {ok:true,maintenance:cfg,publicStatus};
   }
-  if(["editTrack","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(op)){
+  if(["balance73","editTrack","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(op)){
    return this.tx(async tx=>{
     const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
     const world=w.data()||{};
     applyCatalog(now,world.catalog||{},true);
+    if(op==="balance73"){if(r.data()?.role!=="admin")throw Error("Somente administrador.");const catalog={...(world.catalog||{})},before=catalog.__balance73||{};catalog.__balance73=normalizeBalance73(a,now);tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,before,after:catalog.__balance73});return {ok:true,catalog};}
     if(op==="editTrack"){if(r.data()?.role!=="admin")throw Error("Somente administrador.");const catalog={...(world.catalog||{})},before=catalog.__eventTracks||{};catalog.__eventTracks=editTrack(before,a,eventRewardLookup);if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do documento.");tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,before:before[a.kind+":"+a.index+":"+a.tier]||null,after:catalog.__eventTracks[a.kind+":"+a.index+":"+a.tier]||null});return {ok:true,catalog};}
     if(["marketControl","manualNews"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
@@ -443,12 +446,27 @@ class FirebaseStore {
     if(reply)tx.set(this.doc("broadcasts","reply-"+message.id),{...reply,replyTo:message.id});
     return finish({ok:true});
    }
+   if(op==="houseBid73"){
+    requireFeature(s,"auctions",now);const current=houseSchedule(cars,now).find(x=>x.id===a.id&&x.at<=now&&now<x.end);if(!current)throw Error("Rodada encerrada.");
+    const ref=this.doc("listings",current.id),snap=await tx.get(ref),l=snap.exists()?snap.data():current;if(!l.house73||l.status!=="open"||l.end<=now||l.modelId!==current.modelId)throw Error("Lote indisponível.");
+    const stand=houseStanding(l,now);if(stand.leader===uid)throw Error("Você já está liderando.");const price=stand.next,id=E.uid();reserve(s,{kind:"bid",id,listingId:ref.id,price,modelId:l.modelId});const change={leader:uid,leaderName:s.name,price,bidId:id,bidCount:(l.bidCount||0)+1,bidHistory:[...(l.bidHistory||[]),{name:s.name,amount:price,at:now}].slice(-30)};
+    if(snap.exists())tx.update(ref,change);else {const {id:_,...data}=current;tx.set(ref,{...data,...change});}return finish({ok:true});
+   }
+   if(op==="auctionLot73"){
+    requireFeature(s,"auctions",now);if(activePlayerListing(s))throw Error("Já existe um anúncio ativo.");
+    const ids=[...new Set(Array.isArray(a.units)?a.units:[])];if(ids.length<2||ids.length>5)throw Error("Escolha 2 a 5 veículos.");
+    const units=ids.map(id=>s.inventory.find(u=>u.id===id)),models=units.map(u=>getItem(u?.modelId));if(units.some((u,i)=>!u||restrictedAuction(models[i])||u.service||u.displayed||u.exhibition||u.warrantyLoan||u.branch72||u.history?.quarantine))throw Error("Veículo não pode ser leiloado.");
+    const basePrice=models.reduce((n,c)=>n+(c.editableBasePrice||c.basePrice||c.price),0),price=int(a.price);if(price<Math.round(basePrice*.8)||price>basePrice*15)throw Error("Lance inicial entre 80% e 1500% do valor-base.");
+    const ref=this.auto("listings"),vehicles=[];for(const u of units){const r=reserve(s,{kind:"listing",channel:"auction",id:E.uid(),listingId:ref.id,unitId:u.id,modelId:u.modelId,lot73:true,price});r.vehicle.lotBase73=getItem(u.modelId).editableBasePrice||getItem(u.modelId).basePrice||getItem(u.modelId).price;vehicles.push(r.vehicle);}
+    tx.set(ref,{uid,name:s.name,modelId:vehicles[0].modelId,unitId:vehicles[0].id,vehicle:vehicles[0],vehicles,lot73:true,price,basePrice,description:"Coleção de "+vehicles.length+" veículos",kind:"auction",status:"open",at:now,end:now+3600000,bidCount:0});return finish({id:ref.id});
+   }
    if(["want","offerCar","auctionCar"].includes(op)){
     requireFeature(s,op==="auctionCar"?"auctions":"connect",now);
     if(op!=="auctionCar"&&!s.club&&!staffRole(r.data()?.role))throw Error("Publicar classificados exige Super Concessionária.");
     const model=ID(a.model),c=getItem(model),price=int(a.price);if(!cars.includes(c)||eventOnly(c)||price<1||price>c.price*(op==="auctionCar"&&c.category==="VIP"?30:15))throw Error("Modelo ou preço inválido.");
     const kind=op==="want"?"want":op==="auctionCar"?"auction":"sell";if(kind!=="auction"&&s.marketPrivacy&&s.marketPrivacy!=="public")throw Error("Altere a privacidade do Marketplace para receber ofertas.");const quantity=kind==="sell"?int(a.quantity||1,10):1;
     if(quantity<1)throw Error("Quantidade inválida.");
+    if(kind==="auction"&&(restrictedAuction(c)||activePlayerListing(s)))throw Error("Categoria exclusiva ou anúncio já ativo.");
     if(kind==="auction"&&price<Math.round(c.price*(c.category==="VIP"?1.1:.8)))throw Error("Lance inicial mínimo: "+(c.category==="VIP"?"110%":"80%")+" do valor-base.");
     if(kind==="auction"&&c.category==="Supercoleção")throw Error("Supercoleção somente em negociação direta.");
     const units=kind==="want"?[]:s.inventory.filter(u=>u.modelId===model&&!u.service);
@@ -477,13 +495,14 @@ class FirebaseStore {
    if(op==="cancel"){if(l.uid!==uid||l.leader)throw Error("Não é possível cancelar este lote.");tx.update(listing,{status:"closed"});for(const reserve of [...reservations(s)])if(reserve.listingId===listing.id)settleReservation(s,reserve,{...l,status:"closed"},now);return finish({ok:true});}
    if(eventOnly(getItem(l.modelId)))throw Error("Exclusivo de eventos: não negociável.");
    if(op==="makeOffer"){
+    if(l.house73)throw Error("Use o lance da Casa 44K.");if(l.kind==="auction"&&restrictedAuction(getItem(l.modelId)))throw Error("Categoria exclusiva.");
     if(l.kind!=="auction"){const profile=(await tx.get(this.doc("leaderboard",l.uid))).data();if(profile?.marketPrivacy&&profile.marketPrivacy!=="public")throw Error("Este jogador não recebe propostas.");}
     requireFeature(s,l.kind==="auction"?"auctions":"connect",now);
     if(l.uid===uid)throw Error("Seu próprio anúncio.");const price=l.kind==="auction"&&a.autoMinimum==="true"?(l.leader?l.price+Math.max(100,Math.round(l.price*.035)):l.price):int(a.price);if(price<1||price>(l.basePrice||getItem(l.modelId).price)*(l.kind==="auction"&&getItem(l.modelId)?.category==="VIP"?30:15))throw Error("Valor inválido.");
     if(l.kind==="auction"){
      if(l.leader===uid)throw Error("Você já lidera.");if(price<(l.leader?l.price+Math.max(100,Math.round(l.price*.035)):l.price))throw Error("Lance abaixo do mínimo.");
-     const id=E.uid();reserve(s,{kind:"bid",id,listingId:listing.id,price,modelId:l.modelId});
-     tx.update(listing,{leader:uid,leaderName:s.name,price,bidId:id,bidCount:(l.bidCount||0)+1});
+     const id=E.uid();reserve(s,{kind:"bid",id,listingId:listing.id,price,modelId:l.modelId,...(l.lot73?{vehicles:l.vehicles,lot73:true}:{})});
+     tx.update(listing,{leader:uid,leaderName:s.name,price,bidId:id,bidCount:(l.bidCount||0)+1,bidHistory:[...(l.bidHistory||[]),{name:s.name,amount:price,at:now}].slice(-30)});
     }else{
      const ref=this.auto("offers");let vehicle=null,unitId=null;
      if(l.kind==="want"){unitId=ID(a.unit);vehicle=reserve(s,{kind:"offerVehicle",id:ref.id,listingId:listing.id,unitId,modelId:l.modelId,price}).vehicle;}

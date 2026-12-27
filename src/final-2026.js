@@ -1,3 +1,4 @@
+import {modelRoot73} from "./color73.js";
 /* Regras da temporada final 2026. Valores apenas da economia fictícia. */
 import {cars,getItem} from "./catalog.js";
 import {variantHidden,variantLocked} from "./variants.js";
@@ -8,7 +9,7 @@ export const FINAL_RELEASE=Date.parse("2026-12-26T00:00:00-03:00");
 export { RELEASE_NEWS } from "./release-news.js";
 export const hash32=v=>{let h=2166136261;for(const c of String(v))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 export const money=Math.round;
-export function collectionModels(brand,now=Date.now()){return cars.filter(c=>c.brand===brand&&!variantHidden(c)&&!variantLocked(c)&&(!releaseAt(c)||releaseAt(c)<=now));}
+export function collectionModels(brand,now=Date.now()){return cars.filter(c=>c.brand===brand&&!c.color73&&!variantHidden(c)&&!variantLocked(c)&&(!releaseAt(c)||releaseAt(c)<=now));}
 export function collectionReward(models){
  const total=models.reduce((sum,c)=>sum+(c.basePrice||c.price),0),n=models.length;
  const cash=Math.round(Math.max(50000,Math.min(100000000,total*.075+n*25000))/1000)*1000;
@@ -37,10 +38,10 @@ export function publicLocation(value){return String(value||"").trim().replace(/[
 export function launchMail(s,now,post){
  const own=s.empire.mail||[],seen=s.releaseMailSeen??={};
  for(const c of cars){
-  const at=releaseAt(c);if(!at||at<FINAL_RELEASE||eventOnly(c))continue;
+  const at=releaseAt(c);if(!at||at<FINAL_RELEASE||eventOnly(c)&&!c.season73||c.color73||c.variantOf&&c.color)continue;
   const name=c.brand+" "+c.model;
   for(const days of [15,10]){const id="launch-news-"+c.id+"-"+days;if(now>=at-days*DAY&&now<at&&!seen[id]){seen[id]=true;post(s,"Estreia em "+days+" dias • "+name,"Data de lançamento: "+new Date(at).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+". Prepare a garagem e acompanhe os eventos.",{},now,id);}}
-  if(now>=at&&!s.passGrants?.includes(c.id)&&!s.vipGrants?.includes(c.id)&&!s.marchGrants?.includes(c.id)&&!s.launchEvents?.[c.id]?.delivered&&!seen["launch-gift-"+c.id]&&(c.category!=="CarPass"||s.pass)&&(c.category!=="VIP"||activeVIP(s,now))){
+  if(!c.season73&&now>=at&&!s.passGrants?.includes(c.id)&&!s.vipGrants?.includes(c.id)&&!s.marchGrants?.includes(c.id)&&!s.launchEvents?.[c.id]?.delivered&&!seen["launch-gift-"+c.id]&&(c.category!=="CarPass"||s.pass)&&(c.category!=="VIP"||activeVIP(s,now))){
     const id="launch-gift-"+c.id;seen[id]=true;post(s,"Presente de estreia • "+name,"Você tem 1 hora para reivindicar seu exemplar. O veículo vai para a logística, quando aplicável.",{carId:c.id},now,id);
     const m=own.find(x=>x.id===id)||s.empire.mail.find(x=>x.id===id);if(m)m.end=now+HOUR;
   }

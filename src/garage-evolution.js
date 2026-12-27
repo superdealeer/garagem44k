@@ -1,3 +1,4 @@
+import {modelRoot73} from "./color73.js";
 import {careerLevel} from "./progression.js";
 /* Evolução de garagem. Dados novos são opcionais para compatibilidade com saves antigos.
    O relógio do jogo usa dias civis de Brasília, sem tarefas de servidor. */
@@ -35,12 +36,12 @@ export function advanceGarage(s,now=Date.now()){
  }
 }
 export function requireAvailableUnit(u){if(!u)throw Error("Veículo indisponível.");if(u.branch72)throw Error("Traga o exemplar da filial primeiro.");if(u.displayed||u.exhibition)throw Error("Veículo reservado para exposição.");if(u.warrantyLoan)throw Error("Veículo emprestado em garantia.");if(u.service)throw Error("Veículo em atendimento. Aguarde o serviço finalizar.");return u;}
-export function grantFragments(s,modelId,n){s.modelFragments??={};s.modelFragments[modelId]=(s.modelFragments[modelId]||0)+n;}
+export function grantFragments(s,modelId,n){s.modelFragments??={};s.modelFragments[modelRoot73(modelId)]=(s.modelFragments[modelRoot73(modelId)]||0)+n;}
 export function exchangeFragments(s,modelId,n){if(!Number.isSafeInteger(n)||n<=0||n>s.fragments)throw Error("Fragmentos livres insuficientes.");s.fragments-=n;grantFragments(s,modelId,n);}
 export function consumeFragments(s,c){
- s.modelFragments??={};const needed=c.fragments||0,own=s.modelFragments[c.id]||0;
+ s.modelFragments??={};const needed=c.fragments||0,own=s.modelFragments[modelRoot73(c.id)]||0;
  if(own<needed)throw Error("Fragmentos deste veículo insuficientes. Converta fragmentos livres.");
- s.modelFragments[c.id]=own-needed;
+ s.modelFragments[modelRoot73(c.id)]=own-needed;
 }
 export const tuningCost=(kit,price=0)=>Math.round(kit.cost*(1+Math.log10(1+price/100000)));
 export function installTuning(s,u,kit,pay,price=0){

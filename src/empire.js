@@ -1,3 +1,4 @@
+import {modelRoot73} from "./color73.js";
 import {stamp72,log72} from "./identity72.js";
 import {contractProgress} from "./contracts71.js";
 import {rank64Add,rank64Max} from "./rank64.js";
@@ -88,7 +89,7 @@ export function advanceEmpire(s,now=Date.now()){
   if(seized.length)localMail(s,"Busca e apreensão","Bens confiscados para quitar parcelas e juros: "+seized.join(", ")+".",{},now,"seizure-"+slot);
   if(e.debt<=0)e.defaultSince=null;
  }
- for(const brand of e.collectionMedals||[]){if(!collectionModels(brand,now).every(c=>s.inventory.some(u=>u.displayed&&u.modelId===c.id)))continue;const day=new Date(now-3*H).toISOString().slice(0,10);if(e.collectionDaily[brand]!==day){e.collectionDaily[brand]=day;s.cash+=100000;s.xp+=500;}}
+ for(const brand of e.collectionMedals||[]){if(!collectionModels(brand,now).every(c=>s.inventory.some(u=>u.displayed&&modelRoot73(u.modelId)===c.id)))continue;const day=new Date(now-3*H).toISOString().slice(0,10);if(e.collectionDaily[brand]!==day){e.collectionDaily[brand]=day;s.cash+=100000;s.xp+=500;}}
  for(const w of e.warranties||[])if(w.due<=now&&!w.done){
   if(!w.status){w.done=true;if(hash(w.id)%100<12){debitOrDebt(s,w.value);addExpense(s,"Garantia estendida",w.value,now);}}
   else if(w.status==="waiting"){if(w.returns)w.status="return";else w.done=true;}
@@ -118,7 +119,7 @@ export function empireCommand(s,args,api,now=Date.now()){
  if(!s.tutorialComplete)throw Error("Conclua o tutorial.");const e=empireState(s,now),op=args.op,unit=s.inventory.find(u=>u.id===args.id);
  switch(op){
  case "display":if(!unit||unit.service||unit.exhibition)throw Error("Modelo indisponível.");if(!unit.displayed&&s.inventory.some(u=>u.displayed&&u.modelId===unit.modelId))throw Error("Já existe um exemplar exposto.");if(unit.displayed&&garageCount(s)+api.reservedSlots(s)>=s.capacity)throw Error("Libere uma vaga para retirar da coleção.");unit.displayed=!unit.displayed;rank64Add(s,"displayed",unit.displayed?1:-1);return;
- case "collection":{const brand=String(args.id),models=collectionModels(brand,now),stamp=collectionStamp(models);e.collectionVersions??={};e.collectionMedals??=[];if(!models.length||e.collectionVersions[brand]===stamp||!models.every(c=>s.inventory.some(u=>u.displayed&&u.modelId===c.id)))throw Error("Coleção incompleta ou já resgatada.");e.collectionVersions[brand]=stamp;rank64Add(s,"completedCollections");rank64Max(s,"rareCollection",models.reduce((n,c)=>n+c.price,0));if(!e.collectionClaims.includes(brand))e.collectionClaims.push(brand);const reward=collectionReward(models);localMail(s,"Colecionador - "+brand,"Coleção concluída! Reivindique sua medalha, créditos, fragmentos e veículos. Medalha rende R$ 100 mil e 500 XP/dia.",reward,now,"collection-"+hash32(stamp));const m=e.mail.find(x=>x.id==="collection-"+hash32(stamp));if(m)m.medal=brand;return;}
+ case "collection":{const brand=String(args.id),models=collectionModels(brand,now),stamp=collectionStamp(models);e.collectionVersions??={};e.collectionMedals??=[];if(!models.length||e.collectionVersions[brand]===stamp||!models.every(c=>s.inventory.some(u=>u.displayed&&modelRoot73(u.modelId)===c.id)))throw Error("Coleção incompleta ou já resgatada.");e.collectionVersions[brand]=stamp;rank64Add(s,"completedCollections");rank64Max(s,"rareCollection",models.reduce((n,c)=>n+c.price,0));if(!e.collectionClaims.includes(brand))e.collectionClaims.push(brand);const reward=collectionReward(models);localMail(s,"Colecionador - "+brand,"Coleção concluída! Reivindique sua medalha, créditos, fragmentos e veículos. Medalha rende R$ 100 mil e 500 XP/dia.",reward,now,"collection-"+hash32(stamp));const m=e.mail.find(x=>x.id==="collection-"+hash32(stamp));if(m)m.medal=brand;return;}
  case "avatar":{const n=integer(args.character,0,PILOTS.length-1);e.avatar={...e.avatar,character:n,name:PILOTS[n]};e.location={city:publicLocation(args.city),state:publicLocation(args.state),country:publicLocation(args.country)||"Brasil"};return;}
  case "loan":{const n=integer(args.amount,1000,1e12),parts=integer(args.installments??6,1,14);if(e.debt||n>loanLimit(s)||e.loans.length>=8)throw Error("Crédito indisponível.");const total=round(n*1.12);s.cash+=n;e.loans.push({id:id(),initial:n,remaining:total,installment:Math.ceil(total/parts),count:parts,next:now+CYCLE});return;}
  case "financeConfig":e.finance={enabled:args.enabled==="true"||args.enabled===true,maxPercent:integer(args.maxPercent,1,99),installments:integer(args.installments,1,14)};return;

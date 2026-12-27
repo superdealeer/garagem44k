@@ -31,5 +31,5 @@ test("6.3: legacy missions preserved, advanced missions require objectives, prot
 test("6.3: bulk mail grants once, marks messages read and does not lose a car waiting for capacity",()=>{
  const s=newGame();s.capacity=s.inventory.length;const now=Date.now(),world={mail:[{id:"m",start:now-1,end:now+10000,reward:{cash:100,carId:getItem("v1").id}}]};let cash=0,cars=0;
  const grant=(state,r)=>{cash+=r.cash||0;if(r.carId){cars++;state.inventory.push({modelId:r.carId});}};
- assert.deepEqual(mailAll(s,world,grant,now),{read:1,claimed:0});assert.equal(cash,100);s.capacity++;assert.deepEqual(mailAll(s,world,grant,now),{read:0,claimed:1});assert.equal(cash,100);assert.equal(cars,1);
+ assert.deepEqual(mailAll(s,world,grant,now),{read:2,claimed:0});assert.equal(cash,100);s.capacity++;assert.deepEqual(mailAll(s,world,grant,now),{read:0,claimed:1});assert.equal(cash,100);assert.equal(cars,1);
 });

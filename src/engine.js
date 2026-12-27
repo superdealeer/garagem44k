@@ -1,3 +1,4 @@
+import {restrictedAuction,activePlayerListing} from "./house73.js";
 import {career72,advance72,customer72,noteClient72,count72,SPECIALTIES72} from "./career72.js";
 import {stamp72,log72,historyValue72,transfer72} from "./identity72.js";
 import {settleBarn} from "./barn71.js";
@@ -59,7 +60,7 @@ const requireFunds = (s, amount) => {
 export const reservedSlots = (s) =>
   (s.auctions?.filter(
     (a) => !a.settled && (a.seller === "player" || a.leader === "player"),
-  ).length||0) + (s.sharedReservations?.length||0) + transitCount(s) + (s.empire?.salvage?.length||0) || 0;
+  ).length||0) + ((s.sharedReservations||[]).reduce((n,r)=>n+(r.count||1),0)) + transitCount(s) + (s.empire?.salvage?.length||0) || 0;
 const requireSpace = (s) => {
   if (garageCount(s) + reservedSlots(s) >= s.capacity)
     throw Error("Estoque lotado. Venda um veículo ou amplie sua loja.");
@@ -592,7 +593,7 @@ export function grantClubCollector(s,now=Date.now()){
   const future=cars.filter(c=>!eventOnly(c)&&!c.dynamic&&c.releaseAt>now),car=future.find(c=>c.id==="v159")||future[0]||regularCars[0];
   s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s)+1);if(car){deliverGrant(s,car,"Super Concessionária",now);record(s,"Super Concessionária",0,car.model+" • presente");}
  }
- if(s.superCollector){s.collectorModels??=(s.collectorGrants?cars.filter(c=>!c.dynamic&&c.season!==3).map(c=>c.id):[]);let added=0;for(const car of cars.filter(c=>!eventOnly(c)&&!variantLocked(c)&&!s.collectorModels.includes(c.id)&&(!c.dynamic&&!c.customRelease||now>=c.releaseAt))){for(let i=0;i<5;i++)deliverGrant(s,car,"Super Colecionador",now);s.collectorModels.push(car.id);added+=5;}s.collectorGrants=true;if(added)s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s)+8);}
+ if(s.superCollector){s.collectorModels??=(s.collectorGrants?cars.filter(c=>!c.dynamic&&c.season!==3).map(c=>c.id):[]);let added=0;for(const car of cars.filter(c=>!eventOnly(c)&&!variantLocked(c)&&!c.color73&&!s.collectorModels.includes(c.id)&&(!c.releaseAt||now>=c.releaseAt))){for(let i=0;i<5;i++)deliverGrant(s,car,"Super Colecionador",now);s.collectorModels.push(car.id);added+=5;}s.collectorGrants=true;if(added)s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s)+8);}
 }
 export function redeemPistons(s, amount) {
   if (!Number.isInteger(amount) || amount <= 0 || s.pistons < amount)
@@ -704,7 +705,8 @@ export function listAuction(s, id) {
   requireFeature(s,"auctions");
   const held = s.inventory.find(u => u.id === id);
   if(held?.history?.quarantine)throw Error("Documentação irregular: revenda somente no Marketplace.");
-  if(held&&eventOnly(getItem(held.modelId)))throw Error("Exclusivo de eventos: não negociável.");
+  if(s.tutorialComplete&&activePlayerListing(s))throw Error("Já existe anúncio ativo.");
+  if(held&&restrictedAuction(getItem(held.modelId)))throw Error("Veículos exclusivos não podem ser leiloados.");
   if (held && getItem(held.modelId).category === "Supercoleção") throw Error("Supercolecionáveis só podem ser revendidos pelo chat social.");
   ensureQuota(s,"sale","auction");
   const u = removeUnit(s, id),
@@ -854,8 +856,8 @@ export function tick(s, now = Date.now(), force = false) {
       npcBid(s, a, now);
   }
   s.auctions = s.auctions.filter((a) => !a.settled || now - a.ends < 600000);
-  ensureSpecialAuctions(s, now);
-  for(let attempts=0;attempts<5&&s.auctions.filter(a=>!a.settled&&!["Supercoleção","VIP"].includes(getItem(a.modelId)?.category)).length<5;attempts++){const before=s.auctions.length;spawnAuction(s,0,false,null,now);if(s.auctions.length===before)break;}
+  if(!s.tutorialComplete)ensureSpecialAuctions(s, now);
+  for(let attempts=0;!s.tutorialComplete&&attempts<5&&s.auctions.filter(a=>!a.settled&&!["Supercoleção","VIP"].includes(getItem(a.modelId)?.category)).length<5;attempts++){const before=s.auctions.length;spawnAuction(s,0,false,null,now);if(s.auctions.length===before)break;}
   grantPassCars(s,now);
   updateAds(s, now);
   autoTeamSale(s,now);
@@ -948,16 +950,16 @@ export function migrate(s,now=Date.now()) {
     }
   }
   for(const u of s.inventory||[])if(!u.dossier72)stamp72(u,null,now);
-  empireState(s,now);completeSalvage(s,now);refreshLimits(s,now);vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);updateEventBaselines(s,now);s.version=VERSION;grantPassCars(s,now);grantLaunchRewards(s,now);ensureSpecialAuctions(s,now);return s;
+  empireState(s,now);completeSalvage(s,now);refreshLimits(s,now);vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);updateEventBaselines(s,now);s.version=VERSION;if(s.tutorialComplete&&!s.houseMigrated73){s.auctions=(s.auctions||[]).filter(a=>a.seller==="player"||a.leader==="player"||a.settled);s.houseMigrated73=true;}grantPassCars(s,now);grantLaunchRewards(s,now);ensureSpecialAuctions(s,now);return s;
 }
 export function grantPassCars(s,now=Date.now()){
   refreshLimits(s,now);let count=0;
-  s.marchGrants??=[];const vipMarch=(s.vipHistory||[]).some(x=>x.start<=MARCH_RELEASE&&x.end>MARCH_RELEASE)||(activeVIP(s,now)&&(s.vipStartedAt||0)<=MARCH_RELEASE);
-  if(now>=MARCH_RELEASE&&(s.pass||vipMarch)){const missing=cars.filter(c=>!eventOnly(c)&&c.season===3&&!variantLocked(c)&&(!c.customRelease||now>=c.releaseAt)&&!s.marchGrants.includes(c.id));s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s)+missing.length);for(const c of missing){deliverGrant(s,c,"Temporada Março",now);s.marchGrants.push(c.id);record(s,"Temporada Março",0,c.model+" • presente");count++;}}
-  const vipAtLaunch=(s.vipHistory||[]).some(x=>x.start<=EARLY_RELEASE&&x.end>EARLY_RELEASE);
+  s.marchGrants??=[];const vipMarch=(s.vipHistory||[]).some(x=>x.start<=now&&x.end>Math.min(...cars.filter(c=>c.season===3).map(c=>c.releaseAt)))||(activeVIP(s,now));
+  if(s.pass||vipMarch){const missing=cars.filter(c=>!eventOnly(c)&&c.season===3&&!variantLocked(c)&&now>=c.releaseAt&&(s.pass||(s.vipHistory||[]).some(x=>x.start<=c.releaseAt&&x.end>c.releaseAt)||activeVIP(s,now)&&(s.vipStartedAt||0)<=c.releaseAt)&&!s.marchGrants.includes(c.id));s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s)+missing.length);for(const c of missing){deliverGrant(s,c,"Temporada Março",now);s.marchGrants.push(c.id);record(s,"Temporada Março",0,c.model+" • presente");count++;}}
+  const vipAtLaunch=(s.vipHistory||[]).some(x=>cars.some(c=>c.season===2&&x.start<=c.releaseAt&&x.end>c.releaseAt));
   for(const [enabled,key] of [[s.pass,"passGrants"],[activeVIP(s,now)||vipAtLaunch,"vipGrants"]]){
     if(!enabled)continue;s[key]??=[];
-    const missing=cars.filter(c=>!eventOnly(c)&&!variantLocked(c)&&(!c.customRelease||now>=c.releaseAt)&&(key==="passGrants"&&c.category==="CarPass"&&c.season!==2&&(!c.dynamic||now>=c.releaseAt)||c.season===2&&now>=EARLY_RELEASE)&&!s[key].includes(c.id));
+    const missing=cars.filter(c=>!eventOnly(c)&&!variantLocked(c)&&(!c.releaseAt||now>=c.releaseAt)&&!c.color73&&(key==="passGrants"&&c.category==="CarPass"&&c.season!==2&&(!c.dynamic||now>=c.releaseAt)||c.season===2&&now>=c.releaseAt&&(key==="passGrants"||(s.vipHistory||[]).some(x=>x.start<=c.releaseAt&&x.end>c.releaseAt)||activeVIP(s,now)&&(s.vipStartedAt||0)<=c.releaseAt))&&!s[key].includes(c.id));
     if(!missing.length)continue;
     s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s)+missing.length+4);
     for(const c of missing){deliverGrant(s,c,key==="passGrants"?"CarPass":"VIP",now);s[key].push(c.id);record(s,key==="passGrants"?"CarPass":"VIP",0,c.model+" • presente");count++;}
@@ -967,7 +969,8 @@ export function grantLaunchRewards(s,now=Date.now()){
   processLaunchEvents(s,cars,now,c=>{s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s)+1);deliverGrant(s,c,"Lançamento",now);record(s,"Lançamento",0,c.model+" • evento de peças");});
 }
 export function ensureSpecialAuctions(s, now = Date.now()) {
-  for (const c of cars.filter(c => c.category === "Supercoleção")) {
+  if(s.tutorialComplete)return;
+  for (const c of cars.filter(c => c.category === "Supercoleção"&&!c.variantOf)) {
     if (!s.auctions.some(a => !a.settled && a.modelId === c.id && a.seller === "Casa de Leilões 44K"))
       spawnAuction(s, 0, false, c, now);
   }

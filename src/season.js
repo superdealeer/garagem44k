@@ -1,3 +1,4 @@
+import {modelRoot73} from "./color73.js";
 import {categoryEffect} from "./market-control.js";
 import {segmentsFor,transmissionOf,accelerationSeconds} from "./vehicle-traits.js";
 import {eventOnly} from "./admin-events.js";
@@ -30,11 +31,11 @@ export const seasonRows = [
   ["Audi","RS6",2027,1450000,"VIP",0,"Híbrido"],
   ["Alpine","A110 Nova Geração",2027,930000,"Fragmentos",0,"Elétrico"],
 ];
-export const releaseAt = c => c.customRelease ? (c.releaseAt||0) : c.season===2 ? SEASON_RELEASE : c.releaseAt || 0;
+export const releaseAt = c => (c.customRelease||c.season73) ? (c.releaseAt||0) : c.season===2 ? SEASON_RELEASE : c.releaseAt || 0;
 export const activeVIP = (s,now=Date.now()) => Number(s.vipUntil||0)>now;
-export const playerReleaseAt=(c,s,now=Date.now())=>c.customRelease?releaseAt(c):c.season===3?(s.pass?MARCH_PASS:activeVIP(s,now)?MARCH_VIP:MARCH_RELEASE):(c.season===2&&activeVIP(s,now)?EARLY_RELEASE:releaseAt(c));
+export const playerReleaseAt=(c,s,now=Date.now())=>c.customRelease?releaseAt(c):c.season73?releaseAt(c)-(c.season===3?(s.pass?15:activeVIP(s,now)?10:0)*DAY:0):c.season===3?(s.pass?MARCH_PASS:activeVIP(s,now)?MARCH_VIP:MARCH_RELEASE):(c.season===2&&activeVIP(s,now)?EARLY_RELEASE:releaseAt(c));
 export const availableAt = (c,s,now=Date.now()) => now>=playerReleaseAt(c,s,now);
-export const auctionNPCAllowed = (c,now=Date.now()) => !eventOnly(c)&&!variantLocked(c)&&(c.customRelease?now>=releaseAt(c):c.season===3 ? now>=MARCH_RELEASE : c.season===2 ? now>=SEASON_RELEASE+15*DAY : !c.releaseAt||now>=c.releaseAt);
+export const auctionNPCAllowed = (c,now=Date.now()) => !eventOnly(c)&&!variantLocked(c)&&((c.customRelease||c.season73)?now>=releaseAt(c):c.season===3 ? now>=MARCH_RELEASE : c.season===2 ? now>=SEASON_RELEASE+15*DAY : !c.releaseAt||now>=c.releaseAt);
 export const requiredLevel = c => c.levelRequired || ((c.basePrice??c.price)<85000 ? 1 : Math.min(30,Math.max(2,Math.ceil(Math.log2((c.basePrice??c.price)/85000)*2.3))));
 // Seis VIP clássicos: dois por nível, ordenados pelo valor-base. Novas
 // estreias usam a faixa de preço, sem alterar o nível dos modelos existentes.
@@ -42,19 +43,19 @@ export function vipRequired(c){
  if(c.category!=="VIP")return 0;
  if(c.vipRequired)return Math.max(1,Math.min(3,c.vipRequired));
  const original=["v113","v112","v110","v108","v109","v111"];
- const i=original.indexOf(c.id);return i>=0?Math.floor(i/2)+1:(c.basePrice??c.price)<=1500000?1:(c.basePrice??c.price)<=2500000?2:3;
+ const i=original.indexOf(modelRoot73(c.id));return i>=0?Math.floor(i/2)+1:(c.basePrice??c.price)<=1500000?1:(c.basePrice??c.price)<=2500000?2:3;
 }
 export function fragmentLevel(c){
  if(c.category!=="Fragmentos")return requiredLevel(c);
  const ids=["v114","v115","v116","v117","v118","v119","v120","v121","v122","v123","v34","v36","v35","v158","v154"];
- const i=ids.indexOf(c.id);return c.dynamic?requiredLevel(c):i>=0?7+i:requiredLevel(c);
+ const i=ids.indexOf(modelRoot73(c.id));return c.dynamic?requiredLevel(c):i>=0?7+i:requiredLevel(c);
 }
 export function purchaseBlock(c,s,now=Date.now()){
   if(eventOnly(c)) return "Exclusivo de eventos";
   if(variantLocked(c)) return "Modelo bloqueado";
   if(!marketListed(c,now)) return "Fora do mercado neste período";
   if(!availableAt(c,s,now)) return "Em breve";
-  if(c.season===3&&now<MARCH_RELEASE&&(s.pass||activeVIP(s,now)))return "";
+  if(c.season===3&&now<releaseAt(c)&&(s.pass||activeVIP(s,now)))return "";
   if(c.category==="CarPass"&&!s.pass) return "CarPass necessário";
   if(c.category==="VIP"&&vipTier(s,now)<vipRequired(c)) return "VIP nível "+vipRequired(c)+" necessário";
   if(["Leilão","Supercoleção","Coleção","Em breve"].includes(c.category)) return "Disponível por outra categoria";

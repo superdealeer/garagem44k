@@ -1,3 +1,5 @@
+import {editState73} from "./balance73.js";
+import {claimAchievement} from "./official-2026.js";
 import {command72} from "./career72.js";
 import {barnCommand} from "./barn71.js";
 import {contractCommand} from "./contracts71.js";
@@ -60,6 +62,7 @@ export function execute(s,command,args={},role=null){
     const opts=cosmetics[args.type];if(!opts||!opts.includes(args.id))throw Error("Item inválido.");
     return command==="equip"?E.equipCosmetic(s,args.type,args.id):E.cosmetic(s,args.type,args.id,(opts.indexOf(args.id)+1)*2000);
    }
+   case "achievement73":return claimAchievement(s,id(args.id));
    case "reward":return E.claimReward(s,amount(args.level),args.premium===true);
    case "collectible":return E.buyCollectible(s,id(args.id));
    case "sellCollectible":return E.sellCollectible(s,id(args.id));
@@ -72,6 +75,7 @@ export function adminEdit(s,args,role){
  if(!staffRole(role))throw Error("Permissão insuficiente.");
  if(args.operation.startsWith("admin")&&role!=="admin")throw Error("Somente administrador.");
  switch(args.operation){
+  case "adminScalar73":return editState73(s,args.path,args.value);
   case "adminQuota":{const channel=String(args.channel),type=String(args.type);if(!["physical","marketplace","auction","finance"].includes(channel)||!["sale","purchase"].includes(type)||channel==="finance"&&type!=="sale")throw Error("Canal inválido.");const used=amount(args.used),limit=amount(args.limit);if(limit>100000||used>100000)throw Error("Limites fora da faixa.");s.adminQuotaLimits??={};s.adminQuotaLimits[channel+":"+type]=limit;if(channel==="physical")s[type==="sale"?"quotaSales":"quotaPurchases"]=used;else if(channel==="finance")s.financeCount=used;else {s.channelQuota??={};s.channelQuota[channel+":"+type]=used;}return;}
   case "adminUnit":{const u=s.inventory.find(u=>u.id===args.unit);if(!u)throw Error("Unidade indisponível.");const condition=amount(args.condition),cleanliness=amount(args.cleanliness);if(condition>100||cleanliness>100)throw Error("Percentual inválido.");Object.assign(u,{condition,cleanliness,cost:amount(args.cost)});if(args.protected==="yes"||args.protected==="no")u.staffProtected=args.protected==="yes";return;}
   case "adminBills":{s.bills=amount(args.bills);s.empire??={};for(const k of ["marketingDue","salaryDue","debt","taxDue","collectionTaxDue"])s.empire[k]=amount(args[k]);return;}

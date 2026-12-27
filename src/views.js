@@ -1,3 +1,5 @@
+import {missionRows73,rewardPreview} from "./reward-summary73.js";
+import {achievementTracks} from "./official-2026.js";
 import {dossierPanel72} from "./career72-ui.js";
 import {RELEASE_LOG,vehicleValue,missionObjective,missionEligible,careerAchievements,garageCount} from "./official-2026.js";
 import {brandArt,trophyArt,trophyTier} from "./brand-art.js";
@@ -298,7 +300,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
 }
 export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
   let list = s.auctions.filter((a) =>
-    tab === "ended"
+    tab === "lots" ? false : tab === "ended"
       ? a.settled
       : tab === "mine"
         ? a.seller === "player" || a.leader === "player"
@@ -310,7 +312,7 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
   return (
     head(
       "Leilão ao vivo",
-      "Lotes exclusivos e veículos de lojistas. Disputas de 80% a 1.500% do valor-base (VIP: 110%–3.000%).",
+      "Rodadas oficiais, lances de jogadores e coleções em lote.",
       btn(
         "Anunciar meu veículo",
         "market-tab-go",
@@ -322,7 +324,7 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
     [
       ["active", "Ativos"],
       ["super", "Supercoleção"],
-      ["vip", "VIP"],
+      ["lots", "Leilões em lote"],
       ["mine", "Meus lotes e lances"],
       ["ended", "Encerrados"],
     ]
@@ -342,7 +344,7 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
       ? listPager(result,"auction-page")
       : empty(
           "Nenhum lote nesta categoria",
-          "Novos lotes aparecem durante a simulação.",
+          "Confira as próximas rodadas da Casa 44K abaixo.",
         ))
   );
 }
@@ -484,7 +486,7 @@ export function vipProgress(s){
  return '<section class="panel vip-progress"><h2>Passe VIP · '+(current?"Nível "+current:"Ganhe seu acesso")+'</h2><p>350 pontos por dia de atividade, creditados na próxima virada de meia-noite (BRT). Ativação válida por 30 dias. Acumule antes de resgatar.</p><strong>'+num(points)+' pontos VIP</strong><div class="vip-tier-grid">'+VIP_TIERS.map(t=>'<article><span class="eyebrow orange">NÍVEL '+t.level+'</span><h3>'+num(t.points)+' pontos</h3>'+progress(Math.min(points,t.points),t.points)+btn(current>=t.level?"Ativo":points>=t.points?"Ativar por 30 dias":"Acumular pontos","activate-vip",'data-level="'+t.level+'" '+(current>=t.level||points<t.points?"disabled":""),"primary")+'</article>').join("")+'</div></section>';
 }
 export function club(s, tab, role=null) {
- if(tab==="all")return head("Clube 44K","Escolha sua categoria") + ["benefits","pistons","fragments","boosters","skins","decor","history"].map(t=>'<div class="club-category-section">'+club(s,t,role)+'</div>').join("");
+ if(tab==="all")return head("Clube 44K","Escolha sua categoria")+(role==="admin"?'<p class="panel">Entrega de teste · Admin — abra a categoria Pistões ou Benefícios.</p>':"")+'<div class="shop73-grid">'+[["benefits","Benefícios","hero-club.webp","CarPass e VIP"],["pistons","Pistões","reward-pistons.webp","Pacotes via WhatsApp"],["fragments","Fragmentos","reward-fragment.webp","Complete seus modelos"],["boosters","Bônus e megafones","reward-super.webp","Aprimore a negociação"],["skins","Pinturas","hero-market.webp","Personalize seu showroom"],["decor","Decoração","hero-sales.webp","Transforme a concessionária"],["history","Histórico","hero-rank.webp","Suas entregas"]].map(([id,title,file,desc])=>'<button type="button" class="shop73-tile" data-action="club-tab" data-tab="'+id+'" style="--tile:url(assets/'+file+')"><strong>'+title+'</strong><span>'+desc+'</span></button>').join("")+'</div>';
   const tabs = [
     ["benefits", "Benefícios"],
     ["pistons", "Pistões"],
@@ -627,7 +629,7 @@ export function rewards(s,page){
   return '<article class="mission-track-card '+(pr?"mission-premium":"mission-free")+(ready&&!done?" mission-ready":"")+(done?" mission-done":"")+'"><span class="mission-track-label">'+(pr?"✦ CarPass":"Recompensa grátis")+'</span><div class="mission-track-art '+(item?"mission-vehicle":"")+'">'+(item?img(item):'<img loading="lazy" src="assets/reward-'+resource+'.webp" alt="">')+'</div><h3>'+esc(name)+'</h3><div class="mission-track-rewards">'+rewardChips({...r,cash:!item&&r.cash?0:r.cash})+'</div>'+(objective?'<p class="mission-objective">'+esc(objective.label)+": "+num(objective.progress)+" / "+num(objective.goal)+'</p>':"")+'<div class="mission-track-actions">'+btn(label,"claim-reward",'data-level="'+l+'" data-premium="'+pr+'" '+(!ready||done?"disabled":""),ready&&!done?"primary":"outline")+(s.uiRole==="admin"?btn("Editar prêmio","admin-mission-reward",'data-id="'+(pr?"p":"f")+l+'"',"outline small"):"")+'</div></article>';
  };
  const nav=btn("← Anterior","reward-page",'data-page="'+Math.max(1,page-1)+'" '+(page===1?"disabled":""),"outline")+'<span>Etapas '+levels[0]+'–'+levels.at(-1)+' <small>Página '+page+' / '+REWARD_PAGES+'</small></span>'+btn("Próxima →","reward-page",'data-page="'+Math.min(REWARD_PAGES,page+1)+'" '+(page===REWARD_PAGES?"disabled":""),"outline");
- return head("Missões","Sua evolução, suas recompensas.","")+btn("Coletar tudo disponível","empire-action",'data-op="collectAll"',"primary")+
+ return head("Missões","Sua evolução, suas recompensas.","")+rewardPreview(missionRows73(s,MAX_REWARD_LEVEL,rewardFor),"missions")+btn("Coletar tudo disponível","empire-action",'data-op="collectAll"',"primary")+
  '<section class="mission-board"><header class="mission-board-hero"><div><span class="eyebrow orange">TRILHA DE EVOLUÇÃO</span><h2>Pista de conquistas 44K</h2><p>Ganhe XP com vendas, compras e eventos.</p></div><div class="mission-board-score"><strong>🏆 '+num(s.xp)+' XP</strong><small>'+num(s.fragments||0)+' fragmentos livres</small>'+btn(s.pass?"CarPass ativo":"Ativar CarPass","pack",'data-id="pass" '+(s.pass?"disabled":""),"outline")+'</div>'+progress(s.xp,MAX_REWARD_LEVEL*100)+'</header>'+
  '<div class="mission-track-head"><span>TRILHA GRÁTIS</span><span>MARCO</span><span>CARPASS PREMIUM</span></div><div class="mission-track-body">'+levels.map(l=>'<div class="mission-track-row">'+cell(l,false)+'<div class="mission-milestone '+(s.xp>=l*100?"reached":"")+'"><span>🏆</span><b>'+num(l*100)+'</b><small>XP · '+l+'</small></div>'+cell(l,true)+'</div>').join("")+'</div><footer class="mission-track-nav">'+nav+'</footer></section>';
 }
@@ -744,7 +746,7 @@ export function profile(s, user, tab, category) {
     BRL(worth(s)) +
     "</h2><p>Patrimônio estimado</p>" +
     btn("✎ Editar nome da loja", "rename", "", "outline")+btn("✎ Avatar e região","edit-pilot","","outline")+btn("Ver Garagem 3D","nav",'data-page="garage"',"outline") +
-    '</div></div><details class="panel quick-disclosure profile-medals" data-quick-disclosure="achievements"><summary>Conquistas e troféus · 50 desafios</summary><div class="achievement-grid">'+careerAchievements(s).map(a=>'<article class="trophy-card '+(a.unlocked?"":"locked-achievement")+'">'+trophyArt(a.tier)+'<b>'+esc(a.name)+'</b><small>'+esc(a.description)+'</small>'+progress(a.progress,a.goal)+'</article>').join("")+'</div>'+(s.empire?.medals||[]).map(m=>'<span class="trophy-card">'+trophyArt(trophyTier(m))+'<b>'+esc(m==="Magnata Gold"?"Magnata Prata":m==="Magnata Black"?"Magnata Ouro":m)+'</b></span>').join("")+'</details><div class="stat-grid">' +
+    '</div></div><details class="panel quick-disclosure profile-medals" data-quick-disclosure="achievements"><summary>Conquistas · 10 níveis por objetivo</summary><div class="achievement-grid">'+achievementTracks(s).map(a=>'<article class="trophy-card '+(a.claimed?"":"locked-achievement")+'">'+trophyArt(a.tier)+'<b>'+esc(a.label)+'</b><small>Nível '+a.level+' / 10 · '+a.claimed+' concluídos</small>'+progress(a.value,a.goal)+'<span>'+num(a.value)+' / '+num(a.goal)+'</span><p>'+BRL(a.cash)+' · '+a.pistons+' pistões · '+a.xp+' XP</p>'+btn(a.claimed===10?"Completo":"Resgatar troféu","achievement73",'data-id="'+esc(a.id)+'" '+(a.ready?"":"disabled"),a.ready?"primary":"outline")+'</article>').join("")+'</div>'+(s.empire?.medals||[]).map(m=>'<span class="trophy-card">'+trophyArt(trophyTier(m))+'<b>'+esc(m==="Magnata Gold"?"Magnata Prata":m==="Magnata Black"?"Magnata Ouro":m)+'</b></span>').join("")+'</details><div class="stat-grid">' +
     stat("Vendas", s.sales, "Negócios concluídos") +
     stat("Compras", s.purchases, "Veículos adquiridos") +
     stat("Coleção", s.collection.length, "Itens de luxo") +
@@ -861,6 +863,6 @@ export function tutorialAuctions(s){return head("Leilões • prévia de elite",
 export function tutorialMarketplace(s){return head("Seu primeiro anúncio","Escolha um veículo. Nesta demonstração você publica e fecha um anúncio de forma garantida.")+'<div class="car-grid">'+s.inventory.map(u=>carCard(getItem(u.modelId),'<p>Custo '+BRL(u.cost)+' · Oferta '+BRL(Math.round(Math.max(u.cost,getItem(u.modelId).price)*1.2))+'</p>',btn("Publicar e vender","tutorial-listing",'data-id="'+esc(u.id)+'"',"primary"))).join("")+'</div>';}
 export function tutorialRewards(s){return head("Missões e recompensas","Experimente as duas pistas. A demonstração não ativa o CarPass.")+'<div class="feature-grid">'+[["free","Trilha livre","R$ 10.000 + 5 pistões"],["premium","Trilha CarPass","R$ 15.000 + 10 pistões"]].map(([id,title,desc])=>'<article class="panel"><img class="tutorial-reward-art" src="assets/reward-fragment.webp" alt=""><h2>'+title+'</h2><h3>'+desc+'</h3>'+btn(s.tutorialClaims?.includes(id)?"Resgatado":"Resgatar","tutorial-claim",'data-id="'+id+'" '+(s.tutorialClaims?.includes(id)?"disabled":""),"primary")+'</article>').join("")+'</div>';}
 
-export function updatesPage(){return head("Atualizações","Histórico oficial da Garagem 44K")+'<section class="panel patch-hero"><div class="eyebrow">PATCH OFICIAL · 2026</div><h2>Garagem 44K • 6.3</h2><p>27 de dezembro de 2026</p></section><div class="patch-log">'+RELEASE_LOG.map(([title,body])=>'<article class="panel"><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></article>').join("")+'</div>';}
+export function updatesPage(){return head("Atualizações","Histórico oficial da Garagem 44K")+'<section class="panel patch-hero"><div class="eyebrow">PATCH OFICIAL · 2026</div><h2>Garagem 44K • 7.3</h2><p>27 de dezembro de 2026</p></section><div class="patch-log">'+RELEASE_LOG.map(([title,body])=>'<article class="panel"><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></article>').join("")+'</div>';}
 
 export function displayedVehicles(s){const units=s.inventory.filter(u=>u.displayed);return head("Veículos na coleção","Exemplares expostos não ocupam vagas no estoque. Retirá-los desativa os efeitos da coleção.")+(units.length?'<div class="car-grid">'+units.map(u=>carCard({...getItem(u.modelId),price:vehicleValue(getItem(u.modelId),u.condition,u.tuning)},'<p>'+u.condition+'% de condição</p>',btn("Retirar da coleção","empire-action",'data-op="display" data-id="'+esc(u.id)+'"',"outline"))).join("")+'</div>':empty("Nenhum veículo na coleção","Exponha veículos nos eventos de coleção."));}

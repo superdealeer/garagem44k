@@ -43,7 +43,7 @@ export function createVehiclePair(a,now,primaryId,variantId,cars=[],allowed=segm
  first.variantId=variantId;
  return {[primaryId]:{definition:first},[variantId]:{definition:second}};
 }
-export const launchVisible=(c,now=Date.now())=>c.dynamic&&!eventOnly(c)&&!variantLocked(c)&&now>=c.announceAt;
+export const launchVisible=(c,now=Date.now())=>(c.dynamic&&!eventOnly(c)||c.season73&&!(c.variantOf&&c.color))&&!variantLocked(c)&&now>=c.announceAt;
 export const launchActive=(c,now=Date.now())=>launchVisible(c,now)&&now<c.releaseAt;
 export const launchPriceAt=(c,now,base,marketPrice)=>now<c.releaseAt+15*DAY_MS?c.launchPrice:marketPrice(c,now,base);
 export function launchStatus(s,c,now=Date.now()){
@@ -54,7 +54,7 @@ export function launchStatus(s,c,now=Date.now()){
 // its result. Claimed milestone IDs and delivery are saved in the same transaction.
 export function processLaunchEvents(s,cars,now,award){
  s.launchEvents??={};
- for(const c of cars.filter(c=>c.dynamic&&launchVisible(c,now))){
+ for(const c of cars.filter(c=>launchVisible(c,now))){
   let r=s.launchEvents[c.id];
   if(launchActive(c,now)){
    r??=s.launchEvents[c.id]={baseline:{sales:s.sales||0,purchases:s.purchases||0},claimed:[],progress:{},parts:0,delivered:false};

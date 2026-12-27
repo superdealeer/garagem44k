@@ -1,3 +1,5 @@
+import {marketArt73,modelRoot73} from "./color73.js";
+import {restrictedAuction} from "./house73.js";
 import {auctionQuote} from "./transport.js";
 import {dossierPanel72} from "./career72-ui.js";
 import {dossier72,historyValue72} from "./identity72.js";
@@ -80,7 +82,7 @@ export function variantInfo(c,s={}){
 export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jogo", badge=c.category,
   action="", frontMeta="", backMeta="", extraActions="", status="", frontAction="" }={}) {
   const favorite = isFavorite(s,c.id);
-  const name = c.brand+" "+c.model,artItem=c;
+  const name = c.brand+" "+c.model,artItem=key?.startsWith("market:")?marketArt73(c,cars):c;
   const parent=c.variantOf?getItem(c.variantOf):c;
   const related=parent?[parent,...variantsOf(parent,cars)].filter(v=>v.id!==c.id&&(s.uiRole==="admin"||!variantHidden(v))):[];
   return '<article class="car-card vehicle-flip-card" data-vehicle-key="'+esc(key || "market:"+c.id)+'" data-model-id="'+esc(c.id)+'">'+
@@ -89,12 +91,12 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
         '<span class="vehicle-front-art">'+img(artItem)+'</span>'+
         '<span class="vehicle-front-top">'+classificationBadges(c,badge,favorite)+'<span class="vehicle-info" aria-hidden="true">i</span></span>'+
         '<span class="vehicle-front-content"><span class="vehicle-brand">'+esc(c.brand)+' · '+esc(c.year)+'</span><strong class="vehicle-name">'+esc(c.model)+'</strong>'+
-        frontMeta+(price===c.price&&c.editableBasePrice?'<small class="market-delta '+(price>c.editableBasePrice?"negative":price<c.editableBasePrice?"positive":"muted")+'">'+(price>c.editableBasePrice?"↑ ":price<c.editableBasePrice?"↓ ":"")+Math.abs(price-c.editableBasePrice).toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0})+(price>c.editableBasePrice?" acima":price<c.editableBasePrice?" abaixo":" estável")+' da base</small>':"")+'<span class="vehicle-front-price"><small>'+esc(priceLabel)+'</small><b>'+compact(price)+'</b></span>'+
+        (artItem.color?'<span class="vehicle-front-meta">'+esc(artItem.color)+'</span>':"")+frontMeta+(price===c.price&&c.editableBasePrice?'<small class="market-delta '+(price>c.editableBasePrice?"negative":price<c.editableBasePrice?"positive":"muted")+'">'+(price>c.editableBasePrice?"↑ ":price<c.editableBasePrice?"↓ ":"")+Math.abs(price-c.editableBasePrice).toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0})+(price>c.editableBasePrice?" acima":price<c.editableBasePrice?" abaixo":" estável")+' da base</small>':"")+'<span class="vehicle-front-price"><small>'+esc(priceLabel)+'</small><b>'+compact(price)+'</b></span>'+
         (status?'<span class="vehicle-status">'+esc(status)+'</span>':'')+
         '<span class="vehicle-front-hint">Ficha e detalhes <span aria-hidden="true">⟳</span></span></span>'+
       '</button>'+
       '<section class="vehicle-face vehicle-back" aria-label="Ficha de '+esc(name)+'" aria-hidden="true" inert>'+
-        '<div class="vehicle-back-art" aria-hidden="true">'+img(artItem)+'</div>'+
+        '<div class="vehicle-back-art" aria-hidden="true">'+img(c)+'</div>'+
         '<header class="vehicle-back-head"><div><span class="vehicle-brand">'+esc(c.brand)+' · '+esc(c.year)+'</span><h3>'+esc(c.model)+'</h3></div>'+
           '<div class="vehicle-back-controls"><button type="button" class="vehicle-round vehicle-favorite" data-flip-control="favorite" aria-pressed="'+favorite+'" aria-label="'+(favorite?'Remover dos favoritos':'Adicionar aos favoritos')+'">'+(favorite?'♥':'♡')+'</button>'+
           '<button type="button" class="vehicle-round" data-flip-control="close" aria-label="Voltar à frente do cartão">×</button></div></header>'+
@@ -109,20 +111,20 @@ export function marketVehicleCard(c,s) {
   let label="Comprar veículo", action="buy", id=c.id, status="";
   if(variantLocked(c)){label="Bloqueado pela administração";action="";status=variantHidden(c)?"Oculto · Admin":"Bloqueado · Admin";}
   else if(eventOnly(c)){label="Exclusivo de eventos";action="";status="Disponível somente como prêmio de evento";}
-  else if(!availableAt(c,s)) { label="Em breve · indisponível"; action="";status=c.season===2? "Temporada 2 · 01/01/2027 (BRT)":c.releaseAt?"Lançamento · "+new Date(c.releaseAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}):"Lançamento futuro"; }
+  else if(!availableAt(c,s)) { label="Em breve · indisponível"; action="";status=c.releaseAt?"Lançamento · "+new Date(c.releaseAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}):"Lançamento futuro"; }
   else if(c.category==="CarPass" && !s.pass) { label="Desbloquear CarPass"; action="pack"; id="pass"; }
   else if(c.category==="VIP" && !s.vip) { label="Conhecer Passe VIP"; action="vip-info"; id=c.id; }
   else if(purchaseBlock(c,s)&&s.tutorialComplete) {label=purchaseBlock(c,s);action="";}
-  else if(c.category==="Fragmentos") { label="Resgatar · "+c.fragments+" peças"; status=(s.modelFragments?.[c.id]||0)+"/"+c.fragments+" peças do modelo"; }
+  else if(c.category==="Fragmentos") { label="Resgatar · "+c.fragments+" peças"; status=(s.modelFragments?.[modelRoot73(c.id)]||0)+"/"+c.fragments+" peças do modelo"; }
   else if(c.category==="CarPass" && s.passGrants.includes(c.id)) { label="Comprar outra unidade"; status="Presente entregue"; }
   if(c.category==="VIP")status="VIP "+vipRequired(c)+" · "+(status||"acesso exclusivo");
-  if(c.category==="Fragmentos")status="Nível "+fragmentLevel(c)+" · "+(s.modelFragments?.[c.id]||0)+"/"+c.fragments+" peças";
+  if(c.category==="Fragmentos")status="Nível "+fragmentLevel(c)+" · "+(s.modelFragments?.[modelRoot73(c.id)]||0)+"/"+c.fragments+" peças";
   const discount=action==="buy"&&c.category!=="Fragmentos"?brandDiscount(s,c):0;
   return vehicleCard(c,s,{key:"market:"+c.id,price:discount?supplierPrice(s,c):c.price,priceLabel:discount?"Preço com contrato −"+discount+"%":"Valor de mercado",status:(discount?"Contrato "+discount+"% de desconto · tabela "+compact(c.price)+(status?" · ":""):"")+status,
     action: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
     extraActions:c.category==="Fragmentos"?btn("Converter fragmentos livres","fragment-convert",'data-id="'+c.id+'"',"outline"):"",
     frontAction: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
-    frontMeta:'<span class="vehicle-front-meta">'+(c.power?esc(c.power)+" cv · ":"")+esc(c.fuel)+(c.color?" · "+esc(c.color):"")+'</span>'});
+    frontMeta:'<span class="vehicle-front-meta">'+(c.power?esc(c.power)+" cv · ":"")+esc(c.fuel)+'</span>'});
 }
 
 export function stockVehicleCard(c,s,u) {
@@ -132,7 +134,7 @@ export function stockVehicleCard(c,s,u) {
   return vehicleCard(c,s,{key:"stock:"+u.id,price:Math.round(vehicleValue(c,u.condition,u.tuning)*historyValue72(u,c)),frontMeta:'<span class="vehicle-front-meta">'+dossier72(u,c).km.toLocaleString("pt-BR")+' km · '+esc(dossier72(u,c).rarity)+'</span>',priceLabel:"Valor de mercado",status:(u.branch72?"Em filial · ":"")+(u.staffProtected?"🔒 Protegido da equipe · ":"")+(u.displayed?"EM COLEÇÃO · ":u.exhibition?"EM EXPOSIÇÃO · ":"")+u.condition+"% condição · "+(u.cleanliness??100)+"% limpeza"+(u.color&&u.color!=="original"?" · "+u.color:""),
     action:eventOnly(c)?'<button disabled class="btn outline">Prêmio exclusivo · não negociável</button>':unavailable?'<button disabled class="btn outline">'+(u.branch72?"Em filial":servicing?"Em atendimento":u.displayed?"Em coleção":u.warrantyLoan?"Emprestado em garantia":"Em exposição")+'</button>':btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Marketplace","advertise",attrs,"primary"),
     backMeta:'<div class="vehicle-stock-info">'+progress(u.condition,100)+'<small>'+u.condition+'% de condição · Custo '+compact(u.cost)+'</small>'+(u.history?'<small>Histórico: '+esc(u.history.label)+'</small>':'')+time+'</div>'+dossierPanel72(u,c,s),
-    extraActions:btn("Histórico do exemplar","history70",attrs,"outline")+(unavailable?"":'<div class="vehicle-extra-actions">'+btn(u.staffProtected?"Liberar para equipe":"Proteger da equipe","protect-unit",attrs,"outline")+(eventOnly(c)?"":btn("Oferecer a jogadores","real-sell",attrs,"outline")+(c.category==="Supercoleção"?"":btn("Anunciar para leilão","list-auction",attrs,"outline"))+(c.category==="Supercoleção"?"":btn("Leilão de jogadores","real-auction",attrs,"outline")))+btn("Enviar à oficina","repair",attrs,"outline")+btn("Estética automotiva","clean",attrs,"outline")+btn("Tuning · "+(u.tuning?.length||0)+"/"+TUNING.length,"tune-menu",attrs,"outline")+'</div>')});
+    extraActions:btn("Histórico do exemplar","history70",attrs,"outline")+(unavailable?"":'<div class="vehicle-extra-actions">'+btn(u.staffProtected?"Liberar para equipe":"Proteger da equipe","protect-unit",attrs,"outline")+(eventOnly(c)?"":btn("Oferecer a jogadores","real-sell",attrs,"outline")+(restrictedAuction(c)||s.tutorialComplete?"":btn("Anunciar para leilão","list-auction",attrs,"outline"))+(restrictedAuction(c)?"":btn("Leilão de jogadores","real-auction",attrs,"outline")))+btn("Enviar à oficina","repair",attrs,"outline")+btn("Estética automotiva","clean",attrs,"outline")+btn("Tuning · "+(u.tuning?.length||0)+"/"+TUNING.length,"tune-menu",attrs,"outline")+'</div>')});
 }
 
 export function auctionVehicleCard(c,s,a) {

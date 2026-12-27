@@ -18,13 +18,13 @@ test("três veículos e suas pinturas independentes são lançados de sete em se
   assert.equal(all.length,4);
   assert.equal(new Set(all.map(c=>c.media.render.index)).size,4);
   all.forEach((c,i)=>{
-   assert.equal(c.releaseAt,COLOR_RELEASE+i*7*day);
+   assert.equal(c.releaseAt,p.releaseAt+i*7*day);
    assert.equal(c.price,p.price);
    assert.equal(availableAt(c,{vip:true,pass:true},c.releaseAt-1),false);
    assert.equal(availableAt(c,{},c.releaseAt),true);
    assert.equal(variantListed(c),i===0);
   });
-  assert.equal(new Set(all.map(c=>marketPrice(c,COLOR_RELEASE+23*day))).size,1);
+  assert.equal(new Set(all.map(c=>marketPrice(c,p.releaseAt+23*day))).size,1);
   assert.equal(colorGroup(getItem(p.id),purchaseFamily(getItem(p.id),cars)).length,4);
  }
 });

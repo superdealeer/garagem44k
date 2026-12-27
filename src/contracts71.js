@@ -1,3 +1,4 @@
+import {modelRoot73} from "./color73.js";
 // Contratos por fabricante: progresso persistente, ofertas rotativas e preços de fornecedor.
 import {cars,getItem} from "./catalog.js";
 import {collectionModels,hash32} from "./final-2026.js";
@@ -25,7 +26,7 @@ export function contractTarget(brand,stage,models){
  return {buys:goals[stage-1][0],sales:goals[stage-1][1],collection:stage===3};
 }
 export function collectionStatus(s,brand,now=Date.now()){
- const models=collectionModels(brand,now),displayed=new Set((s.inventory||[]).filter(u=>u.displayed).map(u=>u.modelId));
+ const models=collectionModels(brand,now),displayed=new Set((s.inventory||[]).filter(u=>u.displayed).map(u=>modelRoot73(u.modelId)));
  return {total:models.length,done:models.reduce((n,c)=>n+Number(displayed.has(c.id)),0)};
 }
 export function contractOffers(s,now=Date.now()){

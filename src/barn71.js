@@ -63,7 +63,8 @@ function validateProjects(s,items,api){
 function addProjects(s,items,api,now,source){
  const projects=validateProjects(s,items,{...api,now});
  // Quota por exemplar; todos os itens são debitados numa transação Firestore.
- for(const o of items){ensureQuota(s,"purchase");noteBuy(s,"physical",getItem(o.modelId));s.purchases++;rank64Add(s,"salvageSpent",o.cost);projects.push({...newSalvage(o,api.uid?.()||o.id+"-"+now,now),barnSource:source});}
+ const channel=source.startsWith("Leilão")?"auction":"physical";
+ for(const o of items){ensureQuota(s,"purchase",channel);noteBuy(s,channel,getItem(o.modelId));s.purchases++;rank64Add(s,"salvageSpent",o.cost);projects.push({...newSalvage(o,api.uid?.()||o.id+"-"+now,now),barnSource:source});}
 }
 function distribute(items,total){
  const base=items.reduce((n,x)=>n+x.base,0);let used=0;
@@ -78,7 +79,7 @@ export function settleBarn(s,now=Date.now(),api={}){
   const items=distribute(l.items,l.bid);
   try{const actual=validateProjects(s,items,{...api,now});if(actual.length+items.length>10)throw Error("Sem vaga");
    // Prevalidate quota before adding any project; a shadow copy avoids partial mutations.
-   const shadow=JSON.parse(JSON.stringify(s));for(const x of items){ensureQuota(shadow,"purchase");noteBuy(shadow,"physical",getItem(x.modelId));}
+   const shadow=JSON.parse(JSON.stringify(s));for(const x of items){ensureQuota(shadow,"purchase","auction");noteBuy(shadow,"auction",getItem(x.modelId));}
    addProjects(s,items,api,l.end,"Leilão de lote fechado");l.status="won";
   }catch{ s.cash+=l.bid;l.status="refunded"; }
  }else{s.cash+=l.bid;l.status="lost";}
@@ -113,8 +114,14 @@ export function barnCommand(s,args,now=Date.now(),api={}){
   if(!Number.isSafeInteger(bid)||bid<next||bid>max)throw Error("Lance fora dos limites.");
   validateProjects(s,items,{...api,now});const delta=bid-(l?.bid||0);if(s.cash<delta)throw Error("Saldo insuficiente.");
   if(!l){const threshold=min+Math.floor((max-min)*(25+hash32(seed(s,p.slot,"rivals"))%61)/100);l={slot:p.slot,end:p.end,items,min,max,bid:0,rivalCeiling:threshold,status:"bidding"};b.lot=l;}
-  l.bid=bid;s.cash-=delta;return true;
+  l.bid=bid;l.bidAt=now;s.cash-=delta;return true;
  }
  throw Error("Operação de exploração inválida.");
 }
 export function barnDue(s,now=Date.now()){const l=s?.barn71?.lot;return !!(l?.status==="bidding"&&l.end<=now);}
+export function barnRivals73(s,now=Date.now()){
+ const p=lotPreview(s,now),min=p.existing?.min||p.min,max=p.existing?.max||p.max,cap=p.existing?.rivalCeiling??min+Math.floor((max-min)*(25+hash32(seed(s,p.slot,"rivals"))%61)/100);
+ const names=["Pátio Imperial","Oficina Aurora","Clássicos 44K","Vértice","Auto Riviera"],history=names.map((name,i)=>({name:name+" · NPC",amount:Math.round(min+(cap-min)*(i+1)/5),at:p.start+(i+1)*(p.end-p.start)/6})).filter(x=>x.at<=now);
+ if(p.existing?.bid)history.push({name:s.name,amount:p.existing.bid,at:p.existing.bidAt||now});
+ return {history:history.sort((a,b)=>b.amount-a.amount),leader:history.sort((a,b)=>b.amount-a.amount)[0]};
+}

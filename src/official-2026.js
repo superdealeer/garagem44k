@@ -12,6 +12,7 @@ export function financeBonus(probability,down,installments){
  return Math.round(30*((100-entry)/99)*Math.min(1,months/6)*Math.min(1,probability/30));
 }
 export const RELEASE_LOG=[
+ ["7.3 · Temporadas e Casa de Leilões","Atualizações sem reconstrução de tela, conquistas em 10 níveis, leilões diários, coleções em lote, calendário trimestral, recompensas e administração programável."],
  ["Interface","Navegação consolidada, barra de recursos compacta, colecionáveis e correio no perfil, e entregas junto aos veículos."],
  ["Negociação","Financiamento considera entrada e parcelas (até cinco por ciclo de oito horas); propostas inviáveis não ganham chance artificial. Garantia estendida tem retorno, conserto e carro de empréstimo."],
  ["Economia","Patrimônio e cotações de veículos consideram a condição; lançamentos mantêm o preço programado e raridades não desvalorizam abaixo da base."],
@@ -53,3 +54,16 @@ export function careerAchievements(s){
  });
 }
 export const garageCount=s=>(s.inventory||[]).filter(u=>!u.displayed).length;
+
+// One visible next milestone per objective; previous trophies remain permanently recorded.
+const milestoneFactors=[1,2,4,7,12,20,32,50,75,100];
+export function achievementTracks(s){
+ const metrics=achievementMetrics(s);
+ return OBJECTIVES.map(([id,label,step])=>{
+ const claimed=Math.min(10,Math.max(0,s.achievementClaims73?.[id]||0)),level=Math.min(10,claimed+1);
+ const initial=id==="sales"?5:step,goal=id==="brands"?level*2:id==="bestMargin"?100*level:initial*milestoneFactors[level-1];
+ const value=metrics[id]||0,tier=level<=3?"bronze":level<=7?"silver":"gold";
+ return {id,label,level,claimed,goal,value,tier,ready:claimed<10&&value>=goal,cash:5000*level,pistons:level*2,xp:level*25};
+ });
+}
+export function claimAchievement(s,id){const a=achievementTracks(s).find(v=>v.id===id);if(!a?.ready)throw Error("Conquista não disponível.");s.achievementClaims73??={};s.achievementClaims73[id]=a.level;s.cash+=a.cash;s.pistons+=a.pistons;s.xp+=a.xp;return a;}

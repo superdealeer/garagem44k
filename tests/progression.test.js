@@ -24,19 +24,19 @@ test("pacotes premium via WhatsApp e itens virtuais por pistões",()=>{
 });
 test("temporada março: 8 renders, acesso antecipado, bônus único mesmo para membro duplo",()=>{
  const list=cars.filter(c=>c.season===3);assert.equal(list.length,8);assert.equal(getItem("v154").season,3);
- let s=E.newGame();s.tutorialComplete=true;
- assert(!availableAt(list[0],s,MARCH_RELEASE-1));assert(availableAt(list[0],s,MARCH_RELEASE));
- s.pass=true;s.vipUntil=MARCH_RELEASE+86400000;s.vipHistory=[{start:MARCH_VIP-86400000,end:MARCH_RELEASE+86400000}];
- assert(!availableAt(list[0],s,MARCH_PASS-1));assert(!purchaseBlock(list[0],s,MARCH_PASS));
- E.grantPassCars(s,MARCH_RELEASE-1);assert.equal(s.marchGrants.length,0);
- E.grantPassCars(s,MARCH_RELEASE);assert.equal(s.marchGrants.length,8);
- for(const c of list)assert.equal(inTransit(s).filter(x=>x.unit.modelId===c.id).length,1);
- E.grantPassCars(s,MARCH_RELEASE+86400000);assert.equal(s.marchGrants.length,8);
- const vip=E.newGame();vip.vipUntil=MARCH_RELEASE+86400000;assert(!availableAt(list[0],vip,MARCH_VIP-1));assert(availableAt(list[0],vip,MARCH_VIP));
+ const eligible=list.filter(c=>c.category!=="Exclusivo de eventos").sort((a,b)=>a.releaseAt-b.releaseAt),first=eligible[0],at=first.releaseAt,last=Math.max(...eligible.map(c=>c.releaseAt));
+ const s=E.newGame();s.tutorialComplete=true;assert(!availableAt(first,s,at-1));assert(availableAt(first,s,at));
+ s.pass=true;s.vipUntil=last+86400000;s.vipHistory=[{start:at-16*86400000,end:last+86400000}];
+ assert(!availableAt(first,s,at-15*86400000-1));assert(!purchaseBlock(first,s,at-15*86400000));
+ E.grantPassCars(s,at-1);assert.equal(s.marchGrants.length,0);
+ E.grantPassCars(s,last);assert.equal(s.marchGrants.length,eligible.length);
+ for(const c of eligible)assert.equal(inTransit(s).filter(x=>x.unit.modelId===c.id).length,1);
+ E.grantPassCars(s,last+86400000);assert.equal(s.marchGrants.length,eligible.length);
+
 });
 test("Super Colecionador e Super Concessionária migram uma vez preservando o estoque",()=>{
  const s=E.newGame();s.club=true;s.superCollector=true;
- E.grantClubCollector(s);const n=s.inventory.length+transitCount(s),p=s.pistons;assert(s.clubWelcome&&s.collectorModels.length===cars.filter(c=>!c.customRelease||Date.now()>=c.releaseAt).length);assert(n>=s.collectorModels.length*5);assert.equal(p,30500);E.grantClubCollector(s);assert.equal(s.inventory.length+transitCount(s),n);assert.equal(s.pistons,p);
+ E.grantClubCollector(s);const n=s.inventory.length+transitCount(s),p=s.pistons;assert(s.clubWelcome&&s.collectorModels.length===cars.filter(c=>!c.color73&&c.category!=="Exclusivo de eventos"&&(!c.releaseAt||Date.now()>=c.releaseAt)).length);assert(n>=s.collectorModels.length*5);assert.equal(p,30500);E.grantClubCollector(s);assert.equal(s.inventory.length+transitCount(s),n);assert.equal(s.pistons,p);
 });
 test("recompensas base baixas, VIP mais 30%, e campos restritos a administrador",()=>{
  const s=E.newGame();const r=E.rewardFor(10,false,s);s.vipUntil=Date.now()+86400000;

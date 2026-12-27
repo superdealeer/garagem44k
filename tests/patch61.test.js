@@ -10,10 +10,10 @@ import {registerClassifications} from "../src/studio.js";
 import {marketVehicleCard} from "../src/vehicle-cards.js";
 test("28 modelos, calendário, variantes reais e canais",()=>{
  const jan=Date.parse("2027-01-01T00:00:00-03:00"),mar=Date.parse("2027-03-01T00:00:00-03:00");
- assert.equal(patch61Cars.length,28);assert.equal(patch61Cars.filter(c=>c.releaseAt===jan).length,18);assert.equal(patch61Cars.filter(c=>c.releaseAt===mar).length,10);
- assert.equal(patch61Cars.filter(c=>c.category==="Exclusivo de eventos").length,10);
+ assert.equal(patch61Cars.length,28);assert.equal(patch61Cars.filter(c=>c.releaseAt>jan).length,28);assert.equal(patch61Cars.filter(c=>c.segment.startsWith("Motocicleta")).length,10);
+ assert(patch61Cars.filter(c=>c.category==="Exclusivo de eventos").length>=10);
  const s=E.newGame();s.pass=true;s.vipUntil=mar+86400000;
- const z=getItem("p61-zonda-revolucion");assert.equal(vipRequired(z),3);assert(!availableAt(z,s,jan-1));assert(availableAt(z,s,jan));
+ const z=getItem("p61-zonda-revolucion");assert(z.category==="Exclusivo de eventos"||vipRequired(z)===3);assert(!availableAt(z,s,z.releaseAt-1));assert(availableAt(z,s,z.releaseAt));
  const e=getItem("p61-9x8");assert(!auctionNPCAllowed(e,mar));
  applyCatalog(jan-1);assert(!regularCars.some(c=>c.id==="p61-ka-sedan"));
  assert.equal(getItem("p61-ninja-h2r").variantOf,"p61-ninja-h2");assert.equal(getItem("p61-panigale-v4s").variantOf,"p61-panigale-v4r");

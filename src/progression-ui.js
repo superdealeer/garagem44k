@@ -7,9 +7,10 @@ import { esc,img,BRL,clock,compact,btn,num,progress,head } from "./ui.js";
 export function countdown(at,label=""){
  return '<div class="season-countdown"><small>'+esc(label)+'</small><strong data-countdown="'+at+'">'+clock(at-Date.now())+'</strong></div>';
 }
-export function marchBanner(s){
- const at=s.pass?MARCH_PASS:activeVIP(s)?MARCH_VIP:MARCH_RELEASE;
- return '<section class="march-hero"><div class="march-copy"><span class="eyebrow neon">TEMPORADA MARÇO 2027</span><h2>O futuro chegou à Garagem.</h2><p>8 lançamentos em 01/03/2027. CarPass antecipa em 15 dias, Passe VIP em 10 dias. Uma unidade de cada modelo aos membros elegíveis no lançamento.</p>'+countdown(at,Date.now()>=at?"Acesso disponível":"Seu acesso antecipado / lançamento")+'<div class="season-dates">CarPass · 14/02 &nbsp; VIP · 19/02 &nbsp; Geral · 01/03 (BRT)</div>'+btn("Explorar lançamentos","market-tab-go",'data-tab="upcoming"',"primary")+'</div><div class="march-art">'+img(getItem("v160"))+'</div></section>';
+export function marchBanner(s,now=Date.now()){
+ const upcoming=cars.filter(c=>c.releaseAt>now&&c.season73&&!(c.variantOf&&c.color)).sort((a,b)=>a.releaseAt-b.releaseAt),next=upcoming[0];if(!next)return "";
+ const d=new Date(next.releaseAt-10800000),q=Math.floor(d.getUTCMonth()/3)+1,year=d.getUTCFullYear(),season=year===2026?"Encerramento da temporada 1":"Temporada "+(q+1)+" · "+year,rest=upcoming.filter(c=>{const a=new Date(c.releaseAt-10800000);return a.getUTCFullYear()===year&&Math.floor(a.getUTCMonth()/3)+1===q});
+ return '<section class="march-hero"><div class="march-copy"><span class="eyebrow neon">'+esc(season.toUpperCase())+'</span><h2>O futuro chegou à Garagem.</h2><p>'+rest.length+' estreias programadas neste trimestre. Próxima: '+esc(next.brand+" "+next.model)+'.</p>'+countdown(next.releaseAt,"Próxima estreia")+'<div class="season-dates">'+esc(rest.slice(0,4).map(c=>c.brand+" "+c.model).join(" · "))+'</div>'+btn("Explorar lançamentos","market-tab-go",'data-tab="upcoming"',"primary")+'</div><div class="march-art">'+img(next)+'</div></section>';
 }
 export function careerBadge(s){
  const l=careerLevel(s),curr=xpForLevel(l),next=xpForLevel(Math.min(MAX_CAREER_LEVEL,l+1));

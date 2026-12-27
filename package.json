@@ -1,7 +1,7 @@
 {
   "name": "garagem-44k",
-  "version": "7.2.0",
-  "releaseNewsBase": "d36abf0900de17ea12b78b24cde4e391fb63ab8c",
+  "version": "7.3.0",
+  "releaseNewsBase": "c98b1868b0f39e3d5e5ef65b26ccefb829b26970",
   "private": true,
   "type": "module",
   "scripts": {

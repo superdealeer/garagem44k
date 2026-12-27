@@ -14,7 +14,7 @@ test("estado inicial, estoque e catálogo coerentes", () => {
   assert.equal(s.rivals.length, 105);
   assert.equal(s.auctions.length, 8);
   assert.equal(getItem(s.auctions[0].modelId).category, "Leilão");
-  assert.equal(cars.length, 247);
+  assert.equal(cars.filter(c=>!c.color73).length, 247);
   assert.equal(collectibles.length, 17);
   assert(cars.every((c) => c.media.local || c.media.render || c.media.image || c.media.wiki));
   assert(s.rivals.every((r) => r.stock === r.garage.length));
@@ -236,13 +236,13 @@ test("VIP exige assinatura no mercado e não aparece em novos lotes do sistema",
  const until=s.vipUntil; assert.throws(()=>E.simPurchase(s,"vip"),/ativo/); assert.equal(s.vipUntil,until); assert(s.vipUntil>Date.now()+29*86400000);
 });
 test("supercoleção reaparece em leilão de sistema e só pode ser revendida em negociação",()=>{
- const s=game();s.cash=1e9; const supers=cars.filter(c=>c.category==="Supercoleção");assert.equal(supers.length,3);
+ const s=game();s.cash=1e9; const supers=cars.filter(c=>c.category==="Supercoleção"&&!c.variantOf);assert.equal(supers.length,3);
  const a=s.auctions.find(a=>getItem(a.modelId).category==="Supercoleção");
  E.bidAuction(s,a.id,E.nextBid(a));E.settleAuction(s,a,a.ends+1); E.ensureSpecialAuctions(s,a.ends+1);
  assert(s.auctions.some(x=>!x.settled&&x.modelId===a.modelId&&x.id!==a.id));
  advanceTransport(s,s.transportTrips.at(-1).arrival);const u=s.inventory.find(u=>u.modelId===a.modelId);
  assert.throws(()=>E.buyCar(s,a.modelId),/leilão/);
- assert.throws(()=>E.listAuction(s,u.id),/chat/);assert(s.inventory.some(x=>x.id===u.id));
+ assert.throws(()=>E.listAuction(s,u.id),/exclusivos|chat/i);assert(s.inventory.some(x=>x.id===u.id));
  const c=E.publishAd(s,u.id,"social",getItem(a.modelId).price);assert(c.status==="open");
  E.negotiate(s,c.id,c.offer,false,true); assert(!s.inventory.some(x=>x.id===u.id));
 });
