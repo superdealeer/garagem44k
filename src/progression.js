@@ -1,3 +1,4 @@
+import {staffEfficiency} from "./staff-management.js";
 /* Evolução de carreira, equipamentos e pesquisas. Valores exclusivamente do jogo.
    O nível da loja continua sendo um atributo independente, preservado nos saves. */
 export const MAX_CAREER_LEVEL=50;
@@ -53,6 +54,6 @@ export function featureUnlocked(s,key,now=Date.now()){
  return careerLevel(s)>=(featureLevels[key]||1);
 }
 export function requireFeature(s,key,now=Date.now()){if(!featureUnlocked(s,key,now))throw Error("Recurso desbloqueado no nível "+featureLevels[key]+".");}
-export function salesBonus(s){return techBonus(s,"chance")+((s.staff||[]).includes("analyst")&&!(s.empire?.staffPaused||[]).includes("analyst"))*2;}
-export function riskReduction(s){return techBonus(s,"risk")+((s.staff||[]).includes("advisor")&&!(s.empire?.staffPaused||[]).includes("advisor"))*2;}
+export function salesBonus(s){return techBonus(s,"chance")+Math.round(staffEfficiency(s,"analyst")*2);}
+export function riskReduction(s){return techBonus(s,"risk")+Math.round(staffEfficiency(s,"advisor")*2);}
 export function xpMultiplier(s,now=Date.now()){const vip=Number(s.vipUntil||0)>now;return 1+(s.club ? .1 : 0)+(s.pass ? .1 : 0)+(vip ? .05 : 0)+(s.pass&&vip ? .05 : 0)+techBonus(s,"xp")/100;}

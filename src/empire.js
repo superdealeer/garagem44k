@@ -1,3 +1,5 @@
+import {staffEfficiency,staffWage,setStaffWage} from "./staff-management.js";
+import {salvageOffers as playerSalvageOffers,newSalvage,migrateSalvage,salvageStep,completeSalvage} from "./salvage.js";
 import {RELEASE_NEWS} from "./release-news.js";
 import {collectionModels,collectionReward,collectionStamp,nextExhibition,taxValue,insurancePricing,insurancePremium,financeConfig,PILOTS,publicLocation,launchMail,hash32} from "./final-2026.js";
 import {eventOnly} from "./admin-events.js";
@@ -59,6 +61,9 @@ export function exhibitionSlot(now=Date.now()){return nextExhibition(now).start;
 export function exhibitionReward(rank){return rank===1?{cash:100000,pistons:500,fragments:2}:rank===2?{cash:100000,pistons:250}:rank===3?{cash:100000}:rank<=100?{cash:50000}:{};}
 export function advanceEmpire(s,now=Date.now()){
  const e=empireState(s,now);if(!s.tutorialComplete)return;
+ completeSalvage(s,now);
+ if(now-(e.lastCare||0)>=H){e.lastCare=now;const work=staffEfficiency(s,"mechanic")+staffEfficiency(s,"detailer")+staffEfficiency(s,"painter");if(work)for(const u of s.inventory.filter(availableUnit)){u.cleanliness=Math.min(100,(u.cleanliness??100)+Math.floor(work*3));u.condition=Math.min(100,u.condition+Math.floor(work));}}
+ if((staffEfficiency(s,"manager")>=.85||staffEfficiency(s,"director")>=.85)&&s.bills>0&&s.cash>=s.bills){const paid=s.bills;s.cash-=paid;s.bills=0;addExpense(s,"Contas pagas pela gerência",paid,now);}
  e.taxDue??=0;e.finance??={enabled:false,maxPercent:70,installments:6};e.collectionVersions??={};e.collectionDaily??={};e.insuranceEventSlot??=Math.floor(now/CYCLE);
  const slot=Math.floor(now/CYCLE);if(slot>e.cycle){const cycles=Math.min(60,slot-e.cycle);e.cycle=slot;
   const tax=taxValue(s)*cycles;e.taxDue+=tax;e.taxNext=(slot+1)*CYCLE;
@@ -99,7 +104,7 @@ export function advanceEmpire(s,now=Date.now()){
  launchMail(s,now,localMail);
  if(!e.bulk||e.bulk.expiry<=now){const models=[...new Set(s.inventory.filter(u=>availableUnit(u)&&!eventOnly(getItem(u.modelId))).map(u=>u.modelId))].slice(0,5);e.bulk=models.length===5?{id:id(),models,expiry:now+15*60000}:null;}
 }
-export function salvageOffers(now=Date.now()){const pool=regularCars.filter(c=>auctionNPCAllowed(c,now)&&c.year<=2015);if(!pool.length)return [];const slot=Math.floor(now/(4*H));return Array.from({length:4},(_,i)=>{const car=pool[hash(slot+":"+i)%pool.length];return {id:String(slot)+"-"+i,modelId:car.id,cost:0,parts:10,base:car.price};});}
+export const salvageOffers=playerSalvageOffers;
 export function empireCommand(s,args,api,now=Date.now()){
  if(!s.tutorialComplete)throw Error("Conclua o tutorial.");const e=empireState(s,now),op=args.op,unit=s.inventory.find(u=>u.id===args.id);
  switch(op){
@@ -119,10 +124,9 @@ export function empireCommand(s,args,api,now=Date.now()){
  case "staffRuleRemove":{const group=String(args.group||"").slice(0,60);if(Object.hasOwn(e.staffRules,group))delete e.staffRules[group];return;}
  case "staffRule":{const group=String(args.group||"default").slice(0,60);if(group==="__proto__"||group==="constructor")throw Error("Grupo inválido.");e.staffRules[group]=integer(args.margin,-100,1500);return;}
  case "investigate":{const r=s.rivals.find(x=>x.id===args.rival);if(!r?.garage.some(u=>u.modelId===args.id))throw Error("Anúncio indisponível.");const key=r.id+":"+args.id;if(!e.investigations[key]){charge(s,Math.max(500,round(getItem(args.id).price*.003)));const report=historyFor(r.id,args.id),n=hash(key);e.investigations[key]={...report,readyAt:now+(5+n%26)*1000,condition:55+n%46,ipva:n%3===0?round(getItem(args.id).price*.003):0,licensing:n%3===0?"Pendente":"Regular",stolen:report.factor===0};}return e.investigations[key];}
- case "salvage":{const offer=salvageOffers(now).find(x=>x.id===args.id);if(!offer||e.salvage.some(x=>x.offer===offer.id)||e.salvage.length>=10)throw Error("Lote indisponível.");api.ensureQuota(s,"purchase");charge(s,offer.cost);api.noteBuy(s);s.purchases++;e.salvage.push({...offer,id:id(),offer:offer.id,missing:offer.parts,repairAt:0});return;}
- case "part":{const v=e.salvage.find(x=>x.id===args.id);if(!v||v.missing<=0)throw Error("Peça não necessária.");const price=round((v.base||getItem(v.modelId).price)*.05);charge(s,price);v.cost+=price;v.missing--;if(!v.missing)v.repairAt=now+5*60000;return;}
- case "polish":{const v=e.salvage.find(x=>x.id===args.id);if(!v||v.missing||v.polished)throw Error("Conclua as peças primeiro.");const cost=round((v.base||getItem(v.modelId).price)*.1);charge(s,cost);v.cost+=cost;v.polished=true;return;}
- case "restore":{const v=e.salvage.find(x=>x.id===args.id);if(!v||v.missing||!v.polished||v.repairAt>now||s.inventory.length+api.reservedSlots(s)>=s.capacity)throw Error("Restauração não concluída ou pátio cheio.");const labor=round((v.base||getItem(v.modelId).price)*.15);charge(s,labor);v.cost+=labor;s.inventory.push({id:id(),modelId:v.modelId,cost:v.cost,condition:100,cleanliness:100,tuning:[],acquired:now,wearAt:now,color:getItem(v.modelId).color||"original"});e.salvage=e.salvage.filter(x=>x!==v);return;}
+ case "staffWage":return setStaffWage(s,args.id,args.wage);
+ case "salvage":{const settings=s.salvageSettings||{},offer=salvageOffers(s,now,settings).find(x=>x.id===args.id);if(!offer||e.salvage.some(x=>x.offer===offer.id)||e.salvage.length>=10)throw Error("Lote indisponível. Atualize as ofertas.");if(s.inventory.length+api.reservedSlots(s)>=s.capacity)throw Error("Garagem lotada. Libere uma vaga para o restauro.");api.ensureQuota(s,"purchase");charge(s,offer.cost);api.noteBuy(s);s.purchases++;e.salvage.push(newSalvage(offer,id(),now));return;}
+ case "salvageStep":case "part":case "polish":case "restore":{const i=e.salvage.findIndex(x=>x.id===args.id);if(i<0)throw Error("Projeto não encontrado.");const v=e.salvage[i]=migrateSalvage(e.salvage[i],now);return salvageStep(v,now,cost=>charge(s,cost));}
  case "exhibit":{if(!availableUnit(unit))throw Error("Veículo indisponível.");const expo=nextExhibition(now),start=expo.start,car=getItem(unit.modelId);if(car.brand!==expo.brand)throw Error("Exposição exclusiva da marca "+expo.brand+".");const q=deliveryQuote(car),truckFree=Math.max(now,...(s.transportTrips||[]).map(t=>t.returnAt),...e.exhibitions.map(x=>x.returnAt)),duration=Math.min(q.duration,Math.max(0,start-10000-truckFree));if(now>expo.cut||duration<60000||truckFree>=start-10000)throw Error("Inscrições encerradas ou frete não chega a tempo.");if(e.exhibitions.some(x=>x.start===start)||e.exhibitions.filter(x=>x.registered>now-5*H).length>=3)throw Error("Limite de exposições atingido.");if(s.pistons<100)throw Error("100 pistões necessários.");const invited=e.expoInvite===expo.id&&e.mail.some(m=>m.id==="invite-"+expo.id&&m.end>now);charge(s,q.fee*(invited?1:2));s.pistons-=100;const x={...expo,id:id(),unitId:unit.id,registered:now,transportStart:truckFree,arrival:truckFree+duration,start,score:exhibitionScore(unit),returnAt:start+30*60000+duration,done:false};unit.exhibition=x.id;e.exhibitions.push(x);return;}
  case "quota":{const type=args.kind==="purchase"?"purchase":"sale",n=integer(args.quantity,1,25),k=type==="sale"?"quotaSales":"quotaPurchases";const actual=Math.min(n,s[k]||0);if(!actual||s.pistons<actual*15)throw Error("Nada a liberar ou pistões insuficientes.");s.pistons-=actual*15;s[k]-=actual;return;}
  case "collectAll":{let count=0;const claimed=new Set(s.claimed||[]);for(let l=1;l<=api.MAX_REWARD_LEVEL&&s.xp>=l*100;l++)for(const premium of (s.pass?[false,true]:[false])){const key=(premium?"p":"f")+l;if(!claimed.has(key)){api.claimReward(s,l,premium);count++;claimed.add(key);}}return count;}

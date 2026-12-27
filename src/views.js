@@ -1,3 +1,5 @@
+import {brandArt,trophyArt,trophyTier} from "./brand-art.js";
+import {staffRole,staffLimit,staffWage,staffHappiness,staffHireBlock,STAFF_GROUPS,staffEfficiency} from "./staff-management.js";
 import {empirePage,empirePages} from "./empire-ui.js";
 import {PILOTS,leagueLabel,hash32} from "./final-2026.js";
 import {playerAvatar,groupCategory} from "./final-ui.js";
@@ -70,18 +72,14 @@ export const nav = [
   ["sales", "$", "Vendas"],
   ["chat", "◉", "Marketplace"],
   ["market", "▦", "Mercado"],
-  ["stock","▤","Minha Garagem"],
+  ["stock","🏎️","Garagem"],
   ["transport","🚛","Transporte"],
-  ["collection","◆","Coleção"],["bank","▣","Banco Central"],["salvage","⚒","Ferro-velho"],
+  ["bank","▣","Banco Central"],["salvage","⚒","Ferro-velho"],
   ["auctions", "⚒", "Leilão"],
-  ["store", "▤", "Concessionária"],["staff","♟","Funcionários"],["bills","▧","Contas a pagar"],
-  ["progression","◇","Evolução"],
-  ["rank", "▥", "Ranking"],
+  ["store", "▤", "Concessionária"],
   ["events", "◈", "Eventos"],
   ["club", "✦", "Clube"],
-  ["rewards", "♜", "Missões"],
   ["mail","✉","Correio"],
-  ["garage","▣","Garagem 3D"],
   ["profile", "◎", "Perfil"],
 ];
 export function landing(registered=null) {
@@ -99,13 +97,14 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
   const readyRewards=Array.from({length:Math.min(MAX_REWARD_LEVEL,Math.floor(s.xp/100))},(_,i)=>i+1).reduce((n,i)=>n+Number(!s.claimed.includes("f"+i))+Number(!!s.pass&&!s.claimed.includes("p"+i)),0);
   const newEvent=typeof sessionStorage!=="undefined"&&sessionStorage.getItem("44k-event-seen")!==eventWindow().id;
   const chatCount = s.chat.filter((c) => c.status === "open").length;
-  const notices=chatCount+Number(mailUnread||0)+(readyEvents+Number(newEvent))+Number(readyRewards)+transitCount(s);
+  const deliveryCount=(s.deliveryUnread||[]).length;
+  const notices=deliveryCount+chatCount+Number(mailUnread||0)+(readyEvents+Number(newEvent))+Number(readyRewards)+transitCount(s);
   return (
     '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44K</span><span><span class="brand-name">GARAGEM <b>44K</b></span><small class="brand-tagline">CONCESSIONÁRIA 44K</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button><div class="side-section">GERENCIAMENTO</div><nav>' +
-    [...nav.filter(n=>!["mail","transport"].includes(n[0])||user).map(n=>n),["favorites","♥","Favoritos"],...(privileged(role)?[["admin","⚙","Administração"]]:[])]
+    [...(user?nav:nav.concat([["staff","♟","Funcionários"],["bills","▧","Contas a pagar"],["rank","▥","Ranking"],["rewards","♜","Missões"]])).filter(n=>!["mail","transport"].includes(n[0])||user),...(privileged(role)?[["admin","⚙","Administração"]]:[])]
       .map(
         ([key, icon, label, extra], i) =>
-          (key === "progression" ? '<div class="side-section">PROGRESSÃO</div>' : "") +
+          (key === "events" ? '<div class="side-section">PROGRESSÃO</div>' : "") +
           '<button class="nav-item ' +
           (page === key ? "active" : "") + (extra?" "+extra:"") +
           '" data-action="nav" data-page="' +
@@ -113,7 +112,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
           '"><span class="nav-icon">' +
           icon +
           "</span>" +
-          '<span class="nav-label">'+esc(label)+'</span>' + (key==="transport"&&transitCount(s)?'<span class="count">'+transitCount(s)+'</span>':"") + (key==="mail"&&mailUnread?'<span class="count">'+mailUnread+'</span>':"") + (key==="events"&&(readyEvents||newEvent)||key==="rewards"&&readyRewards?'<span class="nav-alert" aria-label="Novidade disponível"></span>':"") + (!featureUnlocked(s,key==="chat"?"connect":key)?'<small class="nav-lock">🔒</small>':"") +
+          '<span class="nav-label">'+esc(label)+'</span>' + (key==="transport"&&transitCount(s)?'<span class="count">'+transitCount(s)+'</span>':"") + (key==="mail"&&mailUnread?'<span class="count">'+mailUnread+'</span>':"") + (key==="stock"&&deliveryCount?'<span class="nav-unread" aria-label="'+deliveryCount+' novas entregas">+'+deliveryCount+'</span>':"")+(key==="profile"&&readyRewards?'<span class="nav-unread" aria-label="'+readyRewards+' missões">'+readyRewards+'</span>':"")+(key==="events"&&(readyEvents||newEvent)||key==="rewards"&&readyRewards?'<span class="nav-alert" aria-label="Novidade disponível"></span>':"") + (!featureUnlocked(s,key==="chat"?"connect":key)?'<small class="nav-lock">🔒</small>':"") +
           (key === "chat" && chatCount
             ? '<span class="count">' + chatCount + "</span>"
             : "") +
@@ -147,7 +146,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
     "</div>"
   );
 }
-export function sales(s) { return salesDesk(s)+(s.tutorialComplete?quotaPanel(s)+marketTicker():"")+(s.club?'<div class="panel auto-team"><b>Equipe de vendedores automática</b>'+btn(s.autoSales?"Pausar equipe":"Ativar equipe","auto-sales",'data-enabled="'+(!s.autoSales)+'"',"outline")+'</div>':""); }
+export function sales(s,extra="") { return salesDesk(s,s.tutorialComplete?quotaPanel(s)+marketTicker()+extra:"")+(s.club?'<div class="panel auto-team"><b>Equipe de vendedores automática</b>'+btn(s.autoSales?"Pausar equipe":"Ativar equipe","auto-sales",'data-enabled="'+(!s.autoSales)+'"',"outline")+'</div>':""); }
 export function chats(s, selected, tab = "messages",compactMode=false) {
   if (tab !== "messages") return socialBrowser(s, tab);
   let list = s.chat,
@@ -241,8 +240,8 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
   const groupOf=c=>groupCategory(c);
   const stockGroups=groups.filter(([k])=>k==="all"||s.inventory.some(u=>groupOf(getItem(u.modelId))===k)||k==="favorites");
   const active=stock?(tab.split(":")[1]||"all"):tab;
-  let top=head(stock?"Minha Garagem":"Mercado de veículos",stock?"Organize os seus veículos, manutenção e transporte.":"Explore todos os canais e descubra seu próximo carro.")+
-    '<div class="tabs category-tabs">'+(stock?stockGroups:groups).map(([id,label])=>btn(stock&&id==="regular"?"Convencionais":label,"market-tab",'data-tab="'+(stock?"stock:"+id:id)+'"',active===id?"active":"ghost")).join("")+'</div>';
+  let top=head(stock?"Garagem":"Mercado de veículos",stock?"Organize os seus veículos, manutenção e transporte.":"Explore todos os canais e descubra seu próximo carro.")+
+    '<div class="tabs category-tabs">'+(stock?stockGroups.filter(([id])=>id!=="favorites"):groups).map(([id,label])=>btn(stock&&id==="regular"?"Convencionais":label,"market-tab",'data-tab="'+(stock?"stock:"+id:id)+'"',active===id?"active":"ghost")).join("")+'</div>';
   if (stock) {
     const inventory = sortVehicles(s.inventory.filter(u=>(!favoritesOnly&&active!=="favorites" || isFavorite(s,u.modelId))&& (["all","favorites"].includes(active)||groupOf(getItem(u.modelId))===active)&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId)).sort(active==="all"?(a,b)=>groups.findIndex(x=>x[0]===groupOf(getItem(a.modelId)))-groups.findIndex(x=>x[0]===groupOf(getItem(b.modelId))):()=>0);
     const result=active==="all"?listPage(inventory,1,stockSize*page):listPage(inventory,page,stockSize),reserved=reservedSlots(s);
@@ -259,9 +258,9 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
   let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>eventOnly(c)||!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="favorites"?isFavorite(s,c.id):tab==="all"||tab==="upcoming"&&releaseAt(c)>Date.now()||groupOf(c)===tab);
   if(f.requestMode)data=cars.filter(c=>!variantHidden(c)&&!variantLocked(c)&&!eventOnly(c)&&marketListed(c)&&!purchaseBlock(c,s)&&filtersMatch(c,f));
   if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
-  data=sortVehicles(data.filter(c=>filtersMatch(c,f)||!f.requestMode&&variantsOf(c,cars).some(v=>!variantHidden(v)&&!variantLocked(v)&&!v.variantListed&&filtersMatch(v,f))),f.sort);
-  if(!f.requestMode&&tab!=="favorites"&&tab!=="upcoming")data=collapseColorCards(data);if(tab==="all")data.sort((a,b)=>groups.findIndex(x=>x[0]===groupOf(a))-groups.findIndex(x=>x[0]===groupOf(b)));
-  const result=tab==="all"?listPage(data,1,pageSize*page):listPage(data,page,pageSize),count=result.count,visible=result.rows;
+  data=sortVehicles(data.filter(c=>filtersMatch(c,f)||!f.requestMode&&variantsOf(c,cars).some(v=>!variantHidden(v)&&!variantLocked(v)&&!v.variantListed&&filtersMatch(v,f))),f.sort||"price-asc");
+  if(!f.requestMode&&tab!=="favorites"&&tab!=="upcoming")data=sortVehicles(collapseColorCards(data),f.sort||"price-asc");
+  const result=listPage(data,1,pageSize*page),count=result.count,visible=result.rows;
   let benefits="";
   if (tab === "pass")
     benefits +=
@@ -287,12 +286,12 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
       "</div>";
   return (
     top + (benefits?disclosure("market-benefits:"+tab,"Benefícios e informações",benefits):"")+
-    (f.requestMode?'<div class="client-filter-banner"><b>Modelos compatíveis com o cliente</b><span>Requisitos e faixa de preço aplicados.</span>'+btn("Limpar busca","clear-filters",'data-scope="market"',"outline small")+'</div>':"")+filtersPanel("market",f)+'<div class="vehicle-list-tools" data-list-start="market">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
+    (f.requestMode?'<div class="client-filter-banner"><b>Modelos compatíveis com o cliente</b><span>Requisitos e faixa de preço aplicados.</span>'+btn("Limpar busca","clear-filters",'data-scope="market"',"outline small")+'</div>':"")+filtersPanel("market",{...f,sort:f.sort||"price-asc"})+'<div class="vehicle-list-tools" data-list-start="market">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
     count + ' veículos</span></div><div class="car-grid vehicle-flip-grid">' +
-    visible.map((c,i)=>groupHeader(visible,i,groupOf,groups)+marketVehicleCard(c,s)).join("") +
+    visible.map(c=>marketVehicleCard(c,s)).join("") +
     "</div>" +
     (count
-      ? (tab==="all"&&visible.length<count?btn("Carregar mais veículos","market-more",'data-page="'+(page+1)+'"',"outline load-more-catalog"):listPager(result,"market-page"))
+      ? (visible.length<count?btn("Carregar mais veículos","market-more",'data-page="'+(page+1)+'"',"outline load-more-catalog"):listPager(result,"market-page"))
       : empty(
           "Nenhum modelo encontrado",
           "Altere os filtros para ver mais veículos.",
@@ -349,11 +348,11 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
         ))
   );
 }
-export function store(s, tab) {
+export function store(s, tab, garage=false) {
   const tabs = [
     ["summary", "Visão geral"],
     ["staff", "Funcionários"],
-    ["bills", "Contas a pagar"],
+    ...(!s.tutorialComplete||garage?[["bills","Contas a pagar"]]:[]),
     ["ledger", "Extrato"],
   ];
   let top =
@@ -379,36 +378,13 @@ export function store(s, tab) {
       )
       .join("") +
     "</div>";
-  if (tab === "staff")
-    return (
-      top +
-      '<div class="feature-grid">' +
-      staffCatalog
-        .map(
-          (f) =>
-            '<article class="panel employee"><div class="employee-icon">◉</div><h2>' +
-            f.name +
-            "</h2><p>" +
-            f.desc +
-            '</p><div class="split"><span>Contratação</span><b>' +
-            BRL(f.fee) +
-            '</b></div><div class="split"><span>Salário diário</span><b>' +
-            BRL(f.wage) +
-            "</b></div>" +
-            btn(
-              s.staff.includes(f.id) ? "Demitir" : "Contratar",
-              "staff",
-              'data-id="' + f.id + '"',
-              s.staff.includes(f.id) ? "outline" : "primary",
-            ) +
-            "</article>",
-        )
-        .join("") +
-      "</div>"
-    );
+  if(tab==="staff"){const level=careerLevel(s);return top+Object.entries(STAFF_GROUPS).map(([key,label])=>{
+    const hired=s.staff.filter(id=>staffRole(id)?.group===key).length;
+    return '<h2 class="section-title">'+label+' · '+hired+' / '+staffLimit(level,key)+'</h2><div class="feature-grid staff-grid">'+staffCatalog.filter(f=>staffRole(f.id)?.group===key).map(f=>{const active=s.staff.includes(f.id),blocked=staffHireBlock(s,f.id,level),h=staffHappiness(s,f.id),w=staffWage(s,f.id),state=h>=75?"Muito feliz":h>=45?"Satisfeito":"Insatisfeito";return '<article class="panel employee"><div class="employee-icon">'+({care:"⚙",sales:"↗",management:"▤"}[key])+'</div><h2>'+esc(f.name)+'</h2><p>'+esc(f.desc)+'</p><div class="split"><span>Contratação</span><b>'+BRL(f.fee)+'</b></div><div class="split"><span>Salário / dia</span><b>'+BRL(w)+'</b></div>'+(active?'<div class="staff-happiness"><b>'+state+' · '+h+'%</b>'+progress(h,100)+'<small>Produtividade '+Math.round(staffEfficiency(s,f.id)*100)+'%</small></div><form class="empire-form" data-empire-op="staffWage"><input type="hidden" name="id" value="'+f.id+'"><label>Reajustar salário (R$)<input name="wage" type="number" min="'+Math.ceil(f.wage*.5)+'" max="'+f.wage*3+'" value="'+w+'" required></label><button class="btn primary" type="submit">Salvar salário</button></form>':blocked?'<p class="muted">🔒 '+esc(blocked)+'</p>':"")+btn(active?"Demitir":"Contratar","staff",'data-id="'+f.id+'" '+(!active&&blocked?"disabled":""),active?"outline":"primary")+'</article>';}).join("")+'</div>';
+  }).join("");}
   if (tab === "bills")
     return (
-      top +
+      (garage?head("Contas a pagar","Despesas da sua garagem e da concessionária."):top) +
       '<div class="panel bill-summary"><div><div class="eyebrow">TOTAL PENDENTE</div><h1>' +
       BRL(s.bills) +
       "</h1><p>Despesas são geradas diariamente.</p></div>" +
@@ -767,7 +743,7 @@ export function profile(s, user, tab, category) {
     BRL(worth(s)) +
     "</h2><p>Patrimônio estimado</p>" +
     btn("✎ Editar nome da loja", "rename", "", "outline")+btn("✎ Avatar e região","edit-pilot","","outline")+btn("Ver Garagem 3D","nav",'data-page="garage"',"outline") +
-    '</div></div><div class="profile-medals">'+(s.empire?.medals||[]).map(m=>'<span>🏅 '+esc(m)+'</span>').join("")+'</div><div class="stat-grid">' +
+    '</div></div><div class="profile-medals"><h2>Conquistas e troféus</h2>'+(s.empire?.medals||[]).map(m=>'<span class="trophy-card">'+trophyArt(trophyTier(m))+'<b>'+esc(m==="Magnata Gold"?"Magnata Prata":m==="Magnata Black"?"Magnata Ouro":m)+'</b></span>').join("")+'</div><div class="stat-grid">' +
     stat("Vendas", s.sales, "Negócios concluídos") +
     stat("Compras", s.purchases, "Veículos adquiridos") +
     stat("Coleção", s.collection.length, "Itens de luxo") +

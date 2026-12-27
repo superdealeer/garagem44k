@@ -23,7 +23,7 @@ export function advanceTransport(s,now=Date.now()){
  for(const t of s.transportTrips){
   if(!t.delivered&&t.arrival<=now){
    for(const x of t.cargo){
-    if(!s.inventory.some(u=>u.id===x.unit.id)){s.inventory.push({...x.unit,acquired:t.arrival,wearAt:t.arrival});count++;}
+    if(!s.inventory.some(u=>u.id===x.unit.id)){s.inventory.push({...x.unit,acquired:t.arrival,wearAt:t.arrival});(s.deliveryUnread??=[]).push(x.unit.id);count++;}
     s.transportHistory.unshift({id:x.unit.id,modelId:x.unit.modelId,at:t.arrival,source:x.source,fee:x.fee});
    }
    t.delivered=true;

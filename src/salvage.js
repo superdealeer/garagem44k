@@ -1,0 +1,30 @@
+// Restauro em seis fases com base congelada e orçamento inteiro de até 75%.
+import {regularCars,getItem} from "./catalog.js";
+import {requiredLevel,auctionNPCAllowed} from "./season.js";
+import {careerLevel} from "./progression.js";
+const H=3600000;
+export const SALVAGE_PHASES=[["shell","Compra da carcaça"],["parts","Compra e chegada das peças"],["assembly","Montagem"],["paint","Polimento e pintura"],["docs","Documentação e vistoria"],["delivery","Transporte à garagem"]];
+const cumulative=[5,35,50,60,68,75],timeShares=[.05,.32,.26,.17,.12,.08];
+const hash=v=>{let h=2166136261;for(const ch of String(v))h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0;};
+export function salvageBudget(base){const amounts=cumulative.map(p=>Math.floor(base*p/100));return amounts.map((n,i)=>n-(amounts[i-1]||0));}
+export function salvageDuration(c){return Math.round((24+144*Math.max(0,Math.min(1,(requiredLevel(c)-1)/29)))*H);}
+export function salvageEligible(c,s,now){return !!c&&regularCars.some(x=>x.id===c.id)&&c.year<=2015&&requiredLevel(c)<=careerLevel(s)&&auctionNPCAllowed(c,now)&&!c.variantOf;}
+export function salvageOffers(s,now=Date.now(),settings={}){
+ const level=careerLevel(s),slot=Math.floor(now/(4*H)),pool=regularCars.filter(c=>salvageEligible(c,s,now)).sort((a,b)=>requiredLevel(a)-requiredLevel(b)||a.price-b.price);
+ const pinned=(settings.models||[]).map(x=>getItem(x)).filter(c=>salvageEligible(c,s,now));
+ const band=pool.filter(c=>requiredLevel(c)>=Math.max(1,level-8));const fallback=band.length?band:pool;
+ const rotated=fallback.length?Array.from({length:fallback.length},(_,i)=>fallback[(hash(slot)+i)%fallback.length]):[];
+ return [...new Map([...pinned,...rotated].map(c=>[c.id,c])).values()].slice(0,4).map(c=>{const base=c.basePrice||c.price,duration=salvageDuration(c);return {id:slot+":"+c.id,modelId:c.id,base,cost:salvageBudget(base)[0],parts:10,duration};});
+}
+export function newSalvage(offer,id,now){return {...offer,id,offer:offer.id,phase:0,missing:10,phaseAt:now+Math.round(offer.duration*timeShares[0]),createdAt:now,restorationVersion:2};}
+export function migrateSalvage(v,now){if(v.restorationVersion===2)return v;const c=getItem(v.modelId);const base=v.base||c?.basePrice||c?.price||v.cost;const phase=v.missing?0:v.polished?3:2;return {...v,base,duration:salvageDuration(c||{price:base}),phase,phaseAt:Math.max(now,v.repairAt||0),createdAt:now,restorationVersion:2,legacy:true};}
+export function salvageNextCost(v){const plan=salvageBudget(v.base);const next=v.phase+1;if(next===1){const completed=10-v.missing;return Math.max(0,Math.min(Math.floor(v.base*.75)-v.cost,Math.floor(plan[1]*(completed+1)/10)-Math.floor(plan[1]*completed/10)));}return Math.max(0,Math.min(Math.floor(v.base*.75)-v.cost,plan[next]||0));}
+export function salvageStep(v,now,charge){
+ if(v.phaseAt>now)throw Error("Aguarde a conclusão da etapa atual.");
+ if(v.phase>=5)throw Error("O transporte já está em andamento.");
+ const cost=salvageNextCost(v);charge(cost);v.cost+=cost;
+ if(v.phase===0&&v.missing>0){v.missing--;if(v.missing>0)return;}
+ v.phase++;v.phaseAt=now+Math.round(v.duration*timeShares[v.phase]);return v;
+}
+export function completeSalvage(s,now){const e=s.empire;if(!e?.salvage)return 0;let count=0;e.salvage=e.salvage.map(v=>migrateSalvage(v,now));
+ e.salvage=e.salvage.filter(v=>{if(v.phase!==5||v.phaseAt>now||s.inventory.length>=s.capacity)return true;if(!s.inventory.some(u=>u.id==="restore-"+v.id)){s.inventory.push({id:"restore-"+v.id,modelId:v.modelId,cost:v.cost,condition:100,cleanliness:100,tuning:[],acquired:v.phaseAt,wearAt:v.phaseAt,color:getItem(v.modelId)?.color||"original"});(s.deliveryUnread??=[]).push("restore-"+v.id);count++;}return false;});return count;}

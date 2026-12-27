@@ -33,7 +33,7 @@ const rewardLookup=(id,kind)=>eventRewardLookup(id,kind)&&(kind!=="car"||!eventO
 const canonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const notBanned=r=>{if(r?.banned)throw Error("Conta suspensa.");};
 function prepare(s,w,now){
-  applyCatalog(now,w.catalog||{},true);s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.missionRewards=w.missionRewards||{};E.migrate(s,now);updateEventBaselines(s,now);reservations(s);return s;
+  applyCatalog(now,w.catalog||{},true);s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.missionRewards=w.missionRewards||{};s.salvageSettings=w.theme?.content?.salvage||{};E.migrate(s,now);updateEventBaselines(s,now);reservations(s);return s;
 }
 class FirebaseStore {
  mode="firebase-spark";user=null;role=null;world={};state=null;online=false;configured=false;

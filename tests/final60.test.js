@@ -21,10 +21,10 @@ test("6.0: fila limitada, carga em duas unidades, direitos de pacote preservados
  let steps=0;while(s.transportTrips.length&&steps++<100)advanceTransport(s,s.transportTrips.at(-1).returnAt);assert.equal(inTransit(s).length,0);assert(s.passGrants.every(id=>s.inventory.some(u=>u.modelId===id)));
 });
 test("6.0: restauração 75%, filtros e parcelas configuráveis",()=>{
- const s=game(),now=Date.now(),api={...E,ensureQuota,noteBuy,noteSale};const offer=salvageOffers(now)[0],c=getItem(offer.modelId);assert(c.year<=2015);
+ const s=game(),now=Date.now(),api={...E,ensureQuota,noteBuy,noteSale};const offer=salvageOffers(s,now)[0],c=getItem(offer.modelId);assert(c.year<=2015);
  empireCommand(s,{op:"salvage",id:offer.id},api,now);const x=s.empire.salvage[0];assert.equal(x.missing,10);
- for(let i=0;i<10;i++)empireCommand(s,{op:"part",id:x.id},api,now);empireCommand(s,{op:"polish",id:x.id},api,now);empireCommand(s,{op:"restore",id:x.id},api,now+6*60000);
- const u=s.inventory.at(-1);assert.equal(u.modelId,c.id);assert(Math.abs(u.cost-c.price*.75)<=10);
+ for(let i=0;i<10;i++)empireCommand(s,{op:"salvageStep",id:x.id},api,x.phaseAt);while(x.phase<5)empireCommand(s,{op:"salvageStep",id:x.id},api,x.phaseAt);advanceEmpire(s,x.phaseAt);
+ const u=s.inventory.at(-1);assert.equal(u.modelId,c.id);assert(u.cost===Math.floor(offer.base*.75));
  empireCommand(s,{op:"financeConfig",enabled:true,maxPercent:60,installments:14},api,now);assert.equal(financeConfig(s).installments,14);assert.equal(financeQuote({defaultRisk:0},100000,40,14).count,14);
  assert(taxValue(s)>0);assert.equal(leagueLabel(0),"Bronze V");assert.equal(leagueLabel(7500),"Diamante");
  const expo=nextExhibition(now);assert.equal(expo.end-expo.start,30*60000);assert.equal(expo.start-expo.cut,15*60000);

@@ -112,19 +112,20 @@ try:
         b.reload(wait_until='domcontentloaded')
         b.locator('main.content').wait_for(timeout=60000)
         b.locator('button.mobile-menu').tap()
-        b.locator('.sidebar [data-page=rewards]').tap()
+        b.locator('.sidebar [data-page=profile]').tap()
+        b.locator('[data-action=profile-tab][data-tab=rewards]').tap()
         b.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);storage.command=(cmd,args)=>cmd==='sync'?new Promise(resolve=>{window.__releaseSync=()=>resolve(original(cmd,args));}):original(cmd,args);window.dispatchEvent(new Event('online'));}""")
         b.wait_for_function("typeof window.__releaseSync==='function'",timeout=10000)
-        b.locator('#panel-root [data-op=collectAll]').tap()
+        b.locator('#app [data-op=collectAll]').tap()
         b.wait_for_function("""async()=>{const {storage}=await import('./src/storage.js');return [1,2,3,4,5].every(i=>storage.state?.claimed.includes('f'+i));}""",timeout=60000)
         b.evaluate('window.__releaseSync()')
-        b.locator('#panel-root [data-action=close-panel]').tap()
+        b.locator('[data-action=profile-tab][data-tab=overview]').tap()
         # Painéis não substituem a tela que estava aberta.
-        a.locator('.sidebar [data-page=rewards]').click()
-        a.locator('#panel-root .mission-board').wait_for()
-        assert a.locator('#app .workspace').get_attribute('data-screen')=='sales'
-        a.locator('#panel-root [data-action=close-panel]').click()
-        assert a.locator('#panel-root .floating-panel').count()==0
+        a.locator('.sidebar [data-page=profile]').click()
+        a.locator('[data-action=profile-tab][data-tab=rewards]').click()
+        a.locator('#app .mission-board').wait_for()
+        assert a.locator('#app .workspace').get_attribute('data-screen')=='profile'
+        a.locator('[data-action=profile-tab][data-tab=overview]').click()
         a.locator('.sidebar [data-page=club]').click()
         a.locator('#panel-root .floating-panel[data-screen=club]').wait_for()
         a.keyboard.press('Escape')

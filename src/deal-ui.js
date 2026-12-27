@@ -1,3 +1,4 @@
+import {brandArt} from "./brand-art.js";
 import {financeConfig} from "./final-2026.js";
 import {careerLevel} from "./progression.js";
 import {launchBanner} from "./launch-ui.js";
@@ -13,7 +14,7 @@ const signed = n => (n>0?"+":"")+n+"%";
 const tone = n=>n>=75?"high":n>=45?"medium":"low";
 const profileTag = p=>'<span class="deal-profile-tag">'+esc(profileFor(p).title)+'</span>';
 const criterion = (symbol,text)=>'<li><span aria-hidden="true">'+symbol+'</span><b>'+esc(text)+'</b></li>';
-export function salesDesk(s) {
+export function salesDesk(s,above="") {
   const bulk=s.tutorialComplete&&s.empire?.bulk&&!s.empire.bulk.dismissed&&s.sales%3===0?s.empire.bulk:null;
   const p=s.proposals[0],car=p&&getItem(p.modelId),units=p?compatibleUnits(s,p):[];
   let body="";
@@ -37,11 +38,11 @@ export function salesDesk(s) {
     const risk=Number(p.defaultRisk||0);
     const riskLabel=risk===0?"Confiável":risk<=5?"Risco baixo":risk<=9?"Atenção":"Risco alto";
     const exact=desired?units.filter(v=>v.modelId===desired.id).length:0;
-    const preference=sell&&p.desiredBrand?'<section class="request-preference brand-preference" data-preferred-brand="'+esc(p.desiredBrand)+'"><div class="preference-top"><span class="request-label">Marca favorita</span><b class="preference-bonus">+'+p.brandBonus+'% na oferta</b></div><strong class="brand-preference-name">'+esc(p.desiredBrand)+'</strong><small>Qualquer modelo compatível da marca recebe o bônus.</small></section>':sell&&desired?'<section class="request-preference" data-preferred-model="'+esc(desired.id)+'"><div class="preference-top"><span class="request-label">Modelo favorito</span><b class="preference-bonus">+'+modelBonusPercent(p,desired.id)+'% na oferta</b></div><div class="preference-art">'+img(desired)+'</div><div class="preference-bottom"><div><strong>'+esc(desired.brand+' '+desired.model)+'</strong><small class="'+(exact?'positive':'muted')+'">'+(exact?exact+' disponível(is) no estoque':'Bônus opcional · sem exemplar disponível')+'</small></div>'+btn("Ficha","detail",'data-id="'+esc(desired.id)+'"',"outline small")+'</div></section>':"";
+    const preference=sell&&p.desiredBrand?'<section class="request-preference brand-preference" data-preferred-brand="'+esc(p.desiredBrand)+'"><div class="preference-top"><span class="request-label">Marca favorita</span><b class="preference-bonus">+'+p.brandBonus+'% na oferta</b></div><div class="brand-preference-visual">'+brandArt(p.desiredBrand)+'<strong class="brand-preference-name">'+esc(p.desiredBrand)+'</strong></div><small>Qualquer modelo compatível da marca recebe o bônus.</small></section>':sell&&desired?'<section class="request-preference" data-preferred-model="'+esc(desired.id)+'"><div class="preference-top"><span class="request-label">Modelo favorito</span><b class="preference-bonus">+'+modelBonusPercent(p,desired.id)+'% na oferta</b></div><div class="preference-art">'+img(desired)+'</div><div class="preference-bottom"><div><strong>'+esc(desired.brand+' '+desired.model)+'</strong><small class="'+(exact?'positive':'muted')+'">'+(exact?exact+' disponível(is) no estoque':'Bônus opcional · sem exemplar disponível')+'</small></div>'+btn("Ficha","detail",'data-id="'+esc(desired.id)+'"',"outline small")+'</div></section>':"";
     body='<div class="sales-swipe-wrap"><div class="swipe-stage"><div class="swipe-ghost"></div>'+
       '<article class="swipe-card client-request-card" id="swipe-card" data-id="'+esc(p.id)+'" tabindex="0" aria-label="Arraste para a esquerda para dispensar, direita para atender.">'+
       '<div class="swipe-stamp" id="swipe-stamp"></div><div class="request-head">'+avatar(p.name)+
-      '<div class="request-name"><span class="eyebrow">'+(sell?"CLIENTE · QUER COMPRAR":"CLIENTE · QUER VENDER")+'</span><h2>'+esc(p.name)+'</h2></div>'+profileTag(p)+'<small class="proposal-clock">'+(sell?"Procura":"Oferta")+' acaba em <span data-countdown="'+p.expiresAt+'"></span></small>'+(s.lastDiscarded&&(s.club||s.undoDay!==new Date().toISOString().slice(0,10))?btn("↶ Voltar","undo","","outline small"):"")+'</div>'+
+      '<div class="request-name"><span class="eyebrow">'+(sell?"CLIENTE · QUER COMPRAR":"CLIENTE · QUER VENDER")+'</span><h2>'+esc(p.name)+'</h2></div>'+'<div class="request-profile-actions">'+profileTag(p)+(s.lastDiscarded&&(s.club||s.undoDay!==new Date().toISOString().slice(0,10))?btn("↶ Voltar","undo","","outline small"):"")+'</div><small class="proposal-clock">'+(sell?"Procura":"Oferta")+' acaba em <span data-countdown="'+p.expiresAt+'"></span></small></div>'+
       '<section class="request-main"><div class="request-criteria"><div class="request-label">'+(sell?"O que o cliente procura":"Veículo oferecido")+'</div><ul>'+reqs+'</ul>'+(sell?'<div class="request-find">'+btn("⌕ Encontrar modelo","find-request",'data-id="'+esc(p.id)+'"',"primary small")+'</div>':"")+
       (p.wantsFinance?'<p class="request-trade">Cliente gostaria de financiamento.</p>':"")+(p.tradeId?'<p class="request-trade">Aceita troca: '+esc(getItem(p.tradeId).model)+' · '+compact(p.tradeValue)+'</p>':'')+'</div>'+
       (sell?preference:'<div class="request-vehicle">'+compactImg(car)+'</div>')+'</section>'+
@@ -50,7 +51,7 @@ export function salesDesk(s) {
       '<div class="deal-swipe-controls"><button class="btn outline dismiss-deal" data-action="reject" data-id="'+esc(p.id)+'" aria-label="Dispensar cliente"><span aria-hidden="true">×</span> Dispensar</button><span>Arraste para decidir</span><button class="btn primary attend-deal" data-action="accept" data-id="'+esc(p.id)+'" '+(sell&&!units.length?'disabled':'')+' aria-label="Atender cliente"><span aria-hidden="true">✓</span> Atender</button></div></div>';
   } else body=empty("Sem propostas","Atualize a fila para encontrar clientes.",btn("Buscar clientes","refresh-proposals","","primary"));
   return head("Central de vendas","",btn("Novas propostas","refresh-proposals","","outline"))+
-    '<div class="sales-stage">'+(s.tutorialComplete?launchBanner(s):'')+'<section class="sales-goal"><div><div class="goal-label"><b>Meta de 50 vendas</b><span>'+num(Math.min(s.sales,50))+' / 50</span></div>'+progress(s.sales,50)+'</div>'+
+    '<div class="sales-stage">'+above+(s.tutorialComplete?launchBanner(s):'')+'<section class="sales-goal"><div><div class="goal-label"><b>Meta de 50 vendas</b><span>'+num(Math.min(s.sales,50))+' / 50</span></div>'+progress(s.sales,50)+'</div>'+
     ""+'</section>'+
     '<div class="sales-queue"><span>'+s.proposals.length+' propostas na fila</span><button class="text-button" data-action="nav" data-page="chat">Conversas abertas ('+s.chat.filter(c=>c.status==="open").length+')</button></div>'+
     body+'<div class="sales-kpis"><div><small>Patrimônio</small><b>'+compact(worth(s))+'</b></div><div><small>Lucro acumulado</small><b>'+compact(s.profit)+'</b></div><div><small>Estoque</small><b>'+s.inventory.length+' / '+s.capacity+'</b></div></div></div>';

@@ -1,3 +1,5 @@
+import {staffHireBlock,staffWage,staffEfficiency,salesTeam,staffSalePrice} from "./staff-management.js";
+import {completeSalvage} from "./salvage.js";
 import {segmentOf,transmissionOf,accelerationSeconds} from "./vehicle-traits.js";
 import {eventOnly,processAdminEvents} from "./admin-events.js";
 import {empireState,advanceEmpire,empireNet,availableUnit,noteSpecialty,createReceivable,staffActive,staffAllows,staffCanHandle,historyFor,addExpense,localMail,financeQuote} from "./empire.js";
@@ -48,9 +50,9 @@ const requireFunds = (s, amount) => {
     throw Error("Saldo insuficiente para esta operação.");
 };
 export const reservedSlots = (s) =>
-  s.auctions?.filter(
+  (s.auctions?.filter(
     (a) => !a.settled && (a.seller === "player" || a.leader === "player"),
-  ).length + (s.sharedReservations?.length||0) + transitCount(s) || 0;
+  ).length||0) + (s.sharedReservations?.length||0) + transitCount(s) + (s.empire?.salvage?.length||0) || 0;
 const requireSpace = (s) => {
   if (s.inventory.length + reservedSlots(s) >= s.capacity)
     throw Error("Estoque lotado. Venda um veículo ou amplie sua loja.");
@@ -499,6 +501,7 @@ export function chatMessage(s, id, text) {
 export function hire(s, id) {
   const staff = staffCatalog.find((x) => x.id === id);
   if (!staff || s.staff.includes(id)) throw Error("Funcionário indisponível.");
+  const blocked=staffHireBlock(s,id,careerLevel(s));if(blocked)throw Error(blocked);
   requireFunds(s, staff.fee);
   s.cash -= staff.fee;
   s.staff.push(id);
@@ -506,6 +509,7 @@ export function hire(s, id) {
 }
 export function fire(s, id) {
   s.staff = s.staff.filter((x) => x !== id);
+  if(s.empire?.staffPaused)s.empire.staffPaused=s.empire.staffPaused.filter(x=>x!==id);
 }
 export function payBills(s) {
   if (s.bills <= 0) throw Error("Não há contas pendentes.");
@@ -529,7 +533,7 @@ export function repair(s, id) {
   if (u.condition >= 100) throw Error("Veículo em perfeitas condições.");
   const fee = money(
     ((getItem(u.modelId).price * (100 - u.condition)) / 100) *
-      (staffActive(s,"mechanic") ? 0.1 : 0.18)*(1-Math.min(.65,(techBonus(s,"repair")+(staffActive(s,"detailer")?10:0))/100)),
+      (.18-.08*Math.min(1.5,staffEfficiency(s,"mechanic")))*(1-Math.min(.65,(techBonus(s,"repair")+10*staffEfficiency(s,"detailer"))/100)),
   );
   requireFunds(s, fee);
   s.cash -= fee;
@@ -825,10 +829,10 @@ export function tick(s, now = Date.now(), force = false) {
       (1200 +
         s.level * 300 +
         s.staff.reduce(
-          (n, id) => n + (staffCatalog.find((a) => a.id === id)?.wage || 0),
+          (n, id) => n + staffWage(s,id),
           0,
         )) *
-        (staffActive(s,"legal") ? 0.8 : 1),
+        (1-Math.min(.35,.2*staffEfficiency(s,"legal"))),
     );
   }
   if (now - s.weekStart >= 7 * 86400000) {
@@ -897,11 +901,11 @@ export function tick(s, now = Date.now(), force = false) {
   }
   s.news = s.news.slice(0, 30);
   if (
-    (s.quotaSales||0)+s.auctions.filter(a=>!a.settled&&a.seller==="player").length+(s.sharedReservations||[]).filter(r=>["listing","offerVehicle"].includes(r.kind)).length<(s.vip?25:20) && staffActive(s,"seller") &&
+    (s.quotaSales||0)+s.auctions.filter(a=>!a.settled&&a.seller==="player").length+(s.sharedReservations||[]).filter(r=>["listing","offerVehicle"].includes(r.kind)).length<(s.vip?25:20) && salesTeam(s).length &&
     s.inventory.length &&
-    Math.random() < 0.12
+    Math.random() < Math.min(.4,salesTeam(s).reduce((n,id)=>n+.12*staffEfficiency(s,id),0))
   ) {
-    const candidate=s.inventory.filter(v=>availableUnit(v)&&staffCanHandle(s,v)&&!s.chat.some(c=>c.status==="open"&&c.unitId===v.id)).map(u=>({u,p:money(getItem(u.modelId).price*rand(.95,1.11)*u.condition/100)})).find(({u,p})=>staffAllows(s,u,p));
+    const candidate=s.inventory.filter(v=>availableUnit(v)&&staffCanHandle(s,v)&&!s.chat.some(c=>c.status==="open"&&c.unitId===v.id)).map(u=>({u,p:staffSalePrice(s,salesTeam(s).sort((a,b)=>staffEfficiency(s,b)-staffEfficiency(s,a))[0],getItem(u.modelId).price,u.condition,Math.random())})).find(({u,p})=>staffAllows(s,u,p));
     if (candidate) {
       const {u,p}=candidate;
       removeUnit(s, u.id);noteSpecialty(s,getItem(u.modelId));
@@ -933,7 +937,7 @@ export function migrate(s,now=Date.now()) {
       const c=regularCars[i%regularCars.length];s.rivals.push({id:r.id,league:0,name:r.name,owner:r.name,cash:150000,score:0,revenue:0,profit:0,defaults:0,sales:0,purchases:0,stock:1,garage:[{modelId:c.id,cost:money(c.price*.9)}],level:1,style:["prudente","agressivo","premium","econômico","urgente"][i%5],activity:"Procurando oportunidades"});count[r.league]++;
     }
   }
-  empireState(s,now);refreshLimits(s,now);vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);updateEventBaselines(s,now);s.version=VERSION;grantPassCars(s,now);grantLaunchRewards(s,now);ensureSpecialAuctions(s,now);return s;
+  empireState(s,now);completeSalvage(s,now);refreshLimits(s,now);vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);updateEventBaselines(s,now);s.version=VERSION;grantPassCars(s,now);grantLaunchRewards(s,now);ensureSpecialAuctions(s,now);return s;
 }
 export function grantPassCars(s,now=Date.now()){
   refreshLimits(s,now);let count=0;

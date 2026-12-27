@@ -14,7 +14,7 @@ test("4.2: filtros nas três páginas são fechados por padrão, com contagem e 
   assert.match(h,/2 ativos/);assert.match(h,/Aplicar filtros/);assert.match(h,/name="query"/);
   assert.match(h,/name="maxPrice"/);
  }
- assert.deepEqual(readFilters({query:"  Uno ",sort:"year-price",minPrice:"-1",unknown:"foo"}),{query:"Uno"});
+ assert.deepEqual(readFilters({query:"  Uno ",sort:"year-price",minPrice:"-1",unknown:"foo"}),{query:"Uno",sort:"year-price"});
  assert.equal(filterCount({sort:"price-desc",brand:"Fiat"}),2);
 });
 test("4.2: paginação compacta não perde itens e ajusta página inválida",()=>{

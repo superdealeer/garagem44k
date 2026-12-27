@@ -513,3 +513,6 @@ Ver [ATUALIZACAO-5.2.md](ATUALIZACAO-5.2.md).
 
 ## 6.1.0 — Mega Patch (26/12/2026)
 Veja [ATUALIZACAO-6.1.md](ATUALIZACAO-6.1.md) para as mudanças, regras de equipe, classificações e calendário dos 28 novos veículos.
+
+## 6.2 — 27/12/2026
+Oficina & Império: novos hubs de navegação, alertas de entregas e missões, restauração em seis fases, salários e felicidade, emblemas e troféus, mercado crescente com scroll incremental, banners e conteúdo do Studio. Veja [ATUALIZACAO-6.2.md](ATUALIZACAO-6.2.md).

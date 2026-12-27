@@ -16,8 +16,8 @@ export const FILTER_KEYS=["query","brand","category","category2","collection","f
 export const filterCount=f=>FILTER_KEYS.filter(k=>!["requestMode","requestCategory"].includes(k)&&String(f[k]??"").trim()&&(k!=="sort"||f[k]!=="year-price")).length;
 export function readFilters(values){
  const out={};
- for(const key of FILTER_KEYS){const v=String(values[key]??"").trim();if(!v||key==="sort"&&v==="year-price")continue;
- if(key==="sort"&&!["year-desc","price-asc","price-desc"].includes(v))continue;
+ for(const key of FILTER_KEYS){const v=String(values[key]??"").trim();if(!v)continue;
+ if(key==="sort"&&!["year-price","year-desc","price-asc","price-desc"].includes(v))continue;
  if(["minYear","maxYear","minPrice","maxPrice","minPower","maxPower","maxAcceleration"].includes(key)&&(!Number.isFinite(Number(v))||Number(v)<0))continue;
  out[key]=v.slice(0,120);}
  return out;
