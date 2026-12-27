@@ -1,3 +1,5 @@
+import {career72,advance72,customer72,noteClient72,count72,SPECIALTIES72} from "./career72.js";
+import {stamp72,log72,historyValue72,transfer72} from "./identity72.js";
 import {settleBarn} from "./barn71.js";
 import {supplierPrice} from "./contracts71.js";
 import {advance70,trackSale70,loyalCustomer70,partnerBoost70,noteUnit70} from "./expansion70.js";
@@ -43,7 +45,7 @@ export const uid = () =>
   globalThis.crypto?.randomUUID?.() ||
   Date.now().toString(36) + Math.random().toString(36).slice(2);
 export const today = dayKey;
-const unit = (modelId, cost, condition = 100, color = "original") => ({
+const unit = (modelId, cost, condition = 100, color = "original") => stamp72({
   id: uid(),
   modelId,
   cost,
@@ -155,7 +157,7 @@ export function worth(s) {
   return (
     s.cash + (s.barn71?.lot?.status==="bidding"?s.barn71.lot.bid:0) +
     s.inventory.reduce(
-      (n, u) => n + vehicleValue(getItem(u.modelId),u.condition,u.tuning),
+      (n, u) => n + Math.round(vehicleValue(getItem(u.modelId),u.condition,u.tuning)*historyValue72(u)),
       0,
     ) +
     s.collection.reduce((n, c) => n + (getItem(c.modelId)?.price || 0), 0) +
@@ -190,7 +192,7 @@ export function buyCar(s, id, color="original") {
   requireFunds(s,cost);
   if(car.category==="Fragmentos")consumeFragments(s,car);
   s.cash-=cost;
-  const u=unit(id,cost,100,color);
+  const u=unit(id,cost,100,color);if(u.dossier72)u.dossier72.origin="Fornecedor";
   if(requiresDelivery(car))enqueueDelivery(s,u,car,{source:"Mercado especial",fee:freight});
   else s.inventory.push(u);
   s.purchases++; noteBuy(s,"physical",price>0?car:null);
@@ -224,13 +226,13 @@ export function proposal(s) {
   const n=s.proposalCounter=(s.proposalCounter||0)+1;
   const sell=n%10!==0;
   const accessible=regularCars.filter(c=>availableAt(c,s)&&(!s.tutorialComplete||!purchaseBlock(c,s)));
-  const pool=accessible.length?accessible:regularCars.filter(c=>c.season!==2&&c.season!==3&&auctionNPCAllowed(c));
-  const vehicle=sell&&stock.length&&n%3!==0?pick(stock.filter(u=>getItem(u.modelId))):null;
+  let pool=accessible.length?accessible:regularCars.filter(c=>c.season!==2&&c.season!==3&&auctionNPCAllowed(c));const focus=s.tutorialComplete&&n%4===0?SPECIALTIES72[s.career72?.focus]:null;if(focus&&pool.some(focus.match))pool=pool.filter(focus.match);
+  const vehicle=sell&&stock.length&&n%3!==0?pick(stock.filter(u=>getItem(u.modelId)&&(!focus||focus.match(getItem(u.modelId))))):null;
   const missing=pool.filter(c=>!stock.some(u=>u.modelId===c.id));const car=vehicle?getItem(vehicle.modelId):pick(missing.length?missing:pool);
   let style=Math.random()*100<techBonus(s,"client")?pick(["flexível","premium","urgente","colecionador"]):pick(["econômico","flexível","colecionador","urgente","prudente","agressivo","premium"]);
   const bands={"econômico":[.76,.92,13],"agressivo":[.72,.91,19],"prudente":[.92,1.07,5],"flexível":[1.01,1.14,2],"urgente":[1.10,1.30,4],"premium":[1.16,1.42,1],"colecionador":[1.18,1.55,0]};
   const vipEligible=c=>[c.category,c.collection,...(c.categories||[])].some(k=>/^(VIP|Supercoleção|Edição Limitada|Exclusivo de eventos|Competição|CarPass)$/i.test(k||""));if(sell&&s.tutorialComplete&&vipEligible(car)&&n%4===0)style="VIP";bands.VIP=[1.08,1.25,0];const band=bands[style];if(s.tutorialComplete){band[0]=Math.min(band[0],1.03);band[1]=Math.min(band[1],1.16);} const condition=vehicle?.condition||100;
-  let target=money((sell?vehicleValue(car,condition,vehicle?.tuning):car.price)*rand(sell?band[0]:.72,sell?band[1]:.95)*(vehicle?.history?.factor??1));
+  let target=money((sell?vehicleValue(car,condition,vehicle?.tuning)*historyValue72(vehicle,car):car.price)*rand(sell?band[0]:.72,sell?band[1]:.95)*(vehicle?.history?.factor??1));
   const jackpot=sell&&s.tutorialComplete&&Math.random()<.025;if(jackpot)target=money((car.editableBasePrice??car.basePrice??car.price)*rand(12,16));
   const ceiling=jackpot?money((car.editableBasePrice??car.basePrice??car.price)*16):money(target*rand(1.08,1.32)),floor=money(target*rand(.84,.98));
   const trade=sell&&[2,5,8].includes(n%10)?(pick(pool.filter(c=>c.price<target*.65))||[...pool].sort((a,b)=>a.price-b.price)[0]):null;
@@ -275,7 +277,7 @@ export function proposal(s) {
     }
     p.quoteBasis=quoteBasis(p);
   }
-  loyalCustomer70(s,p,n);p.salesBoost+=(partnerBoost70(s,car));if(p.type==="sell")p.quoteBasis=quoteBasis(p);return p;
+  loyalCustomer70(s,p,n);customer72(s,p,n);p.salesBoost+=(partnerBoost70(s,car));if(p.type==="sell")p.quoteBasis=quoteBasis(p);return p;
 }
 export function fillProposals(s) {
   for (const c of s.chat || [])
@@ -341,7 +343,7 @@ function greeting(p) {
           `Preciso vender meu ${model}. Aceito discutir uma proposta justa.`,
         ];
   return (
-    pick(phrases) + (p.type==="sell"&&p.desiredBrand?" Prefiro a marca "+p.desiredBrand+"; pago "+p.brandBonus+"% a mais.":"") + (p.type==="sell"&&preferredModelId(p)?" Meu modelo preferido é "+getItem(preferredModelId(p)).model+"; pago "+p.exactBonus+"% a mais por ele.":"") +
+    (p.previousDeals72?("Olá, voltei! Já fiz "+p.previousDeals72+" negócio(s) com sua loja. Meu último carro foi "+(getItem(p.previousModel72)?.model||"um veículo")+". "):"")+pick(phrases) + (p.type==="sell"&&p.desiredBrand?" Prefiro a marca "+p.desiredBrand+"; pago "+p.brandBonus+"% a mais.":"") + (p.type==="sell"&&preferredModelId(p)?" Meu modelo preferido é "+getItem(preferredModelId(p)).model+"; pago "+p.exactBonus+"% a mais por ele.":"") +
     (p.tradeId
       ? " Posso incluir meu " + getItem(p.tradeId).model + " na troca."
       : "")
@@ -407,11 +409,11 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
       const settlement=saleSettlement(s,c,u,amount,trade,superSale,shortfall),bonus=settlement.bonus;
       if(finance){s.financeCount=(s.financeCount||0)+1;s.financedSales=(s.financedSales||0)+1;const entry=createReceivable(s,c,u,settlement.customerDue,options.down,Date.now(),options.installments);settlement.cash=entry+settlement.gameBonus;settlement.gross=settlement.cash+settlement.exchange;settlement.margin=settlement.cash-u.cost;settlement.assetMargin=settlement.gross-u.cost;}
       if(options.warranty&&!finance&&!forceTutorial){const premium=money(amount*.025);settlement.cash+=premium;settlement.gross+=premium;settlement.margin+=premium;settlement.assetMargin+=premium;const e=empireState(s);e.warranties??=[];e.warranties.push({due:Date.now()+Math.round(rand(1,7)*86400000),value:money(Math.max(0,settlement.assetMargin)*rand(.2,.95)),id:uid(),modelId:u.modelId,client:c.name,status:"waiting",returns:Math.random()<.15});}
-      s.bestSaleMargin=Math.max(s.bestSaleMargin||0,Math.round(settlement.assetMargin/Math.max(1,u.cost)*100));s.cash+=settlement.cash;noteSpecialty(s,getItem(u.modelId));trackSale70(s,getItem(u.modelId),c);noteUnit70(u,"Venda a cliente");
+      s.bestSaleMargin=Math.max(s.bestSaleMargin||0,Math.round(settlement.assetMargin/Math.max(1,u.cost)*100));s.cash+=settlement.cash;noteSpecialty(s,getItem(u.modelId));trackSale70(s,getItem(u.modelId),c);noteClient72(s,getItem(u.modelId),settlement.gross,u.cost,{...c,defaultLoss:shortfall});noteUnit70(u,"Venda a cliente");
       noteSale(s,settlement.gross,u.cost+settlement.exchange,shortfall,c.connect?"marketplace":"physical",getItem(u.modelId));if(u.salvage)rank64Add(s,"salvageSell");
       Object.assign(c,{defaultLoss:shortfall,received:settlement.gross,cashReceived:settlement.cash,customerDue:settlement.customerDue,
         tradeCredit:settlement.exchange,realizedProfit:settlement.margin,assetMargin:settlement.assetMargin,gameBonus:settlement.gameBonus,modelBonusReceived:bonus,superSale});
-      if (trade) {const tc=getItem(c.tradeId),tu=unit(c.tradeId,value,82);if(requiresDelivery(tc))enqueueDelivery(s,tu,tc,{source:"Troca"});else s.inventory.push(tu);}
+      if (trade) {const tc=getItem(c.tradeId),tu=unit(c.tradeId,value,82);tu.dossier72.origin="Entrada por troca";log72(tu,"Recebido em troca",Date.now(),c.name);if(requiresDelivery(tc))enqueueDelivery(s,tu,tc,{source:"Troca"});else s.inventory.push(tu);}
       s.sales++;
       s.dailySales++;
       s.weekSales++;
@@ -433,7 +435,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
         r.garage.splice(idx,1); r.stock=r.garage.length; r.cash+=amount; r.sales++; r.score+=40;
       }
       s.cash -= amount+freight+license;
-      const u=unit(c.modelId,amount+freight+license,c.actualCondition??c.condition,c.color);if(c.rivalId&&s.tutorialComplete)u.history=historyFor(c.rivalId,c.modelId);if(requiresDelivery(getItem(c.modelId)))enqueueDelivery(s,u,getItem(c.modelId),{source:"Marketplace",price:amount,fee:freight});else s.inventory.push(u);
+      const u=unit(c.modelId,amount+freight+license,c.actualCondition??c.condition,c.color);u.dossier72.origin="Compra de cliente";log72(u,"Negociação de compra",Date.now(),c.name);if(c.rivalId&&s.tutorialComplete)u.history=historyFor(c.rivalId,c.modelId);if(requiresDelivery(getItem(c.modelId)))enqueueDelivery(s,u,getItem(c.modelId),{source:"Marketplace",price:amount,fee:freight});else s.inventory.push(u);
       s.purchases++; noteBuy(s,c.rivalId||c.connect?"marketplace":"physical",getItem(c.modelId));
       gain(s, 20);
       record(s, "Compra negociada", -amount-freight-license, getItem(c.modelId).model);
@@ -579,7 +581,7 @@ export function buyPack(s,id){
  simPurchase(s,id);s.pistons-=p.pistonCost;
 }
 export function deliverGrant(s,car,source="Presente",now=Date.now()){
- const u=unit(car.id,0);
+ const u=unit(car.id,0);u.dossier72.origin=source;log72(u,"Aquisição: "+source,now);
  if(requiresDelivery(car)||car.season===3||["CarPass","VIP","Temporada Março"].includes(source))enqueueDelivery(s,u,car,{source,now,grant:true});
  else s.inventory.push(u);
  s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s));
@@ -642,7 +644,10 @@ export function cleanCar(s,id){
  const u=requireAvailableUnit(s.inventory.find(x=>x.id===id));if((u.cleanliness??100)>=100)throw Error("Veículo já está limpo.");
  const fee=Math.max(50,Math.round(getItem(u.modelId).price*.001));requireFunds(s,fee);s.cash-=fee;u.cost+=fee;u.service={type:"detail",end:Date.now()+Math.max(60000,(100-u.cleanliness)*10000*(1+Math.log10(1+getItem(u.modelId).price/100000)))};record(s,"Estética", -fee,getItem(u.modelId).model);
 }
-export function tuneCar(s,id,kit,pay){const u=s.inventory.find(x=>x.id===id);installTuning(s,u,kit,pay,getItem(u?.modelId)?.price||0);}
+export function tuneCar(s,id,kit,pay){const u=s.inventory.find(x=>x.id===id);installTuning(s,u,kit,pay,getItem(u?.modelId)?.price||0);log72(u,"Tuning instalado",Date.now(),kit);count72(s,"tuning");}
+export function tuneCash72(s,u,kit){installTuning(s,u,kit,"cash",getItem(u?.modelId)?.price||0);}
+export function sellCareer72(s,u,price){ensureQuota(s,"sale");const i=s.inventory.findIndex(x=>x.id===u.id);if(i<0)throw Error("Exemplar não encontrado.");s.inventory.splice(i,1);for(const ad of s.ads||[])if(ad.unitId===u.id)ad.closed=true;const c=getItem(u.modelId);s.cash+=price;s.sales++;s.dailySales++;s.weekSales++;s.revenue+=price;s.profit+=price-u.cost;if(c.category==="Populares")s.popularSales++;noteSale(s,price,u.cost,0,"physical",c);noteSpecialty(s,c);gain(s,75);record(s,"Venda de carreira",price,c.model);fillProposals(s);}
+export const ensureSale72=s=>ensureQuota(s,"sale");export const noteQuota72=(s,c)=>noteSale(s,0,0,0,"physical",c);
 export function convertFragments(s,id,n){const c=getItem(id);if(c?.category!=="Fragmentos")throw Error("Modelo inválido.");exchangeFragments(s,id,n);}
 export function unlockVIP(s,level){activateVIP(s,level);}
 export function grantCampaignReward(s,r,eventReward=false){
@@ -804,7 +809,7 @@ export function settleAuction(s, a, now = Date.now()) {
       s.inventory.push(a.unit);
     }
   } else if (a.leader === "player") {
-    enqueueDelivery(s,unit(a.modelId,a.playerReserved||a.bid,a.condition,a.color),car,{source:"Leilão",price:a.bid,fee:a.playerFreight||0,now:a.ends,grant:true});advanceTransport(s,now);
+    enqueueDelivery(s,stamp72({...unit(a.modelId,a.playerReserved||a.bid,a.condition,a.color),id:"lot-"+a.id,dossier72:undefined,acquired:a.ends,wearAt:a.ends},"Leilão",a.ends),car,{source:"Leilão",price:a.bid,fee:a.playerFreight||0,now:a.ends,grant:true});advanceTransport(s,now);
     if(a.seller==="Casa de Leilões 44K")s.houseSpent=(s.houseSpent||0)+a.bid;
     s.purchases++; noteBuy(s,"auction",car);
     gain(s, 35);
@@ -826,7 +831,7 @@ export function settleAuction(s, a, now = Date.now()) {
 // Uma pulsação avança o mundo. O tempo é limitado ao período ativo; não existe
 // servidor rodando quando o navegador está fechado.
 export function tick(s, now = Date.now(), force = false) {
-  settleBarn(s,now,{reservedSlots,uid});advance70(s,now);vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);advanceEmpire(s,now);
+  settleBarn(s,now,{reservedSlots,uid});advance72(s,now);advance70(s,now);vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);advanceEmpire(s,now);
   const researchFinished=finishResearch(s,now);grantLaunchRewards(s,now);grantClubCollector(s,now);
   if (now - s.lastTick < 12000 && !force) return researchFinished;
   s.lastTick = now; refreshLimits(s,now); updateEventBaselines(s,now);
@@ -942,6 +947,7 @@ export function migrate(s,now=Date.now()) {
       const c=regularCars[i%regularCars.length];s.rivals.push({id:r.id,league:0,name:r.name,owner:r.name,cash:150000,score:0,revenue:0,profit:0,defaults:0,sales:0,purchases:0,stock:1,garage:[{modelId:c.id,cost:money(c.price*.9)}],level:1,style:["prudente","agressivo","premium","econômico","urgente"][i%5],activity:"Procurando oportunidades"});count[r.league]++;
     }
   }
+  for(const u of s.inventory||[])if(!u.dossier72)stamp72(u,null,now);
   empireState(s,now);completeSalvage(s,now);refreshLimits(s,now);vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);updateEventBaselines(s,now);s.version=VERSION;grantPassCars(s,now);grantLaunchRewards(s,now);ensureSpecialAuctions(s,now);return s;
 }
 export function grantPassCars(s,now=Date.now()){

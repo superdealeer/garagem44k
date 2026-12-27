@@ -31,7 +31,7 @@ function selectCars(pool,n,key){
 }
 function manifest(c,id,feePct=4){
  const base=Math.max(1000,Math.round(c.editableBasePrice??c.basePrice??c.price)),cost=Math.max(1,Math.round(base*feePct/100));
- return {id,modelId:c.id,base,cost,parts:10,duration:salvageDuration(c)};
+ return {id,modelId:c.id,base,cost,parts:10,duration:salvageDuration(c),provenance:["Coleção particular","Frota desativada","Guardado durante anos","Antiga oficina"][hash32(id)%4]};
 }
 export function barnState(s){
  const b=s.barn71??={searches:{},lot:null,lotHistory:[],visited:{}};
@@ -87,16 +87,20 @@ export function settleBarn(s,now=Date.now(),api={}){
 export function barnCommand(s,args,now=Date.now(),api={}){
  if(!s.tutorialComplete)throw Error("Conclua o tutorial.");
  const b=barnState(s);settleBarn(s,now,api);
- if(args.op==="search"){
-  const a=searchSite(s,args.id,now);if(!a||a.locked||a.search)throw Error("Área indisponível nesta rodada.");
+ if(["search","deepSearch"].includes(args.op)){
+  const a=searchSite(s,args.id,now);if(!a||a.locked||a.search||(args.op==="deepSearch"&&a.id!=="private"))throw Error("Área indisponível nesta rodada.");
   const pool=barnPool(s,now,a),items=selectCars(pool,a.quantity,seed(s,a.slot,a.id)).map((c,i)=>manifest(c,"search:"+a.slot+":"+a.id+":"+i,3+(hash32(c.id+a.slot)%3)));
   if(!items.length)throw Error("Nenhum modelo compatível com seu nível nesta área.");
   if(s.cash<a.fee)throw Error("Dinheiro virtual insuficiente para a expedição.");
-  s.cash-=a.fee;b.searches[a.id]={slot:a.slot,at:now,ready:now+a.minutes*60000,expires:now+a.minutes*60000+24*HOUR,items,claimed:[]};b.visited[a.id]=(b.visited[a.id]||0)+1;return true;
+  s.cash-=a.fee;b.searches[a.id]={slot:a.slot,at:now,ready:now+(args.op==="deepSearch"?48*HOUR:a.minutes*60000),expires:now+(args.op==="deepSearch"?48*HOUR:a.minutes*60000)+24*HOUR,items,claimed:[]};b.visited[a.id]=(b.visited[a.id]||0)+1;return true;
  }
- if(args.op==="recover"){
+ if(["recover","inspect","negotiate","preserve"].includes(args.op)){
   const search=Object.values(b.searches).find(x=>x.items.some(i=>i.id===args.id)),o=search?.items.find(i=>i.id===args.id);
-  if(!o||(search.expires??((search.slot+1)*SEARCH_WINDOW))<=now||search.ready>now||search.claimed.includes(o.id)||s.cash<o.cost)throw Error("Achado indisponível.");
+  if(!o||(search.expires??((search.slot+1)*SEARCH_WINDOW))<=now||search.ready>now||search.claimed.includes(o.id) )throw Error("Achado indisponível.");
+  if(args.op==="inspect"){if(o.inspectedAt)throw Error("Investigação já iniciada.");o.inspectedAt=now+15*60000;return true;}
+  if(args.op==="negotiate"){if(!o.inspectedAt||o.inspectedAt>now||o.negotiated)throw Error("Investigue a procedência antes de negociar.");o.cost=Math.max(1,Math.round(o.cost*(.85+hash32(o.id)%11/100)));o.negotiated=true;return true;}
+  if(args.op==="preserve"){if(!o.inspectedAt||o.inspectedAt>now)throw Error("Investigue a procedência primeiro.");const cost=o.cost+Math.round(o.base*.03);if(s.cash<cost)throw Error("Saldo insuficiente.");addProjects(s,[{...o,cost}],api,now,"Preservação original");const v=s.empire.salvage.at(-1);Object.assign(v,{phase:5,phaseAt:now+24*HOUR,preserveOriginal:true,preservedCondition:35+hash32(o.id)%31,missing:0});s.cash-=cost;search.claimed.push(o.id);return true;}
+  if(s.cash<o.cost)throw Error("Saldo insuficiente.");
   addProjects(s,[o],api,now,"Exploração de galpão");s.cash-=o.cost;search.claimed.push(o.id);return true;
  }
  if(args.op==="lotBid"){

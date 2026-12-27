@@ -21,7 +21,7 @@ export const researchNodes=[
  {id:"prestige",branch:"Reputação",kind:"Pesquisa",name:"Selo Garagem Elite",level:20,cash:180000,pistons:200,seconds:900,needs:["credit","premiumSales","detail"],effect:"client",value:25,description:"+25% de chance de clientes flexíveis."}
 ];
 export const techBonus=(s,effect)=>researchNodes.filter(n=>n.effect===effect&&(s.researchDone||[]).includes(n.id)).reduce((sum,n)=>sum+n.value,0);
-export const reputation=s=>Math.min(100,Math.max(0,10+careerLevel(s)+Math.floor(((s.sales||0)+(s.purchases||0))/15)+Math.min(15,Math.floor((s.revenue||0)/1000000))+Math.max(-15,Math.min(15,Math.round((s.profit||0)/Math.max(1,s.revenue||0)*35))) - (s.defaults||0)*2+techBonus(s,"risk")*4+techBonus(s,"client")-(s.empire?.reputationPenalty||0)));
+export const reputation=s=>Math.min(100,Math.max(0,10+careerLevel(s)+Math.floor(((s.sales||0)+(s.purchases||0))/15)+Math.min(15,Math.floor((s.revenue||0)/1000000))+Math.max(-15,Math.min(15,Math.round((s.profit||0)/Math.max(1,s.revenue||0)*35))) - (s.defaults||0)*2+techBonus(s,"risk")*4+techBonus(s,"client")-(s.empire?.reputationPenalty||0)+(s.career72?.orderReputation||0)));
 export const researchPrice=(s,n,now=Date.now())=>({cash:Math.round(n.cash*(Number(s.vipUntil||0)>now ? .95 : 1)),pistons:n.pistons});
 export function researchBlock(s,n,now=Date.now()){
  if(!n)return "Pesquisa inexistente";

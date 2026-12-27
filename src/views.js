@@ -1,3 +1,4 @@
+import {dossierPanel72} from "./career72-ui.js";
 import {RELEASE_LOG,vehicleValue,missionObjective,missionEligible,careerAchievements,garageCount} from "./official-2026.js";
 import {brandArt,trophyArt,trophyTier} from "./brand-art.js";
 import {staffRole,staffLimit,staffWage,staffHappiness,staffHireBlock,STAFF_GROUPS,staffEfficiency} from "./staff-management.js";
@@ -796,7 +797,7 @@ export function detail(c,s={}) {
 export function auctionDetail(s, a) {
   const c = getItem(a.modelId);
   return (
-    detail(c,s) +
+    dossierPanel72(a.unit||{id:"lot-"+a.id,modelId:a.modelId,condition:a.condition,acquired:a.ends},c,s)+detail(c,s) +
     '<div class="panel auction-bid"><div class="split"><span>Lance atual</span><strong>' +
     BRL(a.bid) +
     '</strong></div><div class="split"><span>Tempo restante</span><b data-countdown="' +

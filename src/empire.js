@@ -1,3 +1,4 @@
+import {stamp72,log72} from "./identity72.js";
 import {contractProgress} from "./contracts71.js";
 import {rank64Add,rank64Max} from "./rank64.js";
 import {missionEligible,garageCount,vehicleValue} from "./official-2026.js";
@@ -18,7 +19,7 @@ const id=()=>globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice
 const hash=v=>{let h=2166136261;for(const ch of String(v))h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0;};
 const integer=(v,min,max)=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<min||n>max)throw Error("Valor inválido.");return n;};
 const charge=(s,n)=>{if(s.cash<n)throw Error("Saldo insuficiente.");s.cash-=n;};
-export const availableUnit=u=>!!u&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan;
+export const availableUnit=u=>!!u&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72;
 export const stockValue=s=>(s.inventory||[]).reduce((n,u)=>n+vehicleValue(getItem(u.modelId),u.condition,u.tuning),0);
 export const STOCKS=[["popular","Pátio Popular",125],["veloce","Veloce Imports",230],["classicos","Clássicos BR",185],["volt","Volt Motors",260],["global","Global Imports",320],["utility","Utility 44K",160]];
 export function stockPrice(key,now=Date.now()){const r=STOCKS.find(x=>x[0]===key);if(!r)return 0;const news=marketNews(now);return Math.max(1,round(r[2]*(1+((hash(key+Math.floor(now/600000))%1001)-500)/10000+(news.active&&news.stock===key?news.delta:0))));}
@@ -99,7 +100,7 @@ export function advanceEmpire(s,now=Date.now()){
   else {l.remaining-=due;l.paid+=due;s.cash+=due;s.revenue+=due;s.profit+=due;}}
  }
  e.receivables=e.receivables.filter(l=>l.remaining>0);
- for(const x of e.exhibitions){const u=s.inventory.find(v=>v.id===x.unitId);if(now>=x.returnAt&&u)delete u.exhibition;if(!x.done&&now>=x.start+30*60000){const peers=(s.exhibitionPeers||[]).filter(p=>p.start===x.start&&p.uid!==s.ownerUid);const npc=Array.from({length:25},(_,i)=>4500+hash(x.start+":"+i)%4200);const rank=1+npc.filter(n=>n>x.score).length+peers.filter(p=>p.score>x.score||p.score===x.score&&String(p.uid)<String(s.ownerUid)).length;x.done=true;x.rank=rank;if(rank===1)rank64Add(s,"expoWins");localMail(s,"Exposição 44K • "+rank+"º lugar","Resultado da exposição de "+new Date(x.start).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}),exhibitionReward(rank),now,"expo-"+x.id);}}
+ for(const x of e.exhibitions){const u=s.inventory.find(v=>v.id===x.unitId);if(now>=x.returnAt&&u)delete u.exhibition;if(!x.done&&now>=x.start+30*60000){const peers=(s.exhibitionPeers||[]).filter(p=>p.start===x.start&&p.uid!==s.ownerUid);const npc=Array.from({length:25},(_,i)=>4500+hash(x.start+":"+i)%4200);const rank=1+npc.filter(n=>n>x.score).length+peers.filter(p=>p.score>x.score||p.score===x.score&&String(p.uid)<String(s.ownerUid)).length;x.done=true;x.rank=rank;if(u){stamp72(u);if(u.dossier72){u.dossier72.exhibitions++;if(rank<=3)u.dossier72.awards++;log72(u,"Exposição 44K",now,rank+"º lugar");}}if(rank===1)rank64Add(s,"expoWins");localMail(s,"Exposição 44K • "+rank+"º lugar","Resultado da exposição de "+new Date(x.start).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}),exhibitionReward(rank),now,"expo-"+x.id);}}
  e.exhibitions=e.exhibitions.filter(x=>now-x.start<7*24*H).slice(-40);
  if(e.ipo&&now>=e.ipo.next){const profit=s.profit-e.ipo.base;const good=profit>=e.ipo.target;if(good){const value=round(profit*.05);s.cash+=value;localMail(s,"Meta de acionistas cumprida","Dividendos da temporada: R$ "+value,{},now);}else e.reputationPenalty=(e.reputationPenalty||0)+5;e.ipo.base=s.profit;e.ipo.next=now+7*24*H;}
  if(e.branches.length&&now-(e.lastBranchSale||0)>=H&&(s.quotaSales||0)<(s.adminQuotaLimits?.["physical:sale"]??(s.vip?25:20))){for(const b of e.branches){const u=s.inventory.find(u=>staffCanHandle(s,u)&&availableUnit(u)&&vehicleGroups(getItem(u.modelId)).includes(b.group)&&staffAllows(s,u,round(getItem(u.modelId).price*u.condition/100*(b.manager==="Negociador"?1.05:1.03))));if(!u)continue;const p=round(getItem(u.modelId).price*u.condition/100*(b.manager==="Negociador"?1.05:1.03));if(!staffAllows(s,u,p))continue;s.inventory=s.inventory.filter(x=>x!==u);s.sales++;s.dailySales++;s.weekSales++;s.quotaSales=(s.quotaSales||0)+1;s.cash+=p;s.revenue+=p;s.profit+=p-u.cost;noteSpecialty(s,getItem(u.modelId));contractProgress(s,getItem(u.modelId),"sale");e.lastBranchSale=now;break;}}

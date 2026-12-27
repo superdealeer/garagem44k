@@ -1,6 +1,6 @@
 import {maintenanceDefault,maintenanceBlocked,maintenanceEnabled,maintenanceConfig,assertPlayable} from "./maintenance.js";
 import {advanceLogin,editTrack,claimTrack} from "./event-tracks.js";
-import {MARKET_NEWS,DISASTERS,vehicleGroups} from "./vehicle-groups.js";
+import {MARKET_NEWS,DISASTERS,MACRO_EVENTS72,vehicleGroups} from "./vehicle-groups.js";
 import {initRank64,applyRank64Cut,rank64Cuts} from "./rank64.js";
 import {deadline,OperationTimeout,receiptFor,rememberReceipt,revision} from "./operation-control.js";
 import {eventOnly,normalizeStages,exclusiveRewardRegistry} from "./admin-events.js";
@@ -99,7 +99,7 @@ class FirebaseStore {
  enqueue(fn){const uid=this.user?.uid,session=this.session;this.foreground++;const p=this.queue.catch(()=>{}).then(()=>{if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");if(typeof navigator!=="undefined"&&navigator.onLine===false)throw Error("Sem conexão. Reconecte para continuar.");return fn();}).finally(()=>{this.foreground=Math.max(0,this.foreground-1);});this.queue=p;return p;}
  background(fn){if(this.syncTask)return this.syncTask;const p=Promise.resolve().then(fn).finally(()=>{if(this.syncTask===p)this.syncTask=null;});this.syncTask=p;return p;}
  writePlayer(tx,uid,s,now){E.settleAdminEvents(s,now);E.grantLaunchRewards(s,now);s.syncRevision=revision(s)+1;const safe=plain(s);delete safe.uiRole;tx.set(this.doc("players",uid),{state:safe,updated:now});tx.set(this.doc("leaderboard",uid),publicSummary(safe,uid,now));}
- async listClubs70(){this.check();if(this.blocked())throw Error("Jogo em manutenção.");const d=this.d,snap=await deadline(d.getDocs(d.query(this.col("clubs70"),d.limit(30))),5000);const rows=snap.docs.map(doc=>({id:doc.id,...doc.data()}));const own=this.state?.expansion70?.clubId;if(own&&!rows.some(x=>x.id===own)){const c=await this.get("clubs70",own);if(c.exists())rows.unshift({id:own,...c.data()});}return rows;}
+ async listClubs70(){this.check();if(this.blocked())throw Error("Jogo em manutenção.");const d=this.d,snap=await deadline(d.getDocs(d.query(this.col("clubs70"),d.limit(30))),5000);const rows=snap.docs.map(doc=>({id:doc.id,...doc.data()}));const own=this.state?.expansion70?.clubId;if(own&&!rows.some(x=>x.id===own)){const c=await this.get("clubs70",own);if(c.exists())rows.unshift({id:own,...c.data()});}if(own){const club=rows.find(x=>x.id===own);if(club){try{const [detail,messages,contributions]=await deadline(Promise.all([d.getDoc(d.doc(this.db,"clubs70",own,"details","profile")),d.getDocs(d.query(d.collection(this.db,"clubs70",own,"messages"),d.orderBy("at","desc"),d.limit(30))),d.getDocs(d.collection(this.db,"clubs70",own,"contributions"))]),5000);club.details=detail.data()||{};club.messages=messages.docs.map(x=>x.data()).reverse();club.contributions=contributions.docs.filter(x=>club.members?.[x.id]).map(x=>({uid:x.id,...x.data()}));}catch{club.extrasUnavailable=true;}}}return rows;}
  async profile(uid){this.check();const snap=await this.get("leaderboard",uid);if(!snap.exists())throw Error("Perfil indisponível.");return snap.data();}
  async rank(fresh=false){if(!this.user)return [];const uid=this.user.uid,session=this.session;
   if(!fresh&&this.rankCache?.uid===uid&&Date.now()-this.rankCache.at<20000)return this.rankCache.rows;
@@ -229,7 +229,7 @@ class FirebaseStore {
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
      const catalog={...(world.catalog||{})},before=catalog.__marketControl||{groups:{},news:null},next=plain(before);
      if(op==="marketControl"){const group=String(a.group||"");if(!cars.some(c=>vehicleGroups(c).includes(group)))throw Error("Categoria inválida.");const delta=Number(a.delta);if(!Number.isFinite(delta)||delta< -90||delta>100)throw Error("Variação entre -90% e +100%.");next.groups??={};next.groups[group]={delta:delta/100,blocked:a.blocked==="true"};}
-     else {const news=[...MARKET_NEWS,...DISASTERS][Number(a.news)];if(a.news==="auto")next.news=null;else {if(!news)throw Error("Notícia inválida.");next.news={...news,start:now};}}
+     else {const news=[...MARKET_NEWS,...DISASTERS,...MACRO_EVENTS72][Number(a.news)];if(a.news==="auto"){next.news=null;next.story=null;}else {if(!news)throw Error("Notícia inválida.");if(news.description){next.story={...news,start:now,end:now+21600000};next.news=null;}else next.news={...news,start:now};}}
      catalog.__marketControl=next;tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,before,after:next});return {ok:true,catalog};
     }
     if(["theme","sendMail","editMail","archiveMail"].includes(op)){
@@ -409,6 +409,18 @@ class FirebaseStore {
    if(receipt)return {...receipt.result,state:plain(raw)};
    const s=prepare(raw,w.data()||{},now);
    const finish=result=>{rememberReceipt(s,requestId,kind,result,now);this.writePlayer(tx,uid,s,now);return {...result,state:plain(s)};};
+   if(["clubProfile72","clubMessage72","clubResearch72","clubRole72","clubClaim72"].includes(op)){
+    const clubId=s.expansion70?.clubId;if(!clubId)throw Error("Você não possui clube.");const clubRef=this.doc("clubs70",clubId),club=(await tx.get(clubRef)).data();if(!club?.members?.[uid])throw Error("Associação indisponível.");
+    const d=this.d,profile=d.doc(this.db,"clubs70",clubId,"details","profile"),detail=(await tx.get(profile)).data()||{};
+    if(op==="clubProfile72"||op==="clubRole72"){if(club.owner!==uid)throw Error("Somente fundador.");const next={logo:detail.logo||"🏁",theme:detail.theme||"Azul",headquarters:detail.headquarters||"Sede 44K",roles:detail.roles||{}};
+     if(op==="clubProfile72"){next.logo=["🏁","🏎️","🛡️","🏆","⚡","🔧"].includes(a.logo)?a.logo:"🏁";next.theme=["Azul","Ouro","Racing","Carbono"].includes(a.theme)?a.theme:"Azul";next.headquarters=String(a.headquarters||"Sede 44K").trim().slice(0,50)||"Sede 44K";}
+     else{if(a.member===uid||!club.members[a.member])throw Error("Membro inválido.");if(!["Vice-presidente","Diretor","Membro"].includes(a.role))throw Error("Cargo inválido.");next.roles={...next.roles,[a.member]:a.role};next.roles=Object.fromEntries(Object.entries(next.roles).filter(([id])=>club.members[id]));}tx.set(profile,next);return finish({ok:true});}
+    if(op==="clubMessage72"){const text=String(a.text||"").trim().slice(0,300);if(!text)throw Error("Escreva uma mensagem.");tx.set(d.doc(d.collection(this.db,"clubs70",clubId,"messages")),{uid,name:s.name,text,at:now});return finish({ok:true});}
+    const refs=Object.keys(club.members).map(id=>d.doc(this.db,"clubs70",clubId,"contributions",id)),entries=await Promise.all(refs.map(r=>tx.get(r))),own=entries.find(e=>e.id===uid)?.data()||{};
+    const week=Math.floor((now+3*86400000)/604800000);
+    if(op==="clubResearch72"){const points=Math.min(100,Math.max(0,Number(s.career72?.stats?.research||0)*5+Math.max(0,(s.sales||0)-club.members[uid].startSales)));const model=s.inventory.find(u=>u.id===a.unit);if(!model||!getItem(model.modelId))throw Error("Escolha um veículo próprio.");tx.set(d.doc(this.db,"clubs70",clubId,"contributions",uid),{uid,name:s.name,week,points,modelId:model.modelId,at:now});return finish({ok:true});}
+    if(op==="clubClaim72"){const total=entries.reduce((n,e)=>{const x=e.data();return n+(x?.week===week?x.points:0);},0);if(total<100||own.week!==week||own.points<=0)throw Error("Meta coletiva ainda não alcançada.");s.clubClaims72??=[];const key=clubId+":"+week;if(s.clubClaims72.includes(key))throw Error("Prêmio já resgatado.");s.clubClaims72=[...s.clubClaims72,key].slice(-30);s.cash+=10000;s.xp+=100;return finish({ok:true});}
+   }
    if(["clubCreate70","clubJoin70","clubLeave70","clubContribute70"].includes(op)){
     s.expansion70??={};const e=s.expansion70,member={name:s.name,joined:now,startSales:s.sales||0,week:Math.floor((now+3*86400000)/604800000),score:0};
     if(op==="clubCreate70"){if(e.clubId)throw Error("Saia do clube atual primeiro.");const name=sanitizeName(a.name);const ref=this.auto("clubs70");tx.set(ref,{name,owner:uid,created:now,members:{[uid]:member}});e.clubId=ref.id;return finish({ok:true});}

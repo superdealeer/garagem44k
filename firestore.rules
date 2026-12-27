@@ -85,6 +85,24 @@ service cloud.firestore {
    allow update: if playing() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']) && request.resource.data.members is map && request.resource.data.members.size() <= 25 && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]) && request.resource.data.members.keys().hasAll([resource.data.owner]) && ((request.auth.uid in request.resource.data.members && validMember() && linked()) || (!(request.auth.uid in request.resource.data.members) && !linked()));
    allow delete: if playing() && resource.data.owner == request.auth.uid && resource.data.members.size() == 1 && !linked();
   }
+  // Clube: chat, identidade e pesquisa são privados aos membros atuais.
+  function clubMember72(id) { return playing() && request.auth.uid in get(/databases/$(database)/documents/clubs70/$(id)).data.members; }
+  function clubOwner72(id) { return clubMember72(id) && get(/databases/$(database)/documents/clubs70/$(id)).data.owner == request.auth.uid; }
+  match /clubs70/{id}/details/{entry} {
+   allow read: if clubMember72(id);
+   allow create, update: if entry == "profile" && clubOwner72(id) && request.resource.data.keys().hasOnly(["logo","theme","headquarters","roles"]) && request.resource.data.logo is string && request.resource.data.logo.size() <= 12 && request.resource.data.theme is string && request.resource.data.theme.size() <= 20 && request.resource.data.headquarters is string && request.resource.data.headquarters.size() <= 50 && request.resource.data.roles is map && request.resource.data.roles.size() <= 25;
+   allow delete: if clubOwner72(id);
+  }
+  match /clubs70/{id}/messages/{entry} {
+   allow read: if clubMember72(id);
+   allow create: if clubMember72(id) && request.resource.data.keys().hasOnly(["uid","name","text","at"]) && request.resource.data.uid == request.auth.uid && request.resource.data.name is string && request.resource.data.name.size() <= 50 && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300 && request.resource.data.at is int;
+   allow update, delete: if false;
+  }
+  match /clubs70/{id}/contributions/{member} {
+   allow read: if clubMember72(id);
+   allow create, update: if clubMember72(id) && member == request.auth.uid && request.resource.data.keys().hasOnly(["uid","name","week","points","modelId","at"]) && request.resource.data.uid == member && request.resource.data.name is string && request.resource.data.name.size() <= 50 && request.resource.data.week is int && request.resource.data.points is int && request.resource.data.points >= 0 && request.resource.data.points <= 100 && request.resource.data.modelId is string && request.resource.data.modelId.size() <= 100 && request.resource.data.at is int;
+   allow delete: if clubMember72(id) && member == request.auth.uid;
+  }
   function lotPath(id) { return /databases/$(database)/documents/listings/$(id); }
   function offerPath(id) { return /databases/$(database)/documents/offers/$(id); }
   function validVehicle(v,model) {

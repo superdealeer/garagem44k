@@ -1,3 +1,4 @@
+import {command72} from "./career72.js";
 import {barnCommand} from "./barn71.js";
 import {contractCommand} from "./contracts71.js";
 import {command70,noteUnit70} from "./expansion70.js";
@@ -20,6 +21,7 @@ const cosmetics={skin:["Vermelho Competição","Preto Fosco","Azul Oceano","Bran
 export function execute(s,command,args={},role=null){
   refreshLimits(s);updateEventBaselines(s);
   switch(command){
+   case "career72":return command72(s,args,{sell:E.sellCareer72,ensureSale:E.ensureSale72,noteQuota:E.noteQuota72,tuneCash:E.tuneCash72});
    case "barn71":return barnCommand(s,args,Date.now(),E);
    case "brandContract":return contractCommand(s,args);
    case "expansion70":return command70(s,args,Date.now(),E);
@@ -41,7 +43,7 @@ export function execute(s,command,args={},role=null){
    case "convertFragments":return E.convertFragments(s,id(args.id),amount(args.amount));
    case "activateVIP":return E.unlockVIP(s,amount(args.level));
    case "auction":return E.listAuction(s,id(args.id));
-   case "bid":return E.bidAuction(s,id(args.id),amount(args.amount),Date.now(),args.autoMinimum===true);
+   case "bid":return E.bidAuction(s,id(args.id),args.autoMinimum===true?0:amount(args.amount),Date.now(),args.autoMinimum===true);
    case "upgrade":return E.upgrade(s);
    case "staff":return s.staff.includes(args.id)?E.fire(s,id(args.id)):E.hire(s,id(args.id));
    case "bills":return E.payBills(s);

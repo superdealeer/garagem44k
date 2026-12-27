@@ -1,3 +1,6 @@
+import {auctionQuote} from "./transport.js";
+import {dossierPanel72} from "./career72-ui.js";
+import {dossier72,historyValue72} from "./identity72.js";
 import {brandDiscount,supplierPrice} from "./contracts71.js";
 import {vehicleValue} from "./official-2026.js";
 import {segmentOf} from "./vehicle-traits.js";
@@ -10,7 +13,7 @@ import { purchaseBlock, availableAt, requiredLevel, releaseAt } from "./season.j
    passando pelo controlador e pelo motor existentes. A chave distingue unidades
    de estoque e lotes diferentes do mesmo modelo. */
 import {getItem,cars} from "./catalog.js";
-import { esc, img, compact, clock, btn, progress } from "./ui.js";
+import { esc, img, compact, clock, btn, progress, BRL } from "./ui.js";
 import { nextBid } from "./engine.js";
 
 // Dados adicionais informados na referência do projeto. Os demais modelos
@@ -124,24 +127,25 @@ export function marketVehicleCard(c,s) {
 
 export function stockVehicleCard(c,s,u) {
   const attrs='data-id="'+esc(u.id)+'"';
-  const servicing=!!u.service,unavailable=servicing||u.displayed||u.exhibition||u.warrantyLoan;
+  const servicing=!!u.service,unavailable=servicing||u.displayed||u.exhibition||u.warrantyLoan||u.branch72;
   const time=servicing?'<p class="service-timer"> '+(u.service.type==="mechanic"?"Na oficina":"Na estética")+' · <b data-countdown="'+u.service.end+'">'+clock(u.service.end-Date.now())+'</b></p>':"";
-  return vehicleCard(c,s,{key:"stock:"+u.id,price:vehicleValue(c,u.condition,u.tuning),priceLabel:"Valor de mercado",status:(u.staffProtected?"🔒 Protegido da equipe · ":"")+(u.displayed?"EM COLEÇÃO · ":u.exhibition?"EM EXPOSIÇÃO · ":"")+u.condition+"% condição · "+(u.cleanliness??100)+"% limpeza"+(u.color&&u.color!=="original"?" · "+u.color:""),
-    action:eventOnly(c)?'<button disabled class="btn outline">Prêmio exclusivo · não negociável</button>':unavailable?'<button disabled class="btn outline">'+(servicing?"Em atendimento":u.displayed?"Em coleção":u.warrantyLoan?"Emprestado em garantia":"Em exposição")+'</button>':btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Marketplace","advertise",attrs,"primary"),
-    backMeta:'<div class="vehicle-stock-info">'+progress(u.condition,100)+'<small>'+u.condition+'% de condição · Custo '+compact(u.cost)+'</small>'+(u.history?'<small>Histórico: '+esc(u.history.label)+'</small>':'')+time+'</div>',
+  return vehicleCard(c,s,{key:"stock:"+u.id,price:Math.round(vehicleValue(c,u.condition,u.tuning)*historyValue72(u,c)),frontMeta:'<span class="vehicle-front-meta">'+dossier72(u,c).km.toLocaleString("pt-BR")+' km · '+esc(dossier72(u,c).rarity)+'</span>',priceLabel:"Valor de mercado",status:(u.branch72?"Em filial · ":"")+(u.staffProtected?"🔒 Protegido da equipe · ":"")+(u.displayed?"EM COLEÇÃO · ":u.exhibition?"EM EXPOSIÇÃO · ":"")+u.condition+"% condição · "+(u.cleanliness??100)+"% limpeza"+(u.color&&u.color!=="original"?" · "+u.color:""),
+    action:eventOnly(c)?'<button disabled class="btn outline">Prêmio exclusivo · não negociável</button>':unavailable?'<button disabled class="btn outline">'+(u.branch72?"Em filial":servicing?"Em atendimento":u.displayed?"Em coleção":u.warrantyLoan?"Emprestado em garantia":"Em exposição")+'</button>':btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Marketplace","advertise",attrs,"primary"),
+    backMeta:'<div class="vehicle-stock-info">'+progress(u.condition,100)+'<small>'+u.condition+'% de condição · Custo '+compact(u.cost)+'</small>'+(u.history?'<small>Histórico: '+esc(u.history.label)+'</small>':'')+time+'</div>'+dossierPanel72(u,c,s),
     extraActions:btn("Histórico do exemplar","history70",attrs,"outline")+(unavailable?"":'<div class="vehicle-extra-actions">'+btn(u.staffProtected?"Liberar para equipe":"Proteger da equipe","protect-unit",attrs,"outline")+(eventOnly(c)?"":btn("Oferecer a jogadores","real-sell",attrs,"outline")+(c.category==="Supercoleção"?"":btn("Anunciar para leilão","list-auction",attrs,"outline"))+(c.category==="Supercoleção"?"":btn("Leilão de jogadores","real-auction",attrs,"outline")))+btn("Enviar à oficina","repair",attrs,"outline")+btn("Estética automotiva","clean",attrs,"outline")+btn("Tuning · "+(u.tuning?.length||0)+"/"+TUNING.length,"tune-menu",attrs,"outline")+'</div>')});
 }
 
 export function auctionVehicleCard(c,s,a) {
+  const lot=a.unit||{id:"lot-"+a.id,modelId:a.modelId,condition:a.condition,acquired:a.ends};
   const timer = a.settled ? "Encerrado" : '<span data-countdown="'+a.ends+'">'+clock(a.ends-Date.now())+'</span>';
   const leader = esc(a.leader==="player"?s.name:a.leader||"Sem lances");
   const seller = esc(a.seller==="player"?s.name:a.seller);
   const label = a.settled?"Ver resultado":a.seller==="player"?"Acompanhar":a.leader==="player"?"Acompanhar meu lance":"Dar lance";
   return vehicleCard(c,s,{key:"auction:"+a.id,price:a.bid,priceLabel:"Lance atual",badge:c.category==="Leilão"?"Edição exclusiva":c.category,
-    frontMeta:'<span class="vehicle-front-meta">'+timer+' · '+a.bids.length+(a.bids.length===1?' lance':' lances')+'</span>',
-    status:Math.round(a.bid/a.base*100)+"% do valor-base",
-    frontAction:!a.settled&&a.seller!=="player"&&a.leader!=="player"?btn("Dar lance","auction-detail",'data-id="'+esc(a.id)+'"',"primary"):"",
-    action:btn(label,"auction-detail",'data-id="'+esc(a.id)+'"',a.settled||a.seller==="player"?"outline":"primary"),
+    frontMeta:'<span class="vehicle-front-meta">'+timer+' · '+a.bids.length+(a.bids.length===1?' lance':' lances')+' · '+dossier72(lot,c).km.toLocaleString("pt-BR")+' km</span>',
+    status:!a.settled&&a.seller!=="player"&&a.leader!=="player"?"Reserva total "+BRL(auctionQuote(c,nextBid(a)).total)+" (taxas e frete)":Math.round(a.bid/a.base*100)+"% do valor-base",
+    frontAction:!a.settled&&a.seller!=="player"&&a.leader!=="player"?btn("Dar lance · "+BRL(nextBid(a)),"bid",'data-id="'+esc(a.id)+'" data-auto-minimum="true"',"primary"):"",
+    action:!a.settled&&a.seller!=="player"&&a.leader!=="player"?btn("Dar lance · "+BRL(nextBid(a)),"bid",'data-id="'+esc(a.id)+'" data-auto-minimum="true"',"primary"):btn(label,"auction-detail",'data-id="'+esc(a.id)+'"',"outline"),extraActions:btn("Ver detalhes do lote","auction-detail",'data-id="'+esc(a.id)+'"',"outline"),
     backMeta:'<div class="vehicle-auction-info"><div><span>Tempo restante</span><b>'+timer+'</b></div><div><span>Vendedor</span><b>'+seller+'</b></div><div><span>Líder</span><b>'+leader+'</b></div><div><span>Lances</span><b>'+a.bids.length+'</b></div><div><span>Condição</span><b>'+a.condition+'%</b></div>'+
-      (!a.settled && a.seller!=="player" && a.leader!=="player"?'<div><span>Próximo lance</span><b>'+compact(nextBid(a))+'</b></div>':'')+'</div>'});
+      (!a.settled && a.seller!=="player" && a.leader!=="player"?'<div><span>Próximo lance</span><b>'+compact(nextBid(a))+'</b></div>':'')+'</div>'+dossierPanel72(lot,c,s)});
 }

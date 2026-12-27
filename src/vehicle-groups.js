@@ -33,3 +33,18 @@ export function marketNews(now=Date.now()){
  const entry=i>=0?DISASTERS[i]:MARKET_NEWS[hash(slot)%MARKET_NEWS.length];
  return {...entry,slot,at:slot*duration+60000,end:(slot+1)*duration,active:now>=slot*duration+60000};
 }
+
+export const MACRO_EVENTS72=[
+ {title:"Salão internacional do automóvel",group:"Importados",delta:.06,description:"Novidades ativam a procura por importados."},
+ {title:"Incentivo à mobilidade limpa",group:"Elétricos",delta:.08,description:"Condições comerciais aquecem os elétricos."},
+ {title:"Semana de automobilismo",group:"Esportivos",delta:.07,description:"Entusiastas procuram carros de desempenho."},
+ {title:"Fim de produção de clássicos",group:"Clássicos",delta:.08,description:"Exemplares preservados recebem atenção."},
+ {title:"Desvalorização cambial",group:"Importados",delta:.05,description:"O custo dos importados sobe."},
+ {title:"Feirão de renovação de frota",group:"Populares",delta:-.05,description:"Mais oferta de carros populares."},
+ {title:"Demanda regional de utilitários",group:"SUVs e picapes",delta:.06,description:"Frotas procuram utilitários."}
+];
+export function macroEvent72(now=Date.now()){
+ const manual=marketControl().story;if(manual&&manual.start<=now&&manual.end>now)return manual;
+ const duration=21600000,slot=Math.floor(now/duration);
+ return {...MACRO_EVENTS72[hash("macro:"+slot)%MACRO_EVENTS72.length],start:slot*duration,end:(slot+1)*duration};
+}

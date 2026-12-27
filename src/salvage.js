@@ -1,3 +1,5 @@
+import {stamp72,log72} from "./identity72.js";
+import {count72} from "./career72.js";
 import {rank64Add,rank64Max} from "./rank64.js";
 import {garageCount} from "./official-2026.js";
 // Restauro em seis fases com base congelada e orçamento inteiro de até 75%.
@@ -29,4 +31,4 @@ export function salvageStep(v,now,charge){
  v.phase++;v.phaseAt=now+Math.round(v.duration*timeShares[v.phase]);return v;
 }
 export function completeSalvage(s,now){const e=s.empire;if(!e?.salvage)return 0;let count=0;e.salvage=e.salvage.map(v=>migrateSalvage(v,now));
- e.salvage=e.salvage.filter(v=>{if(v.phase!==5||v.phaseAt>now||garageCount(s)>=s.capacity)return true;if(!s.inventory.some(u=>u.id==="restore-"+v.id)){s.inventory.push({id:"restore-"+v.id,modelId:v.modelId,cost:v.cost,condition:100,cleanliness:100,tuning:[],salvage:true,acquired:v.phaseAt,wearAt:v.phaseAt,color:getItem(v.modelId)?.color||"original"});(s.deliveryUnread??=[]).push("restore-"+v.id);count++;rank64Add(s,"salvage");rank64Max(s,"salvageBest",v.base);}return false;});s.salvageCompleted=(s.salvageCompleted||0)+count;return count;}
+ e.salvage=e.salvage.filter(v=>{if(v.phase!==5||v.phaseAt>now||garageCount(s)>=s.capacity)return true;if(!s.inventory.some(u=>u.id==="restore-"+v.id)){const u={id:"restore-"+v.id,modelId:v.modelId,cost:v.cost,condition:v.preserveOriginal?v.preservedCondition:100,cleanliness:v.preserveOriginal?50:100,tuning:[],salvage:!v.preserveOriginal,acquired:v.phaseAt,wearAt:v.phaseAt,color:getItem(v.modelId)?.color||"original"};stamp72(u,v.barnSource||"Ferro-velho",now);log72(u,v.preserveOriginal?"Preservação original":"Restauro concluído",now);s.inventory.push(u);(s.deliveryUnread??=[]).push("restore-"+v.id);count++;rank64Add(s,"salvage");rank64Max(s,"salvageBest",v.base);}return false;});if(count){for(const u of s.inventory.filter(x=>x.salvage&&!x.dossier72)){stamp72(u,"Ferro-velho",now);log72(u,"Restauro concluído",now);}count72(s,"restored",count);}s.salvageCompleted=(s.salvageCompleted||0)+count;return count;}

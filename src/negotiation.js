@@ -1,3 +1,4 @@
+import {historyValue72} from "./identity72.js";
 import {vehicleValue} from "./official-2026.js";
 import {criteriaMatch,segmentOf,transmissionOf,accelerationSeconds} from "./vehicle-traits.js";
 import {eventOnly} from "./admin-events.js";
@@ -82,7 +83,7 @@ export function quoteFor(p,u) {
   const b=quoteBasis(p);
   if(u.id===b.unitId) return {target:b.target,floor:b.floor,ceiling:b.ceiling};
   const ref=getItem(b.modelId), candidate=getItem(u.modelId);
-  const ratio=(Math.max(1,vehicleValue(candidate,u.condition,u.tuning))*(u.history?.factor??1))/(Math.max(1,vehicleValue(ref,b.condition))*(b.historyFactor||1));
+  const ratio=(Math.max(1,vehicleValue(candidate,u.condition,u.tuning)*historyValue72(u,candidate))*(u.history?.factor??1))/(Math.max(1,vehicleValue(ref,b.condition))*(b.historyFactor||1));
   return {target:Math.max(1,round(b.target*ratio)),floor:Math.max(1,round(b.floor*ratio)),ceiling:Math.max(1,round(b.ceiling*ratio))};
 }
 // A preferência fica vinculada à intenção do cliente, não ao veículo
@@ -112,12 +113,12 @@ export function matchesRequest(p,u){
 }
 export function compatibleUnits(s,p) {
   if(p.type!=="sell")return [];
-  return s.inventory.filter(u=>!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
+  return s.inventory.filter(u=>!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
 }
 export function selectedStock(s,p){
   if(p.type!=="sell")return null;
   const u=s.inventory.find(u=>u.id===p.unitId&&u.modelId===p.modelId);
-  return u&&!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id)?u:null;
+  return u&&!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id)?u:null;
 }
 
 export function selectUnit(s,c,id) {

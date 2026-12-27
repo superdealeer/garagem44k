@@ -1,7 +1,7 @@
 import {categoryEffect} from "./market-control.js";
 import {segmentsFor,transmissionOf,accelerationSeconds} from "./vehicle-traits.js";
 import {eventOnly} from "./admin-events.js";
-import {vehicleGroups,marketNews} from "./vehicle-groups.js";
+import {vehicleGroups,marketNews,macroEvent72} from "./vehicle-groups.js";
 import {marketListed} from "./market-schedule.js";
 import {variantLocked} from "./variants.js";
 import {vipTier} from "./garage-evolution.js";
@@ -68,7 +68,7 @@ export function marketPrice(c,now=Date.now(),base=c.basePrice??c.price){
   // Variação determinística compartilhada, nunca acumulativa (evita inflação exponencial).
   const variation=((hash((c.variantOf&&c.color?c.variantOf:c.id)+":"+marketBucket(now))%1601)-800)/10000;
   const news=marketNews(now),groups=vehicleGroups(c),rare=eventOnly(c)||groups.some(g=>/supercoleção|superesportiv|edição limitada|competição|le mans|carpass|vip/i.test(g));
-  const effect=(news.active&&groups.includes(news.group)?news.delta:0)+categoryEffect(groups);
+  const macro=macroEvent72(now);const effect=(groups.includes(macro.group)?macro.delta:0)+(news.active&&groups.includes(news.group)?news.delta:0)+categoryEffect(groups);
   const delta=rare?Math.max(0,Math.min(.30,variation+.12+effect)):variation+effect;
   return Math.max(1,Math.round(base*(1+delta)));
 }

@@ -1,3 +1,4 @@
+import {transfer72} from "./identity72.js";
 import {noteUnit70} from "./expansion70.js";
 import {garageCount} from "./official-2026.js";
 import {auctionQuote,auctionFee,deliveryQuote,requiresDelivery,enqueueDelivery,advanceTransport,inTransit} from "./transport.js";
@@ -15,7 +16,7 @@ export function reserve(s,r){
   if(reservations(s).length>=20)throw Error("Limite de 20 negociações compartilhadas pendentes.");
   if(r.kind==="listing"||r.kind==="offerVehicle"){
     ensureQuota(s,"sale",r.channel||"marketplace");
-    const i=s.inventory.findIndex(u=>u.id===r.unitId&&u.modelId===r.modelId&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan);
+    const i=s.inventory.findIndex(u=>u.id===r.unitId&&u.modelId===r.modelId&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72);
     if(i<0)throw Error("Veículo indisponível no estoque.");
     if(r.channel==="auction"&&s.inventory[i].history?.quarantine)throw Error("Documentação irregular: revenda somente no Marketplace.");r.vehicle=clone(s.inventory.splice(i,1)[0]);
     for(const a of s.ads||[])if(a.unitId===r.unitId)a.closed=true;
@@ -29,10 +30,10 @@ export function reserve(s,r){
   }
   reservations(s).push(r);E.fillProposals(s);return r;
 }
-function addVehicle(s,u,price,delivery=null){
+function addVehicle(s,u,price,delivery=null,transfer=false){
   if(!u||!getItem(u.modelId))throw Error("Veículo de custódia inválido.");
   if(s.inventory.some(x=>x.id===u.id)||inTransit(s).some(x=>x.unit.id===u.id))throw Error("Esta unidade já está no estoque.");
-  const unit={...clone(u),cost:price,acquired:Date.now()};noteUnit70(unit,"Transferência entre jogadores");
+  const unit={...clone(u),cost:price,acquired:Date.now()};if(transfer){transfer72(unit,"Proprietário anterior",s.name);noteUnit70(unit,"Transferência entre jogadores");}
   if(delivery)enqueueDelivery(s,unit,getItem(u.modelId),{...delivery,grant:true});else s.inventory.push(unit);
   s.capacity=Math.max(s.capacity,garageCount(s));
 }
@@ -41,7 +42,7 @@ function sale(s,u,price,channel="marketplace"){
   if(getItem(u.modelId)?.category==="Populares")s.popularSales++;
   noteSale(s,price,u.cost||0,0,channel,getItem(u.modelId));
 }
-function purchase(s,vehicle,price,delivery=null){addVehicle(s,vehicle,price,delivery|| (requiresDelivery(getItem(vehicle.modelId))?{source:"Marketplace",price}:null));s.purchases++;noteBuy(s,delivery?.source?.includes("Leilão")?"auction":"marketplace",getItem(vehicle.modelId));s.score+=20;s.xp+=20;}
+function purchase(s,vehicle,price,delivery=null){addVehicle(s,vehicle,price,delivery|| (requiresDelivery(getItem(vehicle.modelId))?{source:"Marketplace",price}:null),true);s.purchases++;noteBuy(s,delivery?.source?.includes("Leilão")?"auction":"marketplace",getItem(vehicle.modelId));s.score+=20;s.xp+=20;}
 export function acceptWant(s,vehicle,price){
   const c=getItem(vehicle.modelId),fee=requiresDelivery(c)?deliveryQuote(c,price).fee:0;ensureQuota(s,"purchase","marketplace");if(s.cash<price+fee)throw Error("Saldo insuficiente.");
   if(garageCount(s)+E.reservedSlots(s)>=s.capacity)throw Error("Estoque lotado.");

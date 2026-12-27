@@ -102,7 +102,15 @@ try{
  await b.exchange({operation:'clubContribute70'});
  const club=(await a.get('clubs70',clubId)).data();assert.equal(Object.keys(club.members).length,2);
  await assertFails(db.updateDoc(db.doc(b.db,'clubs70',clubId),{name:'Invasão'}));
+ await a.exchange({operation:'clubProfile72',logo:'🏁',theme:'Azul',headquarters:'Sede homologada'});
+ await a.exchange({operation:'clubRole72',member:b.user.uid,role:'Diretor'});
+ await b.exchange({operation:'clubMessage72',text:'Mensagem privada de homologação'});
+ const privateRoom=await a.listClubs70(),clubView=privateRoom.find(x=>x.id===clubId);
+ assert.equal(clubView.details.headquarters,'Sede homologada');assert.equal(clubView.details.roles[b.user.uid],'Diretor');
+ assert(clubView.messages.some(x=>x.text==='Mensagem privada de homologação'));
+ await assertFails(db.setDoc(db.doc(b.db,'clubs70',clubId,'details','profile'),{logo:'🏁',theme:'Azul',headquarters:'Invasão',roles:{}}));
  await b.exchange({operation:'clubLeave70'});
+ await assertFails(db.getDocs(db.collection(b.db,'clubs70',clubId,'messages')));
  await a.exchange({operation:'clubLeave70'});
  // 7.1: contratos e expedições persistem em duas sessões, sem cobranças duplicadas.
  await env.withSecurityRulesDisabled(async ctx=>{const ref=db.doc(ctx.firestore(),'players',b.user.uid),doc=await db.getDoc(ref);await db.updateDoc(ref,{state:{...doc.data().state,cash:Math.max(1000000,doc.data().state.cash),level:50,xp:10000000}});});

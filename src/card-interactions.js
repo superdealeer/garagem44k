@@ -28,11 +28,12 @@ export function syncAuctionCards(root,s) {
       const old=card.querySelector(selector), next=fresh.querySelector(selector);
       if(old&&next&&old.innerHTML!==next.innerHTML) old.innerHTML=next.innerHTML;
     }
+    const quick=card.querySelector(".vehicle-quick-action"),freshQuick=fresh.querySelector(".vehicle-quick-action");if(quick&&!freshQuick)quick.remove();else if(quick&&freshQuick&&quick.innerHTML!==freshQuick.innerHTML)quick.innerHTML=freshQuick.innerHTML;else if(!quick&&freshQuick)card.append(freshQuick.cloneNode(true));
     const button=card.querySelector(".vehicle-back-price>[data-action]");
     const freshButton=fresh.querySelector(".vehicle-back-price>[data-action]");
     if(button&&freshButton&&button.textContent!==freshButton.textContent) {
       button.textContent=freshButton.textContent;
-      button.className=freshButton.className;
+      button.className=freshButton.className;button.dataset.action=freshButton.dataset.action; if(freshButton.dataset.autoMinimum)button.dataset.autoMinimum=freshButton.dataset.autoMinimum;else delete button.dataset.autoMinimum;
     }
   }
 }

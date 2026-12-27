@@ -3,7 +3,7 @@ import {careerLevel} from "./progression.js";
    O relógio do jogo usa dias civis de Brasília, sem tarefas de servidor. */
 export const DAY_MS=86400000;
 export const VIP_TIERS=[{level:1,points:10500},{level:2,points:21000},{level:3,points:31500}];
-export const TUNING=[{id:"engine",name:"Kit de performance",cost:850},{id:"wheels",name:"Rodas esportivas",cost:350},{id:"aero",name:"Kit aerodinâmico",cost:550},{id:"suspension",name:"Suspensão ajustável",cost:900,level:10},{id:"brakes",name:"Freios de competição",cost:1200,level:15},{id:"interior",name:"Acabamento artesanal",cost:1400,level:20}];
+export const TUNING=[{id:"engine",name:"Kit de performance",cost:850},{id:"wheels",name:"Rodas esportivas",cost:350},{id:"aero",name:"Kit aerodinâmico",cost:550},{id:"suspension",name:"Suspensão ajustável",cost:900,level:10},{id:"brakes",name:"Freios de competição",cost:1200,level:15},{id:"interior",name:"Acabamento artesanal",cost:1400,level:20},{id:"turbo",name:"Turbocompressor calibrado",cost:850,level:5},{id:"transmission",name:"Transmissão esportiva",cost:950,level:5},{id:"paint",name:"Pintura personalizada",cost:550,level:3},{id:"weight",name:"Redução de peso",cost:1100,level:8}];
 export const civilDay=(now=Date.now())=>Math.floor((now-3*3600000)/DAY_MS);
 export function vipDaily(s,now=Date.now()){
  const day=civilDay(now);s.vipPoints??=0;
@@ -27,14 +27,14 @@ export function advanceGarage(s,now=Date.now()){
  for(const u of s.inventory||[]){
   u.color??="original";u.cleanliness??=100;u.tuning??=[];u.wearAt??=now;
   if(u.service){
-   if(now>=u.service.end){if(u.service.type==="mechanic")u.condition=100;else u.cleanliness=100;u.wearAt=u.service.end;delete u.service;}
+   if(now>=u.service.end){if(u.service.type==="mechanic"){u.condition=100;}else u.cleanliness=100;u.wearAt=u.service.end;delete u.service;}
    else continue;
   }
   const days=Math.max(0,Math.floor((now-u.wearAt)/DAY_MS));
   if(days){u.condition=Math.max(60,(u.condition??100)-days);u.cleanliness=Math.max(35,u.cleanliness-days*3);u.wearAt+=days*DAY_MS;}
  }
 }
-export function requireAvailableUnit(u){if(!u)throw Error("Veículo indisponível.");if(u.displayed||u.exhibition)throw Error("Veículo reservado para exposição.");if(u.warrantyLoan)throw Error("Veículo emprestado em garantia.");if(u.service)throw Error("Veículo em atendimento. Aguarde o serviço finalizar.");return u;}
+export function requireAvailableUnit(u){if(!u)throw Error("Veículo indisponível.");if(u.branch72)throw Error("Traga o exemplar da filial primeiro.");if(u.displayed||u.exhibition)throw Error("Veículo reservado para exposição.");if(u.warrantyLoan)throw Error("Veículo emprestado em garantia.");if(u.service)throw Error("Veículo em atendimento. Aguarde o serviço finalizar.");return u;}
 export function grantFragments(s,modelId,n){s.modelFragments??={};s.modelFragments[modelId]=(s.modelFragments[modelId]||0)+n;}
 export function exchangeFragments(s,modelId,n){if(!Number.isSafeInteger(n)||n<=0||n>s.fragments)throw Error("Fragmentos livres insuficientes.");s.fragments-=n;grantFragments(s,modelId,n);}
 export function consumeFragments(s,c){
@@ -46,7 +46,7 @@ export const tuningCost=(kit,price=0)=>Math.round(kit.cost*(1+Math.log10(1+price
 export function installTuning(s,u,kit,pay,price=0){
  requireAvailableUnit(u);const t=TUNING.find(k=>k.id===kit);if(!t)throw Error("Peça inválida.");if(careerLevel(s)<(t.level||1))throw Error("Peça liberada no nível "+t.level+".");u.tuning??=[];
  if(u.tuning.includes(kit))throw Error("Peça já instalada.");
- const cost=tuningCost(t,price);if(pay){if(s.pistons<cost)throw Error("Pistões insuficientes.");s.pistons-=cost;}
+ const cost=tuningCost(t,price);if(pay==="cash"){const cash=Math.round(cost*12);if(s.cash<cash)throw Error("Saldo insuficiente.");s.cash-=cash;}else if(pay){if(s.pistons<cost)throw Error("Pistões insuficientes.");s.pistons-=cost;}
  else {if((s.tuningParts||0)<1)throw Error("Peças de tuning insuficientes.");s.tuningParts--;}
- u.tuning.push(kit);
+ u.tuning.push(kit);if(kit==="weight"){u.project72??={};u.project72.weight=true;}if(kit==="paint"){u.project72??={};u.project72.paint=true;}if(u.dossier72?.certificate)delete u.dossier72.certificate;
 }
