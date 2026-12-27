@@ -19,7 +19,7 @@ export function addColors73(cars){
   if(!p||c.releaseAt||c.variantOf||c.color||c.eventOnly||c.category==="Exclusivo de eventos"||/motocicleta/i.test(c.segment||"")||cars.some(x=>x.variantOf===c.id))continue;
   const alt=p[1].split("|")[r.index];if(!alt)continue;
   c.color=p[0].split("|")[r.index];
-  additions.push({...c,id:"color73-"+c.id,color73:true,color:alt,variantOf:c.id,variantListed:false,variantVisibility:"visible",media:{...c.media,render:{...r,file:"assets/color73-"+sheet+".webp"}},compactImage:null});
+  additions.push({...c,id:"color73-"+c.id,color73:true,color:alt,variantOf:c.id,variantListed:false,variantVisibility:"visible",media:{...c.media,render:{...r,rows:sheet==="heritage-exotics"?3:r.rows,file:"assets/color73-"+sheet+".webp"}},compactImage:null});
  }
  cars.push(...additions);return additions;
 }

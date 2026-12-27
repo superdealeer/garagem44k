@@ -449,7 +449,7 @@ class FirebaseStore {
    if(op==="houseBid73"){
     requireFeature(s,"auctions",now);const current=houseSchedule(cars,now).find(x=>x.id===a.id&&x.at<=now&&now<x.end);if(!current)throw Error("Rodada encerrada.");
     const ref=this.doc("listings",current.id),snap=await tx.get(ref),l=snap.exists()?snap.data():current;if(!l.house73||l.status!=="open"||l.end<=now||l.modelId!==current.modelId)throw Error("Lote indisponível.");
-    const stand=houseStanding(l,now);if(stand.leader===uid)throw Error("Você já está liderando.");const price=stand.next,id=E.uid();reserve(s,{kind:"bid",id,listingId:ref.id,price,modelId:l.modelId});const change={leader:uid,leaderName:s.name,price,bidId:id,bidCount:(l.bidCount||0)+1,bidHistory:[...(l.bidHistory||[]),{name:s.name,amount:price,at:now}].slice(-30)};
+    const stand=houseStanding(l,now);if(stand.leader===uid)throw Error("Você já está liderando.");const price=stand.next,id=E.uid();if(l.leader===uid){const previous=s.sharedReservations.find(r=>r.kind==="bid"&&r.id===l.bidId);if(previous){s.cash+=previous.total||previous.price;s.sharedReservations=s.sharedReservations.filter(r=>r!==previous);}}reserve(s,{kind:"bid",id,listingId:ref.id,price,modelId:l.modelId});const change={leader:uid,leaderName:s.name,price,bidId:id,bidCount:(l.bidCount||0)+1,bidHistory:[...(l.bidHistory||[]),{name:s.name,amount:price,at:now}].slice(-30)};
     if(snap.exists())tx.update(ref,change);else {const {id:_,...data}=current;tx.set(ref,{...data,...change});}return finish({ok:true});
    }
    if(op==="auctionLot73"){

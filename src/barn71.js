@@ -106,13 +106,13 @@ export function barnCommand(s,args,now=Date.now(),api={}){
  }
  if(args.op==="lotBid"){
   if(careerLevel(s)<3)throw Error("Leilões de lotes liberados no nível 3.");
-  const p=lotPreview(s,now);if(p.count<2||now>=p.end)throw Error("O lote não está disponível.");
+  const p=lotPreview(s,now);if(p.count<2||!p.open||now>=p.end)throw Error("O lote não está disponível.");
   let l=p.existing;
   if(l&&l.status!=="bidding")throw Error("Leilão encerrado.");
   const items=l?.items||p.items,min=l?.min||p.min,max=l?.max||p.max;
   const bid=Number(args.amount),next=l?l.bid+Math.max(1,Math.ceil(min*.05)):min;
   if(!Number.isSafeInteger(bid)||bid<next||bid>max)throw Error("Lance fora dos limites.");
-  validateProjects(s,items,{...api,now});const delta=bid-(l?.bid||0);if(s.cash<delta)throw Error("Saldo insuficiente.");
+  validateProjects(s,items,{...api,now});const shadow=JSON.parse(JSON.stringify(s));for(const x of items){ensureQuota(shadow,"purchase","auction");noteBuy(shadow,"auction",getItem(x.modelId));}const delta=bid-(l?.bid||0);if(s.cash<delta)throw Error("Saldo insuficiente.");
   if(!l){const threshold=min+Math.floor((max-min)*(25+hash32(seed(s,p.slot,"rivals"))%61)/100);l={slot:p.slot,end:p.end,items,min,max,bid:0,rivalCeiling:threshold,status:"bidding"};b.lot=l;}
   l.bid=bid;l.bidAt=now;s.cash-=delta;return true;
  }
