@@ -97,14 +97,22 @@ try:
         # Gestos de navegação fora do cartão: não devem dispensar clientes.
         heading=b.locator('#app .workspace[data-screen=sales] .page-heading h1')
         heading.scroll_into_view_if_needed()
+        # A mensagem temporária não deve interceptar a coordenada de início.
+        b.locator('.broadcast-pop').first.wait_for(state='hidden',timeout=12000)
+        heading.scroll_into_view_if_needed()
         r=heading.bounding_box();x=round(r['x']+r['width']*.8);y=round(r['y']+r['height']*.5)
+        assert b.evaluate("p=>!!document.elementFromPoint(...p)?.closest('.page-heading')",[x,y]),(r,x,y,b.evaluate("p=>document.elementFromPoint(...p)?.outerHTML.slice(0,200)",[x,y]))
+        b.evaluate("""()=>{window.__touchDebug=[];for(const k of ['pointerdown','pointerup','pointercancel','touchstart','touchmove','touchend','touchcancel'])document.addEventListener(k,e=>window.__touchDebug.push([k,e.target?.tagName,e.touches?.[0]?.clientX??e.clientX,e.changedTouches?.[0]?.clientX]),true);}""")
         cdp=b.context.new_cdp_session(b)
         cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
         for dx in range(12,121,12):
             cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x-dx,'y':y}]})
             b.wait_for_timeout(15)
         cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
-        b.locator('#app .workspace[data-screen=chat]').wait_for(timeout=5000)
+        try:b.locator('#app .workspace[data-screen=chat]').wait_for(timeout=5000)
+        except Exception:
+            print('GESTO DEBUG',b.evaluate("()=>({events:window.__touchDebug,screen:document.querySelector('.workspace')?.dataset.screen,menu:!!document.querySelector('.menu-open'),modal:!!document.querySelector('#modal-root').firstChild,target:document.elementFromPoint(150,150)?.outerHTML.slice(0,150)})"),flush=True)
+            raise
         b.reload(wait_until='domcontentloaded')
         b.locator('main.content').wait_for(timeout=60000)
         # Coletar tudo via toque no painel flutuante, confirmado em armazenamento.
@@ -112,7 +120,7 @@ try:
         b.reload(wait_until='domcontentloaded')
         b.locator('main.content').wait_for(timeout=60000)
         b.locator('button.mobile-menu').tap()
-        b.locator('.sidebar [data-page=profile]').tap()
+        b.locator('.sidebar .nav-item[data-page=profile]').tap()
         b.locator('[data-action=profile-tab][data-tab=rewards]').tap()
         b.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);storage.command=(cmd,args)=>cmd==='sync'?new Promise(resolve=>{window.__releaseSync=()=>resolve(original(cmd,args));}):original(cmd,args);window.dispatchEvent(new Event('online'));}""")
         b.wait_for_function("typeof window.__releaseSync==='function'",timeout=10000)
@@ -121,7 +129,7 @@ try:
         b.evaluate('window.__releaseSync()')
         b.locator('[data-action=profile-tab][data-tab=overview]').tap()
         # Painéis não substituem a tela que estava aberta.
-        a.locator('.sidebar [data-page=profile]').click()
+        a.locator('.sidebar .nav-item[data-page=profile]').click()
         a.locator('[data-action=profile-tab][data-tab=rewards]').click()
         a.locator('#app .mission-board').wait_for()
         assert a.locator('#app .workspace').get_attribute('data-screen')=='profile'

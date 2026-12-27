@@ -1622,33 +1622,41 @@ function showBroadcast(rows){if(!rows?.length)return;const x=rows[0];if(!broadca
  document.querySelector(".broadcast-pop")?.remove();const el=document.createElement("aside");el.className="broadcast-pop";el.setAttribute("role","status");el.innerHTML='<div class="broadcast-heading">'+playerAvatar(x.avatar,x.name)+'<div><small>Megafone</small><strong>'+esc(x.name)+'</strong></div></div><p>'+esc(x.text)+'</p><div class="broadcast-actions">'+btn("Contatar","broadcast-contact",'data-id="'+esc(x.id)+'"',"primary")+btn("Fechar","dismiss-broadcast","","outline")+'</div>';document.body.append(el);setTimeout(()=>el.remove(),5000);
 }
 
-// Navegação horizontal móvel independente dos cartões e dos controles.
-// Captura a intenção horizontal antes da rolagem nativa, preservando a vertical.
+// Navegação horizontal móvel independente dos cartões e controles. Tanto
+// Pointer Events quanto Touch Events usam a mesma máquina de estados.
 let navGesture=null;
-const ignoreGesture=target=>target.closest("#swipe-card,.swipe-stage,button,a,input,select,textarea,summary,[contenteditable],.tabs,.vehicle-flip-card,.deal-desk,.filter-form,.table-wrap,.admin-form,.studio-body,.mission-board")||document.querySelector(".menu-open")||modalRoot.firstChild||document.querySelector(".broadcast-pop:not(.mission-notice)");
-function navigateGesture(g,x,y){
- if(!g||!s||g.screen!==(floating||page))return;
+const ignoreGesture=target=>!target?.closest||target.closest("#swipe-card,.swipe-stage,button,a,input,select,textarea,summary,[contenteditable],.tabs,.vehicle-flip-card,.deal-desk,.filter-form,.table-wrap,.admin-form,.studio-body,.mission-board,.broadcast-pop")||document.querySelector(".menu-open")||modalRoot.firstChild;
+function navStart(target,x,y,id,type){
+ if(!s?.tutorialComplete||stage!=="game"||!target?.closest(".workspace")||ignoreGesture(target))return;
+ if(navGesture)return;
+ navGesture={id,type,x,y,lastX:x,lastY:y,t:performance.now(),screen:floating||page,axis:null};interactionUntil=Date.now()+2000;
+}
+function navMove(x,y){
+ const g=navGesture;if(!g)return;g.lastX=x;g.lastY=y;
  const dx=x-g.x,dy=y-g.y;
- if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.5||performance.now()-g.t>1800)return;
+ if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>10)g.axis=Math.abs(dx)>Math.abs(dy)*1.35?"x":"y";
+ if(g.axis==="y"){navGesture=null;return false;}interactionUntil=Date.now()+2000;return g.axis==="x";
+}
+function navFinish(x,y){
+ const g=navGesture;navGesture=null;interactionUntil=Date.now()+220;
+ if(!g||!s||g.screen!==(floating||page)||g.axis==="y")return;
+ const dx=x-g.x,dy=y-g.y;
+ if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.5||performance.now()-g.t>2500)return;
  const ids=[...app.querySelectorAll(".sidebar .nav-item[data-page]")].map(b=>b.dataset.page).filter(id=>!["admin","staff","bills"].includes(id)&&featureUnlocked(s,id==="chat"?"connect":id));
  const i=ids.indexOf(g.screen),next=ids[i+(dx<0?1:-1)];if(i<0||!next)return;
  if(next==="market"){marketTab="all";marketFilters={};marketFavorites=false;marketQuery="";}
  go(next);
 }
+document.addEventListener("pointerdown",e=>{if(e.pointerType==="touch"&&e.isPrimary)navStart(e.target,e.clientX,e.clientY,e.pointerId,"pointer");},{capture:true,passive:true});
+document.addEventListener("pointermove",e=>{const g=navGesture;if(g?.type==="pointer"&&g.id===e.pointerId)navMove(e.clientX,e.clientY);},{capture:true,passive:true});
+document.addEventListener("pointerup",e=>{const g=navGesture;if(g?.type==="pointer"&&g.id===e.pointerId)navFinish(e.clientX,e.clientY);},{capture:true,passive:true});
+document.addEventListener("pointercancel",e=>{const g=navGesture;if(g?.type==="pointer"&&g.id===e.pointerId&&g.axis==="y")navGesture=null;},{capture:true,passive:true});
 document.addEventListener("touchstart",e=>{
- navGesture=null;if(e.touches.length!==1||!s?.tutorialComplete||stage!=="game"||!e.target.closest(".workspace")||ignoreGesture(e.target))return;
- const t=e.touches[0];navGesture={id:t.identifier,x:t.clientX,y:t.clientY,t:performance.now(),screen:floating||page,axis:null};
-},{passive:true});
+ if(e.touches.length!==1){navGesture=null;return;}const t=e.touches[0];navStart(e.target,t.clientX,t.clientY,t.identifier,"touch");
+},{capture:true,passive:true});
 document.addEventListener("touchmove",e=>{
- const g=navGesture;if(!g)return;if(e.touches.length!==1){navGesture=null;return;}
- const t=e.touches[0];if(g.id!==t.identifier)return;
- const dx=t.clientX-g.x,dy=t.clientY-g.y;
- if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>10)g.axis=Math.abs(dx)>Math.abs(dy)*1.35?"x":"y";
- if(g.axis==="y"){navGesture=null;return;}
- if(g.axis==="x"&&e.cancelable)e.preventDefault();
-},{passive:false});
-document.addEventListener("touchcancel",()=>{navGesture=null;},{passive:true});
-document.addEventListener("touchend",e=>{
- const g=navGesture;navGesture=null;if(!g||g.axis==="y")return;
- const t=[...e.changedTouches].find(t=>t.identifier===g.id);if(t)navigateGesture(g,t.clientX,t.clientY);
-},{passive:true});
+ if(!navGesture)return;if(e.touches.length!==1){navGesture=null;return;}
+ const t=e.touches[0];if(navMove(t.clientX,t.clientY)&&e.cancelable)e.preventDefault();
+},{capture:true,passive:false});
+document.addEventListener("touchcancel",()=>{const g=navGesture;if(g?.axis==="x")navFinish(g.lastX,g.lastY);else navGesture=null;},{capture:true,passive:true});
+document.addEventListener("touchend",e=>{if(navGesture&&e.changedTouches.length){const t=e.changedTouches[0];navFinish(t.clientX,t.clientY);}},{capture:true,passive:true});
