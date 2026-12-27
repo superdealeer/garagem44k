@@ -139,7 +139,7 @@ try:
         a.locator('#panel-root .floating-panel[data-screen=club]').wait_for()
         a.keyboard.press('Escape')
         assert a.locator('#panel-root .floating-panel').count()==0
-        a.locator('.sidebar [data-page=profile]').click(); a.locator('[data-action=profile-tab][data-tab=mail]').click()
+        a.locator('.sidebar .nav-item[data-page=profile]').click(); a.locator('[data-action=profile-tab][data-tab=mail]').click()
         a.locator('#app .mail-list').wait_for()
         a.keyboard.press('Escape')
         assert not errors,errors
