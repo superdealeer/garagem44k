@@ -8,7 +8,7 @@ export function vehicleValue(car,condition=100){
 export function financeBonus(probability,down,installments){
  if(probability<=0)return 0;
  const entry=Math.max(1,Math.min(99,Number(down)||30)),months=Math.max(1,Math.min(14,Number(installments)||6));
- return Math.round(30*((100-entry)/99)*Math.min(1,months/6));
+ return Math.round(30*((100-entry)/99)*Math.min(1,months/6)*Math.min(1,probability/30));
 }
 export const RELEASE_LOG=[
  ["Interface","Navegação consolidada, barra de recursos compacta, colecionáveis e correio no perfil, e entregas junto aos veículos."],

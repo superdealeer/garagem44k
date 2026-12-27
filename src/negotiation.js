@@ -47,9 +47,9 @@ export function chance(c,amount,boost=false,trade=offerTrade(c)) {
 }
 
 // Busca monotônica da proposta correspondente a uma chance inteira.
-export function priceForChance(c,percent,boost,min,max,trade=offerTrade(c)){
+export function priceForChance(c,percent,boost,min,max,trade=offerTrade(c),adjust=p=>p){
  let lo=Math.max(1,Math.ceil(min),trade?tradeCredit(c):0),hi=Math.max(lo,Math.floor(max));
- const target=clamp(Math.round(percent),0,100),sell=c.type==="sell",p=amount=>chance(c,amount,boost,trade);
+ const target=clamp(Math.round(percent),0,100),sell=c.type==="sell",p=amount=>Math.min(100,adjust(chance(c,amount,boost,trade)));
  const lower=lo;
  if(target===100&&sell||target===0&&!sell){
   while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(sell?p(mid)>=target:p(mid)<=target)lo=mid;else hi=mid-1;}return lo;

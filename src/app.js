@@ -568,7 +568,7 @@ function bindDealInputs(root) {
     desk.querySelector("[data-probability-slider]")?.addEventListener("input",e=>{
      const c=s.chat.find(x=>x.id===desk.dataset.dealId);if(!c)return;
      const trade=!!desk.querySelector("[data-deal-trade]")?.checked,bounds=negotiationBounds(c,trade);
-     input.value=priceForChance(c,Math.max(0,Number(e.target.value)-(desk.querySelector("[data-deal-finance]")?.checked?30:0)),!!desk.querySelector("[data-deal-boost]")?.checked,bounds.min,Math.max(bounds.max,Number(slider.max)),trade);
+     input.value=priceForChance(c,Number(e.target.value),!!desk.querySelector("[data-deal-boost]")?.checked,bounds.min,Math.max(bounds.max,Number(slider.max)),trade,p=>p+(desk.querySelector("[data-deal-finance]")?.checked?financeBonus(p,Number(desk.querySelector("[data-deal-down]")?.value),Number(desk.querySelector("[data-deal-installments]")?.value)):0));
      syncDeal(desk,e.target);
     });
     for(const toggle of desk.querySelectorAll("[data-deal-boost],[data-deal-trade],[data-deal-super],[data-deal-finance],[data-deal-down],[data-deal-installments],[data-deal-warranty]"))toggle.addEventListener("change",()=>syncDeal(desk));

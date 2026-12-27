@@ -105,7 +105,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
     (user ? "Conta registrada" : "Sessão visitante") +
     '</small></span><span>›</span></button>';
   return (
-    '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44K</span><span><span class="brand-name">GARAGEM <b>44K</b></span><small class="brand-tagline">CONCESSIONÁRIA 44K</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button>'+account+'<div class="side-section">GERENCIAMENTO</div><nav>' +
+    '<div class="app-shell"><aside class="sidebar"><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button>'+account+'<div class="side-section">GERENCIAMENTO</div><nav>' +
     [...(user?nav:nav.concat([["chat","◉","Marketplace"],["stock","🏎️","Garagem"],["staff","♟","Funcionários"],["bills","▧","Contas a pagar"],["rank","▥","Ranking"],["rewards","♜","Missões"]])).filter(n=>!["mail","transport"].includes(n[0])||user),...(privileged(role)?[["admin","⚙","Administração"]]:[])]
       .map(
         ([key, icon, label, extra], i) =>
