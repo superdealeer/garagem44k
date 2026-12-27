@@ -1,3 +1,7 @@
+import {getItem} from "./catalog.js";
+import {eventOnly} from "./admin-events.js";
+import {garageCount} from "./official-2026.js";
+import {inTransit,requiresDelivery} from "./transport.js";
 import {hasCampaignReward} from "./campaign-rewards.js";
 export const MAIL_TYPES=["Nota de atualização","Anúncio","Presente","Manutenção"];
 export function makeMail(a,now,id,reward){
@@ -12,9 +16,32 @@ export function mailAction(s,world,id,command,grant,now=Date.now()){
  const m=activeMail({...world,mail:[...(world.mail||[]),...(s.empire?.mail||[])]},now).find(x=>x.id===id);if(!m)throw Error("Mensagem indisponível.");
  s.mailRead??=[];s.mailClaims??=[];
  if(command==="claimMail"){
-  if(s.mailClaims.includes(id)||!hasCampaignReward(m.reward))throw Error("Presente indisponível ou já resgatado.");
-  grant(s,m.reward);if(m.reward?.carIds?.length)for(const carId of m.reward.carIds)grant(s,{carId,carQuantity:1});if(m.medal){const e=s.empire;e.collectionMedals??=[];if(!e.collectionMedals.includes(m.medal)){e.collectionMedals.push(m.medal);e.medals.push("Colecionador - "+m.medal);}}s.mailClaims.push(id);
+  if(s.mailClaims.includes(id)||!(hasCampaignReward(m.reward)||m.reward?.carIds?.length||m.medal))throw Error("Presente indisponível ou já resgatado.");
+  s.mailProgress??={};s.mailVehicleQueue??=[];
+  const progress=s.mailProgress[id]??={remaining:[...Array.from({length:m.reward?.carId?(m.reward.carQuantity||1):0},()=>m.reward.carId),...(m.reward?.carIds||[])],extras:false};
+  if(!progress.extras){const {carId,carIds,carQuantity,...extras}=m.reward||{};grant(s,extras,true);progress.extras=true;}
+  const left=[];
+  for(const carId of progress.remaining){
+   const car=getItem(carId);if(!car)continue;
+   const room=garageCount(s)+inTransit(s).length<s.capacity&&(!requiresDelivery(car)||inTransit(s).length<2);
+   if(room)grant(s,{carId,carQuantity:1},true);
+   else if(eventOnly(car))s.mailVehicleQueue.push(carId);
+   else left.push(carId);
+  }
+  progress.remaining=left;
+  if(!left.length){if(m.medal){const e=s.empire;e.collectionMedals??=[];if(!e.collectionMedals.includes(m.medal)){e.collectionMedals.push(m.medal);e.medals.push("Colecionador - "+m.medal);}}s.mailClaims.push(id);delete s.mailProgress[id];}
+
  }
  if(!s.mailRead.includes(id))s.mailRead.push(id);
  return true;
 }
+
+export function mailAll(s,world,grant,now=Date.now()){
+ const list=activeMail({...world,mail:[...(world.mail||[]),...(s.empire?.mail||[])]},now);
+ let read=0,claimed=0;
+ for(const m of list){if(!s.mailRead?.includes(m.id)){mailAction(s,world,m.id,"readMail",grant,now);read++;}
+ if(!s.mailClaims?.includes(m.id)&&(hasCampaignReward(m.reward)||m.reward?.carIds?.length)){mailAction(s,world,m.id,"claimMail",grant,now);if(s.mailClaims.includes(m.id))claimed++;}}
+ return {read,claimed};
+}
+
+export function processMailVehicles(s,grant){const pending=s.mailVehicleQueue||[];while(pending.length&&garageCount(s)+inTransit(s).length<s.capacity&&inTransit(s).length<2){const id=pending.shift();grant(s,{carId:id,carQuantity:1},true);}return pending.length;}

@@ -1,6 +1,7 @@
 import {segmentsFor} from "./vehicle-traits.js";
 export function vehicleGroups(c={}){
  const groups=new Set([c.category,c.segment,c.collection,...segmentsFor(c),...(c.categories||[])].filter(Boolean));
+ groups.add(/motocicleta|superbike/i.test([c.segment,c.collection,...segmentsFor(c)].join(" "))?"Motos":"Carros");
  if(c.fuel==="Elétrico")groups.add("Elétricos");
  if((c.editableBasePrice??c.basePrice??c.price)>=450000)groups.add("Luxo");
  if((c.editableBasePrice??c.basePrice??c.price)>=1500000)groups.add("Exóticos");
@@ -17,4 +18,16 @@ export const MARKET_NEWS=[
  {title:"Importados sofrem correção de preço",group:"Importados",delta:-.08,stock:"global"},
  {title:"Revisão de demanda de SUVs",group:"SUVs e picapes",delta:-.06,stock:"utility"}
 ];
-export function marketNews(now=Date.now()){const hour=3600000,slot=Math.floor(now/hour),entry=MARKET_NEWS[slot%MARKET_NEWS.length];return {...entry,slot,at:slot*hour+300000,end:(slot+1)*hour,active:now>=slot*hour+300000};}
+const DISASTERS=[
+ {title:"Enchente interrompe transportes",group:"Populares",delta:-.09,stock:"popular"},
+ {title:"Tempestade altera demanda",group:"SUVs e picapes",delta:.11,stock:"utility"},
+ {title:"Deslizamento afeta importações",group:"Importados",delta:.13,stock:"global"},
+ {title:"Vendaval atinge fábricas",group:"Elétricos",delta:.08,stock:"volt"},
+ {title:"Seca afeta logística",group:"Clássicos",delta:-.07,stock:"classicos"}];
+function hash(v){let h=2166136261;for(const c of String(v))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
+export function marketNews(now=Date.now()){
+ const duration=180000,slot=Math.floor(now/duration),day=Math.floor((now-10800000)/86400000),within=Math.floor(((now-10800000)%86400000+86400000)%86400000/duration);
+ const disasters=Array.from({length:5},(_,i)=>i*96+hash(day+":"+i)%96),i=disasters.indexOf(within);
+ const entry=i>=0?DISASTERS[i]:MARKET_NEWS[hash(slot)%MARKET_NEWS.length];
+ return {...entry,slot,at:slot*duration+60000,end:(slot+1)*duration,active:now>=slot*duration+60000};
+}

@@ -4048,3 +4048,62 @@ button[aria-busy=true]{cursor:progress;opacity:.75}
 .vehicle-front-art{background:#101b2b}
 .vehicle-front-art .car-render,.vehicle-front-art .vehicle-photo-frame{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:1;transform:none;mask-image:linear-gradient(180deg,#000 0%,#000 78%,transparent 100%)}
 .vehicle-front-art .car-render>span{width:100%;top:50%;mask-image:none}
+
+/* Official 2026 correction patch — blue/white game theme */
+[hidden]{display:none!important}
+.top-brand{display:flex;gap:8px;align-items:center;flex:none;white-space:nowrap;font-size:12px;color:#153d76}
+.top-brand .logo{width:34px;height:34px;display:grid;place-items:center;background:#1260d9;color:white;border-radius:10px;font-weight:900}
+.topbar{gap:10px}
+.topbar .top-balances{display:flex;gap:5px;justify-content:flex-end;align-items:stretch;min-width:0;flex:1}
+.topbar .top-balances>div{border:1px solid #d5e1f1!important;background:#f3f7fd;border-radius:10px;padding:7px 10px;white-space:nowrap;min-width:0;flex:0 1 auto}
+.topbar .top-balances>div small{font-size:10px;letter-spacing:.03em;white-space:nowrap}
+.topbar .top-balances>div strong{font-size:clamp(11px,1vw,15px);white-space:nowrap}
+.sidebar .side-division>.career-badge{display:none}
+.sidebar .side-brand{display:none}
+.sidebar .account-row{order:-1}
+.sidebar .side-bottom{display:flex;flex-direction:column}
+.finance-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.finance-fields p{grid-column:1/-1}
+.deal-presets{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px}
+.deal-presets .btn{white-space:nowrap;font-size:clamp(10px,2.4vw,13px);padding:8px 3px;min-width:0}
+.mission-notice .broadcast-heading{display:flex;align-items:center;gap:12px}
+.mission-notice .broadcast-heading>div{min-width:0;flex:1}
+.mission-notice .broadcast-heading strong{font-size:clamp(15px,4vw,22px);white-space:normal;overflow-wrap:normal;line-height:1.25}
+.mission-notice .broadcast-heading img{object-fit:contain;width:66px;height:66px}
+.reward-receipt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:12px;padding:15px 0}
+.reward-receipt article{display:grid;place-items:center;text-align:center;min-width:0;gap:7px;background:#eff5ff;border:1px solid #c4d7f2;border-radius:12px;padding:12px;animation:receipt-in .4s both}
+.reward-receipt article>img,.reward-receipt article>.car-photo{width:100%;max-width:110px;height:90px;object-fit:contain}
+.reward-receipt article:nth-child(2n){animation-delay:.12s}.reward-receipt article:nth-child(3n){animation-delay:.24s}
+@keyframes receipt-in{from{transform:scale(.65) translateY(20px);opacity:0}to{transform:none;opacity:1}}
+.sale-celebration.gain{animation:money-green 1s alternate infinite;color:#6af1a4;background:#101b15;border-color:#6af1a4}
+.sale-celebration.loss,.sale-celebration.spend{animation:money-red 1s alternate infinite;color:#ff7580;background:#251011;border-color:#ff7580}
+.sale-celebration b,.sale-celebration span{color:inherit!important}
+@keyframes money-green{to{background:#6af1a4;color:#101b15;box-shadow:0 0 28px #25e68590}}
+@keyframes money-red{to{background:#ff7580;color:#251011;box-shadow:0 0 28px #f4536380}}
+.patch-hero{background:linear-gradient(90deg,#102743f5,#10274333),url('assets/hero-market.webp') center/cover;color:#fff;min-height:180px;display:grid;align-content:center}
+.patch-hero h2,.patch-hero p,.patch-hero .eyebrow{color:inherit}
+.patch-log{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:15px}
+.patch-log h3{color:#1257c5;margin:0 0 6px}
+.npc-portrait{background-image:url('assets/pilots-2026.webp')!important;background-size:300% 200%!important;color:transparent!important;background-repeat:no-repeat!important}
+.npc-portrait[data-portrait="0"]{background-position:0 0}.npc-portrait[data-portrait="1"]{background-position:50% 0}.npc-portrait[data-portrait="2"]{background-position:100% 0}.npc-portrait[data-portrait="3"]{background-position:0 100%}.npc-portrait[data-portrait="4"]{background-position:50% 100%}.npc-portrait[data-portrait="5"]{background-position:100% 100%}
+.empire-ticker{flex-wrap:nowrap!important;overflow:auto;scrollbar-width:none}
+.empire-ticker>span{white-space:nowrap;flex:1 0 auto;max-width:none}
+.empire-ticker>small{flex:0 0 auto!important;white-space:nowrap}
+.profile-medals .trophy-card{background:transparent;border:1px solid #b9cee9;padding:10px;min-width:0;border-radius:12px;text-align:center}
+.toast:not(.visible),#toast:not(.visible){display:none!important}
+.toast.visible,#toast.visible{position:fixed!important;inset:auto 12px max(12px,env(safe-area-inset-bottom)) auto;max-width:calc(100vw - 24px);z-index:6000}
+@media(max-width:900px){.top-brand{display:none}.sidebar .side-division>.career-badge{display:block}.topbar .top-balances{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.topbar .top-balances>div{padding:5px 4px}.topbar>.career-badge{display:none!important}.topbar .top-balances>div strong{font-size:clamp(10px,3vw,13px)}.topbar .top-balances>div small{font-size:8px}.topbar .balance-more{flex:0 0 30px}.topbar{gap:4px}.rank-person{gap:5px;min-width:0}.rank-person .pilot-portrait{width:26px;height:26px;flex:0 0 26px}.table-wrap table{font-size:11px;min-width:0!important}.table-wrap th,.table-wrap td{padding:6px 4px;white-space:normal}.rank-person .btn{display:none}.rank-person b{overflow-wrap:normal}.rank-person small{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.sale-celebration,.reward-receipt article{animation:none!important}}
+.achievement-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;padding:12px 0}
+.achievement-grid article{display:grid;justify-items:center;gap:8px}
+.achievement-grid .locked-achievement{opacity:.65}.achievement-grid .trophy-emblem{width:64px;height:64px}.achievement-grid .progress{width:100%}
+.delivery-notice{top:110px}.delivery-notice span{display:block;font-weight:800}
+.top-brand .logo img{width:100%;height:100%;object-fit:contain}
+.warranty-client{border:2px solid #d8364f;color:#a71e36;background:#fff1f3;margin:8px 0}
+.warranty-client h3{color:#a71e36}
+:is(.launch-banner-image,.preference-art,.event-art) .vehicle-photo-frame{height:100%;width:100%;aspect-ratio:auto}
+:is(.launch-banner-image,.preference-art,.event-art) img:not(.studio-subject){width:100%;height:100%;object-fit:cover!important}
+.vehicle-front-art img.car-photo{width:100%;height:100%;object-fit:cover!important}
+.sidebar>.account-row{margin:10px 10px 6px;min-height:60px;order:0;width:calc(100% - 20px);flex:none}
+.sidebar>.mobile-close-menu{z-index:2}
+.features .panel,.club-grid .panel,.package-card,.pack-card{display:flex;flex-direction:column}.package-card .btn:last-child,.pack-card .btn:last-child{margin-top:auto}

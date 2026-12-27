@@ -1,3 +1,4 @@
+import {RELEASE_LOG,vehicleValue,missionObjective,missionEligible,careerAchievements,garageCount} from "./official-2026.js";
 import {brandArt,trophyArt,trophyTier} from "./brand-art.js";
 import {staffRole,staffLimit,staffWage,staffHappiness,staffHireBlock,STAFF_GROUPS,staffEfficiency} from "./staff-management.js";
 import {empirePage,empirePages} from "./empire-ui.js";
@@ -70,16 +71,13 @@ import { salesDesk, negotiationDesk, chatDealSummary } from "./deal-ui.js";
 export { negotiationDesk };
 export const nav = [
   ["sales", "$", "Vendas"],
-  ["chat", "◉", "Marketplace"],
   ["market", "▦", "Mercado"],
-  ["stock","🏎️","Garagem"],
-  ["transport","🚛","Transporte"],
+  ["store", "🏎️", "Concessionária"],
   ["bank","▣","Banco Central"],["salvage","⚒","Ferro-velho"],
   ["auctions", "⚒", "Leilão"],
-  ["store", "▤", "Concessionária"],
   ["events", "◈", "Eventos"],
   ["club", "✦", "Clube"],
-  ["mail","✉","Correio"],
+  ["updates","↻","Atualizações"],
   ["profile", "◎", "Perfil"],
 ];
 export function landing(registered=null) {
@@ -94,26 +92,33 @@ export function onboarding(step) {
 }
 export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) {
   const readyEvents=eventList(s).filter(e=>e.progress>=e.goal&&!s.eventClaims.includes(e.id)).length+cars.filter(c=>launchActive(c)&&!(s.launchEvents?.[c.id]?.parts>=10)).length;
-  const readyRewards=Array.from({length:Math.min(MAX_REWARD_LEVEL,Math.floor(s.xp/100))},(_,i)=>i+1).reduce((n,i)=>n+Number(!s.claimed.includes("f"+i))+Number(!!s.pass&&!s.claimed.includes("p"+i)),0);
+  const readyRewards=Array.from({length:Math.min(MAX_REWARD_LEVEL,Math.floor(s.xp/100))},(_,i)=>i+1).reduce((n,i)=>n+(missionEligible(i,s)?Number(!s.claimed.includes("f"+i))+Number(!!s.pass&&!s.claimed.includes("p"+i)):0),0);
   const newEvent=typeof sessionStorage!=="undefined"&&sessionStorage.getItem("44k-event-seen")!==eventWindow().id;
   const chatCount = s.chat.filter((c) => c.status === "open").length;
   const deliveryCount=(s.deliveryUnread||[]).length;
   const notices=deliveryCount+chatCount+Number(mailUnread||0)+(readyEvents+Number(newEvent))+Number(readyRewards)+transitCount(s);
+  const account='<button class="account-row" data-action="nav" data-page="profile">' +
+    playerAvatar(s.empire?.avatar?.character,s.name) +
+    "<span><strong>" +
+    esc(s.name) +
+    "</strong><small>" +
+    (user ? "Conta registrada" : "Sessão visitante") +
+    '</small></span><span>›</span></button>';
   return (
-    '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44K</span><span><span class="brand-name">GARAGEM <b>44K</b></span><small class="brand-tagline">CONCESSIONÁRIA 44K</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button><div class="side-section">GERENCIAMENTO</div><nav>' +
-    [...(user?nav:nav.concat([["staff","♟","Funcionários"],["bills","▧","Contas a pagar"],["rank","▥","Ranking"],["rewards","♜","Missões"]])).filter(n=>!["mail","transport"].includes(n[0])||user),...(privileged(role)?[["admin","⚙","Administração"]]:[])]
+    '<div class="app-shell"><aside class="sidebar"><button class="brand side-brand" data-action="nav" data-page="sales"><span class="logo">44K</span><span><span class="brand-name">GARAGEM <b>44K</b></span><small class="brand-tagline">CONCESSIONÁRIA 44K</small></span></button><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button>'+account+'<div class="side-section">GERENCIAMENTO</div><nav>' +
+    [...(user?nav:nav.concat([["chat","◉","Marketplace"],["stock","🏎️","Garagem"],["staff","♟","Funcionários"],["bills","▧","Contas a pagar"],["rank","▥","Ranking"],["rewards","♜","Missões"]])).filter(n=>!["mail","transport"].includes(n[0])||user),...(privileged(role)?[["admin","⚙","Administração"]]:[])]
       .map(
         ([key, icon, label, extra], i) =>
           (key === "events" ? '<div class="side-section">PROGRESSÃO</div>' : "") +
           '<button class="nav-item ' +
-          (page === key ? "active" : "") + (extra?" "+extra:"") +
+          (page === key || key==="sales"&&page==="chat" || key==="store"&&page==="stock" ? "active" : "") + (extra?" "+extra:"") +
           '" data-action="nav" data-page="' +
           key +
           '"><span class="nav-icon">' +
           icon +
           "</span>" +
-          '<span class="nav-label">'+esc(label)+'</span>' + (key==="transport"&&transitCount(s)?'<span class="count">'+transitCount(s)+'</span>':"") + (key==="mail"&&mailUnread?'<span class="count">'+mailUnread+'</span>':"") + (key==="stock"&&deliveryCount?'<span class="nav-unread" aria-label="'+deliveryCount+' novas entregas">+'+deliveryCount+'</span>':"")+(key==="profile"&&readyRewards?'<span class="nav-unread" aria-label="'+readyRewards+' missões">'+readyRewards+'</span>':"")+(key==="events"&&(readyEvents||newEvent)||key==="rewards"&&readyRewards?'<span class="nav-alert" aria-label="Novidade disponível"></span>':"") + (!featureUnlocked(s,key==="chat"?"connect":key)?'<small class="nav-lock">🔒</small>':"") +
-          (key === "chat" && chatCount
+          '<span class="nav-label">'+esc(label)+'</span>' + (key==="transport"&&transitCount(s)?'<span class="count">'+transitCount(s)+'</span>':"") + (key==="mail"&&mailUnread?'<span class="count">'+mailUnread+'</span>':"") + (key==="store"&&deliveryCount?'<span class="nav-unread" aria-label="'+deliveryCount+' novas entregas">+'+deliveryCount+'</span>':"")+(key==="profile"&&(readyRewards||mailUnread)?'<span class="nav-unread" aria-label="'+readyRewards+' missões">'+(readyRewards+mailUnread)+'</span>':"")+(key==="events"&&(readyEvents||newEvent)||key==="rewards"&&readyRewards?'<span class="nav-alert" aria-label="Novidade disponível"></span>':"") + (!featureUnlocked(s,key==="chat"?"connect":key)?'<small class="nav-lock">🔒</small>':"") +
+          (key === "sales" && chatCount
             ? '<span class="count">' + chatCount + "</span>"
             : "") +
           "</button>",
@@ -125,21 +130,13 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
     num(s.score) +
     " pts</b>" +
     progress(s.score, divisions.find((d) => d.min > s.score)?.min || 15000) +
-    '</div><button class="account-row" data-action="nav" data-page="profile">' +
-    playerAvatar(s.empire?.avatar?.character,s.name) +
-    "<span><strong>" +
-    esc(s.name) +
-    "</strong><small>" +
-    (user ? "Conta registrada" : "Sessão visitante") +
-    '</small></span><span>›</span></button>'+(role==='admin'?'<a class="studio-side-link" href="studio.html" target="_blank" rel="noopener">✦ Studio 44K ↗</a>':"")+'</div></aside><button type="button" class="menu-scrim" data-action="toggle-menu" aria-label="Fechar menu"></button><section class="workspace" data-screen="' + esc(page) + '"><header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu" aria-expanded="false"><span aria-hidden="true">☰</span>'+(notices?'<span class="mobile-menu-badge" aria-label="'+notices+' notificações">'+(notices>99?"99+":notices)+'</span>':"")+'</button><div class="breadcrumb">Minha garagem <span>/</span> ' +
+    '</div>'+(role==='admin'?'<a class="studio-side-link" href="studio.html" target="_blank" rel="noopener">✦ Studio 44K ↗</a>':"")+'</div></aside><button type="button" class="menu-scrim" data-action="toggle-menu" aria-label="Fechar menu"></button><section class="workspace" data-screen="' + esc(page) + '"><header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu" aria-expanded="false"><span aria-hidden="true">☰</span>'+(notices?'<span class="mobile-menu-badge" aria-label="'+notices+' notificações">'+(notices>99?"99+":notices)+'</span>':"")+'</button><div class="top-brand"><span class="logo">44K</span> <b>GARAGEM 44K</b></div><div class="breadcrumb" hidden>Minha garagem <span>/</span> ' +
     '<span class="breadcrumb-label">'+esc(nav.find((n) => n[0] === page)?.[2]||({favorites:"Favoritos",admin:"Administração"}[page])||"")+'</span>' +
     '</div><div class="top-balances"><div><small>DINHEIRO</small><strong id="top-cash">' +
     compact(s.cash) +
     "</strong></div><div><small>PATRIMÔNIO ATUAL</small><strong>"+compact(worth(s))+"</strong></div><div><small>PISTÕES</small><strong>◉ " +
     num(s.pistons) +
-    "</strong></div><div><small>FRAG. LIVRES</small><strong><img class=\"resource-inline-icon\" src=\"assets/reward-fragment.webp\" alt=\"\"> " +
-    num(s.fragments) +
-    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="balance-more" data-action="toggle-balances" aria-label="Mostrar mais saldos" aria-expanded="false">⌄</button>'+careerBadge(s)+'<button class="btn outline small desktop-only" data-action="nav" data-page="store">Minha loja</button><button class="btn outline small desktop-only" data-action="nav" data-page="club">✦ Clube</button></header><main class="content">'+
+    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="balance-more" data-action="toggle-balances" aria-label="Mostrar mais saldos" aria-expanded="false">⌄</button>'+careerBadge(s)+'</header><main class="content">'+
     body +
     "</main></section>" +
     guide +
@@ -240,10 +237,10 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
   const groupOf=c=>groupCategory(c);
   const stockGroups=groups.filter(([k])=>k==="all"||s.inventory.some(u=>groupOf(getItem(u.modelId))===k)||k==="favorites");
   const active=stock?(tab.split(":")[1]||"all"):tab;
-  let top=head(stock?"Garagem":"Mercado de veículos",stock?"Organize os seus veículos, manutenção e transporte.":"Explore todos os canais e descubra seu próximo carro.")+
+  let top=head(stock?"Meus Veículos":"Mercado de veículos",stock?"Organize os seus veículos, manutenção e transporte.":"Explore todos os canais e descubra seu próximo carro.")+
     '<div class="tabs category-tabs">'+(stock?stockGroups.filter(([id])=>id!=="favorites"):groups).map(([id,label])=>btn(stock&&id==="regular"?"Convencionais":label,"market-tab",'data-tab="'+(stock?"stock:"+id:id)+'"',active===id?"active":"ghost")).join("")+'</div>';
   if (stock) {
-    const inventory = sortVehicles(s.inventory.filter(u=>(!favoritesOnly&&active!=="favorites" || isFavorite(s,u.modelId))&& (["all","favorites"].includes(active)||groupOf(getItem(u.modelId))===active)&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId)).sort(active==="all"?(a,b)=>groups.findIndex(x=>x[0]===groupOf(getItem(a.modelId)))-groups.findIndex(x=>x[0]===groupOf(getItem(b.modelId))):()=>0);
+    const inventory = sortVehicles(s.inventory.filter(u=>!u.displayed&&(!favoritesOnly&&active!=="favorites" || isFavorite(s,u.modelId))&& (["all","favorites"].includes(active)||groupOf(getItem(u.modelId))===active)&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId)).sort(active==="all"?(a,b)=>groups.findIndex(x=>x[0]===groupOf(getItem(a.modelId)))-groups.findIndex(x=>x[0]===groupOf(getItem(b.modelId))):()=>0);
     const result=active==="all"?listPage(inventory,1,stockSize*page):listPage(inventory,page,stockSize),reserved=reservedSlots(s);
     const capacity='<div class="summary-strip stock-capacity"><div><small>Capacidade</small><h2>'+(s.inventory.length+reserved)+' / '+s.capacity+'</h2><small>'+reserved+' em leilão / reserva / transporte</small></div>'+progress(s.inventory.length+reserved,s.capacity)+btn("Expandir loja","upgrade","","outline")+'</div>';
     return top+disclosure("stock-overview","Garagem e entregas",capacity+(s.tutorialComplete?transportSummary(s):""),(s.inventory.length+reserved)+" / "+s.capacity+" vagas","stock-overview")+
@@ -351,6 +348,7 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
 export function store(s, tab, garage=false) {
   const tabs = [
     ["summary", "Visão geral"],
+    ...(s.tutorialComplete?[["vehicles","Meus Veículos"]]:[]),
     ["staff", "Funcionários"],
     ...(!s.tutorialComplete||garage?[["bills","Contas a pagar"]]:[]),
     ["ledger", "Extrato"],
@@ -371,8 +369,8 @@ export function store(s, tab, garage=false) {
       .map(([i, l]) =>
         btn(
           l,
-          "store-tab",
-          'data-tab="' + i + '"',
+          i==="vehicles"?"nav":"store-tab",
+          i==="vehicles"?'data-page="stock"':'data-tab="' + i + '"',
           tab === i ? "active" : "ghost",
         ),
       )
@@ -619,11 +617,11 @@ export function rewards(s,page){
  const levels=Array.from({length:REWARD_PER_PAGE},(_,i)=>(page-1)*REWARD_PER_PAGE+i+1);
  const claimed=s.claimed||[];
  const cell=(l,pr)=>{
-  const r=rewardFor(l,pr,s),done=claimed.includes((pr?"p":"f")+l),missing=Math.max(0,r.required-s.xp),ready=missing===0&&(!pr||s.pass);
+  const r=rewardFor(l,pr,s),done=claimed.includes((pr?"p":"f")+l),missing=Math.max(0,r.required-s.xp),objective=missionObjective(l,s),ready=missionEligible(l,s)&&(!pr||s.pass);
   const item=getItem(r.carId||r.collectibleId),resource=r.tuningParts?"tuning":r.fragments?"fragment":r.superTokens?"super":r.ipvaTokens?"ipva":r.pistons?"pistons":"cash";
   const name=item?item.brand+" "+item.model:r.cash?BRL(r.cash):r.pistons?num(r.pistons)+" pistões":r.fragments?num(r.fragments)+" fragmentos":r.tuningParts?num(r.tuningParts)+" peças de tuning":r.ipvaTokens?num(r.ipvaTokens)+" IPVA pago":r.superTokens?num(r.superTokens)+" super vendas":"Recompensa";
-  const label=done?"✓ Resgatado":missing?"Faltam "+num(missing)+" XP":pr&&!s.pass?"Requer CarPass":"Resgatar recompensa";
-  return '<article class="mission-track-card '+(pr?"mission-premium":"mission-free")+(ready&&!done?" mission-ready":"")+(done?" mission-done":"")+'"><span class="mission-track-label">'+(pr?"✦ CarPass":"Recompensa grátis")+'</span><div class="mission-track-art '+(item?"mission-vehicle":"")+'">'+(item?img(item):'<img loading="lazy" src="assets/reward-'+resource+'.webp" alt="">')+'</div><h3>'+esc(name)+'</h3><div class="mission-track-rewards">'+rewardChips({...r,cash:!item&&r.cash?0:r.cash})+'</div><div class="mission-track-actions">'+btn(label,"claim-reward",'data-level="'+l+'" data-premium="'+pr+'" '+(!ready||done?"disabled":""),ready&&!done?"primary":"outline")+(s.uiRole==="admin"?btn("Editar prêmio","admin-mission-reward",'data-id="'+(pr?"p":"f")+l+'"',"outline small"):"")+'</div></article>';
+  const label=done?"✓ Resgatado":missing?"Faltam "+num(missing)+" XP":objective&&objective.progress<objective.goal?"Objetivo pendente":pr&&!s.pass?"Requer CarPass":"Resgatar recompensa";
+  return '<article class="mission-track-card '+(pr?"mission-premium":"mission-free")+(ready&&!done?" mission-ready":"")+(done?" mission-done":"")+'"><span class="mission-track-label">'+(pr?"✦ CarPass":"Recompensa grátis")+'</span><div class="mission-track-art '+(item?"mission-vehicle":"")+'">'+(item?img(item):'<img loading="lazy" src="assets/reward-'+resource+'.webp" alt="">')+'</div><h3>'+esc(name)+'</h3><div class="mission-track-rewards">'+rewardChips({...r,cash:!item&&r.cash?0:r.cash})+'</div>'+(objective?'<p class="mission-objective">'+esc(objective.label)+": "+num(objective.progress)+" / "+num(objective.goal)+'</p>':"")+'<div class="mission-track-actions">'+btn(label,"claim-reward",'data-level="'+l+'" data-premium="'+pr+'" '+(!ready||done?"disabled":""),ready&&!done?"primary":"outline")+(s.uiRole==="admin"?btn("Editar prêmio","admin-mission-reward",'data-id="'+(pr?"p":"f")+l+'"',"outline small"):"")+'</div></article>';
  };
  const nav=btn("← Anterior","reward-page",'data-page="'+Math.max(1,page-1)+'" '+(page===1?"disabled":""),"outline")+'<span>Etapas '+levels[0]+'–'+levels.at(-1)+' <small>Página '+page+' / '+REWARD_PAGES+'</small></span>'+btn("Próxima →","reward-page",'data-page="'+Math.min(REWARD_PAGES,page+1)+'" '+(page===REWARD_PAGES?"disabled":""),"outline");
  return head("Missões","Sua evolução, suas recompensas.","")+btn("Coletar tudo disponível","empire-action",'data-op="collectAll"',"primary")+
@@ -743,7 +741,7 @@ export function profile(s, user, tab, category) {
     BRL(worth(s)) +
     "</h2><p>Patrimônio estimado</p>" +
     btn("✎ Editar nome da loja", "rename", "", "outline")+btn("✎ Avatar e região","edit-pilot","","outline")+btn("Ver Garagem 3D","nav",'data-page="garage"',"outline") +
-    '</div></div><div class="profile-medals"><h2>Conquistas e troféus</h2>'+(s.empire?.medals||[]).map(m=>'<span class="trophy-card">'+trophyArt(trophyTier(m))+'<b>'+esc(m==="Magnata Gold"?"Magnata Prata":m==="Magnata Black"?"Magnata Ouro":m)+'</b></span>').join("")+'</div><div class="stat-grid">' +
+    '</div></div><details class="panel quick-disclosure profile-medals" data-quick-disclosure="achievements"><summary>Conquistas e troféus · 50 desafios</summary><div class="achievement-grid">'+careerAchievements(s).map(a=>'<article class="trophy-card '+(a.unlocked?"":"locked-achievement")+'">'+trophyArt(a.tier)+'<b>'+esc(a.name)+'</b><small>'+esc(a.description)+'</small>'+progress(a.progress,a.goal)+'</article>').join("")+'</div>'+(s.empire?.medals||[]).map(m=>'<span class="trophy-card">'+trophyArt(trophyTier(m))+'<b>'+esc(m==="Magnata Gold"?"Magnata Prata":m==="Magnata Black"?"Magnata Ouro":m)+'</b></span>').join("")+'</details><div class="stat-grid">' +
     stat("Vendas", s.sales, "Negócios concluídos") +
     stat("Compras", s.purchases, "Veículos adquiridos") +
     stat("Coleção", s.collection.length, "Itens de luxo") +
@@ -807,14 +805,14 @@ export function auctionDetail(s, a) {
     esc(a.leader === "player" ? s.name : a.leader || "Sem lances") +
     "</b></div>" +
     (!a.settled && a.seller !== "player" && a.leader !== "player"
-      ? '<label>Seu lance em reais<input type="number" id="bid-input" min="' +
+      ? '<label hidden>Seu lance em reais<input type="number" readonly id="bid-input" min="' +
         nextBid(a) +
         '" max="' +
         (a.base * (c.category==="VIP"?30:15)) +
         '" value="' +
         nextBid(a) +
         '" step="100"></label><div class="auction-estimate" data-auction-estimate data-model="'+esc(c.id)+'"><div class="split"><span>Taxa de leilão (5%)</span><b data-auction-fee>'+BRL(auctionFee(nextBid(a)))+'</b></div><div class="split"><span>Frete</span><b data-auction-freight>'+BRL(auctionQuote(c,nextBid(a)).fee)+'</b></div><div class="split"><strong>Total reservado</strong><strong data-auction-total>'+BRL(auctionQuote(c,nextBid(a)).total)+'</strong></div><small>Entrega por cegonha após encerramento; em caso de superação, a reserva integral é devolvida.</small></div>' +
-        btn("Confirmar lance", "bid", 'data-id="' + a.id + '"', "primary")+btn("Lance mínimo atualizado","bid",'data-id="'+a.id+'" data-auto-minimum="true"',"outline")
+        btn("Dar lance · "+BRL(nextBid(a)),"bid",'data-id="'+a.id+'" data-auto-minimum="true"',"primary")
       : '<p class="muted">' +
         (a.settled
           ? "Resultado finalizado."
@@ -846,7 +844,7 @@ export function socialBrowser(s,tab) {
   if(tab==="real")return top;
   if(tab==="browse"){
     const listings=s.rivals.flatMap(r=>[...new Set(r.garage.map(u=>u.modelId))].slice(0,2).map(id=>({r,c:getItem(id)}))).filter(x=>x.c&&!["VIP","Supercoleção"].includes(x.c.category)).slice(0,36);
-    return top+'<div class="car-grid">'+listings.map(({r,c})=>carCard(c,'<div class="seller-line">'+avatar(r.owner)+'<div><b>'+esc(r.name)+'</b><small>Loja virtual · '+esc(r.style)+'</small></div>'+btn("Perfil","connect-profile",'data-id="'+r.id+'"',"outline small")+'</div>',btn("Fazer oferta","contact-listing",'data-rival="'+r.id+'" data-id="'+c.id+'"',"primary")+btn("Investigar","investigate-model",'data-rival="'+r.id+'" data-id="'+c.id+'"',"outline"))).join("")+'</div>';
+    return top+'<div class="car-grid">'+listings.map(({r,c})=>carCard({...c,listingUnverified:!(s.empire?.investigations?.[r.id+":"+c.id]?.readyAt<=Date.now())},'<p class="listing-copy">'+esc(r.style==="urgente"?"Venda rápida, documentação por conta do comprador.":r.style==="premium"?"Único dono, muito bem conservado.":"Oportunidade para sua garagem. Aceito propostas.")+'</p><div class="seller-line">'+avatar(r.owner)+'<div><b>'+esc(r.name)+'</b><small>Loja virtual · '+esc(r.style)+'</small></div>'+btn("Perfil","connect-profile",'data-id="'+r.id+'"',"outline small")+'</div>',btn("Fazer oferta","contact-listing",'data-rival="'+r.id+'" data-id="'+c.id+'"',"primary")+btn("Investigar","investigate-model",'data-rival="'+r.id+'" data-id="'+c.id+'"',"outline"))).join("")+'</div>';
   }
   if(tab==="people")return top+'<div class="feature-grid">'+s.rivals.map(r=>'<article class="panel contact-card">'+avatar(r.owner)+'<h3>'+esc(r.name)+'</h3><p>'+esc(r.owner)+'</p>'+tag(r.style,"orange-tag")+'<div class="spec-grid"><div><small>Vendas</small><b>'+r.sales+'</b></div><div><small>Estoque</small><b>'+r.stock+'</b></div></div>'+btn("Abrir perfil","connect-profile",'data-id="'+r.id+'"',"primary")+'</article>').join("")+'</div>';
   return top+'<div class="promo-banner marketing-banner"><div><div class="eyebrow orange">44K MEDIA</div><h2>Transforme alcance em negócios.</h2><p>Escolha uma campanha, defina seu preço e converse com compradores interessados. Negocie com compradores do mundo virtual.</p>'+btn("Selecionar veículo","market-tab-go",'data-tab="stock"',"primary")+'</div>'+img(getItem("v24"))+'</div><div class="feature-grid">'+adPlans.map(p=>'<article class="panel"><h2>'+p.name+'</h2><p>'+num(p.reach)+' de alcance potencial</p><h3>'+BRL(p.cost)+'</h3><small>'+Math.round(p.duration/60000*10)/10+' min de duração</small></article>').join("")+'</div><div class="panel"><h2>Meus anúncios</h2>'+(s.ads.length?s.ads.map(a=>'<div class="transaction split"><div><strong>'+esc(getItem(a.modelId).model)+'</strong><small>'+BRL(a.asking)+' · '+num(a.views)+' visualizações · '+a.leads+' leads</small></div>'+tag(a.closed?"Encerrado":"Ativo",a.closed?"":"good")+'</div>').join(""):empty("Sem anúncios","Escolha um veículo do estoque e publique uma campanha."))+'</div>';
@@ -859,3 +857,7 @@ export function connectProfile(s,id){
 export function tutorialAuctions(s){return head("Leilões • prévia de elite","Demonstração: modelos raros com lances ilustrativos. Negócios reais após desbloquear Leilão.")+'<div class="car-grid">'+cars.filter(c=>eventOnly(c)||c.category==="Supercoleção"||c.price>5000000).sort((a,b)=>b.price-a.price).slice(0,12).map(c=>carCard(c,'<span class="tag">'+esc(c.category)+'</span><p>Lance demonstrativo '+BRL(Math.round(c.price*1.1))+'</p>','<button disabled class="btn outline">Apenas demonstração</button>')).join("")+'</div>';}
 export function tutorialMarketplace(s){return head("Seu primeiro anúncio","Escolha um veículo. Nesta demonstração você publica e fecha um anúncio de forma garantida.")+'<div class="car-grid">'+s.inventory.map(u=>carCard(getItem(u.modelId),'<p>Custo '+BRL(u.cost)+' · Oferta '+BRL(Math.round(Math.max(u.cost,getItem(u.modelId).price)*1.2))+'</p>',btn("Publicar e vender","tutorial-listing",'data-id="'+esc(u.id)+'"',"primary"))).join("")+'</div>';}
 export function tutorialRewards(s){return head("Missões e recompensas","Experimente as duas pistas. A demonstração não ativa o CarPass.")+'<div class="feature-grid">'+[["free","Trilha livre","R$ 10.000 + 5 pistões"],["premium","Trilha CarPass","R$ 15.000 + 10 pistões"]].map(([id,title,desc])=>'<article class="panel"><img class="tutorial-reward-art" src="assets/reward-fragment.webp" alt=""><h2>'+title+'</h2><h3>'+desc+'</h3>'+btn(s.tutorialClaims?.includes(id)?"Resgatado":"Resgatar","tutorial-claim",'data-id="'+id+'" '+(s.tutorialClaims?.includes(id)?"disabled":""),"primary")+'</article>').join("")+'</div>';}
+
+export function updatesPage(){return head("Atualizações","Histórico oficial da Garagem 44K")+'<section class="panel patch-hero"><div class="eyebrow">PATCH OFICIAL · 2026</div><h2>Garagem 44K • 6.3</h2><p>27 de dezembro de 2026</p></section><div class="patch-log">'+RELEASE_LOG.map(([title,body])=>'<article class="panel"><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></article>').join("")+'</div>';}
+
+export function displayedVehicles(s){const units=s.inventory.filter(u=>u.displayed);return head("Veículos na coleção","Exemplares expostos não ocupam vagas no estoque. Retirá-los desativa os efeitos da coleção.")+(units.length?'<div class="car-grid">'+units.map(u=>carCard({...getItem(u.modelId),price:vehicleValue(getItem(u.modelId),u.condition)},'<p>'+u.condition+'% de condição</p>',btn("Retirar da coleção","empire-action",'data-op="display" data-id="'+esc(u.id)+'"',"outline"))).join("")+'</div>':empty("Nenhum veículo na coleção","Exponha veículos nos eventos de coleção."));}

@@ -19,11 +19,12 @@ export const BRL = (n) =>
   });
 export const num = (n) => Number(n || 0).toLocaleString("pt-BR");
 export const compact = (n) =>
-  n >= 1000000
+  Math.abs(n) >= 1e12 ? "R$ "+(n/1e12).toLocaleString("pt-BR",{maximumFractionDigits:2})+" tri" : Math.abs(n) >= 1e9 ? "R$ "+(n/1e9).toLocaleString("pt-BR",{maximumFractionDigits:2})+" bi" :
+  Math.abs(n) >= 1000000
     ? "R$ " +
       (n / 1000000).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) +
       " mi"
-    : n >= 1000
+    : Math.abs(n) >= 1000
       ? "R$ " +
         (n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) +
         " mil"
@@ -125,7 +126,7 @@ export const carCard = (car, description, action, extra = "") =>
   "</div>" +
   description +
   '<div class="car-price"><strong>' +
-  compact(car.price) +
+  (car.listingUnverified?"Valor sob investigação":compact(car.price)) +
   "</strong>" +
   extra +
   "</div>" +
@@ -141,7 +142,7 @@ export const initials = (n) =>
       .join("")
       .toUpperCase(),
   );
-export const avatar = (n) => '<span class="avatar">' + initials(n) + "</span>";
+export const avatar = (n) => {let h=0;for(const c of String(n))h=(Math.imul(h,31)+c.charCodeAt(0))>>>0;return '<span class="avatar npc-portrait" data-portrait="'+h%6+'" title="'+esc(n)+'">'+initials(n)+'</span>';};
 export const itemLine = (u) => {
   const c = getItem(u.modelId);
   return (

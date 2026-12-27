@@ -27,7 +27,7 @@ export function execute(s,command,args={},role=null){
    case "closeChat":return E.closeChat(s,id(args.id));
    case "chat":return E.chatMessage(s,id(args.id),String(args.text||"").slice(0,300));
    case "contact":return E.contactListing(s,id(args.rival),id(args.id)).id;
-   case "ad":return E.publishAd(s,id(args.id),id(args.plan),amount(args.asking))?.id||null;
+   case "ad":return E.publishAd(s,id(args.id),id(args.plan),amount(args.asking),Date.now(),args.reach)?.id||null;
    case "buy":return E.buyCar(s,id(args.id),args.color);
    case "repair":return E.repair(s,id(args.id));
    case "clean":return E.cleanCar(s,id(args.id));

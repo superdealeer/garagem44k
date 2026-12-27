@@ -63,9 +63,13 @@ export function purchaseBlock(c,s,now=Date.now()){
 export const marketBucket = now => Math.floor(now/SLOT);
 function hash(s){let x=2166136261; for(const c of String(s)){x=Math.imul(x^c.charCodeAt(0),16777619);}return x>>>0;}
 export function marketPrice(c,now=Date.now(),base=c.basePrice??c.price){
+  if(releaseAt(c)>now)return c.launchPrice||base;
   // Variação determinística compartilhada, nunca acumulativa (evita inflação exponencial).
   const variation=((hash(c.id+":"+marketBucket(now))%1601)-800)/10000;
-  return Math.max(1,Math.round(base*(1+variation+(marketNews(now).active&&vehicleGroups(c).includes(marketNews(now).group)?marketNews(now).delta:0))));
+  const news=marketNews(now),groups=vehicleGroups(c),rare=eventOnly(c)||groups.some(g=>/supercoleção|superesportiv|edição limitada|competição|le mans|carpass|vip/i.test(g));
+  const effect=news.active&&groups.includes(news.group)?news.delta:0;
+  const delta=rare?Math.max(0,Math.min(.30,variation+.12+effect)):variation+effect;
+  return Math.max(1,Math.round(base*(1+delta)));
 }
 export function sortVehicles(rows,sort="year-price",get=x=>x){
  // O estoque pode ter centenas de unidades; resolva cada modelo uma vez.

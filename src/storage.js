@@ -1,7 +1,7 @@
 import {deadline,OperationTimeout,receiptFor,rememberReceipt,revision} from "./operation-control.js";
 import {eventOnly,normalizeStages,exclusiveRewardRegistry} from "./admin-events.js";
 import {normalizeTheme,themeImage} from "./theme.js";
-import {makeMail,mailAction} from "./mail.js";
+import {makeMail,mailAll,mailAction,processMailVehicles} from "./mail.js";
 import {marketSchedule} from "./market-schedule.js";
 import {variantConfig,colorConfig} from "./variants.js";
 import {normalizeCampaignReward,hasCampaignReward} from "./campaign-rewards.js";
@@ -16,7 +16,7 @@ import { requireFeature } from "./progression.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { applyCatalog,getItem,cars,collectibles } from "./catalog.js";
 import * as E from "./engine.js";
-import { dayKey,publicSummary,leagueCuts,leagueRivals,eventTemplates,updateEventBaselines,ensureQuota } from "./beta.js";
+import { leagueDayKey,dayKey,publicSummary,leagueCuts,leagueRivals,eventTemplates,updateEventBaselines,ensureQuota } from "./beta.js";
 import { execute,adminEdit,privileged,staffRole,sanitizeName } from "./domain-commands.js";
 import { virtualReply } from "./broadcast.js";
 import { lotteryWindow,chooseLottery } from "./lottery.js";
@@ -96,7 +96,7 @@ class FirebaseStore {
  async worldPulse(now){
   if(now-this.lastClock<60000)return;this.lastClock=now;const uid=this.user?.uid;
   const worldRef=this.doc("world","current"),old=(await deadline(this.d.getDoc(worldRef),4000)).data()||{};
-  const day=dayKey(now),draw=lotteryWindow(now),slot=Math.floor(now/300000);
+  const day=leagueDayKey(now),draw=lotteryWindow(now),slot=Math.floor(now/300000);
   const needsCut=old.leagueDay!==day,needsDraw=old.lastDraw!==draw,needsBroadcast=old.broadcastSlot!==slot;
   if(!needsCut&&!needsDraw&&!needsBroadcast)return;
   const players=needsCut||needsDraw?await this.rank(true):[];
@@ -106,7 +106,7 @@ class FirebaseStore {
     const w=(await tx.get(worldRef)).data()||{},patch={};
     // O relógio de corte é calculado com o último período de cada resumo.
     if(w.leagueDay!==day&&needsCut){
-      const previousTime=Date.parse(day+"T00:00:00-03:00")-1,previousDay=dayKey(previousTime);
+      const previousTime=Date.parse(day+"T00:00:00-03:00")-1,previousDay=leagueDayKey(previousTime);
       const prior=players.map(p=>({...p,league:p.roundDay===previousDay?p.league:p.previousRound?.league??p.league,roundScore:p.roundDay===previousDay?p.roundScore:p.previousRound?.day===previousDay?p.previousRound.score:0}));
       patch.leagueDay=day;patch.leagueCuts=leagueCuts([...prior,...leagueRivals(previousTime)]);
     }
@@ -154,9 +154,10 @@ class FirebaseStore {
       if(Number.isInteger(world.leagueCuts?.[uid]))s.league=world.leagueCuts[uid];
       s.lastLeagueCut=world.leagueDay;
     }
-    const beforeHouse=s.houseSpent||0;if(command!=="bid")E.tick(s,now);delete s.exhibitionPeers;
+    const beforeHouse=s.houseSpent||0;if(command!=="bid")E.tick(s,now);processMailVehicles(s,E.grantCampaignReward);delete s.exhibitionPeers;
     let result=null;
-    if(command==="claimMail"||command==="readMail"){result=mailAction(s,world,ID(args.id),command,E.grantCampaignReward,now);}
+    if(command==="mailAll"){result=mailAll(s,world,E.grantCampaignReward,now);}
+    else if(command==="claimMail"||command==="readMail"){result=mailAction(s,world,ID(args.id),command,E.grantCampaignReward,now);}
     else if(command==="googleLink"){if(!this.user?.providerData?.some(p=>p.providerId==="google.com"))throw Error("Vincule sua conta Google.");if(!s.googleLinkedReward){s.googleLinkedReward=true;s.pistons+=250;result=true;}}
     else if(command==="claimNotice"){
      const notice=(world.announcements||[]).find(a=>a.id===ID(args.id));if(!hasCampaignReward(notice?.reward))throw Error("Nenhuma recompensa disponível.");
@@ -215,7 +216,7 @@ class FirebaseStore {
     if(op==="editBuiltInReward"||op==="editMissionReward"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
      const key=op==="editMissionReward"?"missionRewards":"eventRewardOverrides",id=ID(a.id);
-     if(op==="editMissionReward"&&!/^[fp][1-9][0-9]{0,2}$/.test(id)||op==="editMissionReward"&&Number(id.slice(1))>E.MAX_REWARD_LEVEL)throw Error("Missão inválida.");
+     if(op==="editMissionReward"&&!/^[fp][1-9][0-9]{0,3}$/.test(id)||op==="editMissionReward"&&Number(id.slice(1))>E.MAX_REWARD_LEVEL)throw Error("Missão inválida.");
      if(op==="editBuiltInReward"&&!/^(novice-|career-|season-|period-|lemans-)/.test(id))throw Error("Evento inválido.");
      const entries={...(world[key]||{}),[id]:normalizeCampaignReward(a,rewardLookup)};
      if(new TextEncoder().encode(JSON.stringify({...world,[key]:entries})).length>760000)throw Error("Limite do documento compartilhado.");
@@ -389,8 +390,8 @@ class FirebaseStore {
     const available=selected?[selected,...units.filter(u=>u.id!==selected.id)]:[],ids=[];
     for(let i=0;i<quantity;i++){
       const lot=this.auto("listings");let vehicle=null,unitId=null;
-      if(kind!=="want"){unitId=available[i].id;vehicle=reserve(s,{kind:"listing",id:lot.id,listingId:lot.id,unitId,modelId:model}).vehicle;}
-      tx.set(lot,{uid,name:s.name,modelId:model,unitId,vehicle,price,basePrice:c.price,kind,status:"open",at:now,end:now+(kind==="auction"?120000:7*86400000),bidCount:0});ids.push(lot.id);
+      if(kind!=="want"){unitId=available[i].id;vehicle=reserve(s,{kind:"listing",channel:kind==="auction"?"auction":"marketplace",id:lot.id,listingId:lot.id,unitId,modelId:model}).vehicle;}
+      tx.set(lot,{uid,name:s.name,modelId:model,unitId,vehicle,price,basePrice:c.price,description:String(a.description||"").slice(0,400),advertisedCondition:Math.max(0,Math.min(100,Number(a.advertisedCondition??vehicle?.condition??100)||0)),kind,status:"open",at:now,end:now+(kind==="auction"?120000:7*86400000),bidCount:0});ids.push(lot.id);
     }
     return finish({id:ids[0],ids});
    }
@@ -410,7 +411,7 @@ class FirebaseStore {
    if(eventOnly(getItem(l.modelId)))throw Error("Exclusivo de eventos: não negociável.");
    if(op==="makeOffer"){
     requireFeature(s,l.kind==="auction"?"auctions":"connect",now);
-    if(l.uid===uid)throw Error("Seu próprio anúncio.");const price=int(a.price);if(price<1||price>(l.basePrice||getItem(l.modelId).price)*(l.kind==="auction"&&getItem(l.modelId)?.category==="VIP"?30:15))throw Error("Valor inválido.");
+    if(l.uid===uid)throw Error("Seu próprio anúncio.");const price=l.kind==="auction"&&a.autoMinimum==="true"?(l.leader?l.price+Math.max(100,Math.round(l.price*.035)):l.price):int(a.price);if(price<1||price>(l.basePrice||getItem(l.modelId).price)*(l.kind==="auction"&&getItem(l.modelId)?.category==="VIP"?30:15))throw Error("Valor inválido.");
     if(l.kind==="auction"){
      if(l.leader===uid)throw Error("Você já lidera.");if(price<(l.leader?l.price+Math.max(100,Math.round(l.price*.035)):l.price))throw Error("Lance abaixo do mínimo.");
      const id=E.uid();reserve(s,{kind:"bid",id,listingId:listing.id,price,modelId:l.modelId});

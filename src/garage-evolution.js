@@ -33,7 +33,7 @@ export function advanceGarage(s,now=Date.now()){
   if(days){u.condition=Math.max(60,(u.condition??100)-days);u.cleanliness=Math.max(35,u.cleanliness-days*3);u.wearAt+=days*DAY_MS;}
  }
 }
-export function requireAvailableUnit(u){if(!u)throw Error("Veículo indisponível.");if(u.displayed||u.exhibition)throw Error("Veículo reservado para exposição.");if(u.service)throw Error("Veículo em atendimento. Aguarde o serviço finalizar.");return u;}
+export function requireAvailableUnit(u){if(!u)throw Error("Veículo indisponível.");if(u.displayed||u.exhibition)throw Error("Veículo reservado para exposição.");if(u.warrantyLoan)throw Error("Veículo emprestado em garantia.");if(u.service)throw Error("Veículo em atendimento. Aguarde o serviço finalizar.");return u;}
 export function grantFragments(s,modelId,n){s.modelFragments??={};s.modelFragments[modelId]=(s.modelFragments[modelId]||0)+n;}
 export function exchangeFragments(s,modelId,n){if(!Number.isSafeInteger(n)||n<=0||n>s.fragments)throw Error("Fragmentos livres insuficientes.");s.fragments-=n;grantFragments(s,modelId,n);}
 export function consumeFragments(s,c){

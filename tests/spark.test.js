@@ -317,7 +317,7 @@ test('3.9: variantes de imagem própria, publicação independente, bloqueio, oc
  await a.admin({...cfg,releaseMode:'date',release:'2027-02-15T12:00'});await p.command('sync');assert.equal(getItem(red.id).releaseAt,Date.parse('2027-02-15T12:00:00-03:00'));assert.equal(purchaseBlock(getItem(red.id),p.state,now),'Em breve');
  await assert.rejects(a.admin({...cfg,variantOf:red.id}),/modelo principal válido/);
  assert.throws(()=>E.buyCar(p.state,secret.id),/bloqueado/i);
- const missions=rewards({...p.state,uiRole:'admin',xp:2450},5);assert.match(missions,/mission-free[\s\S]*mission-milestone[\s\S]*mission-premium/);assert.match(missions,/admin-mission-reward/);assert.match(missions,/mission-vehicle/);assert.match(missions,/Faltam 50 XP/);assert.match(missions,/5 \/ 77/);
+ const missions=rewards({...p.state,uiRole:'admin',xp:2450},5);assert.match(missions,/mission-free[\s\S]*mission-milestone[\s\S]*mission-premium/);assert.match(missions,/admin-mission-reward/);assert.match(missions,/mission-vehicle/);assert.match(missions,/Faltam 50 XP/);assert.match(missions,/5 \/ 500/);
  applyCatalog(now,{});
 });
 test('Studio: atualização de tema, edição integral sem renumerar e correio resgatado uma vez em duas sessões',async()=>{

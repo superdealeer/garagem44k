@@ -127,6 +127,7 @@ try:
         b.locator('#app [data-op=collectAll]').tap()
         b.wait_for_function("""async()=>{const {storage}=await import('./src/storage.js');return [1,2,3,4,5].every(i=>storage.state?.claimed.includes('f'+i));}""",timeout=60000)
         b.evaluate('window.__releaseSync()')
+        b.locator("#modal-root [data-action=modal-close]").first.tap()
         b.locator('[data-action=profile-tab][data-tab=overview]').tap()
         # Painéis não substituem a tela que estava aberta.
         a.locator('.sidebar .nav-item[data-page=profile]').click()
@@ -138,8 +139,8 @@ try:
         a.locator('#panel-root .floating-panel[data-screen=club]').wait_for()
         a.keyboard.press('Escape')
         assert a.locator('#panel-root .floating-panel').count()==0
-        a.locator('.sidebar [data-page=mail]').click()
-        a.locator('#panel-root .floating-panel[data-screen=mail]').wait_for()
+        a.locator('.sidebar [data-page=profile]').click(); a.locator('[data-action=profile-tab][data-tab=mail]').click()
+        a.locator('#app .mail-list').wait_for()
         a.keyboard.press('Escape')
         assert not errors,errors
         browser.close()

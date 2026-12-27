@@ -516,3 +516,7 @@ Veja [ATUALIZACAO-6.1.md](ATUALIZACAO-6.1.md) para as mudanças, regras de equip
 
 ## 6.2 — 27/12/2026
 Oficina & Império: novos hubs de navegação, alertas de entregas e missões, restauração em seis fases, salários e felicidade, emblemas e troféus, mercado crescente com scroll incremental, banners e conteúdo do Studio. Veja [ATUALIZACAO-6.2.md](ATUALIZACAO-6.2.md).
+
+## 6.3 — Patch oficial de correção (27/12/2026)
+
+Veja [ATUALIZACAO-6.3.md](ATUALIZACAO-6.3.md) e a categoria Atualizações no jogo.

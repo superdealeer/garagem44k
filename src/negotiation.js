@@ -1,3 +1,4 @@
+import {vehicleValue} from "./official-2026.js";
 import {criteriaMatch,segmentOf,transmissionOf,accelerationSeconds} from "./vehicle-traits.js";
 import {eventOnly} from "./admin-events.js";
 /* Regras puras para a mesa de negociação. Valores e perfis são balanceamento
@@ -81,7 +82,7 @@ export function quoteFor(p,u) {
   const b=quoteBasis(p);
   if(u.id===b.unitId) return {target:b.target,floor:b.floor,ceiling:b.ceiling};
   const ref=getItem(b.modelId), candidate=getItem(u.modelId);
-  const ratio=(candidate.price*Math.max(1,u.condition)*(u.history?.factor??1))/(ref.price*Math.max(1,b.condition)*(b.historyFactor||1));
+  const ratio=(Math.max(1,vehicleValue(candidate,u.condition))*(u.history?.factor??1))/(Math.max(1,vehicleValue(ref,b.condition))*(b.historyFactor||1));
   return {target:Math.max(1,round(b.target*ratio)),floor:Math.max(1,round(b.floor*ratio)),ceiling:Math.max(1,round(b.ceiling*ratio))};
 }
 // A preferência fica vinculada à intenção do cliente, não ao veículo
@@ -111,12 +112,12 @@ export function matchesRequest(p,u){
 }
 export function compatibleUnits(s,p) {
   if(p.type!=="sell")return [];
-  return s.inventory.filter(u=>!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
+  return s.inventory.filter(u=>!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
 }
 export function selectedStock(s,p){
   if(p.type!=="sell")return null;
   const u=s.inventory.find(u=>u.id===p.unitId&&u.modelId===p.modelId);
-  return u&&!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id)?u:null;
+  return u&&!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id)?u:null;
 }
 
 export function selectUnit(s,c,id) {
@@ -149,7 +150,7 @@ export function negotiationMetrics(s,c,amount,boost=false,trade=offerTrade(c),su
   amount=Number(amount);
   if(!Number.isFinite(amount)||amount<=0)amount=0;
   const car=getItem(c.modelId),u=selectedStock(s,c),sell=c.type==="sell";
-  const reference=round(car.price*(c.condition||100)/100);
+  const reference=vehicleValue(car,c.condition??100);
   const cost=sell?(u?.cost??reference):reference;
   const stockAvailable=!sell||!!u;
   const settlement=sell&&u?saleSettlement(s,c,u,amount,trade,superSale):{exchange:0,bonus:0,customerDue:0,gameBonus:0,gross:0,cash:sell?0:amount,margin:sell?0:reference-amount,assetMargin:0};

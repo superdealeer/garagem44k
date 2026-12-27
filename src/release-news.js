@@ -1,2 +1,2 @@
-// Fallback local; GitHub Pages gera este módulo a cada publicação.
-export const RELEASE_NEWS={id:"patch-61-mobilidade",title:"Garagem 44K • Mega Patch 6.1",body:"Clientes com novas preferências, busca compatível, menu móvel por gesto, classificação de veículos, regras de equipe e lançamentos de janeiro e março."};
+// Fallback local; GitHub Pages generates a commit-aware public message.
+export const RELEASE_NEWS={id:"patch-63-oficial-2026",title:"Garagem 44K • Patch Oficial de Correção 2026",body:"Novidades em Atualizações: missão ampliada, financiamento equilibrado, cotações por condição, notícias, entregas, correio, interface, proteção de estoque e gestão."};

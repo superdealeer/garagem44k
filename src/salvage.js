@@ -1,3 +1,4 @@
+import {garageCount} from "./official-2026.js";
 // Restauro em seis fases com base congelada e orçamento inteiro de até 75%.
 import {regularCars,getItem} from "./catalog.js";
 import {requiredLevel,auctionNPCAllowed} from "./season.js";
@@ -27,4 +28,4 @@ export function salvageStep(v,now,charge){
  v.phase++;v.phaseAt=now+Math.round(v.duration*timeShares[v.phase]);return v;
 }
 export function completeSalvage(s,now){const e=s.empire;if(!e?.salvage)return 0;let count=0;e.salvage=e.salvage.map(v=>migrateSalvage(v,now));
- e.salvage=e.salvage.filter(v=>{if(v.phase!==5||v.phaseAt>now||s.inventory.length>=s.capacity)return true;if(!s.inventory.some(u=>u.id==="restore-"+v.id)){s.inventory.push({id:"restore-"+v.id,modelId:v.modelId,cost:v.cost,condition:100,cleanliness:100,tuning:[],acquired:v.phaseAt,wearAt:v.phaseAt,color:getItem(v.modelId)?.color||"original"});(s.deliveryUnread??=[]).push("restore-"+v.id);count++;}return false;});return count;}
+ e.salvage=e.salvage.filter(v=>{if(v.phase!==5||v.phaseAt>now||garageCount(s)>=s.capacity)return true;if(!s.inventory.some(u=>u.id==="restore-"+v.id)){s.inventory.push({id:"restore-"+v.id,modelId:v.modelId,cost:v.cost,condition:100,cleanliness:100,tuning:[],acquired:v.phaseAt,wearAt:v.phaseAt,color:getItem(v.modelId)?.color||"original"});(s.deliveryUnread??=[]).push("restore-"+v.id);count++;}return false;});s.salvageCompleted=(s.salvageCompleted||0)+count;return count;}

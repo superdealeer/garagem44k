@@ -168,10 +168,10 @@ test("funcionário, reparo, expansão e contas têm efeito financeiro real", () 
   E.fire(s, "seller");
   assert(!s.staff.includes("seller"));
 });
-test("trilha de 77 páginas, premium bloqueado e recompensa não duplicável", () => {
+test("trilha de 500 páginas, premium bloqueado e recompensa não duplicável", () => {
   const s = game();
-  assert.equal(E.REWARD_PAGES, 77);
-  assert.equal(E.MAX_REWARD_LEVEL, 385);
+  assert.equal(E.REWARD_PAGES, 500);
+  assert.equal(E.MAX_REWARD_LEVEL, 2500);
   s.xp = 38500;
   assert.throws(() => E.claimReward(s, 385, true), /bloqueada/);
   E.simPurchase(s, "pass");
@@ -179,7 +179,7 @@ test("trilha de 77 páginas, premium bloqueado e recompensa não duplicável", (
   E.claimReward(s, 385, true);
   assert(s.cash > cash);
   assert.throws(() => E.claimReward(s, 385, true), /bloqueada/);
-  assert.throws(() => E.claimReward(s, 386, false), /inválida/);
+  assert.throws(() => E.claimReward(s, 2501, false), /inválida/);
 });
 test("evento, compra simulada e coleção independentes do estoque", () => {
   const s = game();

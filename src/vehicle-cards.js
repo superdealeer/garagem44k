@@ -1,3 +1,4 @@
+import {vehicleValue} from "./official-2026.js";
 import {segmentOf} from "./vehicle-traits.js";
 import {eventOnly} from "./admin-events.js";
 import {TUNING} from "./garage-evolution.js";
@@ -45,7 +46,7 @@ const fieldRows=(c,t)=>[
 ];
 export function technicalPanel(c,s={},variant=false){
  const t=variant?(c.variant?.specs||{}):{...(technicalExtras[c.id]||{}),...(c.baseSpecs||{}),...(c.specs||{})};
- const rows=fieldRows(c,t).filter(r=>!variant||!["power","fuel","year","seats",null].includes(r[3]));
+ const displacement=/motocicleta/i.test(c.segment||"")?String(t.engine||"").match(/([\d.]+)\s*(?:cm³|cc)/i)?.[1]:null;const rows=fieldRows(c,{...t,displacement:t.displacement||(displacement?displacement+" cc":null)}).filter(r=>!variant||!["power","fuel","year","seats",null].includes(r[3]));
  return '<div class="vehicle-spec-grid">'+rows.map(([label,value,wide,key,raw])=>spec(label,value,wide,s.uiRole==="admin"&&key?{id:c.id,key,raw:raw??value,variant}:null)).join("")+'</div>';
 }
 function specifications(c,s) {
@@ -121,12 +122,12 @@ export function marketVehicleCard(c,s) {
 
 export function stockVehicleCard(c,s,u) {
   const attrs='data-id="'+esc(u.id)+'"';
-  const servicing=!!u.service,unavailable=servicing||u.displayed||u.exhibition;
+  const servicing=!!u.service,unavailable=servicing||u.displayed||u.exhibition||u.warrantyLoan;
   const time=servicing?'<p class="service-timer"> '+(u.service.type==="mechanic"?"Na oficina":"Na estética")+' · <b data-countdown="'+u.service.end+'">'+clock(u.service.end-Date.now())+'</b></p>':"";
-  return vehicleCard(c,s,{key:"stock:"+u.id,priceLabel:"Valor de mercado",status:(u.displayed?"EM COLEÇÃO · ":u.exhibition?"EM EXPOSIÇÃO · ":"")+u.condition+"% condição · "+(u.cleanliness??100)+"% limpeza"+(u.color&&u.color!=="original"?" · "+u.color:""),
-    action:eventOnly(c)?'<button disabled class="btn outline">Prêmio exclusivo · não negociável</button>':unavailable?'<button disabled class="btn outline">'+(servicing?"Em atendimento":u.displayed?"Em coleção":"Em exposição")+'</button>':btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Marketplace","advertise",attrs,"primary"),
+  return vehicleCard(c,s,{key:"stock:"+u.id,price:vehicleValue(c,u.condition),priceLabel:"Valor de mercado",status:(u.displayed?"EM COLEÇÃO · ":u.exhibition?"EM EXPOSIÇÃO · ":"")+u.condition+"% condição · "+(u.cleanliness??100)+"% limpeza"+(u.color&&u.color!=="original"?" · "+u.color:""),
+    action:eventOnly(c)?'<button disabled class="btn outline">Prêmio exclusivo · não negociável</button>':unavailable?'<button disabled class="btn outline">'+(servicing?"Em atendimento":u.displayed?"Em coleção":u.warrantyLoan?"Emprestado em garantia":"Em exposição")+'</button>':btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Marketplace","advertise",attrs,"primary"),
     backMeta:'<div class="vehicle-stock-info">'+progress(u.condition,100)+'<small>'+u.condition+'% de condição · Custo '+compact(u.cost)+'</small>'+(u.history?'<small>Histórico: '+esc(u.history.label)+'</small>':'')+time+'</div>',
-    extraActions:unavailable?"":'<div class="vehicle-extra-actions">'+(eventOnly(c)?"":btn("Oferecer a jogadores","real-sell",attrs,"outline")+(c.category==="Supercoleção"?"":btn("Anunciar para leilão","list-auction",attrs,"outline"))+(c.category==="Supercoleção"?"":btn("Leilão de jogadores","real-auction",attrs,"outline")))+btn("Enviar à oficina","repair",attrs,"outline")+btn("Estética automotiva","clean",attrs,"outline")+btn("Tuning · "+(u.tuning?.length||0)+"/"+TUNING.length,"tune-menu",attrs,"outline")+'</div>'});
+    extraActions:unavailable?"":'<div class="vehicle-extra-actions">'+btn(u.staffProtected?"Liberar para equipe":"Proteger da equipe","protect-unit",attrs,"outline")+(eventOnly(c)?"":btn("Oferecer a jogadores","real-sell",attrs,"outline")+(c.category==="Supercoleção"?"":btn("Anunciar para leilão","list-auction",attrs,"outline"))+(c.category==="Supercoleção"?"":btn("Leilão de jogadores","real-auction",attrs,"outline")))+btn("Enviar à oficina","repair",attrs,"outline")+btn("Estética automotiva","clean",attrs,"outline")+btn("Tuning · "+(u.tuning?.length||0)+"/"+TUNING.length,"tune-menu",attrs,"outline")+'</div>'});
 }
 
 export function auctionVehicleCard(c,s,a) {
