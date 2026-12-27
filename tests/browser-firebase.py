@@ -39,12 +39,20 @@ try:
         assert not a.locator('[data-filter-scope=market]').evaluate('(el) => el.open')
         a.locator('[data-vehicle-key="market:v1"] [data-flip-control=open]').click()
         a.locator('[data-vehicle-key="market:v1"] .vehicle-back [data-action=buy]').click()
+        # 7.3: a compra de um modelo com duas cores exige escolher a pintura.
+        # Verifique ambas as opções e compre a nova variante, preservando a
+        # prova de que a seleção chega corretamente ao Firestore.
+        a.locator('#modal-root [data-action=choose-color][data-id="v1"]').wait_for(timeout=15000)
+        a.locator('#modal-root [data-action=choose-color][data-id="color73-v1"]').click()
+        a.locator('#modal-root .purchase-summary').wait_for()
+        assert 'Cor: Branco' in a.locator('#modal-root .purchase-summary').inner_text()
+        assert a.locator('#modal-root [data-action=execute-buy]').get_attribute('data-id')=='color73-v1'
         # Simula uma sincronização demorada no PIXEL da interface: o clique de compra
         # tem de chegar ao Firestore antes de liberarmos a tarefa de fundo.
         a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);storage.command=(cmd,args)=>cmd==='sync'?new Promise(resolve=>{window.__releaseSync=()=>resolve(original(cmd,args));}):original(cmd,args);window.dispatchEvent(new Event('online'));}""")
         a.wait_for_function("typeof window.__releaseSync==='function'",timeout=10000)
         a.get_by_role('button',name='Confirmar',exact=True).click()
-        a.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.purchases>=1}''',timeout=60000)
+        a.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.purchases>=1&&storage.state?.inventory.some(u=>u.modelId==='color73-v1'&&u.color==='Branco')}''',timeout=60000)
         assert 'Aguarde a operação anterior' not in a.locator('#toast').inner_text()
         a.evaluate("window.__releaseSync()")
         # Fixture controlada apenas no emulador: cliente com preferência e uma unidade real.
@@ -144,6 +152,6 @@ try:
         a.keyboard.press('Escape')
         assert not errors,errors
         browser.close()
-        print('OK: cadastro pela UI, compra, venda com preferência, slider 90→52%, login móvel na mesma conta, reload e progresso em nuvem emulada.')
+        print('OK: cadastro pela UI, compra de variante de cor, venda com preferência, slider 90→52%, login móvel na mesma conta, reload e progresso em nuvem emulada.')
 finally:
     server.terminate();server.wait()

@@ -4,7 +4,8 @@ import {cars,getItem} from "../src/catalog.js";
 import {RELEASE_73} from "../src/release73.js";
 import {houseSchedule,houseStanding,restrictedAuction,housePlayerWins} from "../src/house73.js";
 import {claimAchievement,achievementTracks} from "../src/official-2026.js";
-import {newGame} from "../src/engine.js";
+import {newGame,buyCar} from "../src/engine.js";
+import {colorChooser,purchaseOptions,purchaseSummary} from "../src/purchase-ui.js";
 import {purchaseFamily} from "../src/variants.js";
 import {marketArt73} from "../src/color73.js";
 import {summarizeRewards} from "../src/reward-summary73.js";
@@ -21,4 +22,15 @@ test("7.3: pinturas são modelos distintos, preço comum, sem duplicar coleção
 });
 test("7.3: as dez etapas são resgatadas em sequência e a prévia é pura",()=>{
  const s=newGame();const a=achievementTracks(s).find(x=>x.ready);if(a){const id=a.id;claimAchievement(s,id);assert.equal(achievementTracks(s).find(x=>x.id===id).level,2);}const old=JSON.stringify(s);const totals=summarizeRewards([{cash:2,carId:"v1"},{cash:3,carId:"v1",pistons:5}]);assert.equal(totals.totals.cash,5);assert.equal(totals.items[0].count,2);assert.equal(JSON.stringify(s),old);
+});
+
+test("7.3: seletor de cor mostra ambas as pinturas e a compra entrega a variante exata",()=>{
+ const s=newGame();s.tutorialComplete=true;
+ const parent=getItem("v1"),variant=getItem("color73-v1"),options=purchaseOptions(parent,s);
+ assert.equal(options.length,1);assert.deepEqual(options[0].map(x=>x.id),[parent.id,variant.id]);
+ const chooser=colorChooser(parent,s);assert.match(chooser,/data-action="choose-color" data-id="v1"/);assert.match(chooser,/data-action="choose-color" data-id="color73-v1"/);
+ assert.match(purchaseSummary(variant,s),/Cor: Branco/);
+ const before=s.inventory.length,purchases=s.purchases;buyCar(s,variant.id);
+ assert.equal(s.inventory.length,before+1);assert.equal(s.purchases,purchases+1);
+ assert.equal(s.inventory.at(-1).modelId,variant.id);assert.equal(s.inventory.at(-1).color,variant.color);
 });
