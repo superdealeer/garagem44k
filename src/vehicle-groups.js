@@ -1,3 +1,4 @@
+import {marketControl} from "./market-control.js";
 import {segmentsFor} from "./vehicle-traits.js";
 export function vehicleGroups(c={}){
  const groups=new Set([c.category,c.segment,c.collection,...segmentsFor(c),...(c.categories||[])].filter(Boolean));
@@ -18,7 +19,7 @@ export const MARKET_NEWS=[
  {title:"Importados sofrem correção de preço",group:"Importados",delta:-.08,stock:"global"},
  {title:"Revisão de demanda de SUVs",group:"SUVs e picapes",delta:-.06,stock:"utility"}
 ];
-const DISASTERS=[
+export const DISASTERS=[
  {title:"Enchente interrompe transportes",group:"Populares",delta:-.09,stock:"popular"},
  {title:"Tempestade altera demanda",group:"SUVs e picapes",delta:.11,stock:"utility"},
  {title:"Deslizamento afeta importações",group:"Importados",delta:.13,stock:"global"},
@@ -26,6 +27,7 @@ const DISASTERS=[
  {title:"Seca afeta logística",group:"Clássicos",delta:-.07,stock:"classicos"}];
 function hash(v){let h=2166136261;for(const c of String(v))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
 export function marketNews(now=Date.now()){
+ const manual=marketControl().news;if(manual&&now>=manual.start){return {...manual,slot:Math.floor(manual.start/180000),at:manual.start+60000,end:manual.end||now+180000,active:now>=manual.start+60000};}
  const duration=180000,slot=Math.floor(now/duration),day=Math.floor((now-10800000)/86400000),within=Math.floor(((now-10800000)%86400000+86400000)%86400000/duration);
  const disasters=Array.from({length:5},(_,i)=>i*96+hash(day+":"+i)%96),i=disasters.indexOf(within);
  const entry=i>=0?DISASTERS[i]:MARKET_NEWS[hash(slot)%MARKET_NEWS.length];

@@ -1,3 +1,6 @@
+import {advanceLogin,editTrack,claimTrack} from "./event-tracks.js";
+import {MARKET_NEWS,DISASTERS,vehicleGroups} from "./vehicle-groups.js";
+import {initRank64,applyRank64Cut,rank64Cuts} from "./rank64.js";
 import {deadline,OperationTimeout,receiptFor,rememberReceipt,revision} from "./operation-control.js";
 import {eventOnly,normalizeStages,exclusiveRewardRegistry} from "./admin-events.js";
 import {normalizeTheme,themeImage} from "./theme.js";
@@ -16,7 +19,7 @@ import { requireFeature } from "./progression.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { applyCatalog,getItem,cars,collectibles } from "./catalog.js";
 import * as E from "./engine.js";
-import { leagueDayKey,dayKey,publicSummary,leagueCuts,leagueRivals,eventTemplates,updateEventBaselines,ensureQuota } from "./beta.js";
+import { leagueDayKey,dayKey,publicSummary,leagueCuts,leagueRivals,eventTemplates,updateEventBaselines,ensureQuota,metricValue } from "./beta.js";
 import { execute,adminEdit,privileged,staffRole,sanitizeName } from "./domain-commands.js";
 import { virtualReply } from "./broadcast.js";
 import { lotteryWindow,chooseLottery } from "./lottery.js";
@@ -33,7 +36,7 @@ const rewardLookup=(id,kind)=>eventRewardLookup(id,kind)&&(kind!=="car"||!eventO
 const canonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const notBanned=r=>{if(r?.banned)throw Error("Conta suspensa.");};
 function prepare(s,w,now){
-  applyCatalog(now,w.catalog||{},true);s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.missionRewards=w.missionRewards||{};s.salvageSettings=w.theme?.content?.salvage||{};E.migrate(s,now);updateEventBaselines(s,now);reservations(s);return s;
+  initRank64(s);advanceLogin(s,now);applyCatalog(now,w.catalog||{},true);s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.missionRewards=w.missionRewards||{};s.salvageSettings=w.theme?.content?.salvage||{};E.migrate(s,now);updateEventBaselines(s,now);reservations(s);return s;
 }
 class FirebaseStore {
  mode="firebase-spark";user=null;role=null;world={};state=null;online=false;configured=false;
@@ -108,7 +111,7 @@ class FirebaseStore {
     if(w.leagueDay!==day&&needsCut){
       const previousTime=Date.parse(day+"T00:00:00-03:00")-1,previousDay=leagueDayKey(previousTime);
       const prior=players.map(p=>({...p,league:p.roundDay===previousDay?p.league:p.previousRound?.league??p.league,roundScore:p.roundDay===previousDay?p.roundScore:p.previousRound?.day===previousDay?p.previousRound.score:0}));
-      patch.leagueDay=day;patch.leagueCuts=leagueCuts([...prior,...leagueRivals(previousTime)]);
+      patch.leagueDay=day;patch.leagueCuts={...leagueCuts([...prior,...leagueRivals(previousTime)]),_rank64:rank64Cuts(players)};
     }
     let prize=null;
     if(w.lastDraw!==draw&&needsDraw){
@@ -154,9 +157,11 @@ class FirebaseStore {
       if(Number.isInteger(world.leagueCuts?.[uid]))s.league=world.leagueCuts[uid];
       s.lastLeagueCut=world.leagueDay;
     }
+    applyRank64Cut(s,world.leagueDay||leagueDayKey(now),world.leagueCuts?._rank64?.[uid]);
     const beforeHouse=s.houseSpent||0;if(command!=="bid")E.tick(s,now);processMailVehicles(s,E.grantCampaignReward);delete s.exhibitionPeers;
     let result=null;
-    if(command==="mailAll"){result=mailAll(s,world,E.grantCampaignReward,now);}
+    if(command==="eventTrack"){result=claimTrack(s,ID(args.id),world.catalog?.__eventTracks||{},metricValue,E.grantCampaignReward,now);}
+    else if(command==="mailAll"){result=mailAll(s,world,E.grantCampaignReward,now);}
     else if(command==="claimMail"||command==="readMail"){result=mailAction(s,world,ID(args.id),command,E.grantCampaignReward,now);}
     else if(command==="googleLink"){if(!this.user?.providerData?.some(p=>p.providerId==="google.com"))throw Error("Vincule sua conta Google.");if(!s.googleLinkedReward){s.googleLinkedReward=true;s.pistons+=250;result=true;}}
     else if(command==="claimNotice"){
@@ -181,6 +186,7 @@ class FirebaseStore {
   const uid=this.user.uid,op=a.operation,now=Date.now(),caller=(await this.get("roles",uid)).data()||{},role=caller.role;
   notBanned(caller);if(!privileged(role))throw Error("Acesso administrativo restrito.");
   if(op==="list")return {players:await this.rank(true)};
+  if(op==="audit"){if(role!=="admin")throw Error("Somente administrador.");const q=this.d.query(this.col("audit"),this.d.orderBy("at","desc"),this.d.limit(100));return {audit:(await this.d.getDocs(q)).docs.map(d=>d.data())};}
   if(op==="inspect"){const target=ID(a.uid);const [p,r]=await Promise.all([this.get("players",target),this.get("roles",target)]);if(!p.exists())throw Error("Jogador inexistente.");return {state:p.data().state,role:r.data()?.role||null,banned:!!r.data()?.banned};}
   if(["ban","unban","setRole"].includes(op)){
    const target=ID(a.uid);if(target===uid)throw Error("Não altere a própria permissão.");
@@ -194,11 +200,19 @@ class FirebaseStore {
   }
   if(!staffRole(role))throw Error("Permissão insuficiente.");
   const worldRef=this.doc("world","current");
-  if(["theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(op)){
+  if(["editTrack","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(op)){
    return this.tx(async tx=>{
     const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
     const world=w.data()||{};
     applyCatalog(now,world.catalog||{},true);
+    if(op==="editTrack"){if(r.data()?.role!=="admin")throw Error("Somente administrador.");const catalog={...(world.catalog||{})},before=catalog.__eventTracks||{};catalog.__eventTracks=editTrack(before,a,eventRewardLookup);if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do documento.");tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,before:before[a.kind+":"+a.index+":"+a.tier]||null,after:catalog.__eventTracks[a.kind+":"+a.index+":"+a.tier]||null});return {ok:true,catalog};}
+    if(["marketControl","manualNews"].includes(op)){
+     if(r.data()?.role!=="admin")throw Error("Somente administrador.");
+     const catalog={...(world.catalog||{})},before=catalog.__marketControl||{groups:{},news:null},next=plain(before);
+     if(op==="marketControl"){const group=String(a.group||"");if(!cars.some(c=>vehicleGroups(c).includes(group)))throw Error("Categoria inválida.");const delta=Number(a.delta);if(!Number.isFinite(delta)||delta< -90||delta>100)throw Error("Variação entre -90% e +100%.");next.groups??={};next.groups[group]={delta:delta/100,blocked:a.blocked==="true"};}
+     else {const news=[...MARKET_NEWS,...DISASTERS][Number(a.news)];if(a.news==="auto")next.news=null;else {if(!news)throw Error("Notícia inválida.");next.news={...news,start:now};}}
+     catalog.__marketControl=next;tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,before,after:next});return {ok:true,catalog};
+    }
     if(["theme","sendMail","editMail","archiveMail"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
      let patch;
@@ -324,10 +338,10 @@ class FirebaseStore {
       if(op==="editEvent"&&!e)throw Error("Evento inexistente.");
       if(e?.autoRewards&&e.start<=now)throw Error("Evento em andamento: encerre-o para criar novas metas.");
       const t=eventTemplates.find(x=>x.id===a.template);
-      if(!e&&!t)throw Error("Evento inválido.");
+      if(!e&&!t&&!a.title)throw Error("Informe o título do evento.");
       const start=int(a.start,9e12),end=int(a.end,9e12);if(end<=start||end<=now)throw Error("Período inválido.");
       const artModelId=a.artModelId?ID(a.artModelId):null;if(artModelId&&!cars.some(c=>c.id===artModelId))throw Error("Veículo inválido.");
-      const next={id:e?.id||"admin-"+E.uid(),title:String(a.title||e?.title||t.title).slice(0,100),description:String(a.description||"").slice(0,500),image:themeImage(a.image),metric:t?.metric||e.metric,goal:Math.max(1,int(a.goal)),...normalizeCampaignReward(a,eventRewardLookup),artModelId,background:sceneId(a.background),start,end,autoRewards:e?!!e.autoRewards||e.start>now&&Array.isArray(a.stages):Array.isArray(a.stages),stages:normalizeStages(a.stages||[],eventRewardLookup)};
+      const next={id:e?.id||"admin-"+E.uid(),title:String(a.title||e?.title||t?.title||"Evento").slice(0,100),description:String(a.description||"").slice(0,500),image:themeImage(a.image),metric:t?.metric||e?.metric||"sales",goal:Math.max(1,int(a.goal)),...normalizeCampaignReward(a,eventRewardLookup),artModelId,background:sceneId(a.background),start,end,autoRewards:e?!!e.autoRewards||e.start>now&&Array.isArray(a.stages):Array.isArray(a.stages),stages:normalizeStages(a.stages||[],eventRewardLookup)};
       registry=exclusiveRewardRegistry(registry,events,next,getItem);
       if(e)events=events.map(v=>v.id===e.id?next:v);else{if(events.length>=60)throw Error("Limite de 60 eventos recentes ou programados.");events.push(next);}
      }
@@ -341,16 +355,30 @@ class FirebaseStore {
   }
   if(op==="draw"){
    if(role!=="admin")throw Error("Sorteios administrativos exclusivos do administrador.");
-   const cash=int(a.cash,100000000),pistons=int(a.pistons,100000);if(!cash&&!pistons)throw Error("Informe um prêmio.");
-   const players=await this.rank(true);if(!players.length)throw Error("Nenhum jogador elegível.");
-   const winner=players[Math.floor(Math.random()*players.length)],target=ID(winner.uid);
-   return this.tx(async tx=>{const [p,w,r,caller]=await Promise.all([tx.get(this.doc("players",target)),tx.get(worldRef),tx.get(this.doc("roles",target)),tx.get(this.doc("roles",uid))]);notBanned(caller.data());notBanned(r.data());if(caller.data()?.role!=="admin"||!p.exists())throw Error("Permissão ou jogador indisponível.");const state=prepare(p.data().state,w.data()||{},now);state.cash+=cash;state.pistons+=pistons;this.writePlayer(tx,target,state,now);tx.set(this.auto("audit"),{actor:uid,target,op,cash,pistons,at:now});tx.set(this.auto("broadcasts"),{uid,name:"Garagem 44K",text:"Sorteio especial: "+String(state.name).slice(0,50)+" ganhou "+cash.toLocaleString("pt-BR")+" créditos e "+pistons+" pistões!",at:now});return {winner:state.name,state:target===uid?plain(state):null};});
+   const reward=normalizeCampaignReward(a,rewardLookup),pack=String(a.pack||""),tier=int(a.vipTier||0,3),days=tier?int(a.vipDays,3650):0;
+   if(tier&&!days)throw Error("Informe dias VIP.");
+   const lot=[];for(let i=0;i<8;i++){const id=String(a["lotId"+i]||"");if(!id)continue;const quantity=int(a["lotQty"+i]||1,50);if(!quantity||!rewardLookup(id,"car"))throw Error("Modelo de lote inválido.");lot.push({carId:id,carQuantity:quantity});}
+   if(lot.reduce((n,r)=>n+r.carQuantity,0)>100)throw Error("Limite de 100 veículos por sorteio.");
+   if(!hasCampaignReward(reward)&&!pack&&!days&&!lot.length)throw Error("Informe um prêmio.");
+   const players=(await this.rank(true)).filter(p=>a.eligibility!=="online"||now-(p.updated||0)<=120000);if(!players.length)throw Error("Nenhum jogador elegível.");
+   // Embaralhar e excluir suspensos, inclusive se a suspensão ocorrer durante o sorteio.
+   for(let i=players.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[players[i],players[j]]=[players[j],players[i]];}
+   for(const winner of players){const target=ID(winner.uid),result=await this.tx(async tx=>{
+    const [p,w,r,caller]=await Promise.all([tx.get(this.doc("players",target)),tx.get(worldRef),tx.get(this.doc("roles",target)),tx.get(this.doc("roles",uid))]);
+    notBanned(caller.data());if(caller.data()?.role!=="admin")throw Error("Permissão alterada.");if(r.data()?.banned||!p.exists())return null;
+    const world=w.data()||{},state=prepare(p.data().state,world,now),before={cash:state.cash,pistons:state.pistons,inventoryCount:state.inventory.length,vipUntil:state.vipUntil||0};
+    E.grantCampaignReward(state,reward);for(const item of lot)E.grantCampaignReward(state,item);if(pack)adminEdit(state,{operation:"pack",pack},"admin");if(days)adminEdit(state,{operation:"adminVip",tier,days},"admin");
+    this.writePlayer(tx,target,state,now);tx.set(this.auto("audit"),{actor:uid,target,op,reward,pack,tier,days,lot,at:now,before,after:{cash:state.cash,pistons:state.pistons,inventoryCount:state.inventory.length,vipUntil:state.vipUntil||0}});
+    if(a.announce==="true"){const mail=(world.mail||[]).filter(m=>m.end>now);if(mail.length>=100)throw Error("Caixa de comunicados cheia.");mail.push(makeMail({type:"Anúncio",title:"Resultado do sorteio",body:"Parabéns, "+String(state.name).slice(0,50)+"! Os prêmios foram entregues à conta sorteada."},now,"draw-"+E.uid(),{}));tx.set(worldRef,{mail},{merge:true});}
+    return {winner:state.name,state:target===uid?plain(state):null};
+   });if(result)return result;}
+   throw Error("Nenhum jogador elegível.");
   }
   const target=ID(a.uid);
   return this.tx(async tx=>{
    const [p,w,r,c]=await Promise.all([tx.get(this.doc("players",target)),tx.get(worldRef),tx.get(this.doc("roles",target)),tx.get(this.doc("roles",uid))]);
    notBanned(c.data());if(!staffRole(c.data()?.role))throw Error("Permissão alterada.");if(r.data()?.role==="admin"&&role!=="admin")throw Error("Administrador protegido.");
-   if(!p.exists())throw Error("Jogador inexistente.");const s=prepare(p.data().state,w.data()||{},now);adminEdit(s,a,role);this.writePlayer(tx,target,s,now);tx.set(this.auto("audit"),{actor:uid,target,op,at:now});return {ok:true,state:target===uid?plain(s):null};
+   if(!p.exists())throw Error("Jogador inexistente.");const s=prepare(p.data().state,w.data()||{},now);const fields=["cash","pistons","fragments","level","capacity","xp","score","quotaSales","quotaPurchases","financeCount","channelQuota","adminQuotaLimits","bills","vipLevel","vipUntil","name"];const snapshot=x=>plain({...Object.fromEntries(fields.map(k=>[k,x[k]??null])),inventoryCount:x.inventory.length,unit:a.unit?x.inventory.find(u=>u.id===a.unit)||null:null,finance:{marketingDue:x.empire?.marketingDue||0,salaryDue:x.empire?.salaryDue||0,debt:x.empire?.debt||0}});const before=snapshot(s);adminEdit(s,a,role);this.writePlayer(tx,target,s,now);tx.set(this.auto("audit"),{actor:uid,target,op,at:now,before,after:snapshot(s)});return {ok:true,state:target===uid?plain(s):null};
   });
  }
  exchange(a){this.check();const uid=this.user.uid;return this.enqueue(async()=>{const r=await this.exchangeOperation(a);if(r.state)this.adoptState(r.state,uid);return {...r,state:this.user?.uid===uid?this.state:r.state};});}

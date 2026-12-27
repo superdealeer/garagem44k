@@ -1,3 +1,5 @@
+import {marketControl} from "./market-control.js";
+import {vehicleGroups} from "./vehicle-groups.js";
 // Calendário do mercado independente de lançamento e de propriedade.
 const DAY=86400000;
 export function marketSchedule(a={}){
@@ -11,7 +13,7 @@ export function marketSchedule(a={}){
  return {mode,start,end,period};
 }
 export function marketListed(c,now=Date.now()){
- const q=c?.marketSchedule;if(!q||q.mode==="always")return true;
+ if(c&&vehicleGroups(c).some(k=>marketControl().groups?.[k]?.blocked))return false;const q=c?.marketSchedule;if(!q||q.mode==="always")return true;
  if(q.mode==="hidden")return false;
  if(now<q.start)return false;
  return q.period>0?(now-q.start)%q.period<q.end-q.start:now<q.end;

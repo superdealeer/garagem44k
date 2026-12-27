@@ -71,8 +71,8 @@ import { salesDesk, negotiationDesk, chatDealSummary } from "./deal-ui.js";
 export { negotiationDesk };
 export const nav = [
   ["sales", "$", "Vendas"],
-  ["market", "▦", "Mercado"],
-  ["store", "🏎️", "Concessionária"],
+  ["market", "🚘", "Fornecedores"],
+  ["store", "🏎️", "Gestão da loja"],
   ["bank","▣","Banco Central"],["salvage","⚒","Ferro-velho"],
   ["auctions", "⚒", "Leilão"],
   ["events", "◈", "Eventos"],
@@ -154,7 +154,7 @@ export function chats(s, selected, tab = "messages",compactMode=false) {
     head(
       "44K Marketplace",
       "Seu navegador interno de negócios, clientes e classificados.",
-    ) + connectTabs("messages") +
+    ) + '<div class="marketplace-actions">'+btn("Benefícios","marketplace-benefits","","outline")+'</div>'+connectTabs("messages") +
     (c
       ? '<div class="chat-layout panel">'+(compactMode?'<details class="chat-list quick-disclosure panel" data-quick-disclosure="chat-inbox"><summary><span>Conversas</span><small>'+openCount+' abertas</small><span class="disclosure-arrow" aria-hidden="true">⌄</span></summary><div class="chat-inbox-items">':'<div class="chat-list"><h3>Caixa de entrada <span>'+openCount+'</span></h3>') +
         list
@@ -840,19 +840,19 @@ export function auctionDetail(s, a) {
 // 44K Marketplace funciona como uma rede interna. Todo anúncio e lead pertence à simulação.
 const connectTabs=(tab)=>'<div class="connect-address"><span class="connect-lock">◈</span><span>marketplace.garagem44k.local / '+({messages:"mensagens",browse:"classificados",people:"perfis",ads:"publicidade",real:"jogadores"}[tab]||"feed")+'</span><span class="muted">REDE 44K</span></div><div class="tabs">'+[["messages","Mensagens"],["browse","Classificados"],["people","Perfis"],["ads","Meus anúncios & marketing"],["real","Jogadores reais"]].map(([id,label])=>btn(label,"connect-tab",'data-tab="'+id+'"',tab===id?"active":"ghost")).join("")+'</div>';
 export function socialBrowser(s,tab) {
-  const top=head("44K Marketplace","Explore classificados, faça compras e anuncie se tiver Super Concessionária.",btn("Investigações","nav",'data-page="investigation"',"outline")+btn("Benefícios","marketplace-benefits","","primary"))+connectTabs(tab);
+  const top=head("44K Marketplace","Explore classificados, faça compras e anuncie se tiver Super Concessionária.",btn("Investigações","nav",'data-page="investigation"',"dark-action")+btn("Benefícios","marketplace-benefits","","outline"))+connectTabs(tab);
   if(tab==="real")return top;
   if(tab==="browse"){
     const listings=s.rivals.flatMap(r=>[...new Set(r.garage.map(u=>u.modelId))].slice(0,2).map(id=>({r,c:getItem(id)}))).filter(x=>x.c&&!["VIP","Supercoleção"].includes(x.c.category)).slice(0,36);
     return top+'<div class="car-grid">'+listings.map(({r,c})=>carCard({...c,listingUnverified:!(s.empire?.investigations?.[r.id+":"+c.id]?.readyAt<=Date.now())},'<p class="listing-copy">'+esc(r.style==="urgente"?"Venda rápida, documentação por conta do comprador.":r.style==="premium"?"Único dono, muito bem conservado.":"Oportunidade para sua garagem. Aceito propostas.")+'</p><div class="seller-line">'+avatar(r.owner)+'<div><b>'+esc(r.name)+'</b><small>Loja virtual · '+esc(r.style)+'</small></div>'+btn("Perfil","connect-profile",'data-id="'+r.id+'"',"outline small")+'</div>',btn("Fazer oferta","contact-listing",'data-rival="'+r.id+'" data-id="'+c.id+'"',"primary")+btn("Investigar","investigate-model",'data-rival="'+r.id+'" data-id="'+c.id+'"',"outline"))).join("")+'</div>';
   }
-  if(tab==="people")return top+'<div class="feature-grid">'+s.rivals.map(r=>'<article class="panel contact-card">'+avatar(r.owner)+'<h3>'+esc(r.name)+'</h3><p>'+esc(r.owner)+'</p>'+tag(r.style,"orange-tag")+'<div class="spec-grid"><div><small>Vendas</small><b>'+r.sales+'</b></div><div><small>Estoque</small><b>'+r.stock+'</b></div></div>'+btn("Abrir perfil","connect-profile",'data-id="'+r.id+'"',"primary")+'</article>').join("")+'</div>';
+  if(tab==="people")return top+'<div class="feature-grid">'+s.rivals.map(r=>'<article class="panel contact-card">'+avatar(r.owner)+'<h3>'+esc(r.name)+'</h3><p>'+esc(r.owner)+'</p>'+tag(r.style,"orange-tag")+'<div class="spec-grid"><div><small>Vendas</small><b>'+r.sales+'</b></div><div><small>Estoque</small><b>'+r.stock+'</b></div></div>'+btn("Acessar Garagem","connect-profile",'data-id="'+r.id+'"',"primary")+'</article>').join("")+'</div>';
   return top+'<div class="promo-banner marketing-banner"><div><div class="eyebrow orange">44K MEDIA</div><h2>Transforme alcance em negócios.</h2><p>Escolha uma campanha, defina seu preço e converse com compradores interessados. Negocie com compradores do mundo virtual.</p>'+btn("Selecionar veículo","market-tab-go",'data-tab="stock"',"primary")+'</div>'+img(getItem("v24"))+'</div><div class="feature-grid">'+adPlans.map(p=>'<article class="panel"><h2>'+p.name+'</h2><p>'+num(p.reach)+' de alcance potencial</p><h3>'+BRL(p.cost)+'</h3><small>'+Math.round(p.duration/60000*10)/10+' min de duração</small></article>').join("")+'</div><div class="panel"><h2>Meus anúncios</h2>'+(s.ads.length?s.ads.map(a=>'<div class="transaction split"><div><strong>'+esc(getItem(a.modelId).model)+'</strong><small>'+BRL(a.asking)+' · '+num(a.views)+' visualizações · '+a.leads+' leads</small></div>'+tag(a.closed?"Encerrado":"Ativo",a.closed?"":"good")+'</div>').join(""):empty("Sem anúncios","Escolha um veículo do estoque e publique uma campanha."))+'</div>';
 }
 export function connectProfile(s,id){
  const r=s.rivals.find(r=>r.id===id);
  if(!r)return empty("Perfil indisponível","O vendedor não está mais na rede.");
- return '<div class="contact-profile">'+avatar(r.owner)+'<h1>'+esc(r.name)+'</h1><p>'+esc(r.owner)+' · '+esc(r.style)+' · '+tag("Loja virtual","good")+'</p><div class="spec-grid"><div><small>Vendas</small><b>'+r.sales+'</b></div><div><small>Reputação</small><b>'+r.score+'</b></div><div><small>Nível</small><b>'+r.level+'</b></div></div><h2>Anúncios ativos</h2><div class="car-grid">'+[...new Set(r.garage.map(u=>u.modelId))].filter(id=>!["VIP","Supercoleção"].includes(getItem(id).category)).map(id=>carCard(getItem(id),"",btn("Fazer oferta","contact-listing",'data-rival="'+r.id+'" data-id="'+id+'"',"primary"))).join("")+'</div></div>';
+ return '<div class="contact-profile">'+avatar(r.owner)+'<h1>'+esc(r.name)+'</h1><p>'+esc(r.owner)+' · '+esc(r.style)+' · '+tag("Loja virtual","good")+'</p><div class="spec-grid"><div><small>Vendas</small><b>'+r.sales+'</b></div><div><small>Reputação</small><b>'+Math.max(0,Math.min(100,Math.round(100*(1-(r.defaults||0)/Math.max(1,r.sales||1)))))+'%</b></div><div><small>Nível</small><b>'+r.level+'</b></div></div><h2>Anúncios ativos</h2><div class="car-grid">'+[...new Set(r.garage.map(u=>u.modelId))].filter(id=>!["VIP","Supercoleção"].includes(getItem(id).category)).map(id=>carCard(getItem(id),"",btn("Fazer oferta","contact-listing",'data-rival="'+r.id+'" data-id="'+id+'"',"primary")+btn("Investigar","investigate-model",'data-rival="'+r.id+'" data-id="'+id+'"',"dark-action"))).join("")+'</div></div>';
 }
 export function tutorialAuctions(s){return head("Leilões • prévia de elite","Demonstração: modelos raros com lances ilustrativos. Negócios reais após desbloquear Leilão.")+'<div class="car-grid">'+cars.filter(c=>eventOnly(c)||c.category==="Supercoleção"||c.price>5000000).sort((a,b)=>b.price-a.price).slice(0,12).map(c=>carCard(c,'<span class="tag">'+esc(c.category)+'</span><p>Lance demonstrativo '+BRL(Math.round(c.price*1.1))+'</p>','<button disabled class="btn outline">Apenas demonstração</button>')).join("")+'</div>';}
 export function tutorialMarketplace(s){return head("Seu primeiro anúncio","Escolha um veículo. Nesta demonstração você publica e fecha um anúncio de forma garantida.")+'<div class="car-grid">'+s.inventory.map(u=>carCard(getItem(u.modelId),'<p>Custo '+BRL(u.cost)+' · Oferta '+BRL(Math.round(Math.max(u.cost,getItem(u.modelId).price)*1.2))+'</p>',btn("Publicar e vender","tutorial-listing",'data-id="'+esc(u.id)+'"',"primary"))).join("")+'</div>';}
@@ -860,4 +860,4 @@ export function tutorialRewards(s){return head("Missões e recompensas","Experim
 
 export function updatesPage(){return head("Atualizações","Histórico oficial da Garagem 44K")+'<section class="panel patch-hero"><div class="eyebrow">PATCH OFICIAL · 2026</div><h2>Garagem 44K • 6.3</h2><p>27 de dezembro de 2026</p></section><div class="patch-log">'+RELEASE_LOG.map(([title,body])=>'<article class="panel"><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></article>').join("")+'</div>';}
 
-export function displayedVehicles(s){const units=s.inventory.filter(u=>u.displayed);return head("Veículos na coleção","Exemplares expostos não ocupam vagas no estoque. Retirá-los desativa os efeitos da coleção.")+(units.length?'<div class="car-grid">'+units.map(u=>carCard({...getItem(u.modelId),price:vehicleValue(getItem(u.modelId),u.condition)},'<p>'+u.condition+'% de condição</p>',btn("Retirar da coleção","empire-action",'data-op="display" data-id="'+esc(u.id)+'"',"outline"))).join("")+'</div>':empty("Nenhum veículo na coleção","Exponha veículos nos eventos de coleção."));}
+export function displayedVehicles(s){const units=s.inventory.filter(u=>u.displayed);return head("Veículos na coleção","Exemplares expostos não ocupam vagas no estoque. Retirá-los desativa os efeitos da coleção.")+(units.length?'<div class="car-grid">'+units.map(u=>carCard({...getItem(u.modelId),price:vehicleValue(getItem(u.modelId),u.condition,u.tuning)},'<p>'+u.condition+'% de condição</p>',btn("Retirar da coleção","empire-action",'data-op="display" data-id="'+esc(u.id)+'"',"outline"))).join("")+'</div>':empty("Nenhum veículo na coleção","Exponha veículos nos eventos de coleção."));}

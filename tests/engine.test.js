@@ -14,7 +14,7 @@ test("estado inicial, estoque e catálogo coerentes", () => {
   assert.equal(s.rivals.length, 105);
   assert.equal(s.auctions.length, 8);
   assert.equal(getItem(s.auctions[0].modelId).category, "Leilão");
-  assert.equal(cars.length, 235);
+  assert.equal(cars.length, 247);
   assert.equal(collectibles.length, 17);
   assert(cars.every((c) => c.media.local || c.media.render || c.media.image || c.media.wiki));
   assert(s.rivals.every((r) => r.stock === r.garage.length));
@@ -248,7 +248,7 @@ test("supercoleção reaparece em leilão de sistema e só pode ser revendida em
 });
 test("publicidade desconta o custo, cria anúncio e gera lead; negociação NPC altera estoque real",()=>{
  const s=game();const u=s.inventory[0],cash=s.cash;
- const c=E.publishAd(s,u.id,"social",getItem(u.modelId).price); assert.equal(s.cash,cash-2500);
+ const c=E.publishAd(s,u.id,"social",getItem(u.modelId).price); assert.equal(s.cash,cash-5000);
  assert.equal(s.ads[0].leads,1);assert.equal(c.unitId,u.id);
  assert.throws(()=>E.publishAd(s,u.id,"social",getItem(u.modelId).price),/anunciado/);
  const r=s.rivals[0],id=r.garage[0].modelId,n=r.garage.length;

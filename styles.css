@@ -4107,3 +4107,15 @@ button[aria-busy=true]{cursor:progress;opacity:.75}
 .sidebar>.account-row{margin:10px 10px 6px;min-height:60px;order:0;width:calc(100% - 20px);flex:none}
 .sidebar>.mobile-close-menu{z-index:2}
 .features .panel,.club-grid .panel,.package-card,.pack-card{display:flex;flex-direction:column}.package-card .btn:last-child,.pack-card .btn:last-child{margin-top:auto}
+
+/* Maintenance: compact controls and adaptive reward tracks. */
+.admin-account-group {margin: 12px 0; min-width:0;}
+.admin-account-group > summary {display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:12px 2px;list-style:none;}
+.admin-group-content {display:grid;gap:12px;min-width:0;}
+.admin-group-content .admin-form {min-width:0;max-width:100%;}
+.admin-group-content input,.admin-group-content select {max-width:100%;min-width:0;}
+.track64-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0;}
+.track64-row > article {min-width:0;overflow-wrap:anywhere;}
+.track64-row .event-ready {border:2px solid #ef4444;box-shadow:0 0 0 3px #ef44441a;}
+.dark-action {background:#172330!important;color:#fff!important;border-color:#172330!important;}
+@media(max-width:600px){.track64-row{gap:7px}.track64-row > article{padding:10px}.track64-row .btn{width:100%;white-space:normal}.admin-account-group{margin:8px 0}.admin-group-content{gap:8px}}

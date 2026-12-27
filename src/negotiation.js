@@ -24,7 +24,7 @@ export const tradeCredit=c=>c.type==="sell"&&c.tradeId?Math.max(0,Math.round(Num
 export const offerTrade=c=>!!tradeCredit(c)&&!!(c.offerTrade??c.trade??true);
 export function negotiationBounds(c,trade=offerTrade(c),carPrice=getItem(c.modelId)?.price||c.target){
   const min=Math.max(1,trade?tradeCredit(c):1,Math.floor(c.target*.25));
-  const max=Math.max(min,Math.min(carPrice*15,Math.ceil(Math.max(c.target*2.25,c.offer||0,c.ceiling||0,trade?tradeCredit(c):0))));
+  const max=Math.max(min,Math.min(c.jackpot?Math.max(carPrice*16,c.ceiling||0):carPrice*15,Math.ceil(Math.max(c.target*2.25,c.offer||0,c.ceiling||0,trade?tradeCredit(c):0))));
   return {min,max};
 }
 // Curva contínua: orçamento é uma referência de tolerância, não um corte abrupto.
@@ -82,7 +82,7 @@ export function quoteFor(p,u) {
   const b=quoteBasis(p);
   if(u.id===b.unitId) return {target:b.target,floor:b.floor,ceiling:b.ceiling};
   const ref=getItem(b.modelId), candidate=getItem(u.modelId);
-  const ratio=(Math.max(1,vehicleValue(candidate,u.condition))*(u.history?.factor??1))/(Math.max(1,vehicleValue(ref,b.condition))*(b.historyFactor||1));
+  const ratio=(Math.max(1,vehicleValue(candidate,u.condition,u.tuning))*(u.history?.factor??1))/(Math.max(1,vehicleValue(ref,b.condition))*(b.historyFactor||1));
   return {target:Math.max(1,round(b.target*ratio)),floor:Math.max(1,round(b.floor*ratio)),ceiling:Math.max(1,round(b.ceiling*ratio))};
 }
 // A preferência fica vinculada à intenção do cliente, não ao veículo
