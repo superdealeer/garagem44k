@@ -93,6 +93,15 @@ try{
  await b.command('favorite',{id:'v1',requestId:rid});await c.command('favorite',{id:'v1',requestId:rid});
  assert.equal(c.state.favoriteCars.includes('v1'),!prevFavorite);
  const beforeRevision=c.state.syncRevision;await b.command('sync');await c.command('sync');assert(c.state.syncRevision>=beforeRevision);
+ // Maintenance: authenticated players, direct SDK writes and anonymous status.
+ const closed=await a.admin({operation:'maintenance',enabled:true,message:'Homologação'});
+ assert.equal(closed.publicStatus,true);
+ const held=await b.enter();assert.equal(held.maintenance,true);
+ await assert.rejects(b.command('sync'),/manutenção/i);
+ await assertFails(db.setDoc(db.doc(b.db,'players',b.user.uid),{state:b.state,updated:Date.now()}));
+ assert.equal((await a.command('sync')).role,'admin');
+ const opened=await a.admin({operation:'maintenance',enabled:false});
+ assert.equal(opened.publicStatus,true);assert.equal((await b.enter()).maintenance,undefined);
  console.log('OK: Firebase Auth real no emulador, 2 UIDs/3 sessões, regras, admin, entrega, venda, ban/desban e sincronização.');
 }finally{
  await env.cleanup();

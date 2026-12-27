@@ -76,6 +76,7 @@ export const nav = [
   ["bank","▣","Banco Central"],["salvage","⚒","Ferro-velho"],
   ["auctions", "⚒", "Leilão"],
   ["events", "◈", "Eventos"],
+  ["expansion70","✦","Império 44K"],
   ["club", "✦", "Clube"],
   ["updates","↻","Atualizações"],
   ["profile", "◎", "Perfil"],

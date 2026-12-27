@@ -1,3 +1,4 @@
+import {advance70,trackSale70,loyalCustomer70,partnerBoost70,noteUnit70} from "./expansion70.js";
 import {rank64Add,rank64Max,rank64Min} from "./rank64.js";
 import {vehicleValue,financeBonus,missionEligible,garageCount} from "./official-2026.js";
 import {staffHireBlock,staffWage,staffEfficiency,salesTeam,staffSalePrice} from "./staff-management.js";
@@ -45,7 +46,7 @@ const unit = (modelId, cost, condition = 100, color = "original") => ({
   modelId,
   cost,
   condition,
-  acquired: Date.now(), color:getItem(modelId)?.color||"original", cleanliness:100,tuning:[],wearAt:Date.now(),
+  acquired: Date.now(), provenance70:[{action:"Entrada no estoque",at:Date.now()}], color:getItem(modelId)?.color||"original", cleanliness:100,tuning:[],wearAt:Date.now(),
 });
 const requireFunds = (s, amount) => {
   if (!Number.isFinite(amount) || amount < 0 || s.cash < amount)
@@ -272,7 +273,7 @@ export function proposal(s) {
     }
     p.quoteBasis=quoteBasis(p);
   }
-  return p;
+  loyalCustomer70(s,p,n);p.salesBoost+=(partnerBoost70(s,car));if(p.type==="sell")p.quoteBasis=quoteBasis(p);return p;
 }
 export function fillProposals(s) {
   for (const c of s.chat || [])
@@ -404,7 +405,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
       const settlement=saleSettlement(s,c,u,amount,trade,superSale,shortfall),bonus=settlement.bonus;
       if(finance){s.financeCount=(s.financeCount||0)+1;s.financedSales=(s.financedSales||0)+1;const entry=createReceivable(s,c,u,settlement.customerDue,options.down,Date.now(),options.installments);settlement.cash=entry+settlement.gameBonus;settlement.gross=settlement.cash+settlement.exchange;settlement.margin=settlement.cash-u.cost;settlement.assetMargin=settlement.gross-u.cost;}
       if(options.warranty&&!finance&&!forceTutorial){const premium=money(amount*.025);settlement.cash+=premium;settlement.gross+=premium;settlement.margin+=premium;settlement.assetMargin+=premium;const e=empireState(s);e.warranties??=[];e.warranties.push({due:Date.now()+Math.round(rand(1,7)*86400000),value:money(Math.max(0,settlement.assetMargin)*rand(.2,.95)),id:uid(),modelId:u.modelId,client:c.name,status:"waiting",returns:Math.random()<.15});}
-      s.bestSaleMargin=Math.max(s.bestSaleMargin||0,Math.round(settlement.assetMargin/Math.max(1,u.cost)*100));s.cash+=settlement.cash;noteSpecialty(s,getItem(u.modelId));
+      s.bestSaleMargin=Math.max(s.bestSaleMargin||0,Math.round(settlement.assetMargin/Math.max(1,u.cost)*100));s.cash+=settlement.cash;noteSpecialty(s,getItem(u.modelId));trackSale70(s,getItem(u.modelId),c);noteUnit70(u,"Venda a cliente");
       noteSale(s,settlement.gross,u.cost+settlement.exchange,shortfall,c.connect?"marketplace":"physical");if(u.salvage)rank64Add(s,"salvageSell");
       Object.assign(c,{defaultLoss:shortfall,received:settlement.gross,cashReceived:settlement.cash,customerDue:settlement.customerDue,
         tradeCredit:settlement.exchange,realizedProfit:settlement.margin,assetMargin:settlement.assetMargin,gameBonus:settlement.gameBonus,modelBonusReceived:bonus,superSale});
@@ -823,7 +824,7 @@ export function settleAuction(s, a, now = Date.now()) {
 // Uma pulsação avança o mundo. O tempo é limitado ao período ativo; não existe
 // servidor rodando quando o navegador está fechado.
 export function tick(s, now = Date.now(), force = false) {
-  vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);advanceEmpire(s,now);
+  advance70(s,now);vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);advanceEmpire(s,now);
   const researchFinished=finishResearch(s,now);grantLaunchRewards(s,now);grantClubCollector(s,now);
   if (now - s.lastTick < 12000 && !force) return researchFinished;
   s.lastTick = now; refreshLimits(s,now); updateEventBaselines(s,now);

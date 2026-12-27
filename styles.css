@@ -4119,3 +4119,8 @@ button[aria-busy=true]{cursor:progress;opacity:.75}
 .track64-row .event-ready {border:2px solid #ef4444;box-shadow:0 0 0 3px #ef44441a;}
 .dark-action {background:#172330!important;color:#fff!important;border-color:#172330!important;}
 @media(max-width:600px){.track64-row{gap:7px}.track64-row > article{padding:10px}.track64-row .btn{width:100%;white-space:normal}.admin-account-group{margin:8px 0}.admin-group-content{gap:8px}}
+
+/* Maintenance entrance */
+.maintenance-screen{display:grid;min-height:100dvh;place-items:center;padding:24px;background:linear-gradient(100deg,#0c192ce8,#0c2349d1),url("assets/hero-market.webp") center/cover;color:#fff;text-align:center}
+.maintenance-screen section{width:min(100%,560px);padding:clamp(24px,6vw,48px);border:1px solid #6aa4ff70;background:#0b182de8;border-radius:24px;box-shadow:0 24px 90px #050a15a0}
+.maintenance-screen h1{font-size:clamp(30px,6vw,56px);color:white;margin:16px 0}.maintenance-screen p{color:#c9dbf7;line-height:1.6}.maintenance-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px}.maintenance-actions .btn.outline{color:#fff;border-color:#61799f;background:#172a45}

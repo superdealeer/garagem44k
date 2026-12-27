@@ -1,3 +1,5 @@
+import {expansion70Page,history70UI} from "./expansion70-ui.js";
+import {MAINTENANCE_MESSAGE} from "./maintenance.js";
 import {trackPage} from "./event-tracks-ui.js";
 import {financeBonus,missionEligible} from "./official-2026.js";
 import {filtersForRequest} from "./vehicle-traits.js";
@@ -164,6 +166,17 @@ let persistTimer,
   savePending = Promise.resolve();
 function save() {if(s&&!storage.user&&!s.tutorialComplete)saveGuest(s);else if(s&&!storage.user&&s.tutorialComplete)saveGuest({tutorialComplete:true});}
 async function flush(){if(storage.user)await deadline(storage.queue.catch(()=>{}),5000).catch(()=>{});}
+function maintenancePage(){
+ closePanel();applyTheme(app,{});
+ const msg=storage.world?.maintenance?.message||storage.publicMaintenance?.message||MAINTENANCE_MESSAGE;
+ app.innerHTML='<main class="maintenance-screen"><section><img src="assets/logo.svg" alt="Garagem 44K" width="72" height="72"><h1>Em manutenção</h1><p>'+esc(msg)+'</p><p>Seu progresso está preservado. A Garagem voltará assim que os testes forem concluídos.</p><div class="maintenance-actions">'+(storage.user?btn("Sair","logout","","outline"):btn("Entrar como administrador","login","","primary"))+btn("Verificar disponibilidade","maintenance-refresh","","outline")+'</div></section></main>';
+}
+let unlocking=false;
+async function resumeAccess(){
+ if(unlocking)return;unlocking=true;
+ try{if(await storage.refreshAccess()){stage="maintenance";render();return;}if(storage.user){const r=await storage.enter();acceptServer(r);stage=r.maintenance?"maintenance":"game";startWatch();}else{stage="landing";}render();}
+ catch(e){notify(e.message,true);}finally{unlocking=false;}
+}
 function authGate(){
  app.innerHTML='<main class="auth-gate"><div class="panel"><span class="logo">44K</span><h1>Sua concessionária começa agora</h1><p>Sua jornada rumo ao pódio começa aqui. Desbloqueie novos carros, dispute leilões e siga sua evolução em qualquer dispositivo. Crie sua identidade 44K ou entre.</p>'+btn("Criar conta","register","","primary")+btn("Entrar","login","","outline")+'</div></main>';
 }
@@ -207,6 +220,11 @@ function startWatch(){
   else if(kind==="state"){if(data&&!serverBusy){if(s&&revision(data)>0&&revision(data)===revision(s))return;s=storage.state||data;s.uiRole=storage.role;}}
   else if(kind==="world"){storage.world=data;applyCatalog(Date.now(),data.catalog||{},true);}
   else shared[kind]=data;
+  if(["role","world"].includes(kind)){
+   if(storage.blocked()){if(stage!=="maintenance"){stage="maintenance";closeModal();closePanel();render();}return;}
+   if(stage==="maintenance"){resumeAccess();return;}
+  }
+  if(stage==="maintenance")return;
   if(kind==="broadcasts")showBroadcast(data);
   if(kind==="listings"&&s?.sharedReservations?.some(r=>data.some(l=>l.id===r.listingId&&(l.status!=="open"||r.kind==="bid"&&l.bidId!==r.id)))){
    reservationsDirty=true;clearTimeout(reservationSyncTimer);reservationSyncTimer=setTimeout(()=>{if(storage.user&&!serverBusy&&!backgroundOperation)requestSync();},120);
@@ -216,7 +234,7 @@ function startWatch(){
  });
 }
 function serverCommand(cmd,args={}){
- if(!storage.user)return Promise.reject(Error("Entre na sua conta."));
+ if(!storage.user)return Promise.reject(Error("Entre na sua conta."));if(storage.blocked())return Promise.reject(Error("Jogo em manutenção."));
  const uid=storage.user.uid;
  if(cmd==="sync"){
   if(backgroundOperation)return backgroundOperation;
@@ -229,13 +247,13 @@ function serverCommand(cmd,args={}){
  });
 }
 function requestSync(){
- if(!storage.user||backgroundOperation||serverBusy||navigator.onLine===false||Date.now()<nextSyncAttempt)return;
+ if(!storage.user||storage.blocked()||backgroundOperation||serverBusy||navigator.onLine===false||Date.now()<nextSyncAttempt)return;
  nextSyncAttempt=Date.now()+5000;const reconcile=reservationsDirty;reservationsDirty=false;
  serverCommand("sync",{}).then(()=>{syncFailures=0;nextSyncAttempt=Date.now()+5000;scheduleWatchRender();}).catch(e=>{if(reconcile)reservationsDirty=true;syncFailures=Math.min(5,syncFailures+1);nextSyncAttempt=Date.now()+Math.min(60000,3000*2**syncFailures);console.warn("Sincronização:",e.message);});
 }
 window.addEventListener("online",()=>{nextSyncAttempt=0;syncFailures=0;requestSync();});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){scheduleWatchRender();if(Date.now()-lastSync>60000)requestSync();}});
-async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const r=await storage.admin(a);if(a.operation==="list")admin.players=r.players;else if(a.operation==="audit")admin.audit=r.audit;else if(a.operation==="inspect"){admin={...admin,target:a.uid,...r};}else{if(r.state)s=r.state;if(admin.target&&a.uid){try{const x=await storage.admin({operation:"inspect",uid:admin.target});Object.assign(admin,x);}catch(e){console.warn("Conta:",e.message);}}if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(r.announcements)storage.world={...storage.world,announcements:r.announcements};if(r.events)storage.world={...storage.world,events:r.events};if(["catalog","createVehicle","vehicleConfig","vehicleFull","createSegment","editSegment","deleteSegment","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(a.operation)){nextSyncAttempt=0;requestSync();}notify(r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
+async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const r=await storage.admin(a);if(a.operation==="list")admin.players=r.players;else if(a.operation==="audit")admin.audit=r.audit;else if(a.operation==="inspect"){admin={...admin,target:a.uid,...r};}else{if(r.state)s=r.state;if(admin.target&&a.uid){try{const x=await storage.admin({operation:"inspect",uid:admin.target});Object.assign(admin,x);}catch(e){console.warn("Conta:",e.message);}}if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(r.announcements)storage.world={...storage.world,announcements:r.announcements};if(r.events)storage.world={...storage.world,events:r.events};if(["catalog","createVehicle","vehicleConfig","vehicleFull","createSegment","editSegment","deleteSegment","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editMissionReward","endEvent","startEvent"].includes(a.operation)){nextSyncAttempt=0;requestSync();}notify(r.maintenance&&r.publicStatus===false?"Estado salvo. Publique as regras do Firestore para atualizar também a tela pública.":r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
 async function runExchange(a){
  if(!storage.user)throw Error("Entre para negociar com jogadores.");
  const uid=storage.user.uid,key=accountKey("exchange",a),opened=modalRoot.firstChild;
@@ -377,6 +395,7 @@ function highlightGuide(){
 function render(background=false) {
   const scrollPositions=preserveScroll(app),oldSidebar=app.querySelector(".sidebar"),oldScreen=app.querySelector(".workspace")?.dataset.screen,menuOpen=app.querySelector(".app-shell")?.classList.contains("menu-open");
   if(swipeActive){pendingCardRefresh=true;return;}
+  if (stage==="maintenance"||storage.blocked()){maintenancePage();return;}
   if (stage === "landing") {
     closePanel();applyTheme(app,{});
     app.innerHTML = V.landing(storage.publicPlayerCount);
@@ -396,7 +415,7 @@ function render(background=false) {
   const listSize=mobileListSize(mobileLists.matches),stockSize=mobileListSize(mobileLists.matches,24);
   if(!storage.user)E.migrate(s);
   let body =
-    page==="updates"?V.updatesPage():storage.user&&page==="profile"?profileHub():storage.user&&page==="stock"?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"stock","sales-channel")+garageHub(listSize,stockSize):empirePages[page]?empirePage(s,page,others,storage.user):page === "sales"
+    page==="expansion70"?expansion70Page(s):page==="updates"?V.updatesPage():storage.user&&page==="profile"?profileHub():storage.user&&page==="stock"?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"stock","sales-channel")+garageHub(listSize,stockSize):empirePages[page]?empirePage(s,page,others,storage.user):page === "sales"
       ? (storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"sales","sales-channel"):"")+V.sales(s,storage.user?'<div class="broadcast-tools">'+btn("📣 Megafone","megaphone","","outline small")+'</div>':"")
       : page === "chat"
         ? ((storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"chat","sales-channel"):"")+V.chats(s,selectedChat,connectTab,mobileLists.matches)+(["real","browse"].includes(connectTab)&&storage.user?B.socialReal(s,shared,storage.user,others,connectTab):""))
@@ -596,6 +615,7 @@ function confirm(title, body, action, attrs = "") {
   );
 }
 function authModal(type) {
+  if(storage.blocked()&&type==="register"){notify("Cadastros fechados durante a manutenção.",true);return;}
   const register = type === "register";
   showModal(
     register ? "Criar conta" : "Entrar na conta",
@@ -660,13 +680,15 @@ function action(name,d={}){
  if(name==="tutorial-listing"){const u=s.inventory.find(u=>u.id===d.id);if(!u||s.tutorial!==5)return;const c=getItem(u.modelId),q=Math.round(Math.max(u.cost,c.price)*1.2),lead={id:E.uid(),name:"Loja Alpha",style:"flexível",type:"sell",modelId:c.id,unitId:u.id,target:q,offer:q,ceiling:q*2,floor:q,condition:u.condition,status:"open",messages:[],attempts:0,defaultRisk:0,lockedUnit:true,tutorialDeal:true};s.chat.unshift(lead);E.negotiate(s,lead.id,q,false,true);s.ads.unshift({id:E.uid(),unitId:u.id,modelId:c.id,asking:q,closed:true,views:120,leads:1});saleCelebration(lead);advance();return;}
  if(name==="tutorial-claim"){if(s.tutorial!==12)return;s.tutorialClaims??=[];if(s.tutorialClaims.includes(d.id))return;s.tutorialClaims.push(d.id);E.grantCampaignReward(s,d.id==="premium"?{cash:15000,pistons:10}:{cash:10000,pistons:5});save();if(s.tutorialClaims.length===2){showModal("Missões desbloqueadas","<p>A trilha Premium exige CarPass. A trilha gratuita continuará entregando recompensas a cada etapa.</p>"+btn("Continuar","tutorial-rewards-next","","primary"));}render();return;}
  if(name==="tutorial-rewards-next"){closeModal();advance();return;}
- if(name==="google-auth"||name==="link-google"){if(!storage.configured){notify("Firebase indisponível.",true);return;}if(googleBusy)return;googleBusy=true;storage.google(name==="link-google").then(r=>{acceptServer(r);removeGuest();startWatch();stage="game";page="sales";closeModal();render();notify(name==="link-google"?"Google vinculado. Bônus de 250 pistões, uma vez por conta.":"Conta conectada.");}).catch(e=>notify(authError(e),true)).finally(()=>googleBusy=false);return;}
+ if(name==="google-auth"||name==="link-google"){if(!storage.configured){notify("Firebase indisponível.",true);return;}if(googleBusy)return;googleBusy=true;storage.google(name==="link-google").then(r=>{if(!r.maintenance){acceptServer(r);removeGuest();}startWatch();stage=r.maintenance?"maintenance":"game";page="sales";closeModal();render();notify(name==="link-google"?"Google vinculado. Bônus de 250 pistões, uma vez por conta.":"Conta conectada.");}).catch(e=>notify(authError(e),true)).finally(()=>googleBusy=false);return;}
 
  if(name==="install-app"){installApp(notify);return;}
  if(name==="admin-add-stage"||name==="admin-remove-stage")return;
 
  if(name==="protect-unit"){serverCommand("empire",{op:"protectUnit",id:d.id}).then(()=>{closeModal();render();}).catch(e=>notify(e.message,true));return;}
  if(name==="mail-all"){serverCommand("mailAll",{}).then(r=>{render();notify(r.claimed+" presentes resgatados. "+r.read+" mensagens lidas.");}).catch(e=>notify(e.message,true));return;}
+ if(name==="expansion70-action"){if(!storage.user)return authModal("register");serverCommand("expansion70",{op:d.op,id:d.id}).then(()=>render()).catch(e=>notify(e.message,true));return;}
+ if(name==="history70"){const u=s.inventory.find(x=>x.id===d.id);if(u)showModal("Histórico do exemplar",history70UI(u));return;}
  if(name==="empire-action"){if(!storage.user)return authModal("register");const oldClaims=new Set(s.claimed||[]);if(d.op==="collectAll"){const b=document.querySelector('[data-op="collectAll"]');if(collectingAll)return;collectingAll=true;if(b){b.disabled=true;b.textContent="Coletando…";}}serverCommand("empire",d).then(result=>{if(d.op==="investigate"){showModal("Investigação",B.investigationCard(s,d.rival,d.id));}if(d.op==="collectAll"){while(rewardPage<E.REWARD_PAGES&&Array.from({length:5},(_,i)=>(rewardPage-1)*5+i+1).every(l=>s.claimed.includes("f"+l)&&(!s.pass||s.claimed.includes("p"+l))))rewardPage++;if(result)rewardReceipt(s.claimed.filter(x=>!oldClaims.has(x)));else notify("Nenhuma recompensa disponível.");}render();}).catch(e=>notify(e.message,true)).finally(()=>{if(d.op==="collectAll"){collectingAll=false;const b=document.querySelector('[data-op="collectAll"]');if(b){b.disabled=false;b.textContent="Coletar tudo disponível";}}});return;}
  if(name==="admin-audit"){runAdmin({operation:"audit"}).catch(e=>notify(e.message,true));return;}
  if(name==="admin-tab"){if(!B.privileged(storage.role))return;adminTab=d.tab;render();return;}
@@ -803,6 +825,8 @@ function actionLocal(name,d) {
         render();
       }
       break;
+    case "maintenance-refresh":
+      resumeAccess();break;
     case "login":
       authModal("login");
       break;
@@ -1514,8 +1538,8 @@ document.addEventListener("submit", async (e) => {
     submit.disabled = true;
     try {
       const result=form.dataset.type==="register"?await storage.register(String(data.get("email")),String(data.get("password")),String(data.get("name"))):await storage.login(String(data.get("email")),String(data.get("password")));
-      acceptServer(result);removeGuest();startWatch();
-      stage = "game";
+      if(!result.maintenance){acceptServer(result);removeGuest();}startWatch();
+      stage = result.maintenance?"maintenance":"game";
       page = "sales";
       closeModal();
       render();
@@ -1533,7 +1557,7 @@ document.addEventListener("submit", async (e) => {
   if(form.matches(".admin-form")){const submit=form.querySelector("button[type=submit],button");if(submit?.disabled)return;if(submit)submit.disabled=true;try{let a=Object.fromEntries(data);a.operation=form.dataset.adminOperation;if(["createVehicle","vehicleMedia"].includes(a.operation)){for(const [kind,key] of [["main","image"],["compact","compactImage"]]){const file=form.querySelector('[data-image-file="'+kind+'"]')?.files?.[0];if(file)a[key]=form._images?.[kind]?.file===file?form._images[kind].data:await optimizeVehicleImage(file,{compact:kind==="compact"});}if(a.operation==="createVehicle"&&a.addVariant){
  for(const [name,key,compact] of [["variantFile","variant_image",false],["variantCompactFile","variant_compactImage",true]]){const file=form.elements[name]?.files?.[0];if(file)a[key]=await optimizeVehicleImage(file,{compact});}
  delete a.variantFile;delete a.variantCompactFile;
- }if(a.operation==="vehicleMedia"){a.layered=form.elements.layered.checked;if(a.clearCompact)a.layered=false;}delete a.uid;}if(["removeCar","adminSalvageRemove","revokeVip"].includes(a.operation)&&!window.confirm("Confirmar alteração destrutiva na conta?"))return;if(a.operation==="deleteSegment"&&!window.confirm("Excluir a categoria e reclassificar seus veículos?"))return;if(["event","editEvent"].includes(a.operation)){a.start=Date.parse(a.start+"-03:00");a.end=Date.parse(a.end+"-03:00");a.stages=[...form.querySelectorAll("[data-event-stage]")].map(row=>{const prefix="stage_"+row.dataset.stageIndex+"_",r=Object.fromEntries([...data].filter(([k])=>k.startsWith(prefix)).map(([k,v])=>[k.slice(prefix.length),v]));return {title:r.title,metric:r.metric,goal:r.goal,hours:r.hours,reward:r,conditions:Array.from({length:4},(_,j)=>{const k="condition_"+j+"_",v=Object.fromEntries(Object.entries(r).filter(([n])=>n.startsWith(k)).map(([n,x])=>[n.slice(k.length),x]));return {metric:v.metric,goal:v.goal,reward:v};}).filter(c=>c.metric)};});for(const k of Object.keys(a))if(k.startsWith("stage_"))delete a[k];}if(a.operation==="setRole")a.role=a.role||null;await runAdmin(a);closeModal();}catch(err){notify(err.message,true);}finally{if(submit)submit.disabled=false;}return;}
+ }if(a.operation==="vehicleMedia"){a.layered=form.elements.layered.checked;if(a.clearCompact)a.layered=false;}delete a.uid;}if(a.operation==="maintenance"&&a.enabled==="false"&&!window.confirm("Liberar o Garagem 44K para todos os jogadores?"))return;if(["removeCar","adminSalvageRemove","revokeVip"].includes(a.operation)&&!window.confirm("Confirmar alteração destrutiva na conta?"))return;if(a.operation==="deleteSegment"&&!window.confirm("Excluir a categoria e reclassificar seus veículos?"))return;if(["event","editEvent"].includes(a.operation)){a.start=Date.parse(a.start+"-03:00");a.end=Date.parse(a.end+"-03:00");a.stages=[...form.querySelectorAll("[data-event-stage]")].map(row=>{const prefix="stage_"+row.dataset.stageIndex+"_",r=Object.fromEntries([...data].filter(([k])=>k.startsWith(prefix)).map(([k,v])=>[k.slice(prefix.length),v]));return {title:r.title,metric:r.metric,goal:r.goal,hours:r.hours,reward:r,conditions:Array.from({length:4},(_,j)=>{const k="condition_"+j+"_",v=Object.fromEntries(Object.entries(r).filter(([n])=>n.startsWith(k)).map(([n,x])=>[n.slice(k.length),x]));return {metric:v.metric,goal:v.goal,reward:v};}).filter(c=>c.metric)};});for(const k of Object.keys(a))if(k.startsWith("stage_"))delete a[k];}if(a.operation==="setRole")a.role=a.role||null;await runAdmin(a);closeModal();}catch(err){notify(err.message,true);}finally{if(submit)submit.disabled=false;}return;}
   if(form.matches(".exchange-form")){try{const a=Object.fromEntries(data);a.operation=form.dataset.operation;a.price=a.price?Number(a.price):0;await runExchange(a);}catch(err){notify(err.message,true);}return;}
   if(storage.user&&["ad-form","redeem-form","chat-form","rename-form"].includes(form.id)){
    try{if(form.id==="ad-form"){selectedChat=await serverCommand("ad",{id:form.dataset.id,plan:data.get("plan"),asking:Number(data.get("asking")),reach:Number(data.get("reach"))});connectTab=selectedChat?"messages":"ads";closeModal();go("chat");}
@@ -1571,7 +1595,7 @@ window.addEventListener("pagehide", () => {
 });
 async function boot(){
  applyCatalog(Date.now());
- try{await storage.init();if(storage.user){acceptServer(await storage.command("init"));stage="game";startWatch();}else if(localGuest()){s=localGuest();stage="game";if(!s.tutorialComplete)applyGuidePage();}render();}
+ try{await storage.init();if(storage.user){const r=await storage.enter();acceptServer(r);stage=r.maintenance?"maintenance":"game";startWatch();}else if(storage.blocked()){stage="maintenance";}else if(localGuest()){s=localGuest();stage="game";if(!s.tutorialComplete)applyGuidePage();}render();}
  catch(e){
    if(storage.user&&/suspensa|permission-denied|insufficient permissions/i.test(e.message)){await storage.logout().catch(()=>{});}
    s=storage.user?null:localGuest();stage=s?"game":"landing";if(s&&!s.tutorialComplete)applyGuidePage();render();notify("Falha na conexão: "+e.message,true);

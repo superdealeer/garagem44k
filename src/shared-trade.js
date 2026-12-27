@@ -1,3 +1,4 @@
+import {noteUnit70} from "./expansion70.js";
 import {garageCount} from "./official-2026.js";
 import {auctionQuote,auctionFee,deliveryQuote,requiresDelivery,enqueueDelivery,advanceTransport,inTransit} from "./transport.js";
 /* Negociações entre contas no Spark.
@@ -31,7 +32,7 @@ export function reserve(s,r){
 function addVehicle(s,u,price,delivery=null){
   if(!u||!getItem(u.modelId))throw Error("Veículo de custódia inválido.");
   if(s.inventory.some(x=>x.id===u.id)||inTransit(s).some(x=>x.unit.id===u.id))throw Error("Esta unidade já está no estoque.");
-  const unit={...clone(u),cost:price,acquired:Date.now()};
+  const unit={...clone(u),cost:price,acquired:Date.now()};noteUnit70(unit,"Transferência entre jogadores");
   if(delivery)enqueueDelivery(s,unit,getItem(u.modelId),{...delivery,grant:true});else s.inventory.push(unit);
   s.capacity=Math.max(s.capacity,garageCount(s));
 }

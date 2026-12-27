@@ -1,3 +1,4 @@
+import {command70,noteUnit70} from "./expansion70.js";
 import {advanceTransport} from "./transport.js";
 import {eventOnly} from "./admin-events.js";
 import {empireCommand,availableUnit} from "./empire.js";
@@ -17,6 +18,7 @@ const cosmetics={skin:["Vermelho Competição","Preto Fosco","Azul Oceano","Bran
 export function execute(s,command,args={},role=null){
   refreshLimits(s);updateEventBaselines(s);
   switch(command){
+   case "expansion70":return command70(s,args);
    case "seenDeliveries":{const seen=new Set(Array.isArray(args.ids)?args.ids:[]);s.deliveryUnread=(s.deliveryUnread||[]).filter(x=>!seen.has(x));return true;}
    case "empire":return empireCommand(s,args,{...E,ensureQuota,noteBuy,noteSale});
    case "refresh":s.proposals=[];E.fillProposals(s);return true;
@@ -29,9 +31,9 @@ export function execute(s,command,args={},role=null){
    case "contact":return E.contactListing(s,id(args.rival),id(args.id)).id;
    case "ad":return E.publishAd(s,id(args.id),id(args.plan),amount(args.asking),Date.now(),args.reach)?.id||null;
    case "buy":return E.buyCar(s,id(args.id),args.color);
-   case "repair":return E.repair(s,id(args.id));
-   case "clean":return E.cleanCar(s,id(args.id));
-   case "tune":return E.tuneCar(s,id(args.id),id(args.kit),args.pay===true);
+   case "repair":{const result=E.repair(s,id(args.id));noteUnit70(s.inventory.find(u=>u.id===args.id),"Oficina solicitada");return result;}
+   case "clean":{const result=E.cleanCar(s,id(args.id));noteUnit70(s.inventory.find(u=>u.id===args.id),"Estética solicitada");return result;}
+   case "tune":{const result=E.tuneCar(s,id(args.id),id(args.kit),args.pay===true);noteUnit70(s.inventory.find(u=>u.id===args.id),"Tuning instalado");return result;}
    case "convertFragments":return E.convertFragments(s,id(args.id),amount(args.amount));
    case "activateVIP":return E.unlockVIP(s,amount(args.level));
    case "auction":return E.listAuction(s,id(args.id));

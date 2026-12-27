@@ -10,6 +10,11 @@ service cloud.firestore {
   function admin() { return active() && roleOf(request.auth.uid) == 'admin'; }
   function staff() { return active() && roleOf(request.auth.uid) in ['admin','gm']; }
   function moderator() { return active() && roleOf(request.auth.uid) in ['admin','gm','mod']; }
+  function maintenanceClosed() {
+   let w = /databases/$(database)/documents/world/current;
+   return exists(w) && get(w).data.get('maintenance',{}).get('enabled',false) == true;
+  }
+  function playing() { return active() && (admin() || !maintenanceClosed()); }
   function own(uid) { return active() && request.auth.uid == uid; }
   function manageable(uid) { return admin() || (staff() && roleOf(uid) != 'admin'); }
   function permittedBan(uid) { return admin() || (staff() && roleOf(uid) != 'admin') || (moderator() && roleOf(uid) == null); }
@@ -23,7 +28,7 @@ service cloud.firestore {
   }
   match /players/{uid} {
    allow read: if own(uid) || moderator();
-   allow create, update: if (own(uid) || manageable(uid)) && validState();
+   allow create, update: if playing() && (own(uid) || manageable(uid)) && validState();
    allow delete: if false;
   }
   match /roles/{uid} {
@@ -45,7 +50,11 @@ service cloud.firestore {
   }
   // Contador agregado para o início do jogo. Não contém UID, nome ou e-mail.
   match /publicStats/{id} {
-   allow read: if id == "players";
+   allow read: if id in ["players","maintenance"];
+   allow create, update: if id == "maintenance" && admin()
+    && request.resource.data.keys().hasOnly(["enabled","message","updated"])
+    && request.resource.data.enabled is bool && request.resource.data.message is string
+    && request.resource.data.message.size() <= 350 && request.resource.data.updated is int;
    allow create, update: if id == "players" && active()
     && request.resource.data.keys().hasOnly(["count","updated"])
     && request.resource.data.count is int && request.resource.data.count >= 0
@@ -54,7 +63,7 @@ service cloud.firestore {
   }
   match /leaderboard/{uid} {
    allow read: if active();
-   allow create, update: if (own(uid) || manageable(uid)) && request.resource.data.uid == uid;
+   allow create, update: if playing() && (own(uid) || manageable(uid)) && request.resource.data.uid == uid;
    allow delete: if false;
   }
   function clockKeys() { return ['lotteryPot','lastDraw','lastWinner','leagueDay','leagueCuts','broadcastSlot']; }
@@ -63,8 +72,8 @@ service cloud.firestore {
    allow read: if active();
    // Somente catálogo/eventos dependem de staff. Campos do relógio são
    // atualizados em transações por qualquer cliente conectado.
-   allow create: if id == 'current' && validWorld() && ((active() && request.resource.data.keys().hasOnly(clockKeys())) || admin() || (staff() && !request.resource.data.keys().hasAny(["theme","mail"])));
-   allow update: if id == 'current' && validWorld() && ((active() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clockKeys())) || admin() || (staff() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["theme","mail"])));
+   allow create: if id == 'current' && validWorld() && ((playing() && request.resource.data.keys().hasOnly(clockKeys())) || admin() || (staff() && !request.resource.data.keys().hasAny(["theme","mail","maintenance","system70","drawQueue70"])));
+   allow update: if id == 'current' && validWorld() && ((playing() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clockKeys())) || admin() || (playing() && staff() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["theme","mail","maintenance","system70","drawQueue70"])));
    allow delete: if false;
   }
   function lotPath(id) { return /databases/$(database)/documents/listings/$(id); }
@@ -74,7 +83,7 @@ service cloud.firestore {
   }
   match /listings/{id} {
    allow read: if active();
-   allow create: if active() && request.resource.data.uid == request.auth.uid
+   allow create: if playing() && request.resource.data.uid == request.auth.uid
      && request.resource.data.kind in ['want','sell','auction']
      && request.resource.data.status == 'open'
      && request.resource.data.price is int && request.resource.data.price > 0
@@ -82,12 +91,12 @@ service cloud.firestore {
      && request.resource.data.get('leader',null) == null
      && (request.resource.data.kind == 'want' || validVehicle(request.resource.data.vehicle,request.resource.data.modelId));
    // Encerramento normal ou cancelamento pelo dono, sem eliminar lances.
-   allow update: if active() && resource.data.status == 'open'
+   allow update: if playing() && resource.data.status == 'open'
      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
      && ((request.resource.data.status == 'closed' && resource.data.get('leader',null) == null && (resource.data.uid == request.auth.uid || request.time.toMillis() >= resource.data.end))
        || (request.resource.data.status == 'sold' && resource.data.kind == 'auction' && resource.data.get('leader',null) != null && request.time.toMillis() >= resource.data.end));
    // Rival humano dá lance: não pode alterar dono, modelo ou veículo.
-   allow update: if active() && resource.data.status == 'open' && resource.data.kind == 'auction'
+   allow update: if playing() && resource.data.status == 'open' && resource.data.kind == 'auction'
      && request.time.toMillis() < resource.data.end && resource.data.uid != request.auth.uid
      && resource.data.get('leader',null) != request.auth.uid
      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leader','leaderName','price','bidId','bidCount'])
@@ -95,7 +104,7 @@ service cloud.firestore {
      && request.resource.data.price >= resource.data.price && request.resource.data.bidId is string
      && request.resource.data.bidCount == resource.data.get('bidCount',0)+1;
    // A oferta e o estado do anúncio precisam ser aceitos na mesma transação.
-   allow update: if active() && resource.data.status == 'open' && resource.data.kind != 'auction'
+   allow update: if playing() && resource.data.status == 'open' && resource.data.kind != 'auction'
      && request.time.toMillis() < resource.data.end && resource.data.uid == request.auth.uid
      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','price','acceptedOffer'])
      && request.resource.data.status == 'sold'
@@ -107,7 +116,7 @@ service cloud.firestore {
   }
   match /offers/{id} {
    allow read: if active() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid || moderator());
-   allow create: if active() && request.resource.data.from == request.auth.uid && request.resource.data.to != request.auth.uid
+   allow create: if playing() && request.resource.data.from == request.auth.uid && request.resource.data.to != request.auth.uid
      && request.resource.data.status == 'open' && request.resource.data.price is int && request.resource.data.price > 0
      && get(lotPath(request.resource.data.listingId)).data.uid == request.resource.data.to
      && get(lotPath(request.resource.data.listingId)).data.modelId == request.resource.data.modelId
@@ -115,7 +124,7 @@ service cloud.firestore {
      && get(lotPath(request.resource.data.listingId)).data.status == 'open'
      && request.time.toMillis() < get(lotPath(request.resource.data.listingId)).data.end
      && (get(lotPath(request.resource.data.listingId)).data.kind != 'want' || validVehicle(request.resource.data.vehicle,request.resource.data.modelId));
-   allow update: if active() && resource.data.to == request.auth.uid && resource.data.status == 'open'
+   allow update: if playing() && resource.data.to == request.auth.uid && resource.data.status == 'open'
      && request.resource.data.status == 'accepted' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
      && getAfter(lotPath(resource.data.listingId)).data.status == 'sold'
      && getAfter(lotPath(resource.data.listingId)).data.acceptedOffer == id;
@@ -123,17 +132,17 @@ service cloud.firestore {
   }
   match /broadcasts/{id} {
    allow read: if active();
-   allow create: if active() && request.resource.data.text is string && request.resource.data.text.size() <= 160
+   allow create: if playing() && request.resource.data.text is string && request.resource.data.text.size() <= 160
      && request.resource.data.name is string && request.resource.data.name.size() <= 100
      && (request.resource.data.get('uid',null) == request.auth.uid || request.resource.data.get('virtual',false) == true);
    allow update, delete: if false;
   }
   match /lotteryDraws/{id} {
    allow read: if active() && (resource.data.uid == request.auth.uid || staff());
-   allow create: if active() && request.resource.data.uid is string && request.resource.data.claimed == false
+   allow create: if playing() && request.resource.data.uid is string && request.resource.data.claimed == false
      && request.resource.data.prize is int && request.resource.data.prize > 0
      && getAfter(/databases/$(database)/documents/world/current).data.lastDraw == request.resource.data.draw;
-   allow update: if own(resource.data.uid) && resource.data.claimed == false && request.resource.data.claimed == true
+   allow update: if playing() && own(resource.data.uid) && resource.data.claimed == false && request.resource.data.claimed == true
      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimed','claimedAt']);
    allow delete: if false;
   }
