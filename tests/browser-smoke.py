@@ -121,6 +121,12 @@ with sync_playwright() as p:
           assert card.locator('[data-spec-full]').is_visible()
           card.locator('[data-flip-control="close"]').tap()
           assert page.locator('.vehicle-flip-card.is-flipped').count()==0
+          # O showroom novo deve caber em todas as larguras; a faixa interna
+          # pode rolar horizontalmente sem deslocar a página.
+          result=page.evaluate("""async()=>{const {variantInfo}=await import('./src/vehicle-cards.js'),{getItem}=await import('./src/catalog.js'),{newGame}=await import('./src/engine.js');const s=newGame();s.tutorialComplete=true;document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><section class="modal"><header><h2>Showroom</h2></header><div class="modal-body">'+variantInfo(getItem('v1'),s)+'</div></section></div>';const track=document.querySelector('.version-track74');return {count:track.querySelectorAll('.version-card74').length,width:document.documentElement.scrollWidth-innerWidth,trackWidth:track.clientWidth,scrollWidth:track.scrollWidth};}""")
+          assert result['count']>=2 and result['width']<=2,(w,result)
+          if w<=390: assert result['scrollWidth']>result['trackWidth'],(w,result)
+          page.evaluate("document.querySelector('#modal-root').innerHTML=''")
       result=page.evaluate('''async()=>{const e=await import('./src/engine.js'),u=await import('./src/deal-ui.js');const s=e.newGame('Fixture'); const v=s.inventory[0];s.proposals.unshift({id:'fixture-modal',name:'Cliente preferido',type:'sell',style:'flexível',modelId:v.modelId,desiredModelId:v.modelId,exactBonus:8,unitId:v.id,condition:v.condition,target:50000,floor:40000,ceiling:65000});const c=e.acceptProposal(s,'fixture-modal');document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><section class="modal deal-modal"><header><h2>Cliente preferido</h2></header><div class="modal-body">'+u.negotiationDesk(s,c)+'</div></section></div>';return document.querySelector('.deal-desk').scrollWidth-document.querySelector('.deal-desk').clientWidth;}''')
       assert result<=2,(w,result)
       assert page.locator('.deal-preference-note').is_visible()

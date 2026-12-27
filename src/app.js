@@ -1433,7 +1433,7 @@ document.addEventListener("click", (e) => {
     switch(flip.dataset.flipControl) {
       case "open": {
         const c=getItem(card.dataset.modelId),key=card.dataset.vehicleKey||"";
-        if(s.tutorialComplete&&c&&family74(c,s.uiRole==="admin").length>1&&/^(market|stock):/.test(key)&&!e.target.closest(".vehicle-info")){action("variant-detail",{id:c.id,unit:key.startsWith("stock:")?key.slice(6):undefined});break;}
+        if(s?.tutorialComplete&&c&&family74(c,s.uiRole==="admin").length>1&&/^(market|stock):/.test(key)&&!e.target.closest(".vehicle-info")){action("variant-detail",{id:c.id,unit:key.startsWith("stock:")?key.slice(6):undefined});break;}
         setFlipped(card,true,true);break;
       }
       case "close":
