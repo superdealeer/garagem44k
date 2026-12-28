@@ -36,6 +36,14 @@ try{
  await env.withSecurityRulesDisabled(async ctx=>db.setDoc(db.doc(ctx.firestore(),'roles',a.user.uid),{role:'admin',banned:false}));
  await a.command('sync');
  assert.equal(a.role,'admin');
+ // Regressão de segurança: consulta do documento estrangeiro não é estado de jogo.
+ const actor=a.user.uid,other=b.user.uid,adminBefore=a.state.name,ownPistons=a.state.pistons;
+ const inspected=await a.admin({operation:'inspect',uid:other});assert.equal(inspected.inspectedState.name,'Garagem B');assert.equal(inspected.targetUid,other);assert.equal(inspected.state,undefined);
+ await a.admin({operation:'resources',uid:other,pistons:5000});const edited=await a.admin({operation:'inspect',uid:other});assert.equal(edited.inspectedState.pistons,5000);assert.equal(a.state.name,adminBefore);assert.equal(a.state.pistons,ownPistons);assert.equal(a.auth.currentUser.uid,actor);
+ await a.command('sync');await b.command('sync');assert.equal(a.state.ownerUid,actor);assert.equal(b.state.pistons,5000);assert.equal(b.role,null);assert.equal(edited.role,null);
+ await assertFails(db.setDoc(db.doc(b.db,'roles',other),{role:'admin',banned:false}));await assert.rejects(b.admin({operation:'inspect',uid:actor}),/restrito/);
+ await assertFails(db.updateDoc(db.doc(b.db,'world','current'),{launchCampaigns:{x:{disabled:true}}}));
+
  await a.admin({operation:'pack',uid:b.user.uid,pack:'vip'});
  await a.admin({operation:'pack',uid:b.user.uid,pack:'pass'});
  await c.command('sync');

@@ -7,7 +7,7 @@ import {advanceLogin,editTrack,claimTrack} from "./event-tracks.js";
 import {MARKET_NEWS,DISASTERS,MACRO_EVENTS72,vehicleGroups} from "./vehicle-groups.js";
 import {initRank64,applyRank64Cut,rank64Cuts} from "./rank64.js";
 import {deadline,OperationTimeout,receiptFor,rememberReceipt,revision} from "./operation-control.js";
-import {eventOnly,normalizeStages,exclusiveRewardRegistry} from "./admin-events.js";
+import {eventOnly,normalizeStages,exclusiveRewardRegistry,EVENT_METRICS} from "./admin-events.js";
 import {normalizeTheme,themeImage} from "./theme.js";
 import {makeMail,mailAll,mailAction,processMailVehicles} from "./mail.js";
 import {marketSchedule} from "./market-schedule.js";
@@ -16,7 +16,7 @@ import {normalizeCampaignReward,hasCampaignReward} from "./campaign-rewards.js";
 import {makeSegment,changeSegment,customSegments,sceneId,segmentNames,registerClassifications} from "./studio.js";
 import {visualPatch} from "./visual-assets.js";
 import {makeAnnouncement} from "./announcements.js";
-import { createVehiclePair,CHANNELS } from "./launches.js";
+import { createVehiclePair,CHANNELS,normalizeLaunchCampaign } from "./launches.js";
 /* Edição Spark: Authentication + Firestore diretamente, sem Cloud Functions.
    Cliente é responsável pelo motor; Firestore protege UID, papéis e custódia,
    mas não consegue provar que um jogador não modificou seu próprio JS/save. */
@@ -41,7 +41,7 @@ const rewardLookup=(id,kind)=>eventRewardLookup(id,kind)&&(kind!=="car"||!eventO
 const canonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const notBanned=r=>{if(r?.banned)throw Error("Conta suspensa.");};
 function prepare(s,w,now){
-  initRank64(s);advanceLogin(s,now);applyCatalog(now,w.catalog||{},true);s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.missionRewards=w.missionRewards||{};s.salvageSettings=w.theme?.content?.salvage||{};E.migrate(s,now);updateEventBaselines(s,now);reservations(s);return s;
+  initRank64(s);advanceLogin(s,now);applyCatalog(now,w.catalog||{},true);s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.launchCampaigns=w.launchCampaigns||{};s.missionRewards=w.missionRewards||{};s.salvageSettings=w.theme?.content?.salvage||{};E.migrate(s,now);updateEventBaselines(s,now);reservations(s);return s;
 }
 class FirebaseStore {
  maintenanceFallback=false; publicMaintenance=null; mode="firebase-spark";user=null;role=null;world={};state=null;online=false;configured=false;
@@ -60,7 +60,7 @@ class FirebaseStore {
  }
  async refreshAccess(){
   if(!this.configured)return false;
-  if(this.user){const fresh=(c,i)=>this.d.getDocFromServer?deadline(this.d.getDocFromServer(this.doc(c,i)),8000):this.get(c,i);const [role,w]=await Promise.all([fresh("roles",this.user.uid),fresh("world","current")]);notBanned(role.data());this.role=role.data()?.role||null;this.world=w.data()||{};}
+  if(this.user){const uid=this.user.uid,session=this.session;if(this.state?.ownerUid&&this.state.ownerUid!==uid)this.state=null;const fresh=(c,i)=>this.d.getDocFromServer?deadline(this.d.getDocFromServer(this.doc(c,i)),8000):this.get(c,i);const [role,w]=await Promise.all([fresh("roles",this.user.uid),fresh("world","current")]);if(this.user?.uid!==uid||this.session!==session)throw Error("Sua sessão mudou. Entre novamente.");notBanned(role.data());this.role=role.data()?.role||null;this.world=w.data()||{};}
   else {try{const p=await deadline(this.d.getDocFromServer(this.doc("publicStats","maintenance")),1800);this.publicMaintenance=p.data()||null;}catch{this.publicMaintenance=null;}}
   return this.blocked();
  }
@@ -77,7 +77,7 @@ class FirebaseStore {
   const work=this.d.runTransaction(this.db,async tx=>{guard();const result=await fn(tx);guard();return result;},{maxAttempts:3});
   return deadline(work,this.transactionTimeout).catch(e=>{expired=true;throw e;});
  }
- adoptState(state,uid=this.user?.uid){if(!state||uid!==this.user?.uid)return false;if(this.state&&revision(state)<revision(this.state))return false;this.state=state;return true;}
+ adoptState(state,uid=this.user?.uid){if(!state||!uid||uid!==this.user?.uid||state.ownerUid&&state.ownerUid!==uid)return false;if(this.state&&this.state.ownerUid===uid&&revision(state)<revision(this.state))return false;this.state={...state,ownerUid:uid};return true;}
  
  async register(email,password,name){
   if(!this.configured)throw Error("Configure o Firebase antes de criar contas.");
@@ -102,7 +102,7 @@ class FirebaseStore {
  }
  enqueue(fn){const uid=this.user?.uid,session=this.session;this.foreground++;const p=this.queue.catch(()=>{}).then(()=>{if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");if(typeof navigator!=="undefined"&&navigator.onLine===false)throw Error("Sem conexão. Reconecte para continuar.");return fn();}).finally(()=>{this.foreground=Math.max(0,this.foreground-1);});this.queue=p;return p;}
  background(fn){if(this.syncTask)return this.syncTask;const p=Promise.resolve().then(fn).finally(()=>{if(this.syncTask===p)this.syncTask=null;});this.syncTask=p;return p;}
- writePlayer(tx,uid,s,now){E.settleAdminEvents(s,now);E.grantLaunchRewards(s,now);s.syncRevision=revision(s)+1;const safe=plain(s);delete safe.uiRole;tx.set(this.doc("players",uid),{state:safe,updated:now});tx.set(this.doc("leaderboard",uid),publicSummary(safe,uid,now));}
+ writePlayer(tx,uid,s,now){s.ownerUid=uid;E.settleAdminEvents(s,now);E.grantLaunchRewards(s,now);s.syncRevision=revision(s)+1;const safe=plain(s);delete safe.uiRole;tx.set(this.doc("players",uid),{state:safe,updated:now});tx.set(this.doc("leaderboard",uid),publicSummary(safe,uid,now));}
  async listClubs70(){this.check();if(this.blocked())throw Error("Jogo em manutenção.");const d=this.d,snap=await deadline(d.getDocs(d.query(this.col("clubs70"),d.limit(30))),5000);const rows=snap.docs.map(doc=>({id:doc.id,...doc.data()}));const own=this.state?.expansion70?.clubId;if(own&&!rows.some(x=>x.id===own)){const c=await this.get("clubs70",own);if(c.exists())rows.unshift({id:own,...c.data()});}if(own){const club=rows.find(x=>x.id===own);if(club){try{const [detail,messages,contributions]=await deadline(Promise.all([d.getDoc(d.doc(this.db,"clubs70",own,"details","profile")),d.getDocs(d.query(d.collection(this.db,"clubs70",own,"messages"),d.orderBy("at","desc"),d.limit(30))),d.getDocs(d.collection(this.db,"clubs70",own,"contributions"))]),5000);club.details=detail.data()||{};club.messages=messages.docs.map(x=>x.data()).reverse();club.contributions=contributions.docs.filter(x=>club.members?.[x.id]).map(x=>({uid:x.id,...x.data()}));}catch{club.extrasUnavailable=true;}}}return rows;}
  async profile(uid){this.check();const snap=await this.get("leaderboard",uid);if(!snap.exists())throw Error("Perfil indisponível.");return snap.data();}
  async rank(fresh=false){if(!this.user)return [];const uid=this.user.uid,session=this.session;
@@ -195,14 +195,14 @@ class FirebaseStore {
   return command==="sync"?this.background(run):this.enqueue(run);
  }
  async load(){return (await this.command("init")).state;}
- admin(args){this.check();return this.enqueue(async()=>{const r=await this.adminOperation(args);if(r.state)this.adoptState(r.state);if(r.catalog){let w={...this.world,catalog:r.catalog};try{w=(await deadline(this.d.getDocFromServer(this.doc("world","current")),2000)).data()||w;}catch{};// O commit já foi confirmado; mudanças de terceiros não invalidam uma gravação concluída.
-    this.world=w;applyCatalog(Date.now(),w.catalog||{},true);return {...r,catalog:w.catalog||{}};}return r;});}
+ admin(args){this.check();const uid=this.user.uid,session=this.session;return this.enqueue(async()=>{const r=await this.adminOperation(args);if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");if(r.state&&r.stateUid===uid&&args.operation!=="inspect")this.adoptState(r.state,uid);if(r.catalog){let w={...this.world,catalog:r.catalog};try{w=(await deadline(this.d.getDocFromServer(this.doc("world","current")),2000)).data()||w;}catch{};// O commit já foi confirmado; mudanças de terceiros não invalidam uma gravação concluída.
+    if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");this.world=w;applyCatalog(Date.now(),w.catalog||{},true);return {...r,catalog:w.catalog||{}};}return r;});}
  async adminOperation(a){
   const uid=this.user.uid,op=a.operation,now=Date.now(),caller=(await this.get("roles",uid)).data()||{},role=caller.role;
   notBanned(caller);if(!privileged(role))throw Error("Acesso administrativo restrito.");if(role!=="admin")assertPlayable((await this.get("world","current")).data()||{},role,this.maintenanceFallback);
   if(op==="list")return {players:await this.rank(true)};
   if(op==="audit"){if(role!=="admin")throw Error("Somente administrador.");const q=this.d.query(this.col("audit"),this.d.orderBy("at","desc"),this.d.limit(100));return {audit:(await this.d.getDocs(q)).docs.map(d=>d.data())};}
-  if(op==="inspect"){const target=ID(a.uid);const [p,r]=await Promise.all([this.get("players",target),this.get("roles",target)]);if(!p.exists())throw Error("Jogador inexistente.");return {state:p.data().state,role:r.data()?.role||null,banned:!!r.data()?.banned};}
+  if(op==="inspect"){const target=ID(a.uid);const [p,r]=await Promise.all([this.get("players",target),this.get("roles",target)]);if(!p.exists())throw Error("Jogador inexistente.");return {inspectedState:{...p.data().state,ownerUid:target},targetUid:target,role:r.data()?.role||null,banned:!!r.data()?.banned};}
   if(["ban","unban","setRole"].includes(op)){
    const target=ID(a.uid);if(target===uid)throw Error("Não altere a própria permissão.");
    if(op==="setRole"&&(role!=="admin"||![null,"admin","gm","mod"].includes(a.role)))throw Error("Somente administrador pode atribuir papéis.");
@@ -223,7 +223,7 @@ class FirebaseStore {
    try{await this.d.setDoc(this.doc("publicStats","maintenance"),{enabled:cfg.enabled,message:cfg.message,updated:now});}catch{publicStatus=false;}
    return {ok:true,maintenance:cfg,publicStatus};
   }
-  if(["balance73","editTrack","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editMissionReward","eventToggle74","endEvent","startEvent"].includes(op)){
+  if(["balance73","editTrack","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editBuiltInEvent","editMissionReward","eventToggle74","endEvent","startEvent","archiveEvent","editLaunchCampaign"].includes(op)){
    return this.tx(async tx=>{
     const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
     const world=w.data()||{};
@@ -251,12 +251,21 @@ class FirebaseStore {
      if(w.exists())tx.update(worldRef,patch);else tx.set(worldRef,patch);
      tx.set(this.auto("audit"),{actor:uid,op,at:now});return {ok:true,...patch};
     }
-    if(["editBuiltInReward","editMissionReward","eventToggle74"].includes(op)){
+    if(op==="editLaunchCampaign"){
+     if(r.data()?.role!=="admin")throw Error("Somente administrador.");
+     const id=ID(a.id),c=getItem(id),next=normalizeLaunchCampaign(a,c);next.image=themeImage(a.image);
+     const launchCampaigns={...(world.launchCampaigns||{}),[id]:next};
+     if(new TextEncoder().encode(JSON.stringify({...world,launchCampaigns})).length>760000)throw Error("Limite do documento compartilhado.");
+     tx.set(worldRef,{launchCampaigns},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,id,at:now,before:world.launchCampaigns?.[id]||null,after:next});return {ok:true,launchCampaigns};
+    }
+    if(["editBuiltInReward","editBuiltInEvent","editMissionReward","eventToggle74"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
      const key=op==="editMissionReward"?"missionRewards":"eventRewardOverrides",id=ID(a.id);
      if(op==="editMissionReward"&&!/^[fp][1-9][0-9]{0,3}$/.test(id)||op==="editMissionReward"&&Number(id.slice(1))>E.MAX_REWARD_LEVEL)throw Error("Missão inválida.");
      if(op!=="editMissionReward"&&!/^(novice-|career-|season-|period-|lemans-|template-)/.test(id))throw Error("Evento inválido.");
-     const old=world[key]?.[id]||{};const entries={...(world[key]||{}),[id]:op==="eventToggle74"?{...old,disabled74:a.disabled==="true"}:{...old,...normalizeCampaignReward(a,rewardLookup),edited74:true}};
+     const old=world[key]?.[id]||{};
+     let details={};if(op==="editBuiltInEvent"){if(!Object.hasOwn(EVENT_METRICS,a.metric)||!String(a.title||"").trim())throw Error("Título e objetivo obrigatórios.");details={title:String(a.title).trim().slice(0,100),description:String(a.description||"").slice(0,500),metric:a.metric,goal:Math.max(1,int(a.goal)),image:themeImage(a.image),artModelId:a.artModelId?ID(a.artModelId):null,background:sceneId(a.background),disabled74:a.disabled==="true"};if(details.artModelId&&!getItem(details.artModelId))throw Error("Veículo inválido.");}
+     const entries={...(world[key]||{}),[id]:op==="eventToggle74"?{...old,disabled74:a.disabled==="true"}:{...old,...normalizeCampaignReward(a,rewardLookup),...details,edited74:true}};
      if(new TextEncoder().encode(JSON.stringify({...world,[key]:entries})).length>760000)throw Error("Limite do documento compartilhado.");
      tx.set(worldRef,{[key]:entries},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,id,at:now});return {ok:true,[key]:entries};
     }
@@ -355,17 +364,18 @@ class FirebaseStore {
      let events=(world.events||[]).filter(e=>e.end>now-7*86400000);
      let e=events.find(e=>e.id===a.id);
      let registry=world.eventExclusiveAwards||{};
-     if(op==="endEvent"){if(!e)throw Error("Evento inexistente.");if(e.autoRewards)e.end=Math.min(now,e.end);else events=events.filter(v=>v.id!==e.id);}
+     if(op==="archiveEvent"){if(!e)throw Error("Evento inexistente.");e.archived=true;e.end=Math.min(now,e.end);}else if(op==="endEvent"){if(!e)throw Error("Evento inexistente.");if(e.autoRewards)e.end=Math.min(now,e.end);else events=events.filter(v=>v.id!==e.id);}
      else if(op==="startEvent"){if(!e||e.start<=now)throw Error("Somente eventos programados podem ser iniciados.");const duration=Math.max(60000,e.end-e.start);e.start=now;e.end=now+duration;}
      else if(op==="editEventReward"){if(!e)throw Error("Evento inexistente.");if(e.end<=now)throw Error("Evento encerrado.");Object.assign(e,normalizeCampaignReward(a,eventRewardLookup));registry=exclusiveRewardRegistry(registry,events,e,getItem);}
      else{
       if(op==="editEvent"&&!e)throw Error("Evento inexistente.");
-      if(e?.autoRewards&&e.start<=now)throw Error("Evento em andamento: encerre-o para criar novas metas.");
+      if(e&&(e.archived||e.end<=now))throw Error("Evento encerrado. Crie outro evento para evitar repetir prêmios.");
       const t=eventTemplates.find(x=>x.id===a.template);
       if(!e&&!t&&!a.title)throw Error("Informe o título do evento.");
-      const start=int(a.start,9e12),end=int(a.end,9e12);if(end<=start||end<=now)throw Error("Período inválido.");
+      const start=e&&e.start<=now?e.start:int(a.start,9e12),end=int(a.end,9e12);if(end<=start||end<=now)throw Error("Período inválido.");
       const artModelId=a.artModelId?ID(a.artModelId):null;if(artModelId&&!cars.some(c=>c.id===artModelId))throw Error("Veículo inválido.");
-      const next={id:e?.id||"admin-"+E.uid(),title:String(a.title||e?.title||t?.title||"Evento").slice(0,100),description:String(a.description||"").slice(0,500),image:themeImage(a.image),metric:t?.metric||e?.metric||"sales",goal:Math.max(1,int(a.goal)),...normalizeCampaignReward(a,eventRewardLookup),artModelId,background:sceneId(a.background),start,end,autoRewards:e?!!e.autoRewards||e.start>now&&Array.isArray(a.stages):Array.isArray(a.stages),stages:normalizeStages(a.stages||[],eventRewardLookup)};
+      const metric=a.metric||t?.metric||e?.metric||"sales";if(!Object.hasOwn(EVENT_METRICS,metric))throw Error("Objetivo inválido.");
+      const next={id:e?.id||"admin-"+E.uid(),title:String(a.title||e?.title||t?.title||"Evento").slice(0,100),description:String(a.description||"").slice(0,500),image:themeImage(a.image),metric,goal:Math.max(1,int(a.goal)),...normalizeCampaignReward(a,eventRewardLookup),artModelId,background:sceneId(a.background),start,end,autoRewards:e?!!e.autoRewards||Array.isArray(a.stages)&&a.stages.length>0:Array.isArray(a.stages),stages:normalizeStages(a.stages||[],eventRewardLookup,e?e.stages||[]:null,E.uid)};
       registry=exclusiveRewardRegistry(registry,events,next,getItem);
       if(e)events=events.map(v=>v.id===e.id?next:v);else{if(events.length>=60)throw Error("Limite de 60 eventos recentes ou programados.");events.push(next);}
      }
@@ -394,7 +404,7 @@ class FirebaseStore {
     E.grantCampaignReward(state,reward);for(const item of lot)E.grantCampaignReward(state,item);if(pack)adminEdit(state,{operation:"pack",pack},"admin");if(days)adminEdit(state,{operation:"adminVip",tier,days},"admin");
     this.writePlayer(tx,target,state,now);tx.set(this.auto("audit"),{actor:uid,target,op,reward,pack,tier,days,lot,at:now,before,after:{cash:state.cash,pistons:state.pistons,inventoryCount:state.inventory.length,vipUntil:state.vipUntil||0}});
     if(a.announce==="true"){const mail=(world.mail||[]).filter(m=>m.end>now);if(mail.length>=100)throw Error("Caixa de comunicados cheia.");mail.push(makeMail({type:"Anúncio",title:"Resultado do sorteio",body:"Parabéns, "+String(state.name).slice(0,50)+"! Os prêmios foram entregues à conta sorteada."},now,"draw-"+E.uid(),{}));tx.set(worldRef,{mail},{merge:true});}
-    return {winner:state.name,state:target===uid?plain(state):null};
+    return {winner:state.name,state:target===uid?plain(state):null,stateUid:target===uid?uid:null};
    });if(result)return result;}
    throw Error("Nenhum jogador elegível.");
   }
@@ -402,7 +412,7 @@ class FirebaseStore {
   return this.tx(async tx=>{
    const [p,w,r,c]=await Promise.all([tx.get(this.doc("players",target)),tx.get(worldRef),tx.get(this.doc("roles",target)),tx.get(this.doc("roles",uid))]);
    notBanned(c.data());if(!staffRole(c.data()?.role))throw Error("Permissão alterada.");if(r.data()?.role==="admin"&&role!=="admin")throw Error("Administrador protegido.");
-   if(!p.exists())throw Error("Jogador inexistente.");const s=prepare(p.data().state,w.data()||{},now);const fields=["cash","pistons","fragments","level","capacity","xp","score","quotaSales","quotaPurchases","financeCount","channelQuota","adminQuotaLimits","bills","vipLevel","vipUntil","name"];const snapshot=x=>plain({...Object.fromEntries(fields.map(k=>[k,x[k]??null])),inventoryCount:x.inventory.length,unit:a.unit?x.inventory.find(u=>u.id===a.unit)||null:null,finance:{marketingDue:x.empire?.marketingDue||0,salaryDue:x.empire?.salaryDue||0,debt:x.empire?.debt||0}});const before=snapshot(s);adminEdit(s,a,role);this.writePlayer(tx,target,s,now);tx.set(this.auto("audit"),{actor:uid,target,op,at:now,before,after:snapshot(s)});return {ok:true,state:target===uid?plain(s):null};
+   if(!p.exists())throw Error("Jogador inexistente.");const s=prepare(p.data().state,w.data()||{},now);const fields=["cash","pistons","fragments","level","capacity","xp","score","quotaSales","quotaPurchases","financeCount","channelQuota","adminQuotaLimits","bills","vipLevel","vipUntil","name"];const snapshot=x=>plain({...Object.fromEntries(fields.map(k=>[k,x[k]??null])),inventoryCount:x.inventory.length,unit:a.unit?x.inventory.find(u=>u.id===a.unit)||null:null,finance:{marketingDue:x.empire?.marketingDue||0,salaryDue:x.empire?.salaryDue||0,debt:x.empire?.debt||0}});const before=snapshot(s);adminEdit(s,a,role);this.writePlayer(tx,target,s,now);tx.set(this.auto("audit"),{actor:uid,target,op,at:now,before,after:snapshot(s)});return {ok:true,state:target===uid?plain(s):null,stateUid:target===uid?uid:null};
   });
  }
  exchange(a){this.check();const uid=this.user.uid;return this.enqueue(async()=>{const r=await this.exchangeOperation(a);if(r.state)this.adoptState(r.state,uid);return {...r,state:this.user?.uid===uid?this.state:r.state};});}
@@ -527,9 +537,9 @@ class FirebaseStore {
   });
  }
  watch(handler){
-  this.stopWatch();if(!this.user)return;const d=this.d,uid=this.user.uid;
-  const subscribe=(ref,key,transform=x=>x.data())=>this.unsubs.push(d.onSnapshot(ref,s=>handler(key,transform(s)),e=>handler("error",e.message)));
-  if(!this.blocked())this.unsubs.push(d.onSnapshot(this.doc("players",uid),snap=>{const state=snap.data()?.state;if(!snap.metadata?.hasPendingWrites&&this.adoptState(state,uid))handler("state",state);},e=>handler("error",e.message)));
+  this.stopWatch();if(!this.user)return;const d=this.d,uid=this.user.uid,session=this.session,active=()=>this.user?.uid===uid&&this.session===session;
+  const subscribe=(ref,key,transform=x=>x.data())=>this.unsubs.push(d.onSnapshot(ref,s=>{if(active())handler(key,transform(s));},e=>{if(active())handler("error",e.message);}));
+  if(!this.blocked())this.unsubs.push(d.onSnapshot(this.doc("players",uid),snap=>{const state=snap.data()?.state;if(active()&&!snap.metadata?.hasPendingWrites&&this.adoptState(state,uid))handler("state",this.state);},e=>{if(active())handler("error",e.message);}));
   subscribe(this.doc("roles",uid),"role",s=>s.data()||{});
   subscribe(this.doc("world","current"),"world",s=>s.data()||{});
   if(this.blocked())return;

@@ -46,20 +46,79 @@ export function createVehiclePair(a,now,primaryId,variantId,cars=[],allowed=segm
 export const launchVisible=(c,now=Date.now())=>(c.dynamic&&!eventOnly(c)||c.season73&&!(c.variantOf&&c.color))&&!variantLocked(c)&&now>=c.announceAt;
 export const launchActive=(c,now=Date.now())=>launchVisible(c,now)&&now<c.releaseAt;
 export const launchPriceAt=(c,now,base,marketPrice)=>now<c.releaseAt+15*DAY_MS?c.launchPrice:marketPrice(c,now,base);
-export function launchStatus(s,c,now=Date.now()){
- const r=s.launchEvents?.[c.id];
- return {parts:r?.parts||0,delivered:!!r?.delivered,active:launchActive(c,now),tasks:LAUNCH_TASKS.map(t=>({...t,progress:r?Math.min(t.goal,r.progress?.[t.id]||0):0,done:!!r?.claimed?.includes(t.id)}))};
+// Campaign settings are independent from catalogue availability and price.
+const priceBase=c=>Math.max(1,Number(c.normalPrice||c.editableBasePrice||c.basePrice||c.price)||1);
+const key=v=>String(v||"").trim().toLocaleLowerCase("pt-BR");
+const obtainable=(c,at)=>c&&(!c.releaseAt||c.releaseAt<=at)&&c.marketSchedule?.mode!=="hidden"&&!variantLocked(c)&&!["VIP","CarPass","Fragmentos","Leilão","Supercoleção",EVENT_CHANNEL].includes(c.category);
+export const campaignConfig=(s,c)=>s.launchCampaigns?.[c.id]||{};
+export const campaignVisible=(s,c,now=Date.now())=>((launchVisible(c,now)||c.season73&&!eventOnly(c)&&!variantLocked(c)&&now>=c.announceAt))&&!campaignConfig(s,c).disabled&&now>=(campaignConfig(s,c).start||c.announceAt);
+export const campaignActive=(s,c,now=Date.now())=>campaignVisible(s,c,now)&&now<Math.min(c.releaseAt,campaignConfig(s,c).end||c.releaseAt);
+const money=n=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0}).format(n);
+const taskDefs=[["buy","purchases",2],["sell","sales",2],["one-profit","bestProfit",3],["total-profit","totalProfit",3]];
+export function launchPlan(c,cars=[],settings={},now=Date.now()){
+ const root=cars.find(v=>v.id===c.variantOf),until=Math.min(c.releaseAt,settings.end||c.releaseAt)-1,at=Math.min(until,settings.start||c.announceAt||now);
+ const isColor=!!(root&&c.color&&key(root.model)===key(c.model)&&key(root.brand)===key(c.brand)&&root.year===c.year);
+ let scope=isColor&&obtainable(root,until)?"model":cars.some(v=>v.id!==c.id&&key(v.brand)===key(c.brand)&&obtainable(v,at))?"brand":"all";
+ // Same-day launches cannot require a purchase of a vehicle not yet obtainable.
+ if(settings.scope==="all"||settings.scope==="brand"&&cars.some(v=>v.id!==c.id&&key(v.brand)===key(c.brand)&&obtainable(v,at))||settings.scope==="model"&&isColor&&obtainable(root,until))scope=settings.scope;
+ const base=priceBase(c),tier=Math.max(base<=100000?0:base<=350000?1:base<=1000000?2:base<=5000000?3:4,["VIP","CarPass","Fragmentos","Supercoleção",EVENT_CHANNEL].includes(c.category)?3:0,Math.min(4,Math.floor(((c.levelRequired||1)-1)/12)));
+ const buys=[4,6,9,12,16][tier],sales=[5,8,12,16,20][tier];
+ // Profit goals are relative to the value of eligible cars, not an unavailable future model.
+ const eligible=scope==="model"?[root]:cars.filter(v=>obtainable(v,at)&&(scope!=="brand"||key(v.brand)===key(c.brand)));
+ const reference=scope==="model"?priceBase(root):scope==="brand"&&eligible.length?Math.min(base,Math.max(...eligible.map(priceBase))):base;
+ const step=Math.max(100,10**Math.max(2,Math.floor(Math.log10(reference))-2)),rounded=n=>Math.max(step,Math.round(n/step)*step);
+ const goals=[buys,sales,rounded(reference*[.08,.09,.10,.12,.15][tier]),rounded(reference*[.35,.5,.7,.9,1.2][tier])];
+ const noun=scope==="model"?root.brand+" "+root.model:scope==="brand"?c.brand:"veículos";
+ const tasks=taskDefs.map(([id,metric,parts],i)=>{const goal=settings.goals?.[id]||goals[i],financial=i>=2;return {id,metric,parts,goal,financial,label:i===0?"Comprar "+goal+" "+noun:i===1?"Vender "+goal+" "+noun:i===2?"Lucrar "+money(goal)+" em uma venda · "+noun:"Somar "+money(goal)+" de lucro · "+noun};});
+ return {scope,scopeKey:scope==="model"?root.id:scope==="brand"?key(c.brand):"",noun,tier,difficulty:["Iniciante","Intermediária","Avançada","Especialista","Elite"][tier],tasks};
 }
-// Called before a command (capture baseline) and immediately before persisting
-// its result. Claimed milestone IDs and delivery are saved in the same transaction.
+const matchTrade=(plan,car,lookup)=>plan.scope==="all"||plan.scope==="brand"&&key(car.brand)===plan.scopeKey||plan.scope==="model"&&(car.id===plan.scopeKey||car.variantOf===plan.scopeKey&&key(car.model)===key(lookup.find(v=>v.id===plan.scopeKey)?.model)&&car.year===lookup.find(v=>v.id===plan.scopeKey)?.year);
+function campaignRecord(s,c,cars,now){
+ s.launchEvents??={};
+ const r=s.launchEvents[c.id]??={claimed:[],progress:{},parts:0,delivered:false};
+ r.claimed??=[];r.progress??={};
+ const plan=launchPlan(c,cars,campaignConfig(s,c),now);
+ if(!r.scoped||r.scopeKey!==plan.scope+":"+plan.scopeKey){
+  r.scoped={purchases:0,sales:0,bestProfit:0,totalProfit:0};r.scopeKey=plan.scope+":"+plan.scopeKey;
+  r.legacyParts=Math.min(10,Math.max(0,r.parts||0));r.claimed742=[];
+ }
+ r.claimed742??=[];return {r,plan};
+}
+const progress742=(r,t)=>Math.max(0,Math.min(t.goal,r?.scoped?.[t.metric]||0));
+export function launchStatus(s,c,now=Date.now(),cars=[]){
+ const r=s.launchEvents?.[c.id],plan=launchPlan(c,cars,campaignConfig(s,c),now),config=campaignConfig(s,c);
+ return {parts:r?.parts||0,delivered:!!r?.delivered,active:campaignActive(s,c,now),legacyParts:r?.legacyParts||0,end:Math.min(c.releaseAt,config.end||c.releaseAt),...plan,tasks:plan.tasks.map(t=>({...t,progress:progress742(r,t),done:!!r?.claimed742?.includes(t.id)}))};
+}
+export function recordLaunchTrade(s,cars,car,kind,profit=0,now=Date.now()){
+ if(!car)return;
+ for(const c of cars){if(!campaignActive(s,c,now))continue;const {r,plan}=campaignRecord(s,c,cars,now);if(r.delivered||r.parts>=10||!matchTrade(plan,car,cars))continue;
+  if(kind==="buy")r.scoped.purchases++;
+  else if(kind==="sale"){r.scoped.sales++;r.scoped.bestProfit=Math.max(r.scoped.bestProfit,Math.round(profit));r.scoped.totalProfit+=Math.round(profit);}
+  advanceCampaign(r,plan);
+ }
+}
+function advanceCampaign(r,plan){
+ if(r.parts>=10)return;
+ for(const t of plan.tasks)if(progress742(r,t)>=t.goal&&!r.claimed742.includes(t.id))r.claimed742.push(t.id);
+ // Keep every previously earned piece; when migrating a legacy campaign, all
+ // remaining goals must be met to obtain the final piece.
+ const earned=plan.tasks.filter(t=>r.claimed742.includes(t.id)).reduce((n,t)=>n+t.parts,0);
+ r.parts=Math.max(r.parts||0,r.claimed742.length===4?10:Math.min(9,(r.legacyParts||0)+Math.floor((10-(r.legacyParts||0))*earned/10)));
+}
 export function processLaunchEvents(s,cars,now,award){
  s.launchEvents??={};
- for(const c of cars.filter(c=>launchVisible(c,now))){
+ for(const c of cars.filter(c=>campaignVisible(s,c,now)||s.launchEvents?.[c.id]&&now>=c.releaseAt)){
   let r=s.launchEvents[c.id];
-  if(launchActive(c,now)){
-   r??=s.launchEvents[c.id]={baseline:{sales:s.sales||0,purchases:s.purchases||0},claimed:[],progress:{},parts:0,delivered:false};
-   for(const t of LAUNCH_TASKS){r.progress[t.id]=Math.max(r.progress[t.id]||0,Math.min(t.goal,Math.max(0,(s[t.metric]||0)-(r.baseline[t.metric]||0))));if(r.progress[t.id]>=t.goal&&!r.claimed.includes(t.id)){r.claimed.push(t.id);r.parts+=t.parts;}}
-  }
+  if(campaignActive(s,c,now)){const pair=campaignRecord(s,c,cars,now);r=pair.r;advanceCampaign(r,pair.plan);}
   if(now>=c.releaseAt&&r?.parts>=10&&!r.delivered){award(c);r.delivered=true;}
  }
+}
+export function normalizeLaunchCampaign(a,c){
+ if(!c||!Number.isFinite(c.releaseAt))throw Error("Lançamento inválido.");
+ const date=(v,fallback)=>v?Date.parse(String(v)+"-03:00"):fallback;
+ const start=date(a.start,c.announceAt),end=date(a.end,c.releaseAt);
+ if(!Number.isFinite(start)||!Number.isFinite(end)||start<c.announceAt-60000||end>c.releaseAt||end<=start)throw Error("A campanha deve ficar dentro da janela de anúncio e estreia do veículo.");
+ const scope=String(a.scope||"auto");if(!["auto","model","brand","all"].includes(scope))throw Error("Escopo inválido.");
+ const goals={};for(const [id] of taskDefs)if(a["goal-"+id]!==""&&a["goal-"+id]!=null)goals[id]=integer(a["goal-"+id],1,1e12,"Meta "+id);
+ return {title:str(a.title,100),description:str(a.description,500),image:str(a.image,2000),start,end,scope,goals,disabled:a.disabled==="true"};
 }

@@ -6,15 +6,17 @@ export const eventOnly=c=>c?.category===EVENT_CHANNEL;
 export const EVENT_METRICS={sales:"Vendas",purchases:"Compras",popularSales:"Vendas populares",revenue:"Faturamento",profit:"Lucro",stock:"Estoque",luxury:"Carros de luxo",classics:"Clássicos",collection:"Colecionáveis",safeSales:"Vendas sem calote",auctionBuy:"Arremates",auctionSell:"Vendas no leilão",marketBuy:"Compras Marketplace",marketSell:"Vendas Marketplace",salvage:"Restaurações",finance:"Vendas financiadas",brands:"Marcas negociadas",collectionCount:"Veículos expostos",exhibitions:"Exposições",xp:"Experiência",bestMargin:"Margem recorde"};
 export const MAX_STAGES=12;
 const countMetrics=new Set(["stock","luxury","classics","collection"]);
-export function normalizeStages(raw,lookup){
+export function normalizeStages(raw,lookup,existing=null,uid=()=>Math.random().toString(36).slice(2)){
  if(!Array.isArray(raw)||raw.length>MAX_STAGES)throw Error("Até doze etapas por evento.");
+ const used=new Set();
  return raw.map((a,i)=>{
   const metric=String(a.metric||""),goal=Number(a.goal);
   if(!Object.hasOwn(EVENT_METRICS,metric)||!Number.isSafeInteger(goal)||goal<1||goal>1e12)throw Error("Objetivo inválido na etapa "+(i+1)+".");
   const duration=Number(a.hours||0)*3600000;if(!Number.isSafeInteger(duration)||duration<0||duration>365*86400000)throw Error("Duração de etapa inválida.");
-  const conditions=(a.conditions||[]).filter(c=>c.metric).map((c,j)=>{const key=String(c.metric),goal=Number(c.goal);if(!Object.hasOwn(EVENT_METRICS,key)||!Number.isSafeInteger(goal)||goal<1||goal>1e12)throw Error("Condição inválida.");return {id:"c"+(j+1),metric:key,goal,reward:normalizeCampaignReward(c.reward||{},lookup)};});
+  const old=existing?.find(t=>t.id===a.id);if(old&&used.has(old.id))throw Error("Etapa duplicada.");if(old)used.add(old.id);
+  const conditions=(a.conditions||[]).filter(c=>c.metric).map((c,j)=>{const key=String(c.metric),goal=Number(c.goal);if(!Object.hasOwn(EVENT_METRICS,key)||!Number.isSafeInteger(goal)||goal<1||goal>1e12)throw Error("Condição inválida.");return {id:old?.conditions?.some(x=>x.id===c.id)?c.id:existing?"condition-"+uid():"c"+(j+1),metric:key,goal,reward:normalizeCampaignReward(c.reward||{},lookup)};});
   if(conditions.length>4)throw Error("Até cinco condições, incluindo a principal.");
-  return {duration,conditions,id:"stage-"+(i+1),title:String(a.title||"Etapa "+(i+1)).trim().slice(0,100),metric,goal,reward:normalizeCampaignReward(a.reward||{},lookup)};
+  return {duration,conditions,id:old?.id||(existing?"stage-"+uid():"stage-"+(i+1)),title:String(a.title||"Etapa "+(i+1)).trim().slice(0,100),metric,goal,reward:normalizeCampaignReward(a.reward||{},lookup)};
  });
 }
 export function exclusiveRewardRegistry(previous,events,event,lookup){
@@ -33,11 +35,12 @@ export function adminProgress(s,e,now,read){
   const metrics=[...new Set([e.metric,...(e.stages||[]).flatMap(t=>[t.metric,...(t.conditions||[]).map(c=>c.metric)])])];
   p=s.adminEventProgress[e.id]={base:Object.fromEntries(metrics.map(m=>[m,countMetrics.has(m)?0:m===e.metric&&s.eventBaselines?.[e.id]!=null?s.eventBaselines[e.id]:amount(s,m,read)])),best:{},stages:[],finished:false};
  }
+ if(p&&e.start<=now&&now<e.end){for(const metric of [e.metric,...(e.stages||[]).flatMap(t=>[t.metric,...(t.conditions||[]).map(c=>c.metric)])])if(p.base[metric]===undefined)p.base[metric]=countMetrics.has(metric)?0:amount(s,metric,read);}
  return p;
 }
 export function trackAdminEvent(s,e,now,read){
  const p=adminProgress(s,e,now,read);if(!p)return null;
- if(e.start<=now&&now<e.end){for(const metric of [e.metric,...(e.stages||[]).flatMap(t=>[t.metric,...(t.conditions||[]).map(c=>c.metric)])])p.best[metric]=Math.max(p.best[metric]||0,amount(s,metric,read)-(p.base[metric]||0));}
+ if(e.start<=now&&now<e.end){for(const metric of [e.metric,...(e.stages||[]).flatMap(t=>[t.metric,...(t.conditions||[]).map(c=>c.metric)])]){if(p.base[metric]===undefined)p.base[metric]=countMetrics.has(metric)?0:amount(s,metric,read);p.best[metric]=Math.max(p.best[metric]||0,amount(s,metric,read)-(p.base[metric]||0));}}
  return p;
 }
 export function processAdminEvents(s,now,read,award){
@@ -55,10 +58,11 @@ export function processAdminEvents(s,now,read,award){
    const q=p.stageProgress[t.id]??={base:Object.fromEntries(targets.map(c=>[c.metric,countMetrics.has(c.metric)?0:t.duration?amount(s,c.metric,read):p.base[c.metric]||0])),best:{},claims:[]};
    if(q.missed)continue;
    for(const c of targets){
+    if(q.base[c.metric]===undefined)q.base[c.metric]=countMetrics.has(c.metric)?0:amount(s,c.metric,read);
     q.best[c.metric]=Math.max(q.best[c.metric]||0,amount(s,c.metric,read)-(q.base[c.metric]||0));
     if(q.best[c.metric]>=c.goal&&c.reward&&!q.claims.includes(c.id)){award(c.reward,e,t);q.claims.push(c.id);}
    }
-   if(!targets.every(c=>(q.best[c.metric]||0)>=c.goal))break;
+   if(!targets.every(c=>q.claims.includes(c.id)||(q.best[c.metric]||0)>=c.goal))break;
    award(t.reward,e,t);p.stages.push(t.id);
   }
   if((p.best[e.metric]||0)>=e.goal&&(e.stages||[]).every(t=>p.stages.includes(t.id))&&!s.eventClaims.includes(e.id)){

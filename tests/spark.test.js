@@ -193,7 +193,7 @@ test('novo veículo: admin cria, clientes enxergam só na campanha, completam pe
  t.mock.timers.setTime(now+15*DAY);await b.command('sync');
  assert(launchEvents(b.state).includes('Projeto Boreal'));assert(market(b.state,'upcoming','Todas','',1,false,{query:'Boreal'}).includes('Projeto Boreal'));
  assert.equal(b.state.launchEvents[id].parts,0);
- const player=f.data.get('players/b');player.state.sales+=15;player.state.purchases+=5;f.data.set('players/b',player);
+ const player=f.data.get('players/b');const {launchPlan,recordLaunchTrade}=await import('../src/launches.js');const plan=launchPlan(c,cars,{},Date.now());for(let i=0;i<plan.tasks[0].goal;i++)recordLaunchTrade(player.state,cars,getItem('v1'),'buy');for(let i=0;i<plan.tasks[1].goal;i++)recordLaunchTrade(player.state,cars,getItem('v1'),'sale',plan.tasks[3].goal);f.data.set('players/b',player);
  await b.command('sync');assert.equal(b.state.launchEvents[id].parts,10);assert.equal(b.state.inventory.filter(u=>u.modelId===id).length,0);
  await b.command('sync');assert.equal(b.state.launchEvents[id].parts,10);
  t.mock.timers.setTime(now+30*DAY);await b.command('sync');
@@ -418,4 +418,23 @@ test('5.2: transação atrasada expira, não envia escrita tardia e a fila volta
  a.d={...a.d,runTransaction:original};a.transactionTimeout=18000;
  await a.command('favorite',{id:'v2',requestId:'next-52'});late();await new Promise(r=>setTimeout(r,15));
  assert.equal(f.data.get('players/p').state.purchases,before);assert(a.state.favoriteCars.includes('v2'));
+});
+
+test("inspeção e edição de pistões de terceiro não alteram identidade, sessão, revisão nem papel do administrador",async()=>{
+ const f=fake(),a=f.client("a"),b=f.client("b");await a.command("init",{name:"Soares"});await b.command("init",{name:"Miami"});f.data.set("roles/a",{role:"admin",banned:false});
+ const target=f.data.get("players/b");target.state.syncRevision=a.state.syncRevision+100;f.data.set("players/b",target);
+ const own=clone(a.state),inspected=await a.admin({operation:"inspect",uid:"b"});assert.equal(inspected.inspectedState.name,"Miami");assert.equal(inspected.targetUid,"b");assert.equal(inspected.state,undefined);assert.deepEqual(a.state,own);
+ await a.admin({operation:"resources",uid:"b",pistons:5000});const result=await a.admin({operation:"inspect",uid:"b"});assert.equal(result.inspectedState.pistons,5000);assert.deepEqual(a.state,own);assert.equal(a.user.uid,"a");assert.equal(f.data.get("roles/b"),undefined);
+ assert.equal(a.adoptState({...result.inspectedState,syncRevision:999999},"a"),false);await a.command("sync");assert.equal(a.state.name,"Soares");assert.equal(a.state.ownerUid,"a");await b.command("sync");assert.equal(b.state.name,"Miami");assert.equal(b.state.pistons,5000);assert.equal(b.role,null);await assert.rejects(b.admin({operation:"inspect",uid:"a"}),/restrito/);
+});
+test("admin edita evento ativo, conserva etapas entregues, edita template e campanha sem alterar papel",async()=>{
+ const f=fake(),a=f.client("a"),b=f.client("b");await a.command("init");await b.command("init");f.data.set("roles/a",{role:"admin",banned:false});
+ const now=Date.now(),base={operation:"event",title:"Etapas",metric:"sales",goal:20,start:now-60000,end:now+86400000,pistons:30,stages:[{title:"Primeira",metric:"sales",goal:1,reward:{pistons:7}}]};
+ const event=(await a.admin(base)).events.at(-1);await b.command("sync");let p=f.data.get("players/b");p.state.sales+=1;f.data.set("players/b",p);await b.command("sync");const coins=b.state.pistons;assert(b.state.adminEventProgress[event.id].stages.includes(event.stages[0].id));
+ await a.admin({...base,operation:"editEvent",id:event.id,title:"Editado",start:now+10000,stages:[{...event.stages[0],reward:{pistons:999}},{title:"Nova",metric:"purchases",goal:1,reward:{pistons:9}}]});
+ await b.command("sync");assert.equal(b.state.pistons,coins);const saved=b.state.adminEvents.find(e=>e.id===event.id);assert.equal(saved.title,"Editado");assert.equal(saved.start,event.start);assert.equal(saved.stages[0].id,event.stages[0].id);assert.notEqual(saved.stages[1].id,event.stages[0].id);
+ await b.command("buy",{id:"v1"});assert.equal(b.state.pistons,coins+9);
+ const override=await a.admin({operation:"editBuiltInEvent",id:"template-sales",title:"Novo mestre",metric:"purchases",goal:12,pistons:50,disabled:"false"});assert.equal(override.eventRewardOverrides["template-sales"].metric,"purchases");
+ await assert.rejects(b.admin({operation:"editBuiltInEvent",id:"template-sales",title:"Não autorizado",metric:"sales",goal:1}),/restrito/);
+ const {cars}=await import("../src/catalog.js"),c=cars.find(c=>c.season73&&c.releaseAt>now&&c.announceAt);if(c){const result=await a.admin({operation:"editLaunchCampaign",id:c.id,title:"Campanha personalizada",scope:"all","goal-buy":7,disabled:"false"});assert.equal(result.launchCampaigns[c.id].goals.buy,7);}
 });
