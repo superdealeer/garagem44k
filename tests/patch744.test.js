@@ -13,11 +13,11 @@ import {quotaPanel,shortQuota744} from "../src/empire-ui.js";
 import {setQuotaUsed743} from "../src/quota743.js";
 import {eventEditor742} from "../src/beta-ui.js";
 const DAY=86400000;
-test("metas cumulativas: atingiu 50/100/200, sem repetição e sem exigir CarPass",()=>{
- const s=E.newGame(),now=Date.now(),pool=eligibleSalesRewards744(cars,now),awards=[];assert(pool.length);s.tutorialComplete=true;s.pass=false;s.sales=205;
+test("metas por etapas: 50 + 100 + 200 vendas novas, sem repetição e sem exigir CarPass",()=>{
+ const s=E.newGame(),now=Date.now(),pool=eligibleSalesRewards744(cars,now),awards=[];assert(pool.length);s.tutorialComplete=true;s.pass=false;s.sales=350;
  assert.equal(settleSalesGoal744(s,cars,(c,n)=>awards.push([c.id,n]),now),3);
  assert.deepEqual(awards.map(x=>x[1]),["50","100","200"]);assert.equal(salesGoalView744(s,cars,now).next,400n);assert.equal(settleSalesGoal744(s,cars,()=>assert.fail(),now),0);
- s.salesGoalSettings744=normalizeSalesGoal744({base:500,rewardModelId:pool[0].id},cars,now);s.sales=500;
+ s.salesGoalSettings744=normalizeSalesGoal744({base:500,rewardModelId:pool[0].id},cars,now);s.sales=850;
  assert.equal(settleSalesGoal744(s,cars,(c,n)=>awards.push([c.id,n]),now),1);assert.deepEqual(awards.at(-1),[pool[0].id,"500"]);assert.equal(salesGoalView744(s,cars,now).next,1000n);
  assert.throws(()=>normalizeSalesGoal744({base:5,rewardModelId:"v1"},cars,now),/CarPass/);
 });

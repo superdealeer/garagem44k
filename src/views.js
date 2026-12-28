@@ -25,7 +25,7 @@ import {launchBanner} from "./launch-ui.js";
 import {packPrice,packageActive} from "./catalog.js";
 import { technicalPanel } from "./vehicle-cards.js";
 import { careerBadge,marchBanner,packDescription,progressionPage,vipGarage } from "./progression-ui.js";
-import { careerLevel,featureUnlocked,featureLevels } from "./progression.js";
+import { careerLevel,featureUnlocked,featureLevels,missionXp750 } from "./progression.js";
 import { eventWindow } from "./beta.js";
 export { progressionPage,vipGarage };
 import { filtersPanel, rankingBeta, eventsBeta, privileged } from "./beta-ui.js";
@@ -429,11 +429,11 @@ export function store(s, tab, garage=false) {
   let values = [...s.history, worth(s)];
   return (
     top +
-    '<div class="stat-grid">' +
-    stat("Patrimônio", BRL(worth(s)), "Estoque + caixa - despesas", "accent") +
-    stat("Receita total", BRL(s.revenue), "Vendas concluídas") +
-    stat("Lucro acumulado", BRL(s.profit), "Receita menos custo") +
-    stat("Nível da loja", s.level, "Capacidade " + s.capacity) +
+    '<section class="store-hero750"><div><small>PAINEL DE CONTROLE · '+(s.branchId750?"FILIAL":"MATRIZ")+'</small><h2>'+esc(s.name)+'</h2><p>Patrimônio líquido</p><strong title="'+BRL(worth(s))+'">'+compact(worth(s))+'</strong></div><div class="store-hero750-level"><small>Nível de carreira</small><b>'+careerLevel(s)+' / 100</b>'+progress(careerLevel(s),100)+'</div></section><div class="stat-grid store-grid750">' +
+    stat("Caixa", compact(s.cash), "Disponível para investir", "accent") +
+    stat("Receita total", compact(s.revenue), "Vendas concluídas") +
+    stat("Lucro acumulado", compact(s.profit), "Receita menos custo") +
+    stat("Capacidade", s.inventory.length+" / "+s.capacity, "Veículos em estoque") +
     '</div><div class="panel history-panel"><div class="panel-head"><div><h2>Evolução patrimonial</h2><p class="muted">Pulsos recentes de atividade</p></div>' +
     tag("AO VIVO", "good") +
     '</div><div class="bar-chart">' +
@@ -634,8 +634,8 @@ export function rewards(s,page){
  };
  const nav=btn("← Anterior","reward-page",'data-page="'+Math.max(1,page-1)+'" '+(page===1?"disabled":""),"outline")+'<span>Etapas '+levels[0]+'–'+levels.at(-1)+' <small>Página '+page+' / '+REWARD_PAGES+'</small></span>'+btn("Próxima →","reward-page",'data-page="'+Math.min(REWARD_PAGES,page+1)+'" '+(page===REWARD_PAGES?"disabled":""),"outline");
  return head("Missões","Sua evolução, suas recompensas.","")+rewardPreview(missionRows73(s,MAX_REWARD_LEVEL,rewardFor),"missions")+btn("Coletar tudo disponível","empire-action",'data-op="collectAll"',"primary")+
- '<section class="mission-board"><header class="mission-board-hero"><div><span class="eyebrow orange">TRILHA DE EVOLUÇÃO</span><h2>Pista de conquistas 44K</h2><p>Ganhe XP com vendas, compras e eventos.</p></div><div class="mission-board-score"><strong>🏆 '+num(s.xp)+' XP</strong><small>'+num(s.fragments||0)+' fragmentos livres</small>'+btn(s.pass?"CarPass ativo":"Ativar CarPass","pack",'data-id="pass" '+(s.pass?"disabled":""),"outline")+'</div>'+progress(s.xp,MAX_REWARD_LEVEL*100)+'</header>'+
- '<div class="mission-track-head"><span>TRILHA GRÁTIS</span><span>MARCO</span><span>CARPASS PREMIUM</span></div><div class="mission-track-body">'+levels.map(l=>'<div class="mission-track-row">'+cell(l,false)+'<div class="mission-milestone '+(s.xp>=l*100?"reached":"")+'"><span>🏆</span><b>'+num(l*100)+'</b><small>XP · '+l+'</small></div>'+cell(l,true)+'</div>').join("")+'</div><footer class="mission-track-nav">'+nav+'</footer></section>';
+ '<section class="mission-board"><header class="mission-board-hero"><div><span class="eyebrow orange">TRILHA DE EVOLUÇÃO</span><h2>Pista de conquistas 44K</h2><p>Ganhe XP com vendas, compras e eventos.</p></div><div class="mission-board-score"><strong>🏆 '+num(s.xp)+' XP</strong><small>'+num(s.fragments||0)+' fragmentos livres</small>'+btn(s.pass?"CarPass ativo":"Ativar CarPass","pack",'data-id="pass" '+(s.pass?"disabled":""),"outline")+'</div>'+progress(s.xp,missionXp750(MAX_REWARD_LEVEL,s))+'</header>'+
+ '<div class="mission-track-head"><span>TRILHA GRÁTIS</span><span>MARCO</span><span>CARPASS PREMIUM</span></div><div class="mission-track-body">'+levels.map(l=>'<div class="mission-track-row">'+cell(l,false)+'<div class="mission-milestone '+(s.xp>=missionXp750(l,s)?"reached":"")+'"><span>🏆</span><b>'+num(missionXp750(l,s))+'</b><small>XP · '+l+'</small></div>'+cell(l,true)+'</div>').join("")+'</div><footer class="mission-track-nav">'+nav+'</footer></section>';
 }
 export function profile(s, user, tab, category) {
   if (tab === "collection") {

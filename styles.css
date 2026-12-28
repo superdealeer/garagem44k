@@ -4357,3 +4357,62 @@ button[data-pending745]{position:relative!important;color:transparent!important;
 button[data-pending745]::after{content:attr(data-pending745);position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:clamp(10px,2.8vw,13px);font-weight:700;white-space:nowrap;overflow:hidden;padding:0 5px;animation:pending745-pulse .85s ease-in-out infinite alternate}
 @keyframes pending745-pulse{from{opacity:.65}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){button[data-pending745]::after{animation:none}}
+
+/* 7.5 · Central comercial e rede de concessionárias */
+.news750{overflow:hidden;border:1px solid #bad4f4;border-radius:14px;background:#f5f9ff;color:#172e4c;box-shadow:0 5px 18px #14335a0a;margin:0 0 10px}
+.news750 header{display:flex;align-items:center;gap:9px;padding:9px 13px;background:linear-gradient(100deg,#0b438d,#1466d8);color:#fff}
+.news750 header small{margin-left:auto;color:#e1efff;font-size:11px}
+.news750-live{width:8px;height:8px;border-radius:50%;background:#83ecbd;box-shadow:0 0 9px #83ecbd}
+.news750-story{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px 13px}
+.news750-story+.news750-story{border-top:1px solid #d9e6f5}
+.news750-story div{display:grid;gap:2px;min-width:0}
+.news750-story div:last-child{text-align:right}
+.news750-story b{font-size:13px;color:#143b70;overflow-wrap:normal}
+.news750-story small{font-size:11px;color:#46617c;line-height:1.3}
+.news750-story strong{font-variant-numeric:tabular-nums;font-size:15px}
+.news750-story div:last-child small{white-space:nowrap}
+.sales-goal744{background:linear-gradient(135deg,#10223b,#163c72)!important;color:#fff!important;border:1px solid #3769a7!important;border-radius:17px;padding:16px;box-shadow:0 10px 20px #142d4c18}
+.sales-goal744 .goal744-header h3,.sales-goal744 .goal744-header b,.sales-goal744 .goal744-reward b{color:#fff!important}
+.sales-goal744 small{color:#c5def8!important}
+.sales-goal744 .goal744-header h3{font-size:clamp(18px,4vw,23px);line-height:1.15}
+.sales-goal744 .goal744-header b{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:clamp(10px,2.8vw,16px)}
+.sales-goal744 .progress{background:#ffffff25;border-color:#ffffff30}
+.sales-goal744 .progress i{background:linear-gradient(90deg,#57b6ff,#91e1ff);box-shadow:0 0 12px #5cb6ff80}
+.sales-goal744 .goal744-reward{background:#ffffff0c;border:1px solid #ffffff23;border-radius:11px;padding:8px}
+.sales-goal744 .goal744-art{border-radius:9px;overflow:hidden}
+.sales-goal744 .btn.outline{color:#fff!important;border-color:#a4cbff;background:#203d65}
+.entry-campaign750 .launch-banner{margin:0 0 12px;border:1px solid #2e66af;border-radius:18px;background:linear-gradient(120deg,#13243a,#17447f);box-shadow:0 10px 30px #13243a22;color:#fff}
+.entry-campaign750 .launch-banner h2,.entry-campaign750 .launch-banner b{color:white}
+.entry-campaign750 .launch-banner p,.entry-campaign750 .launch-banner .eyebrow{color:#b7d6ff}
+.entry-campaign750>.btn{width:100%}
+.store-hero750{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,30%);align-items:center;gap:18px;padding:24px;background:linear-gradient(105deg,#11243c 0%,#164a8d 100%);color:white;border:1px solid #4b7cba;border-radius:19px;box-shadow:0 10px 25px #12396a23;margin:12px 0}
+.store-hero750 h2{font-size:clamp(20px,3vw,32px);line-height:1.15;color:#fff;margin:6px 0;overflow-wrap:break-word}
+.store-hero750 small,.store-hero750 p{color:#c3dafe;margin:0}
+.store-hero750 strong{display:block;font-size:clamp(22px,5vw,40px);line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff}
+.store-hero750-level{background:#ffffff12;border:1px solid #ffffff24;padding:13px;border-radius:12px;min-width:0}
+.store-hero750-level b{display:block;font-size:22px;color:white;white-space:nowrap;margin:5px 0}
+.store-grid750{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px}
+.store-grid750>*{min-width:0}
+.store-grid750 strong{white-space:nowrap;font-size:clamp(13px,2vw,24px)!important;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.topbar .balance strong,.topbar .balance b,.topbar .balance-card strong,.topbar .balance-card b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.branch-network750,.branch-profile750{border-radius:14px;padding:15px;margin:10px 0;background:#eaf3ff;border:1px solid #bcd8ff;color:#163b70}
+.branch-profile750{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.branch-create750 summary,.branch-transfer750 summary{cursor:pointer;font-weight:700;color:#224f89;padding:10px 0}
+.branch-transfer750{border-top:1px solid #d7e4f5;margin:10px 0}
+.branch-select750{max-height:220px;overflow:auto;display:grid;gap:5px;padding:8px 0}
+.branch-select750 label{display:flex;gap:9px;align-items:center;background:#f1f6ff;border-radius:7px;padding:6px 8px;min-width:0}
+.branch-select750 input{width:18px;height:18px;flex:none;accent-color:#175fd0}
+.branch-select750 span{min-width:0;overflow-wrap:anywhere;font-size:12px}
+.branch-route750{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #dbe7f4}
+.branch-route750 div{display:grid;gap:4px;min-width:0}
+.branch-route750 div:last-child{text-align:right}
+.branch-route750 small{font-size:11px;line-height:1.3;overflow-wrap:normal}
+@media(max-width:650px){
+ .news750 header{padding:8px 10px}.news750-story{gap:7px;padding:8px 10px}.news750-story b{font-size:12px}.news750-story small{font-size:10px}.news750-story strong{font-size:13px}
+ .sales-goal744{padding:12px}.sales-goal744 .goal744-header{gap:5px;align-items:center}.sales-goal744 .goal744-reward{gap:7px}.sales-goal744 .goal744-reward b{font-size:12px}
+ .store-hero750{padding:14px;gap:10px;grid-template-columns:minmax(0,1fr) minmax(95px,32%)}.store-hero750-level{padding:8px}.store-hero750-level b{font-size:16px}.store-hero750 strong{font-size:clamp(18px,5.4vw,28px)}.store-grid750{grid-template-columns:repeat(2,minmax(0,1fr))!important}.store-grid750 strong{font-size:clamp(14px,4vw,20px)!important}.store-grid750>*{padding:10px}
+ .branch-route750{gap:6px}.branch-route750 b{font-size:12px}.branch-route750 small{font-size:10px}.entry-campaign750 .launch-banner .split{flex-wrap:wrap}.entry-campaign750 .launch-banner-image{width:100%;max-width:none}.entry-campaign750 .launch-banner-image img{width:100%;object-fit:cover}
+}
+.top-balances>div{min-width:0}
+.top-balances strong{white-space:nowrap!important;font-variant-numeric:tabular-nums;letter-spacing:-.035em;font-size:clamp(10px,1.15vw,15px)}
+@media(max-width:650px){.top-balances strong{font-size:clamp(9px,2.7vw,13px)!important}}

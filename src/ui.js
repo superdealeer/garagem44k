@@ -18,17 +18,11 @@ export const BRL = (n) =>
     maximumFractionDigits: 0,
   });
 export const num = (n) => Number(n || 0).toLocaleString("pt-BR");
-export const compact = (n) =>
-  Math.abs(n) >= 1e12 ? "R$ "+(n/1e12).toLocaleString("pt-BR",{maximumFractionDigits:2})+" tri" : Math.abs(n) >= 1e9 ? "R$ "+(n/1e9).toLocaleString("pt-BR",{maximumFractionDigits:2})+" bi" :
-  Math.abs(n) >= 1000000
-    ? "R$ " +
-      (n / 1000000).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) +
-      " mi"
-    : Math.abs(n) >= 1000
-      ? "R$ " +
-        (n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) +
-        " mil"
-      : BRL(n);
+export const compact = n => {
+ const v=Number(n)||0,abs=Math.abs(v),units=[[1e18,"qui"],[1e15,"qua"],[1e12,"tri"],[1e9,"bi"],[1e6,"mi"],[1e3,"mil"]];
+ if(abs>=1e21)return "R$ "+v.toExponential(2).replace(".",",");
+ const u=units.find(([m])=>abs>=m);return u?"R$ "+(v/u[0]).toLocaleString("pt-BR",{maximumFractionDigits:u[0]===1000?1:2})+" "+u[1]:BRL(v);
+};
 export const clock = ms => {
  const n=Math.max(0,Math.ceil(Number(ms||0)/1000)),pad=x=>String(x).padStart(2,"0");
  return Math.floor(n/86400)+"d "+pad(Math.floor(n/3600)%24)+"h "+pad(Math.floor(n/60)%60)+"m "+pad(n%60)+"s";

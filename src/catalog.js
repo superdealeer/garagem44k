@@ -591,6 +591,7 @@ const firstNames=["Helena","Lucas","Sofia","Rafael","Alice","Miguel","Isabela","
 const surnames=["Santana","Borges","Klein","Castro","Almeida","Ferraz","Mendes"];
 export const leagueNames=divisions.flatMap((d,l)=>firstNames.map((n,i)=>({name:n+" "+surnames[l],league:l,id:"rival-"+l+"-"+i})));
 export const staffCatalog = [
+ {id:"financeSeller750",name:"Consultor de vendas financiadas",desc:"Fecha vendas respeitando suas margens e configurações de crédito; mantém contratos na carteira de recebíveis.",wage:1400,fee:25000},
  {id:"buyer74",name:"Especialista em aquisições",desc:"Busca os modelos da sua lista de compras, respeitando o teto de preço e os canais escolhidos.",wage:1200,fee:22000},
   {id:"painter",name:"Especialista em pintura",desc:"Melhora limpeza e conservação da frota.",wage:900,fee:16000},
   {id:"seniorSeller",name:"Consultor sênior",desc:"Amplia o volume e a margem das vendas automáticas.",wage:1600,fee:30000},

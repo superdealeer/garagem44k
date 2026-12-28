@@ -2,11 +2,12 @@ import {balance73} from "./balance73.js";
 import {staffEfficiency} from "./staff-management.js";
 /* Evolução de carreira, equipamentos e pesquisas. Valores exclusivamente do jogo.
    O nível da loja continua sendo um atributo independente, preservado nos saves. */
-export const MAX_CAREER_LEVEL=50;
-export const xpForLevel=l=>{const n=Math.max(0,Math.min(MAX_CAREER_LEVEL-1,Math.floor(l)-1));return 250*n+85*n*n;};
-export function careerLevel(s){let l=1;while(l<MAX_CAREER_LEVEL&&(s.xp||0)>=xpForLevel(l+1))l++;return Math.min(MAX_CAREER_LEVEL,Math.max(l,Number(s.level)||1));}
-export const titles=["Fundador","Revendedor","Especialista","Empresário","Concessionária Elite","Lenda 44K"];
-export const careerTitle=s=>titles[Math.min(titles.length-1,Math.floor((careerLevel(s)-1)/9))];
+export const MAX_CAREER_LEVEL=100;
+export const xpForLevel=l=>{const n=Math.max(0,Math.min(MAX_CAREER_LEVEL-1,Math.floor(l)-1));return 250*n+85*n*n+Math.round(Math.pow(Math.max(0,n-9),3)*2.5);};
+export function careerLevel(s){let l=1;while(l<MAX_CAREER_LEVEL&&(s.xp||0)>=xpForLevel(l+1))l++;return Math.min(MAX_CAREER_LEVEL,Math.max(l,Number(s.level)||1,Number(s.careerFloor750)||1));}
+export function preserveCareer750(s){if(s.careerFloor750!==undefined)return;s.missionFloor750=Math.min(2500,Math.floor((s.xp||0)/100));let l=1;while(l<50&&(s.xp||0)>=250*l+85*l*l)l++;s.careerFloor750=Math.min(50,Math.max(l,Number(s.level)||1));}
+export const titles=["Fundador","Revendedor","Especialista","Empresário","Concessionária Elite","Lenda 44K","Magnata","Mestre do mercado","Titã automotivo","Ícone global","Imperador 44K"];
+export const careerTitle=s=>titles[Math.min(titles.length-1,Math.floor((careerLevel(s)-1)/9.1))];
 export const researchNodes=[
  {id:"crm",branch:"Comercial",kind:"Equipamento",name:"CRM de clientes",level:1,cash:3000,pistons:20,seconds:45,needs:[],effect:"chance",value:3,description:"+3 pontos percentuais na negociação."},
  {id:"training",branch:"Comercial",kind:"Pesquisa",name:"Negociação consultiva",level:3,cash:9500,pistons:35,seconds:120,needs:["crm"],effect:"chance",value:4,description:"+4 p.p. de chance de fechar."},
@@ -58,3 +59,5 @@ export function requireFeature(s,key,now=Date.now()){if(!featureUnlocked(s,key,n
 export function salesBonus(s){return techBonus(s,"chance")+Math.round(staffEfficiency(s,"analyst")*2);}
 export function riskReduction(s){return techBonus(s,"risk")+Math.round(staffEfficiency(s,"advisor")*2);}
 export function xpMultiplier(s,now=Date.now()){const vip=Number(s.vipUntil||0)>now;return (1+(s.club ? .1 : 0)+(s.pass ? .1 : 0)+(vip ? .05 : 0)+(s.pass&&vip ? .05 : 0)+techBonus(s,"xp")/100)*(balance73(now).xp??1);}
+
+export function missionXp750(step,s={}){if(step<=(s.missionFloor750||0)||step<=100)return step*100;const t=(step-100)/2400;return Math.round(10000+(xpForLevel(100)-10000)*(.15*t+.85*t*t));}

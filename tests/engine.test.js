@@ -172,7 +172,7 @@ test("trilha de 500 páginas, premium bloqueado e recompensa não duplicável", 
   const s = game();
   assert.equal(E.REWARD_PAGES, 500);
   assert.equal(E.MAX_REWARD_LEVEL, 2500);
-  s.xp = 38500;
+  s.xp = E.rewardFor(385, true, s).required;
   assert.throws(() => E.claimReward(s, 385, true), /bloqueada/);
   E.simPurchase(s, "pass");
   const cash = s.cash;

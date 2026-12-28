@@ -1,3 +1,4 @@
+import {missionXp750} from "./progression.js";
 // Pure rules shared by the interface and the game engine. Values are fictional.
 export function vehicleValue(car,condition=100,tuning=0){
  if(!car)return 0;
@@ -45,7 +46,7 @@ export function missionObjective(level,s){
  return {key,label,goal,progress:achievementMetrics(s)[key]||0};
 }
 export function missionEligible(level,s){
- const o=missionObjective(level,s);return (s.xp||0)>=level*100&&(!o||o.progress>=o.goal);
+ const o=missionObjective(level,s);return (s.xp||0)>=missionXp750(level,s)&&(!o||o.progress>=o.goal);
 }
 export function careerAchievements(s){
  const metrics=achievementMetrics(s);

@@ -48,12 +48,12 @@ function schedule(s,cargo,duration,now){
  const unit=cargo.unit;
  const last=s.transportTrips.at(-1);
  // Janela de carregamento de 15 segundos. Após a partida não altera a rota.
- if(last&&!last.delivered&&now<last.start&&last.cargo.length<2){
+ if(last&&!last.delivered&&now<last.start&&last.cargo.length<2&&!(s.branchTruckBusyUntil750>last.returnAt)){
   last.cargo.push(cargo);
   const d=Math.max(...last.cargo.map(x=>x.duration));last.arrival=last.start+d;last.returnAt=last.arrival+d;
   return last;
  }
- const start=Math.max(now+15000,last?.returnAt||0,...(s.empire?.exhibitions||[]).map(x=>x.returnAt));
+ const start=Math.max(now+15000,last?.returnAt||0,s.branchTruckBusyUntil750||0,...(s.empire?.exhibitions||[]).map(x=>x.returnAt));
  const trip={id:unit.id,start,arrival:start+duration,returnAt:start+duration*2,cargo:[cargo],delivered:false};
  s.transportTrips.push(trip);return trip;
 }

@@ -32,6 +32,7 @@ try:
         try:a.locator('main.content').wait_for(timeout=20000)
         except Exception:
             print(a.locator('body').inner_text(),flush=True);raise
+        if a.get_by_role('dialog',name='Campanhas e próximas estreias').count(): a.get_by_role('button',name='Continuar jogando').click()
         a.locator('[data-action=nav][data-page=market]').first.click()
         a.locator('[data-filter-scope=market] > summary').click()
         a.locator('[data-filter-key=query]').fill('Uno Way')
@@ -108,6 +109,7 @@ try:
         b.locator('[name=email]').fill(email);b.locator('[name=password]').fill(password)
         b.locator('#auth-form [type=submit]').tap()
         b.locator('main.content').wait_for(timeout=60000)
+        if b.get_by_role('dialog',name='Campanhas e próximas estreias').count(): b.get_by_role('button',name='Continuar jogando').tap()
         b.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.purchases>=1}''',timeout=60000)
         b.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.chat.some(c=>c.id==='browser-preferred'&&c.modelBonusReceived>0&&c.status==='done')}''',timeout=60000)
         assert b.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
@@ -132,10 +134,12 @@ try:
             raise
         b.reload(wait_until='domcontentloaded')
         b.locator('main.content').wait_for(timeout=60000)
+        if b.get_by_role('dialog',name='Campanhas e próximas estreias').count(): b.get_by_role('button',name='Continuar jogando').tap()
         # Coletar tudo via toque no painel flutuante, confirmado em armazenamento.
         b.evaluate("""async()=>{const {storage:t}=await import('./src/storage.js');await t.queue;const ref=t.doc('players',t.user.uid),snap=await t.d.getDoc(ref);await t.d.updateDoc(ref,{state:{...snap.data().state,xp:500}});}""")
         b.reload(wait_until='domcontentloaded')
         b.locator('main.content').wait_for(timeout=60000)
+        if b.get_by_role('dialog',name='Campanhas e próximas estreias').count(): b.get_by_role('button',name='Continuar jogando').tap()
         b.locator('button.mobile-menu').tap()
         b.locator('.sidebar .nav-item[data-page=profile]').tap()
         b.locator('[data-action=profile-tab][data-tab=rewards]').tap()
@@ -150,6 +154,7 @@ try:
         tune_id=b.evaluate("""async()=>{const {storage:t}=await import('./src/storage.js');await t.queue;const ref=t.doc('players',t.user.uid),snap=await t.d.getDoc(ref),s=snap.data().state;const u=s.inventory.find(v=>v.modelId==='color73-v1')||s.inventory[0];s.tuningParts=3;s.capacity=Math.max(10,s.capacity);await t.d.updateDoc(ref,{state:s});return u.id;}""")
         b.reload(wait_until='domcontentloaded')
         b.locator('main.content').wait_for(timeout=60000)
+        if b.get_by_role('dialog',name='Campanhas e próximas estreias').count(): b.get_by_role('button',name='Continuar jogando').tap()
         b.locator('button.mobile-menu').tap()
         b.locator('.sidebar [data-page=store]').tap()
         b.locator('#panel-root [data-action=nav][data-page=stock]').tap()

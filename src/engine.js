@@ -1,3 +1,5 @@
+import {xpForLevel} from "./progression.js";
+import {preserveCareer750,missionXp750} from "./progression.js";
 import {consumeQuota743} from "./quota743.js";
 import {tuningPreference74} from "./negotiation.js";
 import {restrictedAuction,activePlayerListing} from "./house73.js";
@@ -63,7 +65,7 @@ const requireFunds = (s, amount) => {
 export const reservedSlots = (s) =>
   (s.auctions?.filter(
     (a) => !a.settled && (a.seller === "player" || a.leader === "player"),
-  ).length||0) + ((s.sharedReservations||[]).reduce((n,r)=>n+(r.count||1),0)) + transitCount(s) + (s.empire?.salvage?.length||0) || 0;
+  ).length||0) + ((s.sharedReservations||[]).reduce((n,r)=>n+(r.count||1),0)) + transitCount(s) + (s.empire?.salvage?.length||0) + (s.branchIncoming750||0) || 0;
 const requireSpace = (s) => {
   if (garageCount(s) + reservedSlots(s) >= s.capacity)
     throw Error("Estoque lotado. Venda um veículo ou amplie sua loja.");
@@ -534,6 +536,8 @@ export function payBills(s) {
   s.bills = 0;
 }
 export function upgrade(s) {
+  if(s.level>=100)throw Error("Nível máximo atingido.");
+  if(s.tutorialComplete&&s.level>=10&&s.xp<xpForLevel(s.level+1))throw Error("Ganhe XP para liberar a próxima expansão.");
   const price = s.level * s.level * 45000;
   requireFunds(s, price);
   s.cash -= price;
@@ -623,7 +627,7 @@ export function equipCosmetic(s, type, id) {
 }
 export const rewardFor = (level,premium,s={}) => {
  const scale=Math.min(1+Math.floor((level-1)/10),20),m=(premium?1.3:1)*rewardMultiplier(s);
- const r={required:level*100,cash:Math.round((250+scale*80)*m),pistons:Math.round((3+Math.ceil(scale/2))*m),fragments:0,ipvaTokens:0,superTokens:0,megaphones:0,carId:null,collectibleId:null};
+ const r={required:missionXp750(level,s),cash:Math.round((250+scale*80)*m),pistons:Math.round((3+Math.ceil(scale/2))*m),fragments:0,ipvaTokens:0,superTokens:0,megaphones:0,carId:null,collectibleId:null};
  if(level%5===0)r.ipvaTokens=1;
  if(level%7===0)r.megaphones=1;
  if(level%12===0){r.fragments=1;const models=cars.filter(c=>c.category==="Fragmentos"&&auctionNPCAllowed(c));r.fragmentModelId=models[(Math.floor(level/12)-1)%models.length]?.id||null;}
@@ -866,7 +870,7 @@ export function tick(s, now = Date.now(), force = false, {deferExhibitions=false
   updateAds(s, now);
   autoTeamSale(s,now);
   const rivalPool=regularCars.filter(c=>auctionNPCAllowed(c,now));
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 3 && s.rivals?.length && rivalPool.length; i++) {
     const r = pick(s.rivals),
       car = pick(rivalPool);
     r.garage ??= Array.from({ length: r.stock || 0 }, () => ({
@@ -925,15 +929,17 @@ export function tick(s, now = Date.now(), force = false, {deferExhibitions=false
     if (candidate) {
       const {u,p}=candidate;
       removeUnit(s, u.id);noteSpecialty(s,getItem(u.modelId));
-      s.cash += p; noteSale(s,p,u.cost,0,"physical",getItem(u.modelId));
+      const finance=staffActive(s,"financeSeller750")&&s.empire?.finance?.enabled&&careerLevel(s)>=7&&(s.financeCount||0)<quotaLimit(s,"finance","sale")&&(s.empire?.receivables?.length||0)<80&&Math.random()<.5;
+      let received=p;if(finance){const cfg=s.empire.finance;received=createReceivable(s,{name:"Cliente da equipe",defaultRisk:2},u,p,Math.max(30,100-cfg.maxPercent),now,cfg.installments);consumeQuota743(s,"finance:sale",now);s.financedSales=(s.financedSales||0)+1;}s.cash+=received;
+      noteSale(s,received,u.cost,0,"physical",getItem(u.modelId));
       s.sales++;
       s.dailySales++;
       s.weekSales++;
       if (getItem(u.modelId).category === "Populares") s.popularSales++;
-      s.revenue += p;
-      s.profit += p - u.cost;
+      s.revenue += received;
+      s.profit += received - u.cost;
       gain(s, 60);
-      record(s, "Venda automática", p, getItem(u.modelId).model);
+      record(s, finance?"Venda financiada pela equipe":"Venda automática", received, getItem(u.modelId).model);
     }
   }
   fillProposals(s);
@@ -944,9 +950,10 @@ export function tick(s, now = Date.now(), force = false, {deferExhibitions=false
 
 // Compatibilidade de saves antigos: os bônus só são concedidos uma vez por modelo.
 export function migrate(s,now=Date.now()) {
-  if(!s)return s;for(const k of ["purchasesSim","claimed","eventClaims","noticeClaims","collection","ledger"])s[k]??=[];for(const k of ["xp","pistons","fragments","ipvaTokens","superTokens","megaphones","sales","purchases"])s[k]??=0;s.researchDone??=[];s.researchActive??=null;s.marchGrants??=[];finishResearch(s,now);grantClubCollector(s,now);s.vip??=false;s.passGrants??=[];s.vipGrants??=[];s.ads??=[];s.campaigns??=[];s.favoriteCars??=[];
+  if(!s)return s;preserveCareer750(s);for(const k of ["purchasesSim","claimed","eventClaims","noticeClaims","collection","ledger"])s[k]??=[];for(const k of ["xp","pistons","fragments","ipvaTokens","superTokens","megaphones","sales","purchases"])s[k]??=0;s.researchDone??=[];s.researchActive??=null;s.marchGrants??=[];finishResearch(s,now);grantClubCollector(s,now);s.vip??=false;s.passGrants??=[];s.vipGrants??=[];s.ads??=[];s.campaigns??=[];s.favoriteCars??=[];
+  if(s.branchId750)s.rivals??=[];
   // Preserva os IDs e negócios antigos e completa exatamente quinze por liga.
-  if((s.rivals||[]).length<leagueNames.length){
+  if(!s.branchId750&&(s.rivals||[]).length<leagueNames.length){
     s.rivals??=[];const existing=new Set(s.rivals.map(r=>r.id)),count=Array(7).fill(0);
     for(const [i,r] of s.rivals.entries()){r.league=Number.isInteger(r.league)&&r.league>=0&&r.league<7?r.league:i%7;count[r.league]++;}
     for(const [i,r] of leagueNames.entries())if(!existing.has(r.id)&&count[r.league]<15){
@@ -1044,7 +1051,7 @@ export function autoTeamSale(s,now=Date.now()){
 export function contactBroadcastNPC(s,rivalId,modelId,intent){
  requireFeature(s,"connect");const r=s.rivals.find(x=>x.id===rivalId);if(!r)throw Error("Loja virtual indisponível.");
  if(intent==="sell"||(!intent&&r.garage.some(u=>u.modelId===modelId)))return contactListing(s,r.id,modelId);
- const u=s.inventory.find(v=>!eventOnly(getItem(v.modelId))&&!v.service&&(!modelId||v.modelId===modelId)&&!s.chat.some(c=>c.status==="open"&&c.unitId===v.id));
+ const u=s.inventory.find(v=>!eventOnly(getItem(v.modelId))&&!v.service&&!v.branch72&&(!modelId||v.modelId===modelId)&&!s.chat.some(c=>c.status==="open"&&c.unitId===v.id));
  if(!u)throw Error("Você não tem um veículo disponível para oferecer.");
  const target=money(getItem(u.modelId).price*u.condition/100*1.04);
  return openSocialChat(s,{name:r.owner,style:r.style,type:"sell",lockedUnit:true,connect:true,defaultRisk:2,modelId:u.modelId,unitId:u.id,target,floor:money(target*.8),ceiling:money(target*1.15),condition:u.condition,created:Date.now()});

@@ -462,11 +462,11 @@ test("7.4.3: campanha de lançamento pode usar o editor completo sem modificar d
  assert(result.launchCampaigns[c.id].advanced);assert.equal(result.launchCampaigns[c.id].stages[0].scope,"model:v1");assert.equal(c.releaseAt,result.launchCampaigns[c.id].end);
 });
 
-test("7.4.4: configuração CarPass e entregas cumulativas persistem atomicamente em duas sessões",async()=>{
+test("7.4.4: configuração CarPass e entregas por etapa persistem atomicamente em duas sessões",async()=>{
  const f=fake(),a=f.client("a"),b=f.client("b"),second=f.client("b");await a.command("init");await b.command("init");f.data.set("roles/a",{role:"admin",banned:false});
  const {cars}=await import("../src/catalog.js"),{eligibleSalesRewards744}=await import("../src/sales-goal744.js"),c=eligibleSalesRewards744(cars)[0];assert(c);
  await a.admin({operation:"salesGoal744",base:50,rewardModelId:c.id});await assert.rejects(b.admin({operation:"salesGoal744",base:1}),/restrito/);
- const doc=f.data.get("players/b");Object.assign(doc.state,{tutorialComplete:true,sales:100,pass:false});f.data.set("players/b",doc);
+ const doc=f.data.get("players/b");Object.assign(doc.state,{tutorialComplete:true,sales:150,pass:false});f.data.set("players/b",doc);
  await b.command("sync");assert.equal(b.state.salesGoal744.completed,2);assert.equal(b.state.salesGoal744.lastTarget,"100");
  const count=s=>s.inventory.filter(u=>u.modelId===c.id).length+inTransit(s).filter(v=>v.unit.modelId===c.id).length;
  assert.equal(count(b.state),2);await second.command("sync");assert.equal(count(second.state),2);assert.equal(second.state.salesGoal744.completed,2);
@@ -538,4 +538,17 @@ test('7.4.5: exposição vencida não é decidida sem consultar pares; sync calc
  await a.command('favorite',{id:'v1'});assert.equal(queries,0);assert.equal(a.state.empire.exhibitions[0].done,false);
  a.worldPulse=async()=>{};await a.command('sync');assert.equal(queries,1);assert.equal(a.state.empire.exhibitions[0].rank,2);
  await a.command('sync');assert.equal(queries,1);assert.equal(a.state.empire.mail.filter(x=>x.id==='expo-expo745').length,1);
+});
+
+test("7.5: filiais no mesmo UID, entrega em custódia e perfis isolados entre sessões",async()=>{
+ const f=fake(),a=f.client("owner"),other=f.client("owner");await a.command("init",{name:"Matriz"});const d=f.data.get("players/owner");d.state.level=12;d.state.cash=1e7;d.state.capacity=30;f.data.set("players/owner",d);
+ await a.command("career72",{op:"branch",name:"Filial teste",group:"popular",location:"RS"});const id=a.state.branchNetwork750[0].id;const base=a.state.cash,unit=a.state.inventory[0].id;
+ await a.command("branchTruck750",{branch:id});await a.command("branchTransfer750",{branch:id,direction:"out",ids:[unit]});assert(a.state.inventory.find(u=>u.id===unit).branchTransfer750);
+ await assert.rejects(a.command("repair",{id:unit}),/cegonha/);
+ await a.selectBranch750(id);assert.equal(a.user.uid,"owner");assert.equal(a.state.name,"Filial teste");assert.equal(a.state.level,1);assert.equal(a.state.inventory.length,0);const funds=a.state.cash;
+ await a.command("buy",{id:"v138"});assert(a.state.cash<funds);assert.equal(a.state.inventory.length,1);
+ await other.command("init");assert.equal(other.state.name,"Matriz");assert.equal(other.state.inventory.filter(u=>u.id===unit).length,1);assert.equal(other.state.branchNetwork750[0].inventory.length,1);
+ const r=f.data.get("players/owner");r.state.branchTrips750[0].arrival=Date.now()-1;f.data.set("players/owner",r);
+ await a.command("sync");assert(a.state.inventory.some(u=>u.id===unit));await a.selectBranch750("");assert.equal(a.state.name,"Matriz");assert(!a.state.inventory.some(u=>u.id===unit));
+ const pub=f.data.get("leaderboard/owner");assert.equal(pub.branches750[0].ownerUid,"owner");assert.equal((await a.profile(pub.branches750[0].uid)).name,"Filial teste");
 });
