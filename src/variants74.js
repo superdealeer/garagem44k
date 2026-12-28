@@ -1,4 +1,4 @@
-import {cars,getItem} from "./catalog.js";
+import {cars,getItem,catalogRevision751} from "./catalog.js";
 import {variantHidden,variantLocked,colorName} from "./variants.js";
 import {purchaseBlock,availableAt,releaseAt} from "./season.js";
 import {eventOnly} from "./admin-events.js";
@@ -6,11 +6,13 @@ import {requireAvailableUnit} from "./garage-evolution.js";
 import {log72} from "./identity72.js";
 const norm=x=>String(x||"").trim().toLocaleLowerCase("pt-BR");
 const same=(a,b)=>norm(a.brand)===norm(b.brand)&&norm(a.model)===norm(b.model)&&a.year===b.year;
+let indexRevision751=-1,byName751=new Map(),byParent751=new Map(),familyCache751=new Map();
+function buildIndex751(){if(indexRevision751===catalogRevision751)return;indexRevision751=catalogRevision751;byName751=new Map();byParent751=new Map();familyCache751=new Map();for(const x of cars){const k=[norm(x.brand),norm(x.model),x.year].join("|"),r=x.variantOf||x.id;for(const [map,key] of [[byName751,k],[byParent751,r]]){if(!map.has(key))map.set(key,[]);map.get(key).push(x);}}}
 export function family74(c,admin=false){
- if(!c)return [];
+ if(!c)return [];buildIndex751();const cacheKey=c.id+":"+admin;if(familyCache751.has(cacheKey))return familyCache751.get(cacheKey);
  const root=getItem(c.variantOf)||c,ids=new Map([[root.id,root],[c.id,c]]);
- for(const v of ids.values())for(const x of cars)if(x.variantOf===v.id||v.variantOf===x.id||(same(v,x)&&(colorName(v)||colorName(x))))ids.set(x.id,x);
- return [...ids.values()].filter(v=>admin||!variantHidden(v)||v.id===c.id);
+ for(const v of ids.values())for(const x of [...(byParent751.get(v.variantOf||v.id)||[]),...(byName751.get([norm(v.brand),norm(v.model),v.year].join("|"))||[]).filter(x=>colorName(v)||colorName(x))])ids.set(x.id,x);
+ const result=[...ids.values()].filter(v=>admin||!variantHidden(v)||v.id===c.id);familyCache751.set(cacheKey,result);return result;
 }
 export function variantReason74(c,s,now=Date.now()){
  if(variantHidden(c))return "Oculto pela administração";

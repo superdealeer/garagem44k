@@ -60,7 +60,8 @@ try:
         buy.click()
         a.wait_for_function("typeof window.__releaseBuy==='function'")
         assert buy.is_disabled() and buy.get_attribute('aria-busy')=='true'
-        assert buy.get_attribute('data-pending745')=='Comprando…'
+        a.wait_for_function("document.querySelector('#modal-root [data-action=execute-buy]')?.dataset.loading751!==undefined")
+        assert buy.get_attribute('data-loading-label751')==buy.inner_text().strip()
         a.evaluate('window.__releaseBuy()')
         a.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.purchases>=1&&storage.state?.inventory.some(u=>u.modelId==='color73-v1'&&u.color==='Branco')}''',timeout=60000)
         assert 'Aguarde a operação anterior' not in a.locator('#toast').inner_text()
@@ -115,13 +116,13 @@ try:
         b.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.chat.some(c=>c.id==='browser-preferred'&&c.modelBonusReceived>0&&c.status==='done')}''',timeout=60000)
         assert b.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
         # Gestos de navegação fora do cartão: não devem dispensar clientes.
-        heading=b.locator('#app .workspace[data-screen=sales] .page-heading h1')
+        heading=b.locator('#app .workspace[data-screen=sales] .sales-title751 h1')
         heading.scroll_into_view_if_needed()
         # A mensagem temporária não deve interceptar a coordenada de início.
         b.locator('.broadcast-pop').first.wait_for(state='hidden',timeout=12000)
         heading.scroll_into_view_if_needed()
         r=heading.bounding_box();x=round(r['x']+r['width']*.8);y=round(r['y']+r['height']*.5)
-        assert b.evaluate("p=>!!document.elementFromPoint(...p)?.closest('.page-heading')",[x,y]),(r,x,y,b.evaluate("p=>document.elementFromPoint(...p)?.outerHTML.slice(0,200)",[x,y]))
+        assert b.evaluate("p=>!!document.elementFromPoint(...p)?.closest('.sales-title751')",[x,y]),(r,x,y,b.evaluate("p=>document.elementFromPoint(...p)?.outerHTML.slice(0,200)",[x,y]))
         b.evaluate("""()=>{window.__touchDebug=[];for(const k of ['pointerdown','pointerup','pointercancel','touchstart','touchmove','touchend','touchcancel'])document.addEventListener(k,e=>window.__touchDebug.push([k,e.target?.tagName,e.touches?.[0]?.clientX??e.clientX,e.changedTouches?.[0]?.clientX]),true);}""")
         cdp=b.context.new_cdp_session(b)
         cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
@@ -168,7 +169,8 @@ try:
         part.tap()
         b.wait_for_function("typeof window.__releaseTune==='function'")
         assert part.is_disabled() and part.get_attribute('aria-busy')=='true'
-        assert part.get_attribute('data-pending745')=='Instalando…'
+        b.wait_for_function("document.querySelector('#modal-root [data-action=execute-tune][data-kit=wheels][data-pay=false]')?.dataset.loading751!==undefined")
+        assert part.get_attribute('data-loading-label751')==part.inner_text().strip()
         b.evaluate('window.__releaseTune()')
         b.wait_for_function("""async id=>{const {storage}=await import('./src/storage.js');return storage.state?.inventory.find(u=>u.id===id)?.tuning.includes('wheels')}""",arg=tune_id,timeout=60000)
         workshop.locator('[data-tune-kit=wheels]').get_by_text('Instalada',exact=True).wait_for(timeout=20000)

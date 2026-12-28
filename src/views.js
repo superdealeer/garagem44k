@@ -12,7 +12,8 @@ import {playerAvatar,groupCategory} from "./final-ui.js";
 import {eventOnly} from "./admin-events.js";
 import {quotaPanel,bulkPanel,marketTicker,empireLaunch} from "./empire-ui.js";
 import {listPage,listPager,disclosure} from "./list-ui.js";
-import {collapseColorCards} from "./variants.js";
+import {updates751} from "./updates751.js";
+import {collapseColorCards,requestCards751} from "./variants.js";
 import {transportSummary} from "./transport-ui.js";
 import {transitCount,auctionQuote,auctionFee} from "./transport.js";
 import {customSegments,getBackground} from "./studio.js";
@@ -261,7 +262,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
   if(f.requestMode)data=cars.filter(c=>!variantHidden(c)&&!variantLocked(c)&&!eventOnly(c)&&marketListed(c)&&!purchaseBlock(c,s)&&filtersMatch(c,f));
   if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
   data=sortVehicles(data.filter(c=>filtersMatch(c,f)||!f.requestMode&&variantsOf(c,cars).some(v=>!variantHidden(v)&&!variantLocked(v)&&!v.variantListed&&filtersMatch(v,f))),f.sort||"price-asc");
-  if(!f.requestMode&&tab!=="favorites"&&tab!=="upcoming")data=sortVehicles(collapseColorCards(data),f.sort||"price-asc");
+  if(f.requestMode)data=requestCards751(data);else if(tab!=="favorites"&&tab!=="upcoming")data=sortVehicles(collapseColorCards(data),f.sort||"price-asc");
   const result=listPage(data,1,pageSize*page),count=result.count,visible=result.rows;
   let benefits="";
   if (tab === "pass")
@@ -290,7 +291,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
     top + (benefits?disclosure("market-benefits:"+tab,"Benefícios e informações",benefits):"")+
     (f.requestMode?'<div class="client-filter-banner"><b>Modelos compatíveis com o cliente</b><span>Requisitos e faixa de preço aplicados.</span>'+btn("Limpar busca","clear-filters",'data-scope="market"',"outline small")+'</div>':"")+filtersPanel("market",{...f,sort:f.sort||"price-asc"})+'<div class="vehicle-list-tools" data-list-start="market">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
     count + ' veículos</span></div><div class="car-grid vehicle-flip-grid">' +
-    visible.map(c=>marketVehicleCard(c,s)).join("") +
+    visible.map(c=>marketVehicleCard(c,s,{requestMode:!!f.requestMode})).join("") +
     "</div>" +
     (count
       ? (visible.length<count?btn("Carregar mais veículos","market-more",'data-page="'+(page+1)+'"',"outline load-more-catalog"):listPager(result,"market-page"))
@@ -867,7 +868,8 @@ export function tutorialAuctions(s){return head("Leilões • prévia de elite",
 export function tutorialMarketplace(s){return head("Seu primeiro anúncio","Escolha um veículo. Nesta demonstração você publica e fecha um anúncio de forma garantida.")+'<div class="car-grid">'+s.inventory.map(u=>carCard(getItem(u.modelId),'<p>Custo '+BRL(u.cost)+' · Oferta '+BRL(Math.round(Math.max(u.cost,getItem(u.modelId).price)*1.2))+'</p>',btn("Publicar e vender","tutorial-listing",'data-id="'+esc(u.id)+'"',"primary"))).join("")+'</div>';}
 export function tutorialRewards(s){return head("Missões e recompensas","Experimente as duas pistas. A demonstração não ativa o CarPass.")+'<div class="feature-grid">'+[["free","Trilha livre","R$ 10.000 + 5 pistões"],["premium","Trilha CarPass","R$ 15.000 + 10 pistões"]].map(([id,title,desc])=>'<article class="panel"><img class="tutorial-reward-art" src="assets/reward-fragment.webp" alt=""><h2>'+title+'</h2><h3>'+desc+'</h3>'+btn(s.tutorialClaims?.includes(id)?"Resgatado":"Resgatar","tutorial-claim",'data-id="'+id+'" '+(s.tutorialClaims?.includes(id)?"disabled":""),"primary")+'</article>').join("")+'</div>';}
 
-export function updatesPage(){return head("Atualizações","Histórico oficial da Garagem 44K")+'<section class="panel patch-hero"><div class="eyebrow">PATCH OFICIAL · 2026</div><h2>Garagem 44K • 7.3</h2><p>27 de dezembro de 2026</p></section><div class="patch-log">'+RELEASE_LOG.map(([title,body])=>'<article class="panel"><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></article>').join("")+'</div>';}
+export function updatesPage(world={},role){return head("Atualizações","Histórico oficial da Garagem 44K",role==="admin"?btn("Adicionar atualização","update-edit751","","primary"):"")+'<section class="panel patch-hero"><div class="eyebrow">PATCH OFICIAL · NOTÍCIAS</div><h2>Histórico de versões</h2></section><div class="patch-log">'+updates751(world).map(x=>'<article class="panel"><h3>'+esc(x.title)+'</h3><p>'+esc(x.description)+'</p>'+(role==="admin"?'<div class="split">'+btn("Editar","update-edit751",'data-id="'+esc(x.id)+'"',"outline small")+btn("Remover","update-remove751",'data-id="'+esc(x.id)+'"',"outline small")+'</div>':"")+'</article>').join("")+'</div>';}
+
 
 export function displayedVehicles(s){const units=s.inventory.filter(u=>u.displayed);return head("Veículos na coleção","Exemplares expostos não ocupam vagas no estoque. Retirá-los desativa os efeitos da coleção.")+(units.length?'<div class="car-grid">'+units.map(u=>carCard({...getItem(u.modelId),price:vehicleValue(getItem(u.modelId),u.condition,u.tuning)},'<p>'+u.condition+'% de condição</p>',btn("Retirar da coleção","empire-action",'data-op="display" data-id="'+esc(u.id)+'"',"outline"))).join("")+'</div>':empty("Nenhum veículo na coleção","Exponha veículos nos eventos de coleção."));}
 

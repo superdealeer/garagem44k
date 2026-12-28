@@ -56,7 +56,7 @@ const unit = (modelId, cost, condition = 100, color = "original") => stamp72({
   cost,
   purchaseCost74:cost,
   condition,
-  acquired: Date.now(), provenance70:[{action:"Entrada no estoque",at:Date.now()}], color:getItem(modelId)?.color||"original", cleanliness:100,tuning:[],wearAt:Date.now(),
+  acquired: Date.now(), provenance70:[{action:"Entrada no estoque",at:Date.now()}], color:getItem(modelId)?.color||"original", cleanliness:100,tuning:[...(getItem(modelId)?.initialTuning||[])],wearAt:Date.now(),
 });
 const requireFunds = (s, amount) => {
   if (!Number.isFinite(amount) || amount < 0 || s.cash < amount)

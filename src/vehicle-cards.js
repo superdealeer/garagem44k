@@ -83,9 +83,9 @@ export function variantInfo(c,s={},mode="browse",unit=null){
 }
 // Uma única apresentação serve mercado, estoque, CarPass, VIP e leilão.
 export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jogo", badge=c.category,
-  action="", frontMeta="", backMeta="", extraActions="", status="", frontAction="" }={}) {
+  action="", frontMeta="", backMeta="", extraActions="", status="", frontAction="",requestMode=false }={}) {
   const favorite = isFavorite(s,c.id);
-  const name = c.brand+" "+c.model,artItem=key?.startsWith("market:")?marketArt73(c,cars):c;
+  const name = c.brand+" "+c.model,artItem=key?.startsWith("market:")&&!requestMode?marketArt73(c,cars):c;
   const parent=c.variantOf?getItem(c.variantOf):c;
   const related=family74(c,s.uiRole==="admin").filter(v=>v.id!==c.id);
   return '<article class="car-card vehicle-flip-card" data-vehicle-key="'+esc(key || "market:"+c.id)+'" data-model-id="'+esc(c.id)+'">'+
@@ -109,7 +109,7 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
     '</div>'+(frontAction?'<div class="vehicle-quick-action">'+frontAction+'</div>':'')+'</article>';
 }
 
-export function marketVehicleCard(c,s) {
+export function marketVehicleCard(c,s,{requestMode=false}={}) {
   if(variantLocked(c)&&s.uiRole!=="admin")return '<article class="car-card locked-variant-card"><div class="detail-image variant-obscured">'+img({...c,brand:"Garagem 44K",model:"Versão bloqueada"})+'<span class="variant-lock">VERSÃO BLOQUEADA</span></div><div class="variant-teaser-copy"><h3>Versão em preparação</h3><p>Aguarde a liberação.</p></div></article>';
   let label="Comprar veículo", action="buy", id=c.id, status="";
   if(variantLocked(c)){label="Bloqueado pela administração";action="";status=variantHidden(c)?"Oculto · Admin":"Bloqueado · Admin";}
@@ -123,7 +123,7 @@ export function marketVehicleCard(c,s) {
   if(c.category==="VIP")status="VIP "+vipRequired(c)+" · "+(status||"acesso exclusivo");
   if(c.category==="Fragmentos")status="Nível "+fragmentLevel(c)+" · "+(s.modelFragments?.[modelRoot73(c.id)]||0)+"/"+c.fragments+" peças";
   const discount=action==="buy"&&c.category!=="Fragmentos"?brandDiscount(s,c):0;
-  return vehicleCard(c,s,{key:"market:"+c.id,price:discount?supplierPrice(s,c):c.price,priceLabel:discount?"Preço com contrato −"+discount+"%":"Valor de mercado",status:(discount?"Contrato "+discount+"% de desconto · tabela "+compact(c.price)+(status?" · ":""):"")+status,
+  return vehicleCard(c,s,{key:"market:"+c.id,requestMode,price:discount?supplierPrice(s,c):c.price,priceLabel:discount?"Preço com contrato −"+discount+"%":"Valor de mercado",status:(discount?"Contrato "+discount+"% de desconto · tabela "+compact(c.price)+(status?" · ":""):"")+status,
     action: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
     extraActions:c.category==="Fragmentos"?btn("Converter fragmentos livres","fragment-convert",'data-id="'+c.id+'"',"outline"):"",
     frontAction: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',

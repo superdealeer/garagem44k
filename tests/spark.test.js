@@ -541,8 +541,8 @@ test('7.4.5: exposição vencida não é decidida sem consultar pares; sync calc
 });
 
 test("7.5: filiais no mesmo UID, entrega em custódia e perfis isolados entre sessões",async()=>{
- const f=fake(),a=f.client("owner"),other=f.client("owner");await a.command("init",{name:"Matriz"});const d=f.data.get("players/owner");d.state.level=12;d.state.cash=1e7;d.state.capacity=30;f.data.set("players/owner",d);
- await a.command("career72",{op:"branch",name:"Filial teste",group:"popular",location:"RS"});const id=a.state.branchNetwork750[0].id;const base=a.state.cash,unit=a.state.inventory[0].id;
+ const f=fake(),a=f.client("owner"),other=f.client("owner");await a.command("init",{name:"Matriz"});const d=f.data.get("players/owner");d.state.level=12;d.state.cash=1e8;d.state.capacity=30;f.data.set("players/owner",d);
+ await a.command("career72",{op:"branch",name:"Filial teste",group:"popular",location:"RS"});const id=a.state.branchNetwork750[0].id;const base=a.state.cash,unit=a.state.inventory[0].id;await a.command("branchCapital751",{branch:id,amount:100000});
  await a.command("branchTruck750",{branch:id});await a.command("branchTransfer750",{branch:id,direction:"out",ids:[unit]});assert(a.state.inventory.find(u=>u.id===unit).branchTransfer750);
  await assert.rejects(a.command("repair",{id:unit}),/cegonha/);
  await a.selectBranch750(id);assert.equal(a.user.uid,"owner");assert.equal(a.state.name,"Filial teste");assert.equal(a.state.level,1);assert.equal(a.state.inventory.length,0);const funds=a.state.cash;

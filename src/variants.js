@@ -50,3 +50,14 @@ export function collapseColorCards(rows){
  }
  return [...new Map(out.map(x=>[x.id,x])).values()];
 }
+
+// Request results keep a single representative of each color family, chosen only
+// from already matched versions. Explicit technical editions remain separate.
+export function requestCards751(rows){
+ const map=new Map();
+ for(const c of rows){
+  const key=identity(c);const old=map.get(key);
+  if(!old||old.variantOf&&!c.variantOf)map.set(key,c);
+ }
+ return [...map.values()];
+}

@@ -5,7 +5,9 @@ export function patchDOM(old,next){
  if(!old||!next)return;
  if(!compatible(old,next)){old.replaceWith(next.cloneNode(true));return;}
  if(old.nodeType!==1){if(old.nodeValue!==next.nodeValue)old.nodeValue=next.nodeValue;return;}
- if(old.hasAttribute("data-countdown"))return;
+ if(old.hasAttribute("data-countdown")&&old.getAttribute("data-countdown")===next.getAttribute("data-countdown"))return;
+ if(old.hasAttribute("aria-busy")&&old.matches("button"))return;
+ if(old.isEqualNode(next))return;
  if(old.matches("form")&&old.contains(old.ownerDocument.activeElement))return;
  for(const a of [...old.attributes])if(!next.hasAttribute(a.name)&&!["open","aria-expanded","style","inert"].includes(a.name))old.removeAttribute(a.name);
  for(const a of [...next.attributes])if(old.getAttribute(a.name)!==a.value&&!(a.name==="open"&&old.tagName==="DETAILS"))old.setAttribute(a.name,a.value);

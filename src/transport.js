@@ -38,7 +38,7 @@ export function advanceTransport(s,now=Date.now()){
 }
 const getCarDuration=x=>x.duration;
 export function enqueueDelivery(s,unit,c,{source="Compra especial",price=c.price,fee=0,now=Date.now(),grant=false}={}){
- advanceTransport(s,now);const {duration}=deliveryQuote(c,price);
+ advanceTransport(s,now);const duration=Math.round(deliveryQuote(c,price).duration*(s.freightFactor751||1));
  if(s.inventory.some(u=>u.id===unit.id)||inTransit(s).some(x=>x.unit.id===unit.id))throw Error("Unidade já registrada.");
  const cargo={unit,source,fee,duration};
  if(queueCount(s)>=15){if(!grant)throw Error("Fila da cegonha cheia (15 veículos). Aguarde a próxima entrega.");(s.deliveryEntitlements??=[]).push(cargo);return {deferred:true};}

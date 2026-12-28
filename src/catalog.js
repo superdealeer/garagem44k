@@ -1,3 +1,4 @@
+import {collab751Cars} from "./collab751.js";
 import {lemans743Cars,LEMANS_IDS} from "./lemans743.js";
 import {addArt74} from "./art74.js";
 import {addColors73} from "./color73.js";
@@ -457,7 +458,7 @@ for(const [i,entry] of marchCars.entries()){
  const car={...entry,season:3,releaseAt:MARCH_RELEASE,transmission:entry.specs.gearbox||"Automática",fragments:0,baseSpecs:entry.specs,media:{render:{file:"assets/march-2027.webp",index:i,rows:2,cols:4},illustrative:true}};
  const idx=cars.findIndex(c=>c.id===entry.id);if(idx===-1)cars.push(car);else cars[idx]=car;
 }
-cars.push(...empireCars,...patch61Cars,...patch64Cars,...lemans743Cars);
+cars.push(...empireCars,...patch61Cars,...patch64Cars,...lemans743Cars,...collab751Cars);
 const dakar=cars.find(c=>c.id==="emp-custom-3");if(dakar){dakar.category="Exclusivo de eventos";dakar.collection="Exclusivo de eventos";}
 // Os dois modelos anteriormente sem data também ganham um lançamento automático.
 for(const c of cars.filter(c=>c.category==="Em breve")){c.releaseAt=SEASON_RELEASE;c.futureCategory=c.brand==="Ford"?"CarPass":"Esportivos";}
@@ -465,9 +466,10 @@ for(const c of cars){const launch=RELEASE_73[c.id];if(!launch)continue;c.season7
 for(const c of cars.filter(c=>LEMANS_IDS.includes(c.id))){c.collection="Le Mans";c.categories=[...new Set(["Le Mans",...(c.categories||[])])];c.lemans743=true;}
 addColors73(cars);
 for(const c of cars) { if(/fusca/i.test(c.model))c.transmission="Manual";c.basePrice=c.price; c.baseMedia={...c.media}; c.original={price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category,brand:c.brand,model:c.model,releaseAt:c.releaseAt||0,announceAt:c.announceAt||0,customRelease:!!c.customRelease,marketSchedule:{mode:"always"},launchPrice:null,normalPrice:c.basePrice,color:c.color||"",variantOf:c.variantOf||null,variantVisibility:c.variantVisibility||"visible",variantListed:!!c.variantListed,levelRequired:c.levelRequired||null,fragments:c.fragments,segment:c.segment||c.category,collection:c.collection||c.category,categories:[...(c.categories||[])]}; }
+export let catalogRevision751=0;
 let lastCatalogKey="";const catalogFingerprints=new WeakMap();
 export function applyCatalog(now=Date.now(),overrides={},immutable=false) {
-  let lastOverridesText=immutable?catalogFingerprints.get(overrides):undefined;if(lastOverridesText===undefined){lastOverridesText=JSON.stringify(overrides);if(immutable)catalogFingerprints.set(overrides,lastOverridesText);}const cut=cars.filter(c=>c.releaseAt).map(c=>now<c.releaseAt?0:now<c.releaseAt+15*86400000?1:2).join("");const key=Math.floor(now/60000)+":"+lastOverridesText+":"+cut;if(key===lastCatalogKey)return;lastCatalogKey=key;
+  let lastOverridesText=immutable?catalogFingerprints.get(overrides):undefined;if(lastOverridesText===undefined){lastOverridesText=JSON.stringify(overrides);if(immutable)catalogFingerprints.set(overrides,lastOverridesText);}const cut=cars.filter(c=>c.releaseAt).map(c=>now<c.releaseAt?0:now<c.releaseAt+15*86400000?1:2).join("");const key=Math.floor(now/60000)+":"+lastOverridesText+":"+cut;if(key===lastCatalogKey)return;lastCatalogKey=key;catalogRevision751++;
   applyStudioConfig(overrides);setMarketControl(overrides.__marketControl);setBalance73(overrides.__balance73);
   // Stable IDs keep saves, listings, favorites and admin overrides valid.
   for(let i=cars.length-1;i>=0;i--)if(cars[i].color74||cars[i].dynamic&&!overrides[cars[i].id]?.definition)cars.splice(i,1);
