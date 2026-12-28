@@ -12,10 +12,11 @@ const cumulative=[5,35,50,60,68,75],timeShares=[.05,.32,.26,.17,.12,.08];
 const hash=v=>{let h=2166136261;for(const ch of String(v))h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0;};
 export function salvageBudget(base){const amounts=cumulative.map(p=>Math.floor(base*p/100));return amounts.map((n,i)=>n-(amounts[i-1]||0));}
 export function salvageDuration(c){return Math.round((24+144*Math.max(0,Math.min(1,(requiredLevel(c)-1)/29)))*H);}
-export function salvageEligible(c,s,now){return !!c&&regularCars.some(x=>x.id===c.id)&&c.year<=2015&&requiredLevel(c)<=careerLevel(s)&&auctionNPCAllowed(c,now)&&!c.variantOf;}
+const eligibleAtLevel=(c,level,now)=>!!c&&c.year<=2015&&requiredLevel(c)<=level&&auctionNPCAllowed(c,now)&&!c.variantOf;
+export function salvageEligible(c,s,now){return !!c&&regularCars.some(x=>x.id===c.id)&&eligibleAtLevel(c,careerLevel(s),now);}
 export function salvageOffers(s,now=Date.now(),settings={}){
- const level=careerLevel(s),slot=Math.floor(now/(4*H)),pool=regularCars.filter(c=>salvageEligible(c,s,now)).sort((a,b)=>requiredLevel(a)-requiredLevel(b)||a.price-b.price);
- const pinned=(settings.models||[]).map(x=>getItem(x)).filter(c=>salvageEligible(c,s,now));
+ const level=careerLevel(s),slot=Math.floor(now/(4*H)),pool=regularCars.filter(c=>eligibleAtLevel(c,level,now)).sort((a,b)=>requiredLevel(a)-requiredLevel(b)||a.price-b.price);
+ const validIds=new Set(pool.map(c=>c.id)),pinned=(settings.models||[]).map(x=>getItem(x)).filter(c=>validIds.has(c?.id));
  const band=pool.filter(c=>requiredLevel(c)>=Math.max(1,level-8));const fallback=band.length?band:pool;
  const rotated=fallback.length?Array.from({length:fallback.length},(_,i)=>fallback[(hash(slot)+i)%fallback.length]):[];
  return [...new Map([...pinned,...rotated].map(c=>[c.id,c])).values()].slice(0,4).map(c=>{const base=c.basePrice||c.price,duration=salvageDuration(c);return {id:slot+":"+c.id,modelId:c.id,base,cost:salvageBudget(base)[0],parts:10,duration};});

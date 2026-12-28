@@ -11,7 +11,7 @@ import {empireCars} from "./imperio-catalog.js";
 import {variantLocked} from "./variants.js";
 import {applyStudioConfig} from "./studio.js";
 import { materializeMedia } from "./visual-assets.js";
-import { launchPriceAt } from "./launches.js";
+import { launchPriceAt,resetLaunchPlanCache } from "./launches.js";
 /* Catálogo de dados: preços e fichas são parâmetros de jogo ilustrativos, não cotações.
    Cada veículo usa um render conceitual de showroom; referências da Wikimedia permanecem no catálogo. */
 import { media } from "./media.js";
@@ -482,7 +482,7 @@ export function applyCatalog(now=Date.now(),overrides={},immutable=false) {
   for(const c of collectibles)c.media=materializeMedia(c.baseMedia,overrides[c.id]?.media||{});
   items.splice(0,items.length,...cars,...collectibles);itemIndex.clear();for(const item of items)itemIndex.set(item.id,item);
   const variantsByParent=new Map();for(const c of cars)if(c.variantOf){const ids=variantsByParent.get(c.variantOf)||[];ids.push(c.id);variantsByParent.set(c.variantOf,ids);}for(const c of cars){c.variantIds=variantsByParent.get(c.id)||[];c.variantId=c.variantIds[0]||null;}
-  regularCars.splice(0,regularCars.length,...cars.filter(c=>!eventOnly(c)&&!variantLocked(c)&&!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes((overrides[c.id]?.config?.category||c.futureCategory||c.category))&&(!c.releaseAt||now>=c.releaseAt)));
+  regularCars.splice(0,regularCars.length,...cars.filter(c=>!eventOnly(c)&&!variantLocked(c)&&!["CarPass","Fragmentos","Leilão","Coleção","Em breve","VIP","Supercoleção"].includes((overrides[c.id]?.config?.category||c.futureCategory||c.category))&&(!c.releaseAt||now>=c.releaseAt)));resetLaunchPlanCache(cars);
 }
 const collectiblesData = [
   [

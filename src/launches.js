@@ -53,7 +53,8 @@ const obtainable=(c,at)=>c&&(!c.releaseAt||c.releaseAt<=at)&&c.marketSchedule?.m
 export const campaignConfig=(s,c)=>s.launchCampaigns?.[c.id]||{};
 export const campaignVisible=(s,c,now=Date.now())=>!c.lemans743&&!campaignConfig(s,c).advanced&&((launchVisible(c,now)||c.season73&&!eventOnly(c)&&!variantLocked(c)&&now>=c.announceAt))&&!campaignConfig(s,c).disabled&&now>=(campaignConfig(s,c).start||c.announceAt);
 export const campaignActive=(s,c,now=Date.now())=>campaignVisible(s,c,now)&&now<Math.min(c.releaseAt,campaignConfig(s,c).end||c.releaseAt);
-const money=n=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0}).format(n);
+const brlFormat=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
+const money=n=>brlFormat.format(n);
 const taskDefs=[["buy","purchases",2],["sell","sales",2],["one-profit","bestProfit",3],["total-profit","totalProfit",3]];
 export function launchPlan(c,cars=[],settings={},now=Date.now()){
  const root=cars.find(v=>v.id===c.variantOf),until=Math.min(c.releaseAt,settings.end||c.releaseAt)-1,at=Math.min(until,settings.start||c.announceAt||now);
@@ -73,11 +74,21 @@ export function launchPlan(c,cars=[],settings={},now=Date.now()){
  return {scope,scopeKey:scope==="model"?root.id:scope==="brand"?key(c.brand):"",noun,tier,difficulty:["Iniciante","Intermediária","Avançada","Especialista","Elite"][tier],tasks};
 }
 const matchTrade=(plan,car,lookup)=>plan.scope==="all"||plan.scope==="brand"&&key(car.brand)===plan.scopeKey||plan.scope==="model"&&(car.id===plan.scopeKey||car.variantOf===plan.scopeKey&&key(car.model)===key(lookup.find(v=>v.id===plan.scopeKey)?.model)&&car.year===lookup.find(v=>v.id===plan.scopeKey)?.year);
+// Campaign rules are a function of the published catalogue and campaign config.
+ // Invalidate at every catalogue rebuild; never cache player progress or rewards.
+ let planCatalog=null;const planCache=new Map();
+ export function resetLaunchPlanCache(catalog){planCatalog=catalog;planCache.clear();}
+ function cachedLaunchPlan(c,cars,settings,now){
+  if(cars!==planCatalog||!c.announceAt)return launchPlan(c,cars,settings,now);
+  const key=c.id+":"+JSON.stringify(settings);
+  if(planCache.has(key))return planCache.get(key);
+  const plan=launchPlan(c,cars,settings,now);if(planCache.size>=1024)planCache.clear();planCache.set(key,plan);return plan;
+ }
 function campaignRecord(s,c,cars,now){
  s.launchEvents??={};
  const r=s.launchEvents[c.id]??={claimed:[],progress:{},parts:0,delivered:false};
  r.claimed??=[];r.progress??={};
- const plan=launchPlan(c,cars,campaignConfig(s,c),now);
+ const plan=cachedLaunchPlan(c,cars,campaignConfig(s,c),now);
  if(!r.scoped||r.scopeKey!==plan.scope+":"+plan.scopeKey){
   r.scoped={purchases:0,sales:0,bestProfit:0,totalProfit:0};r.scopeKey=plan.scope+":"+plan.scopeKey;
   r.legacyParts=Math.min(10,Math.max(0,r.parts||0));r.claimed742=[];

@@ -836,8 +836,8 @@ export function settleAuction(s, a, now = Date.now()) {
 }
 // Uma pulsação avança o mundo. O tempo é limitado ao período ativo; não existe
 // servidor rodando quando o navegador está fechado.
-export function tick(s, now = Date.now(), force = false) {
-  settleBarn(s,now,{reservedSlots,uid});advance72(s,now);advance70(s,now);vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);advanceEmpire(s,now);
+export function tick(s, now = Date.now(), force = false, {deferExhibitions=false}={}) {
+  settleBarn(s,now,{reservedSlots,uid});advance72(s,now);advance70(s,now);vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);advanceEmpire(s,now,{deferExhibitions});
   const researchFinished=finishResearch(s,now);grantLaunchRewards(s,now);grantClubCollector(s,now);
   if (now - s.lastTick < 12000 && !force) return researchFinished;
   s.lastTick = now; refreshLimits(s,now); updateEventBaselines(s,now);

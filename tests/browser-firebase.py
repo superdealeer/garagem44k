@@ -53,7 +53,14 @@ try:
         # tem de chegar ao Firestore antes de liberarmos a tarefa de fundo.
         a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);storage.command=(cmd,args)=>cmd==='sync'?new Promise(resolve=>{window.__releaseSync=()=>resolve(original(cmd,args));}):original(cmd,args);window.dispatchEvent(new Event('online'));}""")
         a.wait_for_function("typeof window.__releaseSync==='function'",timeout=10000)
-        a.get_by_role('button',name='Confirmar',exact=True).click()
+        # A controlled network wait proves feedback occurs before the transaction.
+        a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);storage.command=(cmd,args)=>cmd==='buy'?new Promise(resolve=>{window.__releaseBuy=()=>resolve(original(cmd,args));}):original(cmd,args);}""")
+        buy=a.locator('#modal-root [data-action=execute-buy]')
+        buy.click()
+        a.wait_for_function("typeof window.__releaseBuy==='function'")
+        assert buy.is_disabled() and buy.get_attribute('aria-busy')=='true'
+        assert buy.get_attribute('data-pending745')=='Comprando…'
+        a.evaluate('window.__releaseBuy()')
         a.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.purchases>=1&&storage.state?.inventory.some(u=>u.modelId==='color73-v1'&&u.color==='Branco')}''',timeout=60000)
         assert 'Aguarde a operação anterior' not in a.locator('#toast').inner_text()
         a.evaluate("window.__releaseSync()")
@@ -139,6 +146,29 @@ try:
         b.evaluate('window.__releaseSync()')
         b.locator("#modal-root [data-action=modal-close]").first.tap()
         b.locator('[data-action=profile-tab][data-tab=overview]').tap()
+        # Real mobile tap during delayed tuning: keep the workshop and car art mounted.
+        tune_id=b.evaluate("""async()=>{const {storage:t}=await import('./src/storage.js');await t.queue;const ref=t.doc('players',t.user.uid),snap=await t.d.getDoc(ref),s=snap.data().state;const u=s.inventory.find(v=>v.modelId==='color73-v1')||s.inventory[0];s.tuningParts=3;s.capacity=Math.max(10,s.capacity);await t.d.updateDoc(ref,{state:s});return u.id;}""")
+        b.reload(wait_until='domcontentloaded')
+        b.locator('main.content').wait_for(timeout=60000)
+        b.locator('button.mobile-menu').tap()
+        b.locator('.sidebar [data-page=store]').tap()
+        b.locator('#panel-root [data-action=nav][data-page=stock]').tap()
+        b.locator(f'[data-vehicle-key="stock:{tune_id}"] [data-flip-control=open]').tap()
+        b.locator(f'#modal-root [data-action=tune-menu][data-id="{tune_id}"]').tap()
+        workshop=b.locator('#modal-root [data-tune-list]')
+        workshop.wait_for()
+        b.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);window.__workshop=document.querySelector('#modal-root .modal');storage.command=(cmd,args)=>cmd==='tune'?new Promise(resolve=>{window.__releaseTune=()=>resolve(original(cmd,args));}):original(cmd,args);}""")
+        part=workshop.locator('[data-action=execute-tune][data-kit=wheels][data-pay=false]')
+        part.tap()
+        b.wait_for_function("typeof window.__releaseTune==='function'")
+        assert part.is_disabled() and part.get_attribute('aria-busy')=='true'
+        assert part.get_attribute('data-pending745')=='Instalando…'
+        b.evaluate('window.__releaseTune()')
+        b.wait_for_function("""async id=>{const {storage}=await import('./src/storage.js');return storage.state?.inventory.find(u=>u.id===id)?.tuning.includes('wheels')}""",arg=tune_id,timeout=60000)
+        workshop.locator('[data-tune-kit=wheels]').get_by_text('Instalada',exact=True).wait_for(timeout=20000)
+        assert b.evaluate("document.querySelector('#modal-root .modal')===window.__workshop")
+        assert workshop.locator('[data-action=execute-tune][data-kit=engine][data-pay=false]').is_enabled()
+        b.locator('#modal-root [data-action=modal-close]').tap()
         # Painéis não substituem a tela que estava aberta.
         a.locator('.sidebar .nav-item[data-page=profile]').click()
         a.locator('[data-action=profile-tab][data-tab=rewards]').click()

@@ -1,5 +1,5 @@
 // Update in place; keep the clicked element, selection and expanded details.
-const key=n=>n?.nodeType===1?(n.id||["data-action","data-id","data-page","data-tab","data-quick-disclosure","data-countdown","data-vehicle-key"].map(k=>n.getAttribute(k)||"").join("|").replace(/^\|+$/,"")):"";
+const key=n=>n?.nodeType===1?(n.id||["data-action","data-id","data-page","data-tab","data-quick-disclosure","data-countdown","data-vehicle-key","data-tune-kit","data-kit","data-pay","data-op"].map(k=>n.getAttribute(k)||"").join("|").replace(/^\|+$/,"")):"";
 const compatible=(a,b)=>a&&a.nodeType===b.nodeType&&(a.nodeType!==1||a.tagName===b.tagName&&key(a)===key(b));
 export function patchDOM(old,next){
  if(!old||!next)return;

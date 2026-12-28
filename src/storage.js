@@ -44,13 +44,14 @@ const eventRewardLookup=(id,kind)=>(kind==="car"?cars:kind==="fragment"?cars.fil
 const rewardLookup=(id,kind)=>eventRewardLookup(id,kind)&&(kind!=="car"||!eventOnly(getItem(id)));
 const eventRegistry743=world=>{const r={...(world.eventExclusiveAwards||{})};for(const e of world.events||[])for(const award of [e,...(e.stages||[]).flatMap(t=>[t.reward,...(t.conditions||[]).map(c=>c.reward)])])if(award?.carId&&eventOnly(getItem(award.carId)))r[award.carId]??=e.id;for(const id of LEMANS_IDS)r[id]??="template-lemans";return r;};
 const canonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+class BackgroundDeferred extends Error {}
 const notBanned=r=>{if(r?.banned)throw Error("Conta suspensa.");};
 function prepare(s,w,now){
   initRank64(s);advanceLogin(s,now);applyCatalog(now,w.catalog||{},true);s.salesGoalSettings744=w.salesGoal744||{};s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.launchCampaigns=w.launchCampaigns||{};s.missionRewards=w.missionRewards||{};s.salvageSettings=w.theme?.content?.salvage||{};E.migrate(s,now);updateEventBaselines(s,now);reservations(s);return s;
 }
 class FirebaseStore {
  maintenanceFallback=false; publicMaintenance=null; mode="firebase-spark";user=null;role=null;world={};state=null;online=false;configured=false;
- queue=Promise.resolve();unsubs=[];lastClock=0;syncTask=null;foreground=0;transactionTimeout=18000;session=0;rankCache=null;rankTask=null;
+ queue=Promise.resolve();unsubs=[];lastClock=0;syncTask=null;foreground=0;foregroundEpoch=0;lastPassiveSync=0;transactionTimeout=18000;session=0;rankCache=null;rankTask=null;
  async init(){
   const {enabled,emulator,...config}=firebaseConfig;
   if(!enabled||!config.apiKey||!config.projectId)return null;
@@ -105,9 +106,9 @@ class FirebaseStore {
   this.user=(await this.a.signInWithEmailAndPassword(this.auth,email.trim(),password)).user;
   try{return await this.enter();}catch(e){await this.a.signOut(this.auth);this.user=null;throw e;}
  }
- enqueue(fn){const uid=this.user?.uid,session=this.session;this.foreground++;const p=this.queue.catch(()=>{}).then(()=>{if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");if(typeof navigator!=="undefined"&&navigator.onLine===false)throw Error("Sem conexão. Reconecte para continuar.");return fn();}).finally(()=>{this.foreground=Math.max(0,this.foreground-1);});this.queue=p;return p;}
+ enqueue(fn){const uid=this.user?.uid,session=this.session;this.foreground++;this.foregroundEpoch++;const p=this.queue.catch(()=>{}).then(()=>{if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");if(typeof navigator!=="undefined"&&navigator.onLine===false)throw Error("Sem conexão. Reconecte para continuar.");return fn();}).finally(()=>{if(session===this.session)this.foreground=Math.max(0,this.foreground-1);});this.queue=p;return p;}
  background(fn){if(this.syncTask)return this.syncTask;const p=Promise.resolve().then(fn).finally(()=>{if(this.syncTask===p)this.syncTask=null;});this.syncTask=p;return p;}
- writePlayer(tx,uid,s,now){s.ownerUid=uid;E.settleAdminEvents(s,now);E.grantLaunchRewards(s,now);settleSalesGoal744(s,cars,(car,target)=>{E.deliverGrant(s,car,"Meta de vendas",now);},now);s.syncRevision=revision(s)+1;const safe=plain(s);delete safe.uiRole;tx.set(this.doc("players",uid),{state:safe,updated:now});tx.set(this.doc("leaderboard",uid),publicSummary(safe,uid,now));}
+ writePlayer(tx,uid,s,now){s.ownerUid=uid;E.settleAdminEvents(s,now);E.grantLaunchRewards(s,now);settleSalesGoal744(s,cars,(car,target)=>{E.deliverGrant(s,car,"Meta de vendas",now);},now);s.syncRevision=revision(s)+1;const safe=plain(s);delete safe.uiRole;tx.set(this.doc("players",uid),{state:safe,updated:now});tx.set(this.doc("leaderboard",uid),publicSummary(safe,uid,now));return safe;}
  async listClubs70(){this.check();if(this.blocked())throw Error("Jogo em manutenção.");const d=this.d,snap=await deadline(d.getDocs(d.query(this.col("clubs70"),d.limit(30))),5000);const rows=snap.docs.map(doc=>({id:doc.id,...doc.data()}));const own=this.state?.expansion70?.clubId;if(own&&!rows.some(x=>x.id===own)){const c=await this.get("clubs70",own);if(c.exists())rows.unshift({id:own,...c.data()});}if(own){const club=rows.find(x=>x.id===own);if(club){try{const [detail,messages,contributions]=await deadline(Promise.all([d.getDoc(d.doc(this.db,"clubs70",own,"details","profile")),d.getDocs(d.query(d.collection(this.db,"clubs70",own,"messages"),d.orderBy("at","desc"),d.limit(30))),d.getDocs(d.collection(this.db,"clubs70",own,"contributions"))]),5000);club.details=detail.data()||{};club.messages=messages.docs.map(x=>x.data()).reverse();club.contributions=contributions.docs.filter(x=>club.members?.[x.id]).map(x=>({uid:x.id,...x.data()}));}catch{club.extrasUnavailable=true;}}}return rows;}
  async profile(uid){this.check();const snap=await this.get("leaderboard",uid);if(!snap.exists())throw Error("Perfil indisponível.");return snap.data();}
  async rank(fresh=false){if(!this.user)return [];const uid=this.user.uid,session=this.session;
@@ -116,17 +117,17 @@ class FirebaseStore {
  }
  // Relógio compartilhado: só um cliente vence a transação de cada rodada.
  // Sem jogadores conectados, a próxima abertura recupera a rodada pendente.
- async worldPulse(now){
-  if(now-this.lastClock<60000&&lotteryDay74(lotteryWindow(now))===lotteryDay74(lotteryWindow(this.lastClock)))return;this.lastClock=now;const uid=this.user?.uid;
+ async worldPulse(now,guard=()=>{}){
+  guard();if(now-this.lastClock<60000&&lotteryDay74(lotteryWindow(now))===lotteryDay74(lotteryWindow(this.lastClock)))return;const uid=this.user?.uid;
   const worldRef=this.doc("world","current"),old=(await deadline(this.d.getDoc(worldRef),4000)).data()||{};
-  const day=leagueDayKey(now),draw=lotteryWindow(now),slot=Math.floor(now/300000);
+  guard();const day=leagueDayKey(now),draw=lotteryWindow(now),slot=Math.floor(now/300000);
   const needsCut=old.leagueDay!==day,needsDraw=old.lastDraw!==draw,needsBroadcast=old.broadcastSlot!==slot;
-  if(!needsCut&&!needsDraw&&!needsBroadcast)return;
+  if(!needsCut&&!needsDraw&&!needsBroadcast){this.lastClock=now;return;}
   const players=needsCut||needsDraw?await this.rank(true):[];
-  if(uid!==this.user?.uid)return;
+  guard();if(uid!==this.user?.uid)return;
   const winnerRef=this.doc("lotteryDraws","draw-"+draw),virtualRef=this.doc("broadcasts","virtual-"+slot);
   await this.tx(async tx=>{
-    const w=(await tx.get(worldRef)).data()||{},patch={};
+    guard();const w=(await tx.get(worldRef)).data()||{},patch={};guard();
     // O relógio de corte é calculado com o último período de cada resumo.
     if(w.leagueDay!==day&&needsCut){
       const previousTime=Date.parse(day+"T00:00:00-03:00")-1,previousDay=leagueDayKey(previousTime);
@@ -144,20 +145,37 @@ class FirebaseStore {
     if(prize)tx.set(winnerRef,prize);
     if(broadcast)tx.set(virtualRef,broadcast);
   });
+  this.lastClock=now;
  }
  async pendingPrizes(uid){const d=this.d;const list=await deadline(d.getDocs(d.query(this.col("lotteryDraws"),d.where("uid","==",uid),d.where("claimed","==",false),d.limit(20))),4000);return list.docs.map(x=>x.ref);}
  command(command,args={}){
   this.check();const uid=this.user.uid,session=this.session;
   const run=async()=>{
    const now=Date.now();if(this.user?.uid!==uid||this.session!==session)throw Error("Sua sessão mudou.");assertPlayable(this.world,this.role,this.maintenanceFallback);
-   let prizes=[];
-   if(command==="init"||command==="sync"||lotteryDay74(this.world?.lastDraw)!==lotteryDay74(lotteryWindow(now))){
-    try{await deadline(this.worldPulse(now),command==="init"?2200:1200);}catch(e){console.warn("Relógio compartilhado:",e.message);}
-    if(command==="init"||now-(this.lastPrizeCheck||0)>60000){try{prizes=await deadline(this.pendingPrizes(uid),1200);this.lastPrizeCheck=now;}catch(e){console.warn("Sorteio:",e.message);}}
+   // Only passive reconciliation and entry perform global queries. User actions
+   // still validate fresh role, world, player, custody and receipts atomically.
+   const passive=command==="sync",maintenance=passive||command==="init",epoch=this.foregroundEpoch;
+   const guard=()=>{if(this.user?.uid!==uid||this.session!==session)throw Error("Sua sessão mudou.");if(passive&&(this.foreground||this.foregroundEpoch!==epoch))throw new BackgroundDeferred();};
+   try{
+   guard();let prizes=[],prizesChecked=false,peers=[],peersChecked=false,preview=this.state?.ownerUid===uid?this.state:null;
+   if(maintenance){
+    // Entry needs the existing exhibition history; gameplay never waits on rank.
+    const loadPreview=command==="init"&&!preview?this.get("players",uid).then(x=>x.data()?.state).catch(()=>null):Promise.resolve(preview);
+    const pulse=deadline(this.worldPulse(now,guard),command==="init"?2200:1200).catch(e=>{if(!(e instanceof BackgroundDeferred))console.warn("Relógio compartilhado:",e.message);});
+    preview=await loadPreview;guard();
+    const rankTask=preview?.empire?.exhibitions?.some(x=>!x.done&&x.start+1800000<=now)?deadline(this.rank(),1000).then(rows=>{peers=rows;peersChecked=true;}).catch(e=>console.warn("Exposições:",e.message)):Promise.resolve();
+    // Claim only after pulse had the opportunity to produce the current draw.
+    await pulse;guard();
+    const prizeTask=command==="init"||now-(this.lastPrizeCheck||0)>60000?deadline(this.pendingPrizes(uid),1200).then(rows=>{prizes=rows;prizesChecked=true;}).catch(e=>console.warn("Sorteio:",e.message)):Promise.resolve();
+    await Promise.all([prizeTask,rankTask]);guard();
    }
-   let peers=[];let preview=this.state;if(command==="init"&&!preview){try{preview=(await this.get("players",uid)).data()?.state;}catch(err){console.warn("Exposições:",err.message);}}if(preview?.empire?.exhibitions?.some(x=>!x.done&&x.start+1800000<=now)){try{peers=await deadline(this.rank(),1000);}catch(err){console.warn("Exposições:",err.message);}}
    const r=await this.tx(async tx=>{
-    const [p,roleSnap,w]=await Promise.all([tx.get(this.doc("players",uid)),tx.get(this.doc("roles",uid)),tx.get(this.doc("world","current"))]);
+    guard();
+    // Prefetch known custody references in the first read wave. Cached IDs are
+    // merely hints: the fresh player document determines what is settled.
+    const hintedIds=[...new Set((preview?.sharedReservations||[]).map(r=>r.listingId))].filter(id=>typeof id==="string"&&id.length&&id.length<=128&&!id.includes("/")).slice(0,20);
+    const [p,roleSnap,w,hintedLots,rewards]=await Promise.all([tx.get(this.doc("players",uid)),tx.get(this.doc("roles",uid)),tx.get(this.doc("world","current")),Promise.all(hintedIds.map(id=>tx.get(this.doc("listings",id)))),Promise.all(prizes.map(ref=>tx.get(ref)))]);guard();
+    const prefetched=new Map(hintedIds.map((id,i)=>[id,hintedLots[i]]));
     notBanned(roleSnap.data());const role=roleSnap.data()?.role||null,world=w.data()||{};assertPlayable(world,role,this.maintenanceFallback);
     let s=p.data()?.state;
     const requestId=typeof args.requestId==="string"&&args.requestId.length<=100?args.requestId:null,receipt=receiptFor(s||{},requestId,command);
@@ -166,7 +184,7 @@ class FirebaseStore {
     s=prepare(s,world,now);s.ownerUid=uid;if(peers.length)s.exhibitionPeers=peers.flatMap(p=>(p.exhibitions||[]).map(x=>({...x,uid:p.uid}))).slice(0,800);
     // Todas as leituras precedem as gravações, inclusive custódias.
     const ids=[...new Set(reservations(s).map(r=>r.listingId))];
-    const [lots,rewards]=await Promise.all([Promise.all(ids.map(id=>tx.get(this.doc("listings",id)))),Promise.all(prizes.map(ref=>tx.get(ref)))]);
+    const lots=await Promise.all(ids.map(id=>prefetched.get(id)||tx.get(this.doc("listings",id))));guard();
     const map=new Map(lots.map((snap,i)=>[ids[i],snap.data()]));
     const closed=[];
     for(const [id,l] of map){const f=finalListing(l,now);if(l&&f.status!==l.status){closed.push([id,f.status]);map.set(id,f);}}
@@ -178,7 +196,7 @@ class FirebaseStore {
       s.lastLeagueCut=world.leagueDay;
     }
     applyRank64Cut(s,world.leagueDay||leagueDayKey(now),world.leagueCuts?._rank64?.[uid]);
-    if(command!=="bid")E.tick(s,now);processMailVehicles(s,E.grantCampaignReward);delete s.exhibitionPeers;if(command==="sync")buyerLocal74(s,{buy:E.buyCar,salvage:(state,id)=>execute(state,"empire",{op:"salvage",id},role)},now);
+    if(command!=="bid")E.tick(s,now,false,{deferExhibitions:!peersChecked});processMailVehicles(s,E.grantCampaignReward);delete s.exhibitionPeers;if(command==="sync")buyerLocal74(s,{buy:E.buyCar,salvage:(state,id)=>execute(state,"empire",{op:"salvage",id},role)},now);
     let result=null;
     if(command==="eventTrack"){result=claimTrack(s,ID(args.id),world.catalog?.__eventTracks||{},metricValue,E.grantCampaignReward,now);}
     else if(command==="mailAll"){result=mailAll(s,world,E.grantCampaignReward,now);}
@@ -188,14 +206,15 @@ class FirebaseStore {
      const notice=(world.announcements||[]).find(a=>a.id===ID(args.id));if(!hasCampaignReward(notice?.reward))throw Error("Nenhuma recompensa disponível.");
      E.claimNotice(s,notice,now);result=true;
     }else if(command!=="init"&&command!=="sync")result=execute(s,command,args,role);
-    for(const [id,status] of closed)tx.update(this.doc("listings",id),{status});
+    guard();for(const [id,status] of closed)tx.update(this.doc("listings",id),{status});
     for(const ref of claimed)tx.update(ref,{claimed:true,claimedAt:now});
     if((s.houseSpent||0)>beforeHouse){const pot=Math.round(dailyPot74(world,now)+s.houseSpent-beforeHouse);tx.set(this.doc("world","current"),{lotteryPot:pot,...(lotteryDay74(world.lastDraw)!==lotteryDay74(lotteryWindow(now))?{lastDraw:lotteryWindow(now)}:{})},{merge:true});world.lotteryPot=pot;if(lotteryDay74(world.lastDraw)!==lotteryDay74(lotteryWindow(now)))world.lastDraw=lotteryWindow(now);}
-    rememberReceipt(s,requestId,command,plain(result),now);this.writePlayer(tx,uid,s,now);
-    return {state:plain(s),result:plain(result),role,world,now};
+    const safeResult=plain(result);rememberReceipt(s,requestId,command,safeResult,now);const safe=this.writePlayer(tx,uid,s,now);guard();
+    return {state:safe,result:safeResult,role,world,now};
    });
-   if(this.user?.uid===uid&&this.session===session){const accepted=this.adoptState(r.state,uid);if(accepted){this.world=r.world;this.role=r.role;this.now=r.now;applyCatalog(r.now,r.world.catalog||{},true);}this.online=true;}
+   if(this.user?.uid===uid&&this.session===session){const accepted=this.adoptState(r.state,uid);if(accepted){this.world=r.world;this.role=r.role;this.now=r.now;applyCatalog(r.now,r.world.catalog||{},true);}this.online=true;if(maintenance){this.lastPassiveSync=now;if(prizesChecked)this.lastPrizeCheck=now;}}
    return {...r,state:this.user?.uid===uid?this.state:r.state,world:this.user?.uid===uid?this.world:r.world};
+   }catch(e){if(e instanceof BackgroundDeferred)return {deferred:true,state:this.state,world:this.world,role:this.role,result:null};throw e;}
   };
   return command==="sync"?this.background(run):this.enqueue(run);
  }
@@ -439,7 +458,7 @@ class FirebaseStore {
    assertPlayable(w.data()||{},r.data()?.role,this.maintenanceFallback);if(!p.exists())throw Error("Crie sua conta.");const raw=p.data().state,requestId=typeof a.requestId==="string"&&a.requestId.length<=100?a.requestId:null,kind="exchange:"+op,receipt=receiptFor(raw,requestId,kind);
    if(receipt)return {...receipt.result,state:plain(raw)};
    const s=prepare(raw,w.data()||{},now);
-   const finish=result=>{rememberReceipt(s,requestId,kind,result,now);this.writePlayer(tx,uid,s,now);return {...result,state:plain(s)};};
+   const finish=result=>{rememberReceipt(s,requestId,kind,result,now);const safe=this.writePlayer(tx,uid,s,now);return {...result,state:safe};};
    if(["clubProfile72","clubMessage72","clubResearch72","clubRole72","clubClaim72"].includes(op)){
     const clubId=s.expansion70?.clubId;if(!clubId)throw Error("Você não possui clube.");const clubRef=this.doc("clubs70",clubId),club=(await tx.get(clubRef)).data();if(!club?.members?.[uid])throw Error("Associação indisponível.");
     const d=this.d,profile=d.doc(this.db,"clubs70",clubId,"details","profile"),detail=(await tx.get(profile)).data()||{};
@@ -565,7 +584,7 @@ class FirebaseStore {
   subscribe(query("offers",[d.where("to","==",uid),d.limit(100)]),"offers",rows);
  }
  stopWatch(){for(const f of this.unsubs)f();this.unsubs=[];}
- async logout(){this.session++;this.stopWatch();if(this.configured)await this.a.signOut(this.auth);this.user=null;this.role=null;this.state=null;this.lastClock=0;this.lastPrizeCheck=0;this.syncTask=null;this.queue=Promise.resolve();this.foreground=0;this.rankCache=null;this.rankTask=null;this.world={};await this.refreshAccess().catch(()=>{});}
+ async logout(){this.session++;this.stopWatch();if(this.configured)await this.a.signOut(this.auth);this.user=null;this.role=null;this.state=null;this.lastClock=0;this.lastPrizeCheck=0;this.lastPassiveSync=0;this.foregroundEpoch++;this.syncTask=null;this.queue=Promise.resolve();this.foreground=0;this.rankCache=null;this.rankTask=null;this.world={};await this.refreshAccess().catch(()=>{});}
 }
 export { FirebaseStore };
 export const storage=new FirebaseStore();

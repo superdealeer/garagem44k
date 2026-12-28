@@ -4351,3 +4351,9 @@ button[aria-busy=true]{cursor:progress;opacity:.75}
 #modal-root .showroom-actions744 h3,#modal-root .showroom-actions744 small{color:#35577b!important}
 #modal-root .showroom-actions744 .btn.primary{color:#fff!important;background:#145bc9!important}
 #modal-root .showroom-actions744 .btn.outline{color:#194476!important;background:#fff!important;border-color:#b2c7e1}
+
+/* 7.4.5: feedback instantâneo, sem alterar a largura do botão. */
+button[data-pending745]{position:relative!important;color:transparent!important;opacity:1!important;background:#174b9b!important;border-color:#3475c6!important;cursor:progress!important}
+button[data-pending745]::after{content:attr(data-pending745);position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:clamp(10px,2.8vw,13px);font-weight:700;white-space:nowrap;overflow:hidden;padding:0 5px;animation:pending745-pulse .85s ease-in-out infinite alternate}
+@keyframes pending745-pulse{from{opacity:.65}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){button[data-pending745]::after{animation:none}}

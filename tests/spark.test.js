@@ -480,3 +480,62 @@ test("7.4.4: Le Mans salvo como agendado, tem fim calculado e não concede recom
  await b.command("sync");const events=E.eventList(b.state);assert.equal(events.filter(e=>e.sourceId744==="template-lemans"||e.templateId==="lemans").length,1);assert(!b.state.adminEventProgress?.["scheduled744-template-lemans"]);
  await a.admin({...input,scheduleMode744:"draft"});await b.command("sync");assert(!E.eventList(b.state).some(e=>e.sourceId744==="template-lemans"||e.templateId==="lemans"));
 });
+
+test('7.4.5: compras de carcaça e instalação de tuning não aguardam consultas globais',async()=>{
+ const {salvageOffers}=await import('../src/salvage.js');
+ const f=fake(),a=f.client('fast');await a.command('init');
+ const player=f.data.get('players/fast');Object.assign(player.state,{level:30,cash:1e7,capacity:100,tuningParts:2});
+ f.data.set('players/fast',player);a.adoptState(player.state);
+ const unit=a.state.inventory[0],offer=salvageOffers(a.state)[0];assert(offer);
+ // Simulate a stale global clock and slow/unavailable ancillary services.
+ a.world={...a.world,lastDraw:lotteryWindow()-2};
+ const called=[];a.worldPulse=()=>{called.push('world');return new Promise(()=>{});};
+ a.pendingPrizes=()=>{called.push('prizes');return new Promise(()=>{});};
+ a.rank=()=>{called.push('rank');return new Promise(()=>{});};
+ let timer;try{await Promise.race([(async()=>{
+  await a.command('empire',{op:'salvage',id:offer.id,requestId:'fast-salvage'});
+  await a.command('tune',{id:unit.id,kit:'wheels',pay:false,requestId:'fast-tune'});
+ })(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Operações aguardaram consulta global')),750);})]);}finally{clearTimeout(timer);}
+ assert.deepEqual(called,[]);assert.equal(a.state.empire.salvage.filter(x=>x.offer===offer.id).length,1);
+ assert(a.state.inventory.find(u=>u.id===unit.id).tuning.includes('wheels'));assert.equal(a.state.tuningParts,1);
+ await a.command('tune',{id:unit.id,kit:'wheels',pay:false,requestId:'fast-tune'});assert.equal(a.state.tuningParts,1);
+ await assert.rejects(a.command('tune',{id:unit.id,kit:'wheels',pay:false}),/já instalada/);
+ assert.equal(a.state.tuningParts,1);
+});
+
+test('7.4.5: sync interrompida por clique não disputa escrita e concilia na próxima tentativa',async()=>{
+ const f=fake(),a=f.client('priority');await a.command('init');const before=a.state.syncRevision;
+ let entered,release;const waiting=new Promise(r=>entered=r);
+ a.worldPulse=async()=>{entered();await new Promise(r=>release=r);};
+ const sync=a.command('sync');await waiting;
+ await a.command('favorite',{id:'v1',requestId:'priority-click'});release();
+ const deferred=await sync;assert.equal(deferred.deferred,true);assert.equal(a.state.syncRevision,before+1);
+ assert(a.state.favoriteCars.includes('v1'));
+ a.worldPulse=async()=>{};const later=await a.command('sync');
+ assert(!later.deferred);assert.equal(a.state.syncRevision,before+2);assert(a.lastPassiveSync>0);
+});
+
+test('7.4.5: custódias conhecidas são lidas em paralelo, mas IDs novos vêm do documento confirmado',async()=>{
+ const f=fake(),a=f.client('prefetch');await a.command('init');
+ const player=f.data.get('players/prefetch');
+ // Cached hint is stale, actual reservation must still be read.
+ a.state={...a.state,sharedReservations:[{listingId:'hint',kind:'bid',id:'old'}]};
+ player.state.sharedReservations=[{listingId:'fresh',kind:'bid',id:'new',price:1}];f.data.set('players/prefetch',player);
+ const original=a.d.runTransaction,reads=[];let release,entered;
+ const started=new Promise(r=>entered=r);
+ a.d={...a.d,runTransaction:(db,fn,opts)=>original(db,tx=>fn({...tx,get:async ref=>{reads.push(ref.path);if(ref.path==='players/prefetch'){entered();await new Promise(r=>release=r);}return tx.get(ref);}}),opts)};
+ const task=a.command('favorite',{id:'v1'});await started;await Promise.resolve();
+ try{assert(reads.includes('listings/hint'));assert(reads.includes('roles/prefetch'));assert(reads.includes('world/current'));assert(!reads.includes('listings/fresh'));}finally{release();}
+ await task;assert(reads.includes('listings/fresh'));assert(a.state.favoriteCars.includes('v1'));
+});
+
+test('7.4.5: exposição vencida não é decidida sem consultar pares; sync calcula e premia uma vez',async()=>{
+ const f=fake(),a=f.client('expo-fast');await a.command('init');
+ const p=f.data.get('players/expo-fast'),u=p.state.inventory[0],start=Date.now()-1900000;
+ p.state.empire.exhibitions=[{id:'expo745',unitId:u.id,start,returnAt:Date.now()-1000,score:10000,done:false}];u.exhibition='expo745';
+ f.data.set('players/expo-fast',p);a.adoptState(p.state);
+ let queries=0;a.rank=async()=>{queries++;return [{uid:'rival',exhibitions:[{start,score:11000}]}];};
+ await a.command('favorite',{id:'v1'});assert.equal(queries,0);assert.equal(a.state.empire.exhibitions[0].done,false);
+ a.worldPulse=async()=>{};await a.command('sync');assert.equal(queries,1);assert.equal(a.state.empire.exhibitions[0].rank,2);
+ await a.command('sync');assert.equal(queries,1);assert.equal(a.state.empire.mail.filter(x=>x.id==='expo-expo745').length,1);
+});

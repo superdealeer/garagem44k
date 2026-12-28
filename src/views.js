@@ -97,7 +97,7 @@ export function onboarding(step) {
 }
 export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) {
   const readyEvents=eventList(s).filter(e=>e.progress>=e.goal&&!s.eventClaims.includes(e.id)).length+cars.filter(c=>launchActive(c)&&!(s.launchEvents?.[c.id]?.parts>=10)).length;
-  const readyRewards=Array.from({length:Math.min(MAX_REWARD_LEVEL,Math.floor(s.xp/100))},(_,i)=>i+1).reduce((n,i)=>n+(missionEligible(i,s)?Number(!s.claimed.includes("f"+i))+Number(!!s.pass&&!s.claimed.includes("p"+i)):0),0);
+  const claimed=new Set(s.claimed);let readyRewards=0;for(let i=1;i<=Math.min(MAX_REWARD_LEVEL,Math.floor(s.xp/100));i++)if(missionEligible(i,s))readyRewards+=Number(!claimed.has("f"+i))+Number(!!s.pass&&!claimed.has("p"+i));
   const newEvent=typeof sessionStorage!=="undefined"&&sessionStorage.getItem("44k-event-seen")!==eventWindow().id;
   const chatCount = s.chat.filter((c) => c.status === "open").length;
   const deliveryCount=(s.deliveryUnread||[]).length;
