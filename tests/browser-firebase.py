@@ -38,12 +38,14 @@ try:
         a.locator('.filter-form button[type=submit]').click()
         assert not a.locator('[data-filter-scope=market]').evaluate('(el) => el.open')
         a.locator('[data-vehicle-key="market:v1"] [data-flip-control=open]').click()
-        a.locator('#modal-root .version-track74').wait_for()
+        a.locator('#modal-root [data-variant-deck]').wait_for()
         # 7.3: a compra de um modelo com duas cores exige escolher a pintura.
         # Verifique ambas as opções e compre a nova variante, preservando a
         # prova de que a seleção chega corretamente ao Firestore.
         a.locator('#modal-root [data-action=choose-color][data-id="v1"]').wait_for(timeout=15000)
-        a.locator('#modal-root [data-action=choose-color][data-id="color73-v1"]').click()
+        a.locator('#modal-root [data-deck-step="1"]').click()
+        assert a.locator('#modal-root [data-deck-position=active]').get_attribute('data-deck-id')=='color73-v1'
+        a.locator('#modal-root [data-deck-position=active] [data-action=choose-color][data-id="color73-v1"]').click()
         a.locator('#modal-root .purchase-summary').wait_for()
         assert 'Cor: Branco' in a.locator('#modal-root .purchase-summary').inner_text()
         assert a.locator('#modal-root [data-action=execute-buy]').get_attribute('data-id')=='color73-v1'

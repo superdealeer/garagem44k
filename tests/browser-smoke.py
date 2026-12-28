@@ -121,11 +121,64 @@ with sync_playwright() as p:
           assert card.locator('[data-spec-full]').is_visible()
           card.locator('[data-flip-control="close"]').tap()
           assert page.locator('.vehicle-flip-card.is-flipped').count()==0
-          # O showroom novo deve caber em todas as larguras; a faixa interna
-          # pode rolar horizontalmente sem deslocar a página.
-          result=page.evaluate("""async()=>{const {variantInfo}=await import('./src/vehicle-cards.js'),{getItem}=await import('./src/catalog.js'),{newGame}=await import('./src/engine.js');const s=newGame();s.tutorialComplete=true;document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><section class="modal"><header><h2>Showroom</h2></header><div class="modal-body">'+variantInfo(getItem('v1'),s)+'</div></section></div>';const track=document.querySelector('.version-track74');return {count:track.querySelectorAll('.version-card74').length,width:document.documentElement.scrollWidth-innerWidth,trackWidth:track.clientWidth,scrollWidth:track.scrollWidth};}""")
-          assert result['count']>=2 and result['width']<=2,(w,result)
-          if w<=390: assert result['scrollWidth']>result['trackWidth'],(w,result)
+          # Deck sobreposto, não uma lista/carrossel com todos os cards lado a lado.
+          page.evaluate("""async()=>{const {variantInfo}=await import('./src/vehicle-cards.js'),{getItem}=await import('./src/catalog.js'),{newGame}=await import('./src/engine.js'),{mountVariantDeck}=await import('./src/variant-deck.js');const s=newGame();s.tutorialComplete=true;const root=document.querySelector('#modal-root');root.innerHTML='<div class="modal-backdrop"><section class="modal"><header><h2>Showroom · Uno Way</h2><button class="close">×</button></header><div class="modal-body">'+variantInfo(getItem('v1'),s)+'</div></section></div>';mountVariantDeck(root);}""")
+          deck=page.locator('[data-variant-deck]')
+          active=deck.locator('[data-deck-position=active]')
+          assert deck.locator('[data-deck-card]').count()>=2
+          assert active.get_attribute('data-deck-id')=='v1'
+          page.wait_for_timeout(350)
+          rect=page.evaluate("""()=>{const a=document.querySelector('[data-deck-position=active]').getBoundingClientRect(),b=document.querySelector('[data-deck-position=next]').getBoundingClientRect(),m=document.querySelector('.variant-deck-modal'),heading=document.querySelector('[data-deck-position=active] h3');return {overlap:a.right-b.left,peek:b.right-a.right,center:(a.left+a.right)/2,width:document.documentElement.scrollWidth-innerWidth,viewport:innerWidth,modalColor:getComputedStyle(m).backgroundColor,titleColor:getComputedStyle(heading).color,activeTop:a.top,activeBottom:a.bottom,height:innerHeight}}""")
+          assert rect['overlap']>70 and rect['peek']>9,(w,rect)
+          assert abs(rect['center']-w/2)<12 and rect['width']<=2,(w,rect)
+          assert rect['modalColor']=='rgba(0, 0, 0, 0)' and rect['titleColor']=='rgb(229, 242, 255)',(w,rect)
+          assert rect['activeTop']>=0 and rect['activeBottom']<rect['height'],(w,rect)
+          # Gesto sobre a carta real, desktop e celular.
+          box=active.locator('.deck-art').bounding_box()
+          x=round(box['x']+box['width']*.68);y=round(box['y']+box['height']*.48)
+          if w==1440:
+            page.mouse.move(x,y);page.mouse.down();page.mouse.move(x-105,y,steps=8);page.mouse.up()
+          else:
+            cdp=page.context.new_cdp_session(page)
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+            for distance in range(12,109,12):
+              cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x-distance,'y':y}]})
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+            cdp.detach()
+          assert active.get_attribute('data-deck-id')=='color73-v1',(w,active.get_attribute('data-deck-id'))
+          assert active.locator('[data-action=choose-color]').get_attribute('data-id')=='color73-v1'
+          page.wait_for_timeout(350)
+          active.locator('[data-deck-front] [data-deck-flip]').click()
+          assert active.locator('[data-deck-back]').is_visible()
+          assert active.locator('[data-deck-back] .vehicle-spec-grid').is_visible()
+          active.locator('[data-deck-back] [data-deck-flip]').click()
+          assert active.locator('[data-deck-front]').is_visible()
+          deck.locator('[data-deck-step="-1"]').click()
+          assert active.get_attribute('data-deck-id')=='v1'
+          page.wait_for_timeout(350)
+          # A carta de trás também pode ser selecionada pela parte visível.
+          peek=deck.locator('[data-deck-position=next]').bounding_box()
+          page.mouse.click(peek['x']+peek['width']-12,peek['y']+peek['height']*.55)
+          assert active.get_attribute('data-deck-id')=='color73-v1'
+          deck.locator('[data-deck-select="0"]').click()
+          assert active.get_attribute('data-deck-id')=='v1'
+          # O caso exato do relato: Chevette bege/azul. E uma família de 4
+          # versões ainda não disponíveis, sem duplicar ou liberar compras.
+          page.evaluate("""async()=>{const {variantInfo}=await import('./src/vehicle-cards.js'),{getItem}=await import('./src/catalog.js'),{newGame}=await import('./src/engine.js'),{mountVariantDeck}=await import('./src/variant-deck.js');const s=newGame();s.tutorialComplete=true;s.level=50;s.xp=1e8;window.testDeck=id=>{const root=document.querySelector('#modal-root');root.innerHTML='<div class="modal-backdrop"><section class="modal"><header><h2>Showroom · '+getItem(id).model+'</h2><button class="close">×</button></header><div class="modal-body">'+variantInfo(getItem(id),s)+'</div></section></div>';mountVariantDeck(root);};window.testDeck('v132');}""")
+          if os.environ.get('DECK_SCREENSHOTS'):
+            page.wait_for_timeout(400)
+            page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'chevette-{w}.png'))
+          page.evaluate("async()=>{const {getItem}=await import('./src/catalog.js');getItem('p64-camaro-2023-vermelho').variantVisibility='locked';window.testDeck('p64-camaro-2023');}")
+          assert deck.locator('[data-deck-card]').count()==4
+          assert deck.locator('[data-deck-position=prev]').count()==1 and deck.locator('[data-deck-position=next]').count()==1
+          # Última versão de lançamento futuro: visível e bloqueada.
+          deck.locator('[data-deck-select="3"]').click()
+          assert deck.get_attribute('data-deck-active')=='3'
+          assert active.locator('.deck-lock').first.is_visible()
+          assert active.locator('[data-deck-front] .deck-unavailable').is_disabled()
+          if os.environ.get('DECK_SCREENSHOTS'):
+            page.wait_for_timeout(400)
+            page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'camaro-{w}.png'))
           page.evaluate("document.querySelector('#modal-root').innerHTML=''")
       result=page.evaluate('''async()=>{const e=await import('./src/engine.js'),u=await import('./src/deal-ui.js');const s=e.newGame('Fixture'); const v=s.inventory[0];s.proposals.unshift({id:'fixture-modal',name:'Cliente preferido',type:'sell',style:'flexível',modelId:v.modelId,desiredModelId:v.modelId,exactBonus:8,unitId:v.id,condition:v.condition,target:50000,floor:40000,ceiling:65000});const c=e.acceptProposal(s,'fixture-modal');document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><section class="modal deal-modal"><header><h2>Cliente preferido</h2></header><div class="modal-body">'+u.negotiationDesk(s,c)+'</div></section></div>';return document.querySelector('.deal-desk').scrollWidth-document.querySelector('.deal-desk').clientWidth;}''')
       assert result<=2,(w,result)
@@ -150,6 +203,6 @@ with sync_playwright() as p:
     pwa.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/')+'?pwa-test=1',wait_until='domcontentloaded')
     pwa.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
     pwa.evaluate("async()=>{await fetch('./assets/logo.svg');}")
-    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-740')).match('./assets/logo.svg'))",timeout=15000)
-    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-740')")
+    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-741')).match('./assets/logo.svg'))",timeout=15000)
+    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-741')")
     browser.close()

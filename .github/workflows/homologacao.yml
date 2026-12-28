@@ -33,6 +33,14 @@ jobs:
       - name: Testar tutorial, cartão e telas responsivas
         run: |
           python -m http.server 8080 &
-          GAME_URL=http://127.0.0.1:8080/ python tests/browser-smoke.py
+          mkdir -p deck-screenshots
+          DECK_SCREENSHOTS=deck-screenshots GAME_URL=http://127.0.0.1:8080/ python tests/browser-smoke.py
+      - name: Guardar capturas do deck
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: showroom-7.4.1
+          path: deck-screenshots/
+          if-no-files-found: ignore
       - name: Testar cadastro, login e compra pela interface com Firebase emulado
         run: npx --no-install firebase emulators:exec --project demo-garagem44k --only auth,firestore "python tests/browser-firebase.py"

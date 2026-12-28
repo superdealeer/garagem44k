@@ -12,7 +12,7 @@ import {betaEvents} from "../src/beta.js";
 test("7.4: showroom mostra a família e bloqueios sem permitir compra",()=>{
  const s=E.newGame();s.tutorialComplete=true;
  const c=getItem("v1"),v=getItem("color73-v1");assert(family74(c).includes(v));
- const html=variantInfo(c,s);assert.match(html,/version-track74/);assert.match(html,/data-action="choose-color" data-id="color73-v1"/);
+ const html=variantInfo(c,s);assert.match(html,/data-variant-deck/);assert.match(html,/data-action="choose-color" data-id="color73-v1"/);
  assert.match(variantReason74({...v,variantVisibility:"locked"},s),/BLOQUEADA/);
 });
 test("7.4: pintar mantém identidade, custo de aquisição e tuning; usa outro render",()=>{

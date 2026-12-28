@@ -56,10 +56,10 @@ test("quatro áreas, níveis, corte 2025 e descoberta com espera e restauração
  const novice=E.newGame("Novato");novice.tutorialComplete=true;assert.throws(()=>barnCommand(novice,{op:"search",id:"industrial"},now,api));
 });
 test("lote fechado divulga veículos, reserva dinheiro, reembolsa perdedor e não duplica vencedor",()=>{
- const api={uid:E.uid,reservedSlots:E.reservedSlots},s=game(),p=lotPreview(s,now);assert(p.count>=2);
- const cash=s.cash;barnCommand(s,{op:"lotBid",amount:p.min},now,api);assert.equal(s.cash,cash-p.min);
- assert.match(barnLotsPage(s,now),/Seu lance reservado/);
+ const api={uid:E.uid,reservedSlots:E.reservedSlots},s=game(),lotNow=lotPreview(s,now).start+1000,p=lotPreview(s,lotNow);assert(p.count>=2);
+ const cash=s.cash;barnCommand(s,{op:"lotBid",amount:p.min},lotNow,api);assert.equal(s.cash,cash-p.min);
+ assert.match(barnLotsPage(s,lotNow),/Seu lance reservado/);
  assert(settleBarn(s,p.end,api));assert.equal(s.cash,cash);assert.equal(s.barn71.lot.status,"lost");assert(!settleBarn(s,p.end+1,api));assert.equal(s.empire.salvage.length,0);
- const w=game(),q=lotPreview(w,now),wc=w.cash;barnCommand(w,{op:"lotBid",amount:q.min},now,api);barnCommand(w,{op:"lotBid",amount:q.max},now,api);
+ const w=game(),q=lotPreview(w,lotNow),wc=w.cash;barnCommand(w,{op:"lotBid",amount:q.min},lotNow,api);barnCommand(w,{op:"lotBid",amount:q.max},lotNow,api);
  assert.equal(w.cash,wc-q.max);assert(settleBarn(w,q.end,api));assert.equal(w.barn71.lot.status,"won");assert.equal(w.empire.salvage.length,q.count);assert(!settleBarn(w,q.end+1,api));assert.equal(w.empire.salvage.length,q.count);assert.equal(w.empire.salvage.reduce((n,x)=>n+x.cost,0),q.max);
 });

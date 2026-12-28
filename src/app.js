@@ -1,3 +1,4 @@
+import {mountVariantDeck} from "./variant-deck.js";
 import {buyerShared74} from "./buyer74.js";
 import {family74,paintOptions74,paintFee74,variantReason74} from "./variants74.js";
 import {houseAuctions,playerLots73,lotCreate73,lotDetails73,myLots73} from "./house73-ui.js";
@@ -525,6 +526,7 @@ function showModal(title, body, kind = "", data = null) {
     '</h2>'+(kind==='negotiation'?'<div class="deal-header-actions">'+paymentTag:'')+'<button class="close" data-action="modal-close" aria-label="Fechar">×</button>'+(kind==='negotiation'?'</div>':'')+'</header><div class="modal-body">' +
     body +
     "</div></section></div>";
+  mountVariantDeck(modalRoot);
   updateFavoriteMarkers(modalRoot);
   observeCardArt(app,panelRoot,modalRoot);
   document.body.classList.add("modal-open");
@@ -801,7 +803,6 @@ if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove(
   confirm("Fragmentos · "+c.model,'<div class="fragment-exchange"><img src="assets/reward-fragment.webp" alt="Peça de quebra-cabeça laranja"><div><h3>'+esc(c.model)+'</h3><p>'+num(s.modelFragments?.[c.id]||0)+' / '+num(c.fragments)+' peças específicas. Saldo livre: '+num(s.fragments)+'</p><label>Quantidade a converter<input type="number" min="1" max="'+Math.max(1,s.fragments)+'" value="'+Math.min(need,Math.max(1,s.fragments))+'" data-fragment-amount></label></div></div>',"fragment-convert",'data-id="'+esc(c.id)+'"');return;
  }
  if(name==="clean"){confirm("Estética automotiva","<p>O veículo ficará indisponível até terminar a limpeza.</p>","clean",'data-id="'+esc(d.id)+'"');return;}
- if(name==="version-step"){const track=modalRoot.querySelector(".version-track74");if(track){const card=track.querySelector(".version-card74");track.scrollBy({left:Number(d.step)*(card.offsetWidth+parseFloat(getComputedStyle(track).gap||16)),behavior:"smooth"});}return;}
  if(name==="paint-menu"){const u=s.inventory.find(x=>x.id===d.id);if(!u)return;const c=getItem(u.modelId),options=paintOptions74(c,s);showModal("Estúdio de pintura · "+c.model,'<p>Escolha uma pintura real. Custo fixo de 5% do valor pago pelo exemplar: <b>'+BRL(paintFee74(u))+'</b>.</p><div class="version-track74">'+options.map(v=>'<article class="version-card74"><div class="version-art74">'+img(v)+'</div><div class="version-body74"><h3>'+esc(v.color)+'</h3>'+btn("Pintar · "+BRL(paintFee74(u)),"execute-paint",'data-id="'+esc(u.id)+'" data-model="'+esc(v.id)+'"',"primary")+'</div></article>').join("")+'</div>'+(options.length?"":'<p>Não há outra pintura liberada para esta configuração.</p>'),"versions74");return;}
  if(name==="tune-menu"){const u=s.inventory.find(x=>x.id===d.id);if(!u)return;
   showModal("Oficina de tuning · "+getItem(u.modelId).model,'<div class="modal-car">'+img(getItem(u.modelId))+'</div><p>Peças universais disponíveis: '+num(s.tuningParts||0)+'</p>'+TUNING.map(k=>'<article class="panel split"><div><b>'+esc(k.name)+'</b><small>'+(k.level&&careerLevel(s)<k.level?"Nível "+k.level+" · ":"")+((u.tuning||[]).includes(k.id)?"Instalada":num(tuningCost(k,getItem(u.modelId).price))+" pistões ou 1 peça · "+esc(k.description||"Preparação automotiva"))+'</small></div>'+((u.tuning||[]).includes(k.id)?'':btn("Usar peça","execute-tune",'data-id="'+esc(u.id)+'" data-kit="'+k.id+'" data-pay="false" '+((s.tuningParts||0)<1||careerLevel(s)<(k.level||1)?"disabled":""),"outline")+btn("Comprar","execute-tune",'data-id="'+esc(u.id)+'" data-kit="'+k.id+'" data-pay="true" '+(s.pistons<tuningCost(k,getItem(u.modelId).price)||careerLevel(s)<(k.level||1)?"disabled":""),"primary")+tuningCashButton72(s,u,k))+'</article>').join(""),"tuning74",u.id);return;}
