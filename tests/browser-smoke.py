@@ -157,8 +157,9 @@ with sync_playwright() as p:
           assert active.get_attribute('data-deck-id')=='v1'
           page.wait_for_timeout(350)
           # A carta de trás também pode ser selecionada pela parte visível.
-          peek=deck.locator('[data-deck-position=next]').bounding_box()
-          page.mouse.click(peek['x']+peek['width']-12,peek['y']+peek['height']*.55)
+          point=page.evaluate("""()=>{const a=document.querySelector('[data-deck-position=active]').getBoundingClientRect(),b=document.querySelector('[data-deck-position=next]').getBoundingClientRect(),y=(b.top+b.bottom)/2;for(let x=Math.ceil(a.right)+2;x<b.right-2;x++){if(document.elementFromPoint(x,y)?.closest('[data-deck-position=next]'))return [x,y];}return null;}""")
+          assert point is not None,(w,'borda lateral sem alvo de clique')
+          page.mouse.click(*point)
           assert active.get_attribute('data-deck-id')=='color73-v1'
           deck.locator('[data-deck-select="0"]').click()
           assert active.get_attribute('data-deck-id')=='v1'
