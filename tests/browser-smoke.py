@@ -3,7 +3,8 @@ Executar com servidor HTTP ativo e Playwright/Chromium instalados.
 A fase após tutorial monta somente HTML de fixtures, sem modo de jogo offline.
 """
 from playwright.sync_api import sync_playwright
-import os
+import os,json
+from pathlib import Path
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
     page = browser.new_page(viewport={'width':1440,'height':900},has_touch=True)
@@ -264,6 +265,7 @@ with sync_playwright() as p:
     pwa.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/')+'?pwa-test=1',wait_until='domcontentloaded')
     pwa.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
     pwa.evaluate("async()=>{await fetch('./assets/logo.svg');}")
-    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-745')).match('./assets/logo.svg'))",timeout=15000)
-    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-745')")
+    cache_version=json.loads((Path(__file__).resolve().parents[1]/"package.json").read_text())["version"].replace(".","")
+    pwa.wait_for_function("async v=>!!(await (await caches.open('garagem44k-art-'+v)).match('./assets/logo.svg'))",arg=cache_version,timeout=15000)
+    assert pwa.evaluate("async v=> (await caches.keys()).includes('garagem44k-static-'+v)",cache_version)
     browser.close()
