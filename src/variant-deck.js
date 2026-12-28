@@ -57,7 +57,7 @@ export function mountVariantDeck(root) {
     select(e.key==="Home"?0:e.key==="End"?count-1:active+(e.key==="ArrowRight"?1:-1));
   });
   stage.addEventListener("pointerdown",e=>{
-    if(count<2||!e.isPrimary||e.button!==0||e.target.closest("button,a,input,select,textarea,[data-inline-key],.deck-back-scroll"))return;
+    if(count<2||e.pointerType==="touch"||!e.isPrimary||e.button!==0||e.target.closest("button,a,input,select,textarea,[data-inline-key],.deck-back-scroll"))return;
     if(!e.target.closest('[data-deck-position="active"] [data-deck-front]'))return;
     gesture={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dragging:false};
   });
@@ -89,5 +89,42 @@ export function mountVariantDeck(root) {
   stage.addEventListener("pointerup",e=>end(e));
   stage.addEventListener("pointercancel",e=>end(e,true));
   stage.addEventListener("lostpointercapture",e=>end(e,true));
+
+  // Native touch events are independent of pointer capture. On touch screens
+  // Chrome may coalesce pointer moves and cancel them for native gestures.
+  let touch=null;
+  stage.addEventListener("touchstart",e=>{
+    if(count<2||e.touches.length!==1||e.target.closest("button,a,input,select,textarea,[data-inline-key],.deck-back-scroll")||!e.target.closest('[data-deck-position="active"] [data-deck-front]'))return;
+    const t=e.touches[0];touch={id:t.identifier,x:t.clientX,y:t.clientY,dx:0,dragging:false};
+  },{passive:true});
+  stage.addEventListener("touchmove",e=>{
+    if(!touch)return;
+    const t=[...e.touches].find(t=>t.identifier===touch.id);
+    if(!t||e.touches.length!==1){touch=null;stage.classList.remove("is-dragging");stage.style.removeProperty("--deck-drag");return;}
+    const dx=t.clientX-touch.x,dy=t.clientY-touch.y;
+    if(!touch.dragging){
+      if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){touch=null;return;}
+      if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy))return;
+      touch.dragging=true;stage.classList.add("is-dragging");
+    }
+    touch.dx=dx;
+    stage.style.setProperty("--deck-drag",Math.max(-110,Math.min(110,dx))+"px");
+    if(e.cancelable)e.preventDefault();
+  },{passive:false});
+  const finishTouch=(e,cancel=false)=>{
+    if(!touch)return;
+    const t=[...e.changedTouches].find(t=>t.identifier===touch.id);
+    if(!t&&!cancel)return;
+    const g=touch;touch=null;
+    stage.classList.remove("is-dragging");stage.style.removeProperty("--deck-drag");
+    const dx=t?t.clientX-g.x:g.dx,dy=t?t.clientY-g.y:0;
+    if(g.dragging||Math.abs(dx)>=38&&Math.abs(dx)>Math.abs(dy)){
+      suppressUntil=performance.now()+250;
+      if(e.cancelable)e.preventDefault();
+      if(!cancel&&Math.abs(dx)>=38&&Math.abs(dx)>Math.abs(dy))select(active+(dx<0?1:-1));
+    }
+  };
+  stage.addEventListener("touchend",e=>finishTouch(e),{passive:false});
+  stage.addEventListener("touchcancel",e=>finishTouch(e,true),{passive:false});
   stage.addEventListener("dragstart",e=>e.preventDefault());
 }

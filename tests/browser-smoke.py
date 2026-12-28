@@ -136,6 +136,7 @@ with sync_playwright() as p:
           # Gesto sobre a carta real, desktop e celular.
           box=active.locator('.deck-art').bounding_box()
           x=round(box['x']+box['width']*.68);y=round(box['y']+box['height']*.48)
+          assert page.evaluate('(p)=>!!document.elementFromPoint(p[0],p[1])?.closest("[data-deck-position=active] [data-deck-front]")',[x,y]),(w,x,y)
           if w==1440:
             page.mouse.move(x,y);page.mouse.down();page.mouse.move(x-105,y,steps=8);page.mouse.up()
           else:
@@ -143,8 +144,10 @@ with sync_playwright() as p:
             cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
             for distance in range(12,109,12):
               cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x-distance,'y':y}]})
+              page.wait_for_timeout(17)
             cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
             cdp.detach()
+          page.wait_for_function("document.querySelector('[data-deck-position=active]')?.dataset.deckId==='color73-v1'",timeout=4000)
           assert active.get_attribute('data-deck-id')=='color73-v1',(w,active.get_attribute('data-deck-id'))
           assert active.locator('[data-action=choose-color]').get_attribute('data-id')=='color73-v1'
           page.wait_for_timeout(350)

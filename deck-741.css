@@ -114,3 +114,7 @@
 /* Inactive card contents are inert; this overlay makes the exposed edge a safe target. */
 #modal-root .deck-side-hit{position:absolute;inset:0;z-index:8;width:100%;height:100%;border:0;background:transparent;padding:0;cursor:pointer}
 #modal-root .deck-card[data-deck-position=active] .deck-side-hit,#modal-root .deck-card[data-deck-position=far] .deck-side-hit{display:none}
+
+/* The front is a gesture surface; the technical back retains native vertical scrolling. */
+.deck-front{touch-action:none;-webkit-user-select:none}
+.deck-front button{touch-action:manipulation}
