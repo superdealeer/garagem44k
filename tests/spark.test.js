@@ -461,3 +461,22 @@ test("7.4.3: campanha de lançamento pode usar o editor completo sem modificar d
  const result=await a.admin({operation:"editLaunchCampaign",advanced:"true",id:c.id,title:"Desafio completo",start:c.announceAt,end:c.releaseAt,metric:"sales",goal:0,scope:"",stages:[{metric:"purchases",scope:"model:v1",goal:1,hours:24,reward:{pistons:10}}],carId:c.id,carQuantity:1,disabled:"false"});
  assert(result.launchCampaigns[c.id].advanced);assert.equal(result.launchCampaigns[c.id].stages[0].scope,"model:v1");assert.equal(c.releaseAt,result.launchCampaigns[c.id].end);
 });
+
+test("7.4.4: configuração CarPass e entregas cumulativas persistem atomicamente em duas sessões",async()=>{
+ const f=fake(),a=f.client("a"),b=f.client("b"),second=f.client("b");await a.command("init");await b.command("init");f.data.set("roles/a",{role:"admin",banned:false});
+ const {cars}=await import("../src/catalog.js"),{eligibleSalesRewards744}=await import("../src/sales-goal744.js"),c=eligibleSalesRewards744(cars)[0];assert(c);
+ await a.admin({operation:"salesGoal744",base:50,rewardModelId:c.id});await assert.rejects(b.admin({operation:"salesGoal744",base:1}),/restrito/);
+ const doc=f.data.get("players/b");Object.assign(doc.state,{tutorialComplete:true,sales:100,pass:false});f.data.set("players/b",doc);
+ await b.command("sync");assert.equal(b.state.salesGoal744.completed,2);assert.equal(b.state.salesGoal744.lastTarget,"100");
+ const count=s=>s.inventory.filter(u=>u.modelId===c.id).length+inTransit(s).filter(v=>v.unit.modelId===c.id).length;
+ assert.equal(count(b.state),2);await second.command("sync");assert.equal(count(second.state),2);assert.equal(second.state.salesGoal744.completed,2);
+});
+test("7.4.4: Le Mans salvo como agendado, tem fim calculado e não concede recompensas antes do início",async()=>{
+ const f=fake(),a=f.client("a"),b=f.client("b");await a.command("init");await b.command("init");f.data.set("roles/a",{role:"admin",banned:false});
+ const {LEMANS_DEFAULT}=await import("../src/lemans743.js"),now=Date.now(),start=now+86400000;
+ const input={...LEMANS_DEFAULT,operation:"editBuiltInEvent",id:"template-lemans",scheduleMode744:"scheduled",scheduledStart744:start,durationHours:168,disabled:"false"};
+ const r=await a.admin(input);const e=r.eventRewardOverrides["template-lemans"];assert.equal(e.scheduledStart744,start);assert.equal(e.scheduledEnd744,start+7*86400000);
+ const doc=f.data.get("players/b");Object.assign(doc.state,{club:true,clubWelcome:true,lemans743Migrated:true,lemansUntil:now+7*86400000});f.data.set("players/b",doc);
+ await b.command("sync");const events=E.eventList(b.state);assert.equal(events.filter(e=>e.sourceId744==="template-lemans"||e.templateId==="lemans").length,1);assert(!b.state.adminEventProgress?.["scheduled744-template-lemans"]);
+ await a.admin({...input,scheduleMode744:"draft"});await b.command("sync");assert(!E.eventList(b.state).some(e=>e.sourceId744==="template-lemans"||e.templateId==="lemans"));
+});

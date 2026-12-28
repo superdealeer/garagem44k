@@ -35,7 +35,12 @@ const metrics=e=>[...new Set([goalKey(e),...(e.stages||[]).flatMap(t=>targets(t)
 const baseValue=(s,k,read,now)=>snapshotGoal(k)?0:amount(s,k,read,now);
 export function adminProgress(s,e,now,read){
  s.adminEventProgress??={};let p=s.adminEventProgress[e.id];
- if(!p&&e.start<=now&&now<e.end)p=s.adminEventProgress[e.id]={base:{},best:{},stages:[],finished:false};
+ if(e.sourceId744&&p&&p.schedule744!==String(e.start)){
+  const prior=p.stageProgress||{},stageProgress={};
+  for(const id of Object.keys(prior))if(prior[id].claims?.length||p.stages?.includes(id))stageProgress[id]={base:{},best:{},claims:[...(prior[id].claims||[])]};
+  p=s.adminEventProgress[e.id]={base:{},best:{},stages:[...(p.stages||[])],stageProgress,finished:!!p.finished,schedule744:String(e.start)};
+ }
+ if(!p&&e.start<=now&&now<e.end)p=s.adminEventProgress[e.id]={base:{},best:{},stages:[],finished:false,...(e.sourceId744?{schedule744:String(e.start)}:{})};
  if(!p||e.start>now||now>=e.end)return p;
  p.base??={};p.best??={};p.stages??=[];p.stageProgress??={};
  for(const k of metrics(e))if(p.base[k]===undefined)p.base[k]=!snapshotGoal(k)&&k===goalKey(e)&&!e.scope&&s.eventBaselines?.[e.id]!=null?s.eventBaselines[e.id]:baseValue(s,k,read,now);

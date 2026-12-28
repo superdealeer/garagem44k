@@ -72,8 +72,8 @@ service cloud.firestore {
    allow read: if active();
    // Somente catálogo/eventos dependem de staff. Campos do relógio são
    // atualizados em transações por qualquer cliente conectado.
-   allow create: if id == 'current' && validWorld() && ((playing() && request.resource.data.keys().hasOnly(clockKeys())) || admin() || (staff() && !request.resource.data.keys().hasAny(["theme","mail","maintenance","system70","drawQueue70"])));
-   allow update: if id == 'current' && validWorld() && ((playing() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clockKeys())) || admin() || (playing() && staff() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["theme","mail","maintenance","system70","drawQueue70"])));
+   allow create: if id == 'current' && validWorld() && ((playing() && request.resource.data.keys().hasOnly(clockKeys())) || admin() || (staff() && !request.resource.data.keys().hasAny(["theme","mail","maintenance","system70","drawQueue70","salesGoal744"])));
+   allow update: if id == 'current' && validWorld() && ((playing() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clockKeys())) || admin() || (playing() && staff() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["theme","mail","maintenance","system70","drawQueue70","salesGoal744"])));
    allow delete: if false;
   }
   match /clubs70/{id} {

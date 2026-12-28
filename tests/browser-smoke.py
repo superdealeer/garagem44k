@@ -62,7 +62,7 @@ with sync_playwright() as p:
       for screen in ['sales','chat','market','stock','auctions','store','rank','events','club','rewards','profile','favorites','admin','progression','garage','bank','collection','pilot','salvage','investigation','exhibitions','empirestaff','magnate','updates','expansion70','contracts71','barn71','barnlots71']:
         result=page.evaluate('''async page => {
           const v=await import('./src/views.js'), b=await import('./src/beta-ui.js'), e=await import('./src/engine.js'), em=await import('./src/empire-ui.js');
-          const s=e.newGame('Concessionária teste');s.tutorialComplete=true;
+          const s=e.newGame('Concessionária teste');s.tutorialComplete=true;const q=await import('./src/quota743.js');q.setQuotaUsed743(s,'physical:sale',14,Date.now());q.setQuotaUsed743(s,'physical:purchase',13,Date.now());
           const unit=s.inventory[0];s.proposals.unshift({id:'fixture-pref',name:'Eduardo Guimarães',style:'flexível',type:'sell',modelId:unit.modelId,desiredModelId:unit.modelId,exactBonus:8,unitId:unit.id,target:50000,floor:40000,ceiling:65000,condition:unit.condition,defaultRisk:5});
           s.uiRole='admin';s.vipUntil=Date.now()+86400000;s.vip=true;const u={uid:'fixture',email:'fixture@example.test'};
           const expansion=await import('./src/expansion70-ui.js');
@@ -89,6 +89,13 @@ with sync_playwright() as p:
           page.evaluate("""async()=>{const b=await import('./src/beta-ui.js'),e=await import('./src/engine.js');document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><section class="modal"><header><h2>Teste de evento</h2></header><div class="modal-body">'+b.eventEditor742('template','template-lemans',e.newGame(),{})+'</div></section></div>';window.serialize743=()=>b.serializeEvent742(document.querySelector('.event-editor742'));}""")
           editor=page.locator('.event-editor742')
           assert editor.locator('[data-event-stage]').count()==7
+          assert editor.locator('[name=scheduleMode744]').input_value()=='scheduled'
+          editor.locator('[name=scheduledStart744]').fill('2027-01-02T10:00')
+          editor.locator('[name=durationHours]').fill('168')
+          assert '09/01/2027' in editor.locator('[data-schedule-end744]').inner_text()
+          editor.locator('[name=scheduleMode744]').select_option('draft')
+          assert not editor.locator('[name=scheduledStart744]').is_visible()
+          editor.locator('[name=scheduleMode744]').select_option('scheduled')
           first=editor.locator('[data-event-stage]').first
           first.locator('summary').first.click()
           assert first.locator('[name=stage_0_scopeType]').input_value()=='brand'
@@ -117,6 +124,12 @@ with sync_playwright() as p:
           assert buyer.locator('input[name=models]').count()==0
           page.evaluate("document.querySelector('#modal-root').innerHTML=''")
         if screen=='sales':
+          quota=page.locator('.quota744')
+          assert quota.is_visible()
+          sizes=quota.evaluate('''el=>{const [a,b]=el.querySelectorAll('.quota-item744');const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return {same:Math.abs(x.top-y.top)<2,side:x.right<=y.left+1,color:getComputedStyle(a.querySelector('strong')).color,overflow:el.scrollWidth-el.clientWidth}}''')
+          assert sizes['same'] and sizes['side'] and sizes['overflow']<=2 and sizes['color']=='rgb(255, 255, 255)',(w,sizes)
+          assert quota.locator('[data-countdown-format=short]').count()==2
+          assert page.locator('.sales-goal744 .goal744-reward').is_visible()
           assert page.locator('[data-preferred-model]').is_visible()
           assert page.locator('.preference-art [data-model-image]').is_visible()
           assert page.get_by_role('button',name='Encontrar modelo',exact=False).is_visible()
@@ -215,6 +228,18 @@ with sync_playwright() as p:
           if os.environ.get('DECK_SCREENSHOTS'):
             page.wait_for_timeout(400)
             page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'camaro-{w}.png'))
+          page.evaluate("""async()=>{const {variantInfo}=await import('./src/vehicle-cards.js'),{getItem}=await import('./src/catalog.js'),{newGame}=await import('./src/engine.js'),{mountVariantDeck}=await import('./src/variant-deck.js');const s=newGame();s.tutorialComplete=true;const u=s.inventory[0];u.staffProtected=true;const root=document.querySelector('#modal-root');root.innerHTML='<div class="modal-backdrop"><section class="modal"><header><h2>Showroom estoque</h2></header><div class="modal-body">'+variantInfo(getItem(u.modelId),s,"stock",u)+'</div></section></div>';mountVariantDeck(root);}""")
+          actions=page.locator('[data-showroom-unit]')
+          assert actions.locator('[data-action=protect-unit]').inner_text().startswith('🔓')
+          assert actions.locator('[data-action=advertise]').is_visible()
+          assert actions.locator('[data-action=real-auction]').is_visible()
+          assert actions.locator('[data-action=showroom-display744]').is_visible()
+          actions.locator('[data-action=showroom-display744]').scroll_into_view_if_needed()
+          assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+2'),(w,'showroom actions')
+
+          if os.environ.get('DECK_SCREENSHOTS'):
+            page.wait_for_timeout(400)
+            page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'stock-showroom-{w}.png'))
           page.evaluate("document.querySelector('#modal-root').innerHTML=''")
       result=page.evaluate('''async()=>{const e=await import('./src/engine.js'),u=await import('./src/deal-ui.js');const s=e.newGame('Fixture'); const v=s.inventory[0];s.proposals.unshift({id:'fixture-modal',name:'Cliente preferido',type:'sell',style:'flexível',modelId:v.modelId,desiredModelId:v.modelId,exactBonus:8,unitId:v.id,condition:v.condition,target:50000,floor:40000,ceiling:65000});const c=e.acceptProposal(s,'fixture-modal');document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><section class="modal deal-modal"><header><h2>Cliente preferido</h2></header><div class="modal-body">'+u.negotiationDesk(s,c)+'</div></section></div>';return document.querySelector('.deal-desk').scrollWidth-document.querySelector('.deal-desk').clientWidth;}''')
       assert result<=2,(w,result)
@@ -239,6 +264,6 @@ with sync_playwright() as p:
     pwa.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/')+'?pwa-test=1',wait_until='domcontentloaded')
     pwa.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
     pwa.evaluate("async()=>{await fetch('./assets/logo.svg');}")
-    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-743')).match('./assets/logo.svg'))",timeout=15000)
-    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-743')")
+    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-744')).match('./assets/logo.svg'))",timeout=15000)
+    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-744')")
     browser.close()

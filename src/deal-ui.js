@@ -1,3 +1,4 @@
+import {salesGoalView744} from "./sales-goal744.js";
 import {brandArt} from "./brand-art.js";
 import {financeConfig} from "./final-2026.js";
 import {careerLevel} from "./progression.js";
@@ -53,8 +54,7 @@ export function salesDesk(s,above="") {
   } else body=empty("Sem propostas","Atualize a fila para encontrar clientes.",btn("Buscar clientes","refresh-proposals","","primary"));
   const warranties=(s.empire?.warranties||[]).filter(w=>w.status==="return"||w.status==="repair").map(w=>'<article class="panel warranty-client"><h3>Garantia estendida · Cliente com problemas</h3><p>'+esc(w.client||"Cliente")+" · "+esc(getItem(w.modelId)?.model||"Veículo")+'</p>'+(w.status==="return"?'<form class="empire-form" data-empire-op="warrantyRepair"><input type="hidden" name="id" value="'+esc(w.id)+'"><label>Veículo de empréstimo<select name="loan" required>'+s.inventory.filter(u=>!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.staffProtected).map(u=>'<option value="'+esc(u.id)+'">'+esc(getItem(u.modelId)?.model)+' · '+u.condition+'%</option>').join("")+'</select></label><button class="btn primary" type="submit">Pagar conserto e mão de obra · '+BRL(w.value)+'</button></form>':'<p>Em reparo · <span data-countdown="'+w.due+'"></span></p>')+'</article>').join("");
   return head("Central de vendas","",btn("Novas propostas","refresh-proposals","","outline"))+
-    '<div class="sales-stage">'+above+warranties+(s.tutorialComplete?'<details class="panel quick-disclosure" data-quick-disclosure="sales-launch"><summary>Campanhas e próximas estreias <span>⌄</span></summary>'+launchBanner(s)+'</details>':'')+'<section class="sales-goal"><div><div class="goal-label"><b>Meta de 50 vendas</b><span>'+num(Math.min(s.sales,50))+' / 50</span></div>'+progress(s.sales,50)+'</div>'+
-    ""+'</section>'+
+    '<div class="sales-stage">'+above+warranties+(s.tutorialComplete?'<details class="panel quick-disclosure" data-quick-disclosure="sales-launch"><summary>Campanhas e próximas estreias <span>⌄</span></summary>'+launchBanner(s)+'</details>':'')+salesGoalPanel744(s)+
     '<div class="sales-queue"><span>'+s.proposals.length+' propostas na fila</span><button class="text-button" data-action="nav" data-page="chat">Conversas abertas ('+s.chat.filter(c=>c.status==="open").length+')</button></div>'+
     body+'<div class="sales-kpis"><div><small>Patrimônio</small><b>'+compact(worth(s))+'</b></div><div><small>Lucro acumulado</small><b>'+compact(s.profit)+'</b></div><div><small>Estoque</small><b>'+s.inventory.length+' / '+s.capacity+'</b></div></div></div>';
 }
@@ -98,4 +98,9 @@ export function chatDealSummary(s,c) {
   const m=negotiationMetrics(s,c,c.offer,false,offerTrade(c));
   if(!s.tutorialComplete&&s.tutorial===2) return '<aside class="negotiate deal-tutorial">'+negotiationDesk(s,c,{inline:true})+'</aside>';
   return '<aside class="negotiate deal-chat-summary"><div class="eyebrow">NEGOCIAÇÃO</div><h2>Oferta atual</h2><strong class="chat-deal-price">'+compact(c.offer)+'</strong><div class="chat-deal-stats"><div><small>Chance estimada</small><b>'+m.probability+'%</b></div><div><small>'+m.label+'</small><b class="'+(m.margin>=0?"positive":"negative")+'">'+compact(m.margin)+'</b></div></div>'+btn("Negociar preço","deal-open",'data-id="'+esc(c.id)+'"',"primary")+btn("Encerrar conversa","close-chat",'data-id="'+esc(c.id)+'"',"ghost")+'</aside>';
+}
+
+function salesGoalPanel744(s){
+ const v=salesGoalView744(s,cars),fmt=n=>n.toLocaleString("pt-BR"),reward=v.reward;
+ return '<section class="sales-goal sales-goal744"><div class="goal744-header"><div><small>🏆 META DE VENDAS · NÍVEL '+(v.completed+1)+'</small><h3>'+fmt(v.next)+' vendas</h3></div><b>'+fmt(v.done)+' / '+fmt(v.next)+'</b></div><div class="progress" role="progressbar" aria-label="Progresso da meta" aria-valuenow="'+v.percent+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+v.percent+'%"></i></div><div class="goal744-reward">'+(reward?'<div class="goal744-art">'+compactImg(reward)+'</div>':'')+'<div><small>Próxima recompensa · 1 veículo CarPass</small><b>'+esc(reward?reward.brand+" "+reward.model:"Aguardando modelo disponível")+'</b><small>'+ (v.completed?v.completed+" metas concluídas · ":"")+'A próxima meta dobra automaticamente.</small></div></div>'+(s.uiRole==="admin"?btn("Editar meta e prêmio","sales-goal-admin744","","outline small"):"")+'</section>';
 }

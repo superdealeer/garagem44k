@@ -1,11 +1,12 @@
 // Shared filtered pickers for all vehicle reward/delivery forms and buyer strategy.
+import {eligibleSalesRewards744} from "./sales-goal744.js";
 import {cars,collectibles,getItem} from "./catalog.js";
 import {eventOnly} from "./admin-events.js";
 import {scopeValues} from "./event-goals743.js";
 import {vehicleGroups} from "./vehicle-groups.js";
 import {esc} from "./ui.js";
 const label=c=>c.brand+" "+c.model+(c.year?" · "+c.year:"")+(c.color?" · "+c.color:"");
-const kinds=kind=>kind==="collectible"?collectibles:kind==="fragment"?cars.filter(c=>c.category==="Fragmentos"):kind==="eventCar"?[...cars].sort((a,b)=>Number(eventOnly(b))-Number(eventOnly(a))):kind==="buyer"||kind==="ordinary"?cars.filter(c=>!eventOnly(c)):cars;
+const kinds=kind=>kind==="salesGoal744"?eligibleSalesRewards744(cars):kind==="collectible"?collectibles:kind==="fragment"?cars.filter(c=>c.category==="Fragmentos"):kind==="eventCar"?[...cars].sort((a,b)=>Number(eventOnly(b))-Number(eventOnly(a))):kind==="buyer"||kind==="ordinary"?cars.filter(c=>!eventOnly(c)):cars;
 export function vehicleSelect743(name,kind,selected="",blank="Nenhum",extra=""){
  const c=selected&&getItem(selected);
  return '<select '+(name?'name="'+esc(name)+'" ':"")+'data-catalog-kind="'+esc(kind)+'" '+extra+'><option value="">'+esc(blank)+'</option>'+(c?'<option selected value="'+esc(c.id)+'">'+esc(label(c))+'</option>':"")+'</select>';

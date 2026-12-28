@@ -1,3 +1,4 @@
+import {updateSchedulePreview744} from "./event-schedule744.js";
 import {mountVariantDeck} from "./variant-deck.js";
 import {buyerShared74} from "./buyer74.js";
 import {family74,paintOptions74,paintFee74,variantReason74} from "./variants74.js";
@@ -25,7 +26,7 @@ import {eventOnly} from "./admin-events.js";
 import {stageRow} from "./beta-ui.js";
 import {installApp,initPWA} from "./pwa.js";
 import {tuningCost} from "./garage-evolution.js";
-import {empirePage,empirePages,marketTicker,bulkPanel} from "./empire-ui.js";
+import {empirePage,empirePages,marketTicker,bulkPanel,shortQuota744,refreshQuotaPanel744} from "./empire-ui.js";
 import {financeQuote} from "./empire.js";
 import {mobileListSize,readFilters,disclosure} from "./list-ui.js";
 import {captureDisclosures,restoreDisclosures,observeCardArt,revealActiveTabs} from "./mobile-ui.js";
@@ -231,7 +232,7 @@ function startWatch(){
   if(kind==="error"){console.warn("Firebase:",data);return;}
   if(kind==="role"){if(data.banned){storage.logout();s=null;stage="landing";closeModal();render();notify("Conta suspensa.",true);return;}storage.role=data.role||null;if(s)s.uiRole=storage.role;}
   else if(kind==="state"){if(data&&!serverBusy){if(s&&revision(data)>0&&revision(data)===revision(s))return;s=storage.state||data;s.uiRole=storage.role;}}
-  else if(kind==="world"){storage.world=data;if(s){s.adminEvents=data.events||[];s.launchCampaigns=data.launchCampaigns||{};s.eventRewardOverrides=data.eventRewardOverrides||{};}applyCatalog(Date.now(),data.catalog||{},true);}
+  else if(kind==="world"){storage.world=data;if(s){s.salesGoalSettings744=data.salesGoal744||{};s.adminEvents=data.events||[];s.launchCampaigns=data.launchCampaigns||{};s.eventRewardOverrides=data.eventRewardOverrides||{};}applyCatalog(Date.now(),data.catalog||{},true);}
   else shared[kind]=data;
   if(["role","world"].includes(kind)){
    if(storage.blocked()){if(stage!=="maintenance"){stage="maintenance";closeModal();closePanel();render();}return;}
@@ -267,7 +268,7 @@ function requestSync(){
 }
 window.addEventListener("online",()=>{nextSyncAttempt=0;syncFailures=0;requestSync();});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){scheduleWatchRender();if(Date.now()-lastSync>60000)requestSync();}});
-async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const actor=storage.user.uid,session=storage.session;const r=await storage.admin(a);if(storage.user?.uid!==actor||storage.session!==session)return;if(a.operation==="list")admin.players=r.players;else if(a.operation==="audit")admin.audit=r.audit;else if(a.operation==="inspect"){if(r.targetUid===a.uid)admin={...admin,target:a.uid,state:r.inspectedState,role:r.role,banned:r.banned};}else{if(r.state&&r.stateUid===actor)s=storage.state;if(admin.target&&a.uid){try{const inspected=admin.target,x=await storage.admin({operation:"inspect",uid:inspected});if(storage.user?.uid===actor&&storage.session===session&&admin.target===inspected&&x.targetUid===inspected)Object.assign(admin,{state:x.inspectedState,role:x.role,banned:x.banned});}catch(e){console.warn("Conta:",e.message);}}if(storage.user?.uid!==actor||storage.session!==session)return;if(r.launchCampaigns){storage.world={...storage.world,launchCampaigns:r.launchCampaigns};s.launchCampaigns=r.launchCampaigns;}if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(r.announcements)storage.world={...storage.world,announcements:r.announcements};if(r.events){storage.world={...storage.world,events:r.events};s.adminEvents=r.events;}if(r.eventRewardOverrides){storage.world={...storage.world,eventRewardOverrides:r.eventRewardOverrides};s.eventRewardOverrides=r.eventRewardOverrides;}if(["catalog","createVehicle","vehicleConfig","vehicleFull","createSegment","editSegment","deleteSegment","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editBuiltInEvent","editLaunchCampaign","editMissionReward","eventToggle74","endEvent","startEvent","archiveEvent"].includes(a.operation)){nextSyncAttempt=0;requestSync();}notify(r.maintenance&&r.publicStatus===false?"Estado salvo. Publique as regras do Firestore para atualizar também a tela pública.":r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
+async function runAdmin(a){if(!storage.user||!B.privileged(storage.role))throw Error("Acesso restrito.");const actor=storage.user.uid,session=storage.session;const r=await storage.admin(a);if(storage.user?.uid!==actor||storage.session!==session)return;if(a.operation==="list")admin.players=r.players;else if(a.operation==="audit")admin.audit=r.audit;else if(a.operation==="inspect"){if(r.targetUid===a.uid)admin={...admin,target:a.uid,state:r.inspectedState,role:r.role,banned:r.banned};}else{if(r.state&&r.stateUid===actor)s=storage.state;if(admin.target&&a.uid){try{const inspected=admin.target,x=await storage.admin({operation:"inspect",uid:inspected});if(storage.user?.uid===actor&&storage.session===session&&admin.target===inspected&&x.targetUid===inspected)Object.assign(admin,{state:x.inspectedState,role:x.role,banned:x.banned});}catch(e){console.warn("Conta:",e.message);}}if(storage.user?.uid!==actor||storage.session!==session)return;if(r.salesGoal744){storage.world={...storage.world,salesGoal744:r.salesGoal744};s.salesGoalSettings744=r.salesGoal744;nextSyncAttempt=0;requestSync();}if(r.launchCampaigns){storage.world={...storage.world,launchCampaigns:r.launchCampaigns};s.launchCampaigns=r.launchCampaigns;}if(r.catalog){storage.world={...storage.world,catalog:r.catalog};applyCatalog(Date.now(),r.catalog);}if(r.announcements)storage.world={...storage.world,announcements:r.announcements};if(r.events){storage.world={...storage.world,events:r.events};s.adminEvents=r.events;}if(r.eventRewardOverrides){storage.world={...storage.world,eventRewardOverrides:r.eventRewardOverrides};s.eventRewardOverrides=r.eventRewardOverrides;}if(["catalog","createVehicle","vehicleConfig","vehicleFull","createSegment","editSegment","deleteSegment","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editBuiltInEvent","editLaunchCampaign","editMissionReward","eventToggle74","endEvent","startEvent","archiveEvent"].includes(a.operation)){nextSyncAttempt=0;requestSync();}notify(r.maintenance&&r.publicStatus===false?"Estado salvo. Publique as regras do Firestore para atualizar também a tela pública.":r.winner?"Sorteio concluído: "+r.winner:"Operação administrativa concluída.");}if(s)s.uiRole=storage.role;render();}
 async function runExchange(a){
  if(!storage.user)throw Error("Entre para negociar com jogadores.");
  const uid=storage.user.uid,key=accountKey("exchange",a),opened=modalRoot.firstChild;
@@ -526,6 +527,7 @@ function showModal(title, body, kind = "", data = null) {
     '</h2>'+(kind==='negotiation'?'<div class="deal-header-actions">'+paymentTag:'')+'<button class="close" data-action="modal-close" aria-label="Fechar">×</button>'+(kind==='negotiation'?'</div>':'')+'</header><div class="modal-body">' +
     body +
     "</div></section></div>";
+  modalRoot.querySelectorAll(".event-editor742").forEach(updateSchedulePreview744);
   mountVariantDeck(modalRoot);
   updateFavoriteMarkers(modalRoot);
   observeCardArt(app,panelRoot,modalRoot);
@@ -715,7 +717,8 @@ function action(name,d={}){
  if(name==="install-app"){installApp(notify);return;}
  if(name==="admin-add-stage"||name==="admin-remove-stage")return;
 
- if(name==="protect-unit"){serverCommand("empire",{op:"protectUnit",id:d.id}).then(()=>{closeModal();render();}).catch(e=>notify(e.message,true));return;}
+ if(name==="sales-goal-admin744"){if(storage.role==="admin")showModal("Meta de vendas · CarPass",B.salesGoalForm744(storage.world.salesGoal744));return;}
+ if(name==="protect-unit"||name==="showroom-display744"){const opened=modalRoot.firstChild,unit=s.inventory.find(u=>u.id===d.id),showroom=modalRoot.querySelector("[data-showroom-unit]"),idx=modalRoot.querySelector('[data-deck-position="active"]')?.dataset.deckIndex||"0",scroll=modalRoot.querySelector(".modal-body")?.scrollTop||0;if(!unit)return;const op=name==="protect-unit"?"protectUnit":"display";serverCommand("empire",{op,id:d.id,...(op==="protectUnit"?{protected:!unit.staffProtected}:{})}).then(()=>{render();if(showroom&&modalRoot.firstChild===opened){const u=s.inventory.find(x=>x.id===d.id);if(!u)return closeModal();const c=getItem(u.modelId);showModal("Showroom · "+c.model,variantInfo(c,s,"stock",u),"versions74");modalRoot.querySelector('[data-deck-select="'+idx+'"]')?.click();const body=modalRoot.querySelector(".modal-body");if(body)body.scrollTop=scroll;}else if(modalRoot.firstChild===opened&&opened)closeModal();}).catch(e=>notify(e.message,true));return;}
  if(name==="mail-all"){serverCommand("mailAll",{}).then(r=>{render();notify(r.claimed+" presentes resgatados. "+r.read+" mensagens lidas.");}).catch(e=>notify(e.message,true));return;}
  if(name==="club70-refresh"){loadClubs70();return;}
  if(name==="club70-action"){if(d.op==="clubLeave70"&&!window.confirm("Sair do clube?"))return;runExchange({operation:d.op,id:d.id}).then(loadClubs70).catch(e=>notify(e.message,true));return;}
@@ -744,7 +747,7 @@ function action(name,d={}){
  window.open(B.whatsappURL.split("?")[0]+"?text="+encodeURIComponent(p.id==="club"?"Quero adquirir o pacote Super Concessionária":"Olá, gostaria de comprar "+p.name+" no Garagem44k"),"_blank","noopener,noreferrer");return;
 }
 if(name==="test-pack"){if(storage.role!=="admin")throw Error("Acesso restrito.");confirm("Entrega de teste","<p>Entrega administrativa sem custo.</p>","execute-pack",'data-id="'+esc(d.id)+'"');return;}
-if(name==="variant-detail"){const c=getItem(d.id);if(!c||variantHidden(c)&&storage.role!=="admin")return;showModal("Showroom · "+c.model,variantInfo(c,s,d.unit?"stock":"browse",s.inventory.find(u=>u.id===d.unit)),"versions74");return;}
+if(name==="variant-detail"){const u=d.unit?s.inventory.find(u=>u.id===d.unit):null,c=getItem(u?.modelId||d.id);if(d.unit&&!u||!c||!u&&variantHidden(c)&&storage.role!=="admin")return;showModal("Showroom · "+c.model,variantInfo(c,s,u?"stock":"browse",u),"versions74");return;}
 if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove();
  const x=shared.broadcasts.find(v=>v.id===d.id);if(!x)throw Error("Mensagem indisponível.");
  if(x.virtual){const r=s.rivals.find(r=>r.id===x.rivalId||r.name===x.name||r.name.replace(" · "," ")===x.name.replace(" · "," ")||r.owner===x.name);
@@ -1436,7 +1439,7 @@ document.addEventListener("click", (e) => {
     switch(flip.dataset.flipControl) {
       case "open": {
         const c=getItem(card.dataset.modelId),key=card.dataset.vehicleKey||"";
-        if(s?.tutorialComplete&&c&&family74(c,s.uiRole==="admin").length>1&&/^(market|stock):/.test(key)&&!e.target.closest(".vehicle-info")){action("variant-detail",{id:c.id,unit:key.startsWith("stock:")?key.slice(6):undefined});break;}
+        if(s?.tutorialComplete&&c&&(key.startsWith("stock:")||family74(c,s.uiRole==="admin").length>1)&&/^(market|stock):/.test(key)&&!e.target.closest(".vehicle-info")){action("variant-detail",{id:c.id,unit:key.startsWith("stock:")?key.slice(6):undefined});break;}
         setFlipped(card,true,true);break;
       }
       case "close":
@@ -1660,10 +1663,11 @@ let lastMarketBucket=-1;
 setInterval(()=>{
  if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&!modalRoot.firstChild&&Date.now()-lastVisibilityCheck>=5000){lastVisibilityCheck=Date.now();if(Math.floor(Date.now()/(page==="auctions"?10000:60000))!==lastMarketBucket){lastMarketBucket=Math.floor(Date.now()/(page==="auctions"?10000:60000));applyCatalog(Date.now(),storage.world.catalog||{},true);}const sign=(s?.empire?.salvage||[]).map(v=>v.id+":"+(v.phaseAt<=Date.now())).join("|")+":"+Math.floor(Date.now()/(page==="auctions"?10000:60000))+":"+contractCycle(Date.now())+":"+barnSlot(Date.now())+":"+lotSlot(Date.now())+":"+(Date.now()%LOT_WINDOW>=LOT_WINDOW-LOT_DURATION)+":"+Object.values(s?.barn71?.searches||{}).map(x=>[x.ready<=Date.now(),x.expires<=Date.now()]).join("|")+":"+cars.filter(c=>marketListed(c)).map(c=>c.id).join("|")+":"+unreadMail(storage.world,s)+":"+(storage.world.mail||[]).filter(m=>m.start<=Date.now()&&Date.now()<m.end).map(m=>m.id).join("|");if(visibilitySignature&&sign!==visibilitySignature)scheduleWatchRender();visibilitySignature=sign;}
  if(document.hidden)return;
- const now=Date.now();document.querySelectorAll("[data-countdown]").forEach(x=>{if(x.closest("details:not([open])")||x.closest("[inert]"))return;const value=clock(Number(x.dataset.countdown)-now);if(x.textContent!==value)x.textContent=value;});
+ const now=Date.now();document.querySelectorAll("[data-countdown]").forEach(x=>{const closed=x.closest("details:not([open])");if(closed&&!x.closest("summary")||x.closest("[inert]"))return;const value=x.dataset.countdownFormat==="short"?shortQuota744(Number(x.dataset.countdown)-now):clock(Number(x.dataset.countdown)-now);if(x.textContent!==value)x.textContent=value;});
+ if(storage.user&&stage==="game"&&s)refreshQuotaPanel744(app,s,now);
  if(watchDirty&&allowWatchRender())scheduleWatchRender();
  if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!backgroundOperation&&!swipeActive&&!pointerHeld&&!interacting()&&now>=nextSyncAttempt){
-  const due=s?.career72?.contests?.some(x=>x.end<=now)||Object.values(s?.career72?.research||{}).some(x=>x.active&&x.active<=now)||barnDue(s,now)||reservationsDirty||s?.empire?.salvage?.some(v=>v.phase===5&&v.phaseAt<=now&&v.phaseAt>lastSync)||now-lastSync>60000||transportDue(s||{},now)||s?.inventory?.some(u=>u.service&&u.service.end<=now&&u.service.end>lastSync)||(storage.world.announcements||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||(storage.world.events||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||cars.some(c=>(c.dynamic||c.season73)&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=now))||s?.researchActive&&s.researchActive.end<=now||s?.marchGrants?.length<8&&now>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&now-lastSync>60000;
+  const due=Object.values(s?.quotaRefill743||{}).some(t=>t>lastSync&&t<=now)||Object.values(storage.world.eventRewardOverrides||{}).some(a=>a.scheduleMode744==="scheduled"&&[a.scheduledStart744,a.scheduledEnd744].some(t=>t>lastSync&&t<=now))||s?.career72?.contests?.some(x=>x.end<=now)||Object.values(s?.career72?.research||{}).some(x=>x.active&&x.active<=now)||barnDue(s,now)||reservationsDirty||s?.empire?.salvage?.some(v=>v.phase===5&&v.phaseAt<=now&&v.phaseAt>lastSync)||now-lastSync>60000||transportDue(s||{},now)||s?.inventory?.some(u=>u.service&&u.service.end<=now&&u.service.end>lastSync)||(storage.world.announcements||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||(storage.world.events||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||cars.some(c=>(c.dynamic||c.season73)&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=now))||s?.researchActive&&s.researchActive.end<=now||s?.marchGrants?.length<8&&now>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&now-lastSync>60000;
   if(due)requestSync();
  }
 
@@ -1751,3 +1755,6 @@ document.addEventListener("touchmove",e=>{
 },{capture:true,passive:false});
 document.addEventListener("touchcancel",()=>{const g=navGesture;if(g?.axis==="x")navFinish(g.lastX,g.lastY);else navGesture=null;},{capture:true,passive:true});
 document.addEventListener("touchend",e=>{if(navGesture&&e.changedTouches.length){const t=e.changedTouches[0];navFinish(t.clientX,t.clientY);}},{capture:true,passive:true});
+
+document.addEventListener("input",e=>{const f=e.target.closest?.(".event-editor742");if(f)updateSchedulePreview744(f);});
+document.addEventListener("change",e=>{const f=e.target.closest?.(".event-editor742");if(f)updateSchedulePreview744(f);});
