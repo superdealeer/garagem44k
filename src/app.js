@@ -430,13 +430,13 @@ function highlightGuide(){
  const target=app.querySelector('.nav-item[data-page="'+t[2]+'"]');if(target){target.classList.add("tutorial-nav-highlight");target.scrollIntoView({block:"nearest",behavior:"smooth"});}
 }
 let campaignEntry750="";
-function campaignOnEntry750(){if(!storage.user||!s?.tutorialComplete||stage!=="game"||s.branchId750||campaignEntry750===storage.user.uid||modalRoot.firstChild||floating)return;campaignEntry750=storage.user.uid;const body=launchBanner(s);if(body)showModal("Campanhas e próximas estreias",'<div class="entry-campaign750">'+body+'<button class="btn outline" data-action="modal-close">Continuar jogando</button></div>',"campaign750");}
+function campaignOnEntry750(){if(!storage.user||!s?.tutorialComplete||stage!=="game"||s.branchId750||campaignEntry750===storage.user.uid||modalRoot.firstChild||floating)return;campaignEntry750=storage.user.uid;try{const key="44k-campaign-entry:"+campaignEntry750;if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,"1");}catch{}const body=launchBanner(s);if(body)showModal("Campanhas e próximas estreias",'<div class="entry-campaign750">'+body+'<button class="btn outline" data-action="modal-close">Continuar jogando</button></div>',"campaign750");}
 function render(background=false) {
   const scrollPositions=preserveScroll(app),oldSidebar=app.querySelector(".sidebar"),oldScreen=app.querySelector(".workspace")?.dataset.screen,menuOpen=app.querySelector(".app-shell")?.classList.contains("menu-open");
   if(swipeActive){pendingCardRefresh=true;return;}
   if (stage==="maintenance"||storage.blocked()){maintenancePage();return;}
   if (stage === "landing") {
-    if(!storage.user)campaignEntry750="";closePanel();applyTheme(app,{});
+    if(!storage.user){if(campaignEntry750)try{sessionStorage.removeItem("44k-campaign-entry:"+campaignEntry750);}catch{}campaignEntry750="";}closePanel();applyTheme(app,{});
     app.innerHTML = V.landing(storage.publicPlayerCount);
     return;
   }

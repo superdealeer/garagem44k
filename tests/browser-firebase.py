@@ -74,6 +74,7 @@ try:
         }""")
         a.reload(wait_until='domcontentloaded')
         a.locator('main.content').wait_for(timeout=60000)
+        assert not a.get_by_role('dialog',name='Campanhas e próximas estreias').count(), 'Campanhas reapareceram no mesmo login após reload'
         a.locator('[data-action=nav][data-page=sales]').first.click()
         a.locator('[data-preferred-model]').wait_for(timeout=15000)
         a.evaluate("async()=>{const {storage}=await import('./src/storage.js');await storage.queue}")
