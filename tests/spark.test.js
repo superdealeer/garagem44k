@@ -438,3 +438,26 @@ test("admin edita evento ativo, conserva etapas entregues, edita template e camp
  await assert.rejects(b.admin({operation:"editBuiltInEvent",id:"template-sales",title:"Não autorizado",metric:"sales",goal:1}),/restrito/);
  const {cars}=await import("../src/catalog.js"),c=cars.find(c=>c.season73&&c.releaseAt>now&&c.announceAt);if(c){const result=await a.admin({operation:"editLaunchCampaign",id:c.id,title:"Campanha personalizada",scope:"all","goal-buy":7,disabled:"false"});assert.equal(result.launchCampaigns[c.id].goals.buy,7);}
 });
+
+test("7.4.3: edição global de Le Mans persiste sete etapas e filtros; jogador recebe prêmio único",async()=>{
+ const f=fake(),a=f.client("a"),b=f.client("b");await a.command("init");await b.command("init");f.data.set("roles/a",{role:"admin",banned:false});
+ const {LEMANS_DEFAULT,LEMANS_IDS}=await import("../src/lemans743.js");
+ const now=Date.now(),stages=LEMANS_DEFAULT.stages.map(t=>({...t,hours:24}));stages[0]={...stages[0],metric:"purchases",scope:"model:v1",goal:1,conditions:[]};
+ const result=await a.admin({operation:"editBuiltInEvent",id:"template-lemans",title:"Semana Le Mans",description:"Sete protótipos",metric:"sales",goal:0,durationHours:168,stages,disabled:"false"});
+ assert.equal(result.eventRewardOverrides["template-lemans"].stages.length,7);
+ assert.equal(result.eventRewardOverrides["template-lemans"].stages[0].scope,"model:v1");
+ const doc=f.data.get("players/b");Object.assign(doc.state,{club:true,clubWelcome:true,lemans743Migrated:true,lemansUntil:now+7*86400000,cash:1e8,capacity:100});f.data.set("players/b",doc);
+ await b.command("sync");await b.command("buy",{id:"v1"});
+ const id="lemans-"+doc.state.lemansUntil,p=b.state.adminEventProgress[id];assert(p.stages.includes(stages[0].id));assert(b.state.exclusiveEventAwards743[LEMANS_IDS[0]]);
+ const count=s=>[...s.inventory,...(s.transportTrips||[]).flatMap(t=>t.cargo.map(x=>x.unit)),...(s.transportQueue||[]).map(x=>x.unit||x)].filter(u=>u.modelId===LEMANS_IDS[0]).length;
+ const first=count(b.state);assert(first>=1);await b.command("sync");assert.equal(count(b.state),first);
+ await assert.rejects(a.admin({operation:"editBuiltInEvent",id:"template-lemans",title:"Inválido",metric:"sales",goal:0,durationHours:24,stages,disabled:"false"}),/duração/);
+ await assert.rejects(b.admin({operation:"editBuiltInEvent",id:"template-lemans",title:"Sem permissão",metric:"sales",goal:1,stages:[],durationHours:24}),/restrito/);
+});
+test("7.4.3: campanha de lançamento pode usar o editor completo sem modificar data de estreia",async()=>{
+ const f=fake(),a=f.client("a");await a.command("init");f.data.set("roles/a",{role:"admin",banned:false});
+ const {cars}=await import("../src/catalog.js"),c=cars.find(c=>c.season73&&!c.lemans743&&c.releaseAt>Date.now()+86400000&&c.announceAt);
+ if(!c)return;
+ const result=await a.admin({operation:"editLaunchCampaign",advanced:"true",id:c.id,title:"Desafio completo",start:c.announceAt,end:c.releaseAt,metric:"sales",goal:0,scope:"",stages:[{metric:"purchases",scope:"model:v1",goal:1,hours:24,reward:{pistons:10}}],carId:c.id,carQuantity:1,disabled:"false"});
+ assert(result.launchCampaigns[c.id].advanced);assert.equal(result.launchCampaigns[c.id].stages[0].scope,"model:v1");assert.equal(c.releaseAt,result.launchCampaigns[c.id].end);
+});

@@ -10,10 +10,10 @@ import {houseSchedule,houseStanding,restrictedAuction} from "./house73.js";
 export const BUY_CHANNELS74=["supplier","marketplace","auction","salvage"];
 export function buyerConfig74(s,a){
  if(!(s.staff||[]).includes("buyer74"))throw Error("Contrate o especialista em aquisições.");
- const models=[...new Set(String(a.models||"").split(",").filter(id=>cars.some(c=>c.id===id)))].slice(0,30);
+ const models=[...new Set(String(a.models||"").split(",").filter(id=>cars.some(c=>c.id===id&&!eventOnly(c))))].slice(0,30);
  const channels=[...new Set(String(a.channels||"").split(",").filter(x=>BUY_CHANNELS74.includes(x)))];
  const margin=Number(a.margin);if(!Number.isInteger(margin)||margin<0||margin>1500)throw Error("Margem entre 0% e 1500%.");
- if(!models.length||!channels.length)throw Error("Escolha pelo menos um modelo e um canal.");
+ if(a.enabled==="true"&&(!models.length||!channels.length))throw Error("Escolha pelo menos um modelo e um canal.");
  s.buyer74={...s.buyer74,models,channels,margin,enabled:a.enabled==="true",nextAt:0};return true;
 }
 export function buyerCan74(s,c,channel,total,now=Date.now()){

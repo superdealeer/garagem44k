@@ -224,7 +224,7 @@ function listStart(scope=currentList()){
 function closeListFilters(scope){const panel=app.querySelector('[data-filter-scope="'+scope+'"]');if(panel)panel.open=false;}
 mobileLists.addEventListener?.("change",()=>{if(stage==="game"&&s&&!modalRoot.firstChild){marketPage=auctionPage=sharedAuctionPage=1;render();}});
 
-const editingNewModel=()=>!!document.querySelector(".create-model-form[data-dirty],.announcement-form[data-dirty],.visual-edit-form[data-dirty],.studio-category-form[data-dirty],.admin-form[data-dirty]");
+const editingNewModel=()=>!!document.querySelector(".create-model-form[data-dirty],.announcement-form[data-dirty],.visual-edit-form[data-dirty],.studio-category-form[data-dirty],.admin-form[data-dirty],[data-buyer74][data-dirty]");
 function acceptServer(r){if(!r?.state||storage.user&&r.state.ownerUid&&r.state.ownerUid!==storage.user.uid)return;lastSync=Math.max(lastSync,r.now||Date.now());s=storage.state||r.state;s.uiRole=storage.role;applyCatalog(Date.now(),storage.world?.catalog||r.world?.catalog||{},true);}
 function startWatch(){
  storage.watch((kind,data)=>{

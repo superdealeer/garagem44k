@@ -1,3 +1,4 @@
+import {setQuotaUsed743} from "./quota743.js";
 import {buyerConfig74} from "./buyer74.js";
 import {repaint74} from "./variants74.js";
 import {editState73} from "./balance73.js";
@@ -80,7 +81,7 @@ export function adminEdit(s,args,role){
  if(args.operation.startsWith("admin")&&role!=="admin")throw Error("Somente administrador.");
  switch(args.operation){
   case "adminScalar73":return editState73(s,args.path,args.value);
-  case "adminQuota":{const channel=String(args.channel),type=String(args.type);if(!["physical","marketplace","auction","finance"].includes(channel)||!["sale","purchase"].includes(type)||channel==="finance"&&type!=="sale")throw Error("Canal inválido.");const used=amount(args.used),limit=amount(args.limit);if(limit>100000||used>100000)throw Error("Limites fora da faixa.");s.adminQuotaLimits??={};s.adminQuotaLimits[channel+":"+type]=limit;if(channel==="physical")s[type==="sale"?"quotaSales":"quotaPurchases"]=used;else if(channel==="finance")s.financeCount=used;else {s.channelQuota??={};s.channelQuota[channel+":"+type]=used;}return;}
+  case "adminQuota":{const channel=String(args.channel),type=String(args.type);if(!["physical","marketplace","auction","finance"].includes(channel)||!["sale","purchase"].includes(type)||channel==="finance"&&type!=="sale")throw Error("Canal inválido.");const used=amount(args.used),limit=amount(args.limit);if(limit>100000||used>100000)throw Error("Limites fora da faixa.");s.adminQuotaLimits??={};s.adminQuotaLimits[channel+":"+type]=limit;setQuotaUsed743(s,channel+":"+type,used);return;}
   case "adminUnit":{const u=s.inventory.find(u=>u.id===args.unit);if(!u)throw Error("Unidade indisponível.");const condition=amount(args.condition),cleanliness=amount(args.cleanliness);if(condition>100||cleanliness>100)throw Error("Percentual inválido.");Object.assign(u,{condition,cleanliness,cost:amount(args.cost)});if(args.protected==="yes"||args.protected==="no")u.staffProtected=args.protected==="yes";return;}
   case "adminBills":{s.bills=amount(args.bills);s.empire??={};for(const k of ["marketingDue","salaryDue","debt","taxDue","collectionTaxDue"])s.empire[k]=amount(args[k]);return;}
   case "adminVip":{const tier=amount(args.tier),days=amount(args.days);if(tier<1||tier>3||days>3650)throw Error("VIP inválido.");const now=Date.now();s.vipHistory??=[];if(s.vipHistory.length)s.vipHistory.at(-1).end=Math.min(now,s.vipHistory.at(-1).end);s.vipLevel=tier;s.vipStartedAt=now;s.vipUntil=days?now+days*86400000:0;s.vip=!!days;if(days)s.vipHistory.push({start:now,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);if(days)E.grantPassCars(s);return;}

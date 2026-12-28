@@ -51,7 +51,7 @@ const priceBase=c=>Math.max(1,Number(c.normalPrice||c.editableBasePrice||c.baseP
 const key=v=>String(v||"").trim().toLocaleLowerCase("pt-BR");
 const obtainable=(c,at)=>c&&(!c.releaseAt||c.releaseAt<=at)&&c.marketSchedule?.mode!=="hidden"&&!variantLocked(c)&&!["VIP","CarPass","Fragmentos","Leilão","Supercoleção",EVENT_CHANNEL].includes(c.category);
 export const campaignConfig=(s,c)=>s.launchCampaigns?.[c.id]||{};
-export const campaignVisible=(s,c,now=Date.now())=>((launchVisible(c,now)||c.season73&&!eventOnly(c)&&!variantLocked(c)&&now>=c.announceAt))&&!campaignConfig(s,c).disabled&&now>=(campaignConfig(s,c).start||c.announceAt);
+export const campaignVisible=(s,c,now=Date.now())=>!c.lemans743&&!campaignConfig(s,c).advanced&&((launchVisible(c,now)||c.season73&&!eventOnly(c)&&!variantLocked(c)&&now>=c.announceAt))&&!campaignConfig(s,c).disabled&&now>=(campaignConfig(s,c).start||c.announceAt);
 export const campaignActive=(s,c,now=Date.now())=>campaignVisible(s,c,now)&&now<Math.min(c.releaseAt,campaignConfig(s,c).end||c.releaseAt);
 const money=n=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0}).format(n);
 const taskDefs=[["buy","purchases",2],["sell","sales",2],["one-profit","bestProfit",3],["total-profit","totalProfit",3]];

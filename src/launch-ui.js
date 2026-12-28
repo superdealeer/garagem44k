@@ -39,7 +39,7 @@ export function launchBanner(s,now=Date.now()){
  return '<section class="panel launch-banner" data-event-id="launch:'+esc(active[0].id)+'"><div class="split"><div><span class="eyebrow orange">PRÓXIMAS ESTREIAS</span><h2>'+esc(campaignConfig(s,active[0]).title||active[0].brand+" "+active[0].model+(active[0].color?" · "+active[0].color:""))+'</h2><p>Conquiste peças e receba um exemplar no lançamento.</p><strong class="launch-clock" data-countdown="'+active[0].releaseAt+'">'+clock(active[0].releaseAt-now)+'</strong></div><div class="launch-banner-image">'+(campaignConfig(s,active[0]).image?'<img class="event-custom-image" src="'+esc(campaignConfig(s,active[0]).image)+'" alt="">':img(active[0]))+'</div></div><div class="split"><b>'+launchStatus(s,active[0],now,cars).parts+' / 10 peças'+(active.length>1?" · +"+(active.length-1)+" estreias":"")+'</b>'+btn("Ver campanhas","nav",'data-page="events"',"primary")+'</div></section>';
 }
 export function launchEvents(s,now=Date.now()){
- const list=cars.filter(c=>(campaignVisible(s,c,now)||s.uiRole==="admin"&&launchVisible(c,now))&&(campaignActive(s,c,now)||s.launchEvents?.[c.id]||s.uiRole==="admin")).sort((a,b)=>a.releaseAt-b.releaseAt);
+ const list=cars.filter(c=>!c.lemans743&&!s.launchCampaigns?.[c.id]?.advanced&&(campaignVisible(s,c,now)||s.uiRole==="admin"&&launchVisible(c,now))&&(campaignActive(s,c,now)||s.launchEvents?.[c.id]||s.uiRole==="admin")).sort((a,b)=>a.releaseAt-b.releaseAt);
  if(!list.length)return "";
  return '<h2 class="section-title">Campanhas de lançamento</h2><div class="feature-grid">'+list.map(c=>{
   const r=launchStatus(s,c,now,cars),cfg=campaignConfig(s,c),label=c.brand+" "+c.model+(c.color?" · "+c.color:""),fmt=(t,n)=>t.financial?compact(n):String(n);

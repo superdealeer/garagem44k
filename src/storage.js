@@ -1,3 +1,5 @@
+import {normalizeScope,validateStageScopes} from "./event-goals743.js";
+import {LEMANS_DEFAULT,LEMANS_IDS} from "./lemans743.js";
 import {buyerCan74,buyerDone74,buyerLocal74} from "./buyer74.js";
 import {auctionQuote,requiresDelivery,deliveryQuote} from "./transport.js";
 import {normalizeBalance73} from "./balance73.js";
@@ -38,6 +40,7 @@ const ID=x=>{if(typeof x!=="string"||!x||x.length>128||x.includes("/"))throw Err
 const int=(x,max=1e12)=>{const n=Number(x);if(!Number.isSafeInteger(n)||n<0||n>max)throw Error("Valor inválido.");return n;};
 const eventRewardLookup=(id,kind)=>(kind==="car"?cars:kind==="fragment"?cars.filter(c=>c.category==="Fragmentos"):collectibles).some(c=>c.id===id);
 const rewardLookup=(id,kind)=>eventRewardLookup(id,kind)&&(kind!=="car"||!eventOnly(getItem(id)));
+const eventRegistry743=world=>{const r={...(world.eventExclusiveAwards||{})};for(const e of world.events||[])for(const award of [e,...(e.stages||[]).flatMap(t=>[t.reward,...(t.conditions||[]).map(c=>c.reward)])])if(award?.carId&&eventOnly(getItem(award.carId)))r[award.carId]??=e.id;for(const id of LEMANS_IDS)r[id]??="template-lemans";return r;};
 const canonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const notBanned=r=>{if(r?.banned)throw Error("Conta suspensa.");};
 function prepare(s,w,now){
@@ -253,21 +256,30 @@ class FirebaseStore {
     }
     if(op==="editLaunchCampaign"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
-     const id=ID(a.id),c=getItem(id),next=normalizeLaunchCampaign(a,c);next.image=themeImage(a.image);
+     const id=ID(a.id),c=getItem(id),prev=world.launchCampaigns?.[id]||{};let next,registry=eventRegistry743(world);
+     if(a.advanced==="true"){
+      if(!c||c.lemans743||!Number.isFinite(c.releaseAt))throw Error("Campanha de lançamento inválida.");
+      const start=int(a.start,9e12),end=int(a.end,9e12);if(start<c.announceAt-60000||end<=start||end>c.releaseAt)throw Error("A campanha deve ficar dentro da janela de anúncio e estreia.");
+      const metric=a.metric;if(!Object.hasOwn(EVENT_METRICS,metric)||!String(a.title||"").trim())throw Error("Título e objetivo obrigatórios.");
+      next={advanced:true,title:String(a.title).trim().slice(0,100),description:String(a.description||"").slice(0,500),image:themeImage(a.image),start,end,metric,goal:int(a.goal),scope:normalizeScope(metric,a.scope),disabled:a.disabled==="true",artModelId:a.artModelId?ID(a.artModelId):id,background:sceneId(a.background),...normalizeCampaignReward(a,eventRewardLookup),stages:validateStageScopes(normalizeStages(a.stages||[],eventRewardLookup,prev.stages||[],E.uid))};
+      if(!getItem(next.artModelId)||!next.goal&&!next.stages.length||next.stages.reduce((n,t)=>n+t.duration,0)>end-start)throw Error("Arte, meta ou duração de etapas inválida.");
+      registry=exclusiveRewardRegistry(registry,world.events||[],{...next,id:"launch-stages-"+id},getItem);
+     }else{if(prev.advanced)throw Error("A campanha já usa o editor completo; edite ou oculte nesse modo para preservar prêmios.");next=normalizeLaunchCampaign(a,c);next.image=themeImage(a.image);}
      const launchCampaigns={...(world.launchCampaigns||{}),[id]:next};
-     if(new TextEncoder().encode(JSON.stringify({...world,launchCampaigns})).length>760000)throw Error("Limite do documento compartilhado.");
-     tx.set(worldRef,{launchCampaigns},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,id,at:now,before:world.launchCampaigns?.[id]||null,after:next});return {ok:true,launchCampaigns};
+     if(new TextEncoder().encode(JSON.stringify({...world,launchCampaigns,eventExclusiveAwards:registry})).length>760000)throw Error("Limite do documento compartilhado.");
+     tx.set(worldRef,{launchCampaigns,eventExclusiveAwards:registry},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,id,at:now,before:world.launchCampaigns?.[id]||null,after:next});return {ok:true,launchCampaigns};
     }
     if(["editBuiltInReward","editBuiltInEvent","editMissionReward","eventToggle74"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
-     const key=op==="editMissionReward"?"missionRewards":"eventRewardOverrides",id=ID(a.id);
+     const key=op==="editMissionReward"?"missionRewards":"eventRewardOverrides",rawId=ID(a.id),id=rawId.startsWith("lemans-")?"template-lemans":rawId;
      if(op==="editMissionReward"&&!/^[fp][1-9][0-9]{0,3}$/.test(id)||op==="editMissionReward"&&Number(id.slice(1))>E.MAX_REWARD_LEVEL)throw Error("Missão inválida.");
      if(op!=="editMissionReward"&&!/^(novice-|career-|season-|period-|lemans-|template-)/.test(id))throw Error("Evento inválido.");
-     const old=world[key]?.[id]||{};
-     let details={};if(op==="editBuiltInEvent"){if(!Object.hasOwn(EVENT_METRICS,a.metric)||!String(a.title||"").trim())throw Error("Título e objetivo obrigatórios.");details={title:String(a.title).trim().slice(0,100),description:String(a.description||"").slice(0,500),metric:a.metric,goal:Math.max(1,int(a.goal)),image:themeImage(a.image),artModelId:a.artModelId?ID(a.artModelId):null,background:sceneId(a.background),disabled74:a.disabled==="true"};if(details.artModelId&&!getItem(details.artModelId))throw Error("Veículo inválido.");}
-     const entries={...(world[key]||{}),[id]:op==="eventToggle74"?{...old,disabled74:a.disabled==="true"}:{...old,...normalizeCampaignReward(a,rewardLookup),...details,edited74:true}};
-     if(new TextEncoder().encode(JSON.stringify({...world,[key]:entries})).length>760000)throw Error("Limite do documento compartilhado.");
-     tx.set(worldRef,{[key]:entries},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,id,at:now});return {ok:true,[key]:entries};
+     const old=world[key]?.[id]||(id==="template-lemans"?LEMANS_DEFAULT:{});
+     let details={};if(op==="editBuiltInEvent"){if(!Object.hasOwn(EVENT_METRICS,a.metric)||!String(a.title||"").trim())throw Error("Título e objetivo obrigatórios.");details={title:String(a.title).trim().slice(0,100),description:String(a.description||"").slice(0,500),metric:a.metric,scope:normalizeScope(a.metric,a.scope),goal:int(a.goal),durationHours:int(a.durationHours??old.durationHours??0,8760),stages:validateStageScopes(normalizeStages(a.stages??(old.stages||[]),eventRewardLookup,old.stages||[],E.uid)),image:themeImage(a.image),artModelId:a.artModelId?ID(a.artModelId):null,background:sceneId(a.background),disabled74:a.disabled==="true"};if(details.artModelId&&!getItem(details.artModelId))throw Error("Veículo inválido.");details.autoRewards=!!details.scope||details.stages.length>0||id==="template-lemans";if(!details.goal&&!details.stages.length)throw Error("Informe a meta principal ou adicione etapas.");if(details.durationHours&&details.stages.reduce((n,t)=>n+t.duration,0)>details.durationHours*3600000)throw Error("A duração das etapas ultrapassa o período do evento.");}
+     const entries={...(world[key]||{}),[id]:op==="eventToggle74"?{...old,disabled74:a.disabled==="true"}:{...old,...normalizeCampaignReward(a,op==="editBuiltInEvent"?eventRewardLookup:rewardLookup),...details,edited74:true}};
+     let registry=eventRegistry743(world);if(op==="editBuiltInEvent")registry=exclusiveRewardRegistry(registry,world.events||[],{...entries[id],id},getItem);
+     if(new TextEncoder().encode(JSON.stringify({...world,[key]:entries,eventExclusiveAwards:registry})).length>760000)throw Error("Limite do documento compartilhado.");
+     tx.set(worldRef,{[key]:entries,eventExclusiveAwards:registry},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,id,at:now});return {ok:true,[key]:entries};
     }
     if(["createSegment","editSegment","deleteSegment"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
@@ -363,7 +375,7 @@ class FirebaseStore {
     }else{
      let events=(world.events||[]).filter(e=>e.end>now-7*86400000);
      let e=events.find(e=>e.id===a.id);
-     let registry=world.eventExclusiveAwards||{};
+     let registry=eventRegistry743(world);
      if(op==="archiveEvent"){if(!e)throw Error("Evento inexistente.");e.archived=true;e.end=Math.min(now,e.end);}else if(op==="endEvent"){if(!e)throw Error("Evento inexistente.");if(e.autoRewards)e.end=Math.min(now,e.end);else events=events.filter(v=>v.id!==e.id);}
      else if(op==="startEvent"){if(!e||e.start<=now)throw Error("Somente eventos programados podem ser iniciados.");const duration=Math.max(60000,e.end-e.start);e.start=now;e.end=now+duration;}
      else if(op==="editEventReward"){if(!e)throw Error("Evento inexistente.");if(e.end<=now)throw Error("Evento encerrado.");Object.assign(e,normalizeCampaignReward(a,eventRewardLookup));registry=exclusiveRewardRegistry(registry,events,e,getItem);}
@@ -375,7 +387,8 @@ class FirebaseStore {
       const start=e&&e.start<=now?e.start:int(a.start,9e12),end=int(a.end,9e12);if(end<=start||end<=now)throw Error("Período inválido.");
       const artModelId=a.artModelId?ID(a.artModelId):null;if(artModelId&&!cars.some(c=>c.id===artModelId))throw Error("Veículo inválido.");
       const metric=a.metric||t?.metric||e?.metric||"sales";if(!Object.hasOwn(EVENT_METRICS,metric))throw Error("Objetivo inválido.");
-      const next={id:e?.id||"admin-"+E.uid(),title:String(a.title||e?.title||t?.title||"Evento").slice(0,100),description:String(a.description||"").slice(0,500),image:themeImage(a.image),metric,goal:Math.max(1,int(a.goal)),...normalizeCampaignReward(a,eventRewardLookup),artModelId,background:sceneId(a.background),start,end,autoRewards:e?!!e.autoRewards||Array.isArray(a.stages)&&a.stages.length>0:Array.isArray(a.stages),stages:normalizeStages(a.stages||[],eventRewardLookup,e?e.stages||[]:null,E.uid)};
+      const next={id:e?.id||"admin-"+E.uid(),title:String(a.title||e?.title||t?.title||"Evento").slice(0,100),description:String(a.description||"").slice(0,500),image:themeImage(a.image),metric,scope:normalizeScope(metric,a.scope),goal:int(a.goal),...normalizeCampaignReward(a,eventRewardLookup),artModelId,background:sceneId(a.background),start,end,autoRewards:!!a.scope||!!e?.autoRewards||Array.isArray(a.stages),stages:validateStageScopes(normalizeStages(a.stages||[],eventRewardLookup,e?e.stages||[]:null,E.uid))};
+      if(!next.goal&&!next.stages.length)throw Error("Informe a meta principal ou adicione etapas.");if(next.stages.reduce((n,t)=>n+t.duration,0)>end-start)throw Error("A duração das etapas ultrapassa o período do evento.");
       registry=exclusiveRewardRegistry(registry,events,next,getItem);
       if(e)events=events.map(v=>v.id===e.id?next:v);else{if(events.length>=60)throw Error("Limite de 60 eventos recentes ou programados.");events.push(next);}
      }

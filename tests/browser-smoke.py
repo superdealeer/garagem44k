@@ -84,6 +84,38 @@ with sync_playwright() as p:
             return [ratio(c.color,c.backgroundColor),ratio(lab.color,'rgb(255,255,255)')];
           }''')
           assert min(contrast)>=4.5,(w,contrast)
+        if screen=='admin' and w in (1440,390):
+          # Full seven-stage editor, lazy filtered vehicle picker, serialized scope.
+          page.evaluate("""async()=>{const b=await import('./src/beta-ui.js'),e=await import('./src/engine.js');document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><section class="modal"><header><h2>Teste de evento</h2></header><div class="modal-body">'+b.eventEditor742('template','template-lemans',e.newGame(),{})+'</div></section></div>';window.serialize743=()=>b.serializeEvent742(document.querySelector('.event-editor742'));}""")
+          editor=page.locator('.event-editor742')
+          assert editor.locator('[data-event-stage]').count()==7
+          first=editor.locator('[data-event-stage]').first
+          first.locator('summary').first.click()
+          assert first.locator('[name=stage_0_scopeType]').input_value()=='brand'
+          assert first.locator('[name=stage_0_scopeValue]').input_value()=='Peugeot'
+          first.locator('[name=stage_0_scopeType]').select_option('model')
+          search=first.locator('[data-goal-scope]').first.locator('.catalog-filter743 input')
+          search.fill('Chevette')
+          first.locator('[name=stage_0_scopeValue]').select_option('v132')
+          assert page.evaluate('window.serialize743().stages[0].scope')=='model:v132'
+          reward=first.locator('.campaign-reward-fields').last
+          if not reward.evaluate('(el)=>el.open'):reward.locator('summary').click()
+          car=reward.locator('select[name=stage_0_carId]')
+          picker=car.locator('..').locator('.catalog-filter743')
+          picker.locator('select').select_option('Le Mans')
+          picker.locator('input').fill('499P')
+          car.select_option('lemans743-499p')
+          assert page.evaluate('window.serialize743().stages[0].reward.carId')=='lemans743-499p'
+          assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+2'),(w,'event editor')
+          page.evaluate("""async()=>{const v=await import('./src/views.js'),e=await import('./src/engine.js');const s=e.newGame();s.staff.push('buyer74');s.tutorialComplete=true;const root=document.querySelector('#modal-root');root.innerHTML='<div class="modal-backdrop"><section class="modal"><header><h2>Teste comprador</h2></header><div class="modal-body">'+v.store(s,'staff',true)+'</div></section></div>';}""")
+          buyer=page.locator('[data-buyer74]')
+          buyer.locator('.catalog-filter743 input').fill('Chevette')
+          buyer.locator('[data-buyer-select]').select_option('v132')
+          buyer.locator('[data-buyer-add]').click()
+          assert buyer.locator('input[name=models]').input_value()=='v132'
+          buyer.locator('[data-buyer-remove]').click()
+          assert buyer.locator('input[name=models]').count()==0
+          page.evaluate("document.querySelector('#modal-root').innerHTML=''")
         if screen=='sales':
           assert page.locator('[data-preferred-model]').is_visible()
           assert page.locator('.preference-art [data-model-image]').is_visible()
@@ -207,6 +239,6 @@ with sync_playwright() as p:
     pwa.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/')+'?pwa-test=1',wait_until='domcontentloaded')
     pwa.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
     pwa.evaluate("async()=>{await fetch('./assets/logo.svg');}")
-    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-742')).match('./assets/logo.svg'))",timeout=15000)
-    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-742')")
+    pwa.wait_for_function("async()=>!!(await (await caches.open('garagem44k-art-743')).match('./assets/logo.svg'))",timeout=15000)
+    assert pwa.evaluate("async()=> (await caches.keys()).includes('garagem44k-static-743')")
     browser.close()
