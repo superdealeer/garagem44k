@@ -1,3 +1,4 @@
+import {blackHud757,dock757} from "./presentation/hud.js";
 import {bulkRows752,missingBulk752,sameBulkModel752,customerEstimate752,bulkEstimate752} from "./sales752.js";
 import {vehicleSelect743,buyerItem743} from "./vehicle-picker743.js";
 import {paintOptions74,paintFee74} from "./variants74.js";
@@ -97,7 +98,7 @@ export function onboarding(step) {
  const demo=step===0?'<div class="intro-demo swipe-demo"><span class="tag">CLIENTE · COMPRA</span><h2>Marina Duarte</h2>'+img(c)+'<p>Procura um esportivo · R$ 150 mil</p><div class="split"><b class="negative">← Dispensar</b><b class="positive">Atender →</b></div></div>':step===1?'<div class="intro-demo">'+[["Conservadora",90,3500],["Agressiva",42,29000]].map(([name,chance,profit])=>'<article class="demo-offer"><h3>'+name+'</h3><b>'+chance+'% de chance</b>'+progress(chance,100)+'<strong class="positive">+'+BRL(profit)+'</strong></article>').join("")+'</div>':'<div class="intro-demo">'+img(c)+'<div class="intro-systems"><b>🏆 Eventos</b><b>🏁 Exposições</b><b>🏦 Banco Central</b><b>📈 Bolsa</b></div></div>';
  return '<main class="intro intro-final"><header>'+btn("← Voltar","intro-back","","outline")+'<a class="brand"><span class="logo">44K</span> GARAGEM 44K</a><span>0'+(step+1)+' / 03</span></header><div class="intro-grid"><div><div class="eyebrow">'+x[0]+'</div><h1>'+x[1]+'</h1><p>'+x[2]+'</p><div class="steps">'+intro.map((_,i)=>'<i class="'+(i<=step?"active":"")+'"></i>').join("")+'</div>'+btn(step===2?"Abrir minha concessionária →":"Continuar →","intro-next","","primary large")+'</div>'+demo+'</div></main>';
 }
-export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) {
+export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0,edition=false) {
   const readyEvents=eventList(s).filter(e=>e.progress>=e.goal&&!s.eventClaims.includes(e.id)).length+cars.filter(c=>launchActive(c)&&!(s.launchEvents?.[c.id]?.parts>=10)).length;
   const claimed=new Set(s.claimed);let readyRewards=0;for(let i=1;i<=Math.min(MAX_REWARD_LEVEL,Math.floor(s.xp/100));i++)if(missionEligible(i,s))readyRewards+=Number(!claimed.has("f"+i))+Number(!!s.pass&&!claimed.has("p"+i));
   const newEvent=typeof sessionStorage!=="undefined"&&sessionStorage.getItem("44k-event-seen")!==eventWindow().id;
@@ -112,7 +113,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
     (user ? "Conta registrada" : "Sessão visitante") +
     '</small></span><span>›</span></button>';
   return (
-    '<div class="app-shell"><aside class="sidebar"><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button>'+account+'<div class="side-section">GERENCIAMENTO</div><nav>' +
+    '<div class="app-shell'+(edition?' black-shell757':'')+'"><aside class="sidebar"><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button>'+account+'<div class="side-section">GERENCIAMENTO</div><nav>' +
     [...(user?nav:nav.concat([["chat","◉","Marketplace"],["stock","🏎️","Garagem"],["staff","♟","Funcionários"],["bills","▧","Contas a pagar"],["rank","▥","Ranking"],["rewards","♜","Missões"]])).filter(n=>!["mail","transport"].includes(n[0])||user),...(privileged(role)?[["admin","⚙","Administração"]]:[])]
       .map(
         ([key, icon, label, extra], i) =>
@@ -137,20 +138,20 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
     num(s.score) +
     " pts</b>" +
     progress(s.score, divisions.find((d) => d.min > s.score)?.min || 15000) +
-    '</div>'+(role==='admin'?'<a class="studio-side-link" href="studio.html" target="_blank" rel="noopener">✦ Studio 44K ↗</a>':"")+'</div></aside><button type="button" class="menu-scrim" data-action="toggle-menu" aria-label="Fechar menu"></button><section class="workspace" data-screen="' + esc(page) + '"><header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu" aria-expanded="false"><span aria-hidden="true">☰</span>'+(notices?'<span class="mobile-menu-badge" aria-label="'+notices+' notificações">'+(notices>99?"99+":notices)+'</span>':"")+'</button><div class="top-brand"><span class="logo">44K</span> <b>GARAGEM 44K</b></div><div class="breadcrumb" hidden>Minha garagem <span>/</span> ' +
+    '</div>'+(role==='admin'?'<a class="studio-side-link" href="studio.html" target="_blank" rel="noopener">✦ Studio 44K ↗</a>':"")+'</div></aside><button type="button" class="menu-scrim" data-action="toggle-menu" aria-label="Fechar menu"></button><section class="workspace" data-screen="' + esc(page) + '">'+(edition?blackHud757(s,notices):'<header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu" aria-expanded="false"><span aria-hidden="true">☰</span>'+(notices?'<span class="mobile-menu-badge" aria-label="'+notices+' notificações">'+(notices>99?"99+":notices)+'</span>':"")+'</button><div class="top-brand"><span class="logo">44K</span> <b>GARAGEM 44K</b></div><div class="breadcrumb" hidden>Minha garagem <span>/</span> ' +
     '<span class="breadcrumb-label">'+esc(nav.find((n) => n[0] === page)?.[2]||({favorites:"Favoritos",admin:"Administração"}[page])||"")+'</span>' +
     '</div><div class="top-balances"><div><small>DINHEIRO</small><strong id="top-cash">' +
     compact(s.cash) +
     "</strong></div><div><small>PATRIMÔNIO ATUAL</small><strong>"+compact(worth(s))+"</strong></div><div><small>PISTÕES</small><strong>◉ " +
     num(s.pistons) +
-    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="balance-more" data-action="toggle-balances" aria-label="Mostrar mais saldos" aria-expanded="false">⌄</button>'+careerBadge(s)+'</header><main class="content">'+
+    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="balance-more" data-action="toggle-balances" aria-label="Mostrar mais saldos" aria-expanded="false">⌄</button>'+careerBadge(s)+'</header>')+(edition?'<div class="ticker757">'+marketTicker()+'</div>':'')+'<main class="content">'+
     body +
-    "</main></section>" +
+    "</main>"+(edition?dock757(page,role):"")+"</section>" +
     guide +
     "</div>"
   );
 }
-export function sales(s,extra="",options={}) { return salesDesk(s,s.tutorialComplete?marketTicker()+quotaPanel(s)+extra:"",options); }
+export function sales(s,extra="",options={}) { return salesDesk(s,s.tutorialComplete?(options.black757?"":marketTicker())+quotaPanel(s)+extra:"",options); }
 export function autoTeam752(s){return (s.club?'<div class="panel auto-team"><b>Equipe de vendedores automática</b>'+btn(s.autoSales?"Pausar equipe":"Ativar equipe","auto-sales",'data-enabled="'+(!s.autoSales)+'"',"outline")+'</div>':""); }
 export function chats(s, selected, tab = "messages",compactMode=false) {
   if (tab !== "messages") return socialBrowser(s, tab);

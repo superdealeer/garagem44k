@@ -444,7 +444,7 @@ function render(background=false) {
 
  // The academy guide is patched independently below, without forcing a full redraw.
  const entry=storage.user&&s?.tutorialComplete?storage.user.uid+"~"+(s.branchId750||""):"";
- if(entry!==salesEntry752){salesEntry752=entry;salesImmersive752=!!entry;showBulk752=true;}
+ if(entry!==salesEntry752||editionChanged){salesEntry752=entry;salesImmersive752=!!entry&&!edition;showBulk752=!edition;}
  const immersive=!!(entry&&page==="sales"&&stage==="game"&&salesImmersive752&&!floating&&!storage.blocked());
  document.body.classList.toggle("sales-immersive752",immersive);
   const previousSheet=app.querySelector(".sales-sheet752"),sheetScroll=previousSheet?.scrollTop||0;
@@ -473,7 +473,7 @@ function render(background=false) {
   if(demo755)s.tutorialComplete=true;
   try { body =
     page==="expansion70"?expansion70Page(s,clubs70,storage.user?.uid):page==="updates"?V.updatesPage(storage.world,s.branchId750?null:storage.role):(storage.user||demo755)&&page==="profile"?profileHub():(storage.user||demo755)&&page==="stock"?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"stock","sales-channel")+garageHub(listSize,stockSize):empirePages[page]?empirePage(s,page,others,storage.user):page === "sales"
-      ? (storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"sales","sales-channel"):"")+V.sales(s,storage.user?'<div class="broadcast-tools">'+btn("📣 Megafone","megaphone","","outline small")+'</div>':"",{immersive,showBulk:showBulk752,quick:storage.user?quickSales752():""})+(storage.user?contractBanner(s)+ordersPanel72(s)+customerPanel72(s)+expansion70Page(s,[],storage.user?.uid,"clients"):"")
+      ? (storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"sales","sales-channel"):"")+V.sales(s,storage.user?'<div class="broadcast-tools">'+btn("📣 Megafone","megaphone","","outline small")+'</div>':"",{immersive,black757:edition,showBulk:showBulk752,quick:storage.user?quickSales752():""})+(storage.user?contractBanner(s)+ordersPanel72(s)+customerPanel72(s)+expansion70Page(s,[],storage.user?.uid,"clients"):"")
       : page === "chat"
         ? ((storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"chat","sales-channel"):"")+V.chats(s,selectedChat,connectTab,mobileLists.matches)+(["real","browse"].includes(connectTab)&&storage.user?B.socialReal(s,shared,storage.user,others,connectTab):""))
         : (page === "market"||page==="stock")
@@ -501,8 +501,7 @@ function render(background=false) {
    const notices=announcementBanner(storage.world,page==="events",Date.now(),s);
    if(notices)body=(page==="events"?notices:disclosure("notices","Comunicados e presentes",notices,"Ver avisos"))+body;
   }
-  if(edition&&page!=="sales")body='<div class="telemetry-news756">'+marketTicker()+"</div>"+body;
-  const markup=V.shell(s,page,body,storage.mode,storage.user,guide(),s.branchId750?null:storage.role,unreadMail(storage.world,s));
+  const markup=V.shell(s,page,body,storage.mode,storage.user,guide(),s.branchId750?null:storage.role,unreadMail(storage.world,s),edition);
   const tmp=document.createElement("template");tmp.innerHTML=markup;
   // Reaproveita o menu real, sem redefinir sua rolagem nem reiniciar animações.
   const newSidebar=tmp.content.querySelector(".sidebar");
@@ -513,6 +512,7 @@ function render(background=false) {
   if(background&&oldSidebar&&newSidebar&&oldScreen===page){
    const oldWorkspace=app.querySelector(".workspace"),newWorkspace=tmp.content.querySelector(".workspace");
    patchDOM(oldWorkspace.querySelector(".topbar"),newWorkspace.querySelector(".topbar"));
+   for(const sel of [".ticker757",".dock757",".rail757"]){const a=oldWorkspace.querySelector(sel),b=newWorkspace.querySelector(sel);if(a&&b)patchDOM(a,b);}
    const oldContent=oldWorkspace.querySelector(".content"),newContent=newWorkspace.querySelector(".content");
    // Compare markup ignoring interactive countdown text; do not restart unchanged cards.
    if(oldContent&&newContent){patchDOM(oldContent,newContent);}
@@ -586,8 +586,8 @@ function refreshTuning745(id){
 }
 function refreshShell745(){
  // Update the visible shell without constructing the full market/garage behind a panel.
- const shell=document.createElement("template");shell.innerHTML=V.shell(s,page,"",storage.mode,storage.user,guide(),storage.role,unreadMail(storage.world,s));
- for(const sel of [".topbar .top-balances",".topbar .career-badge",".topbar .mobile-menu",".side-division"]){const old=app.querySelector(sel),next=shell.content.querySelector(sel);if(old&&next)patchDOM(old,next);}
+ const shell=document.createElement("template");shell.innerHTML=V.shell(s,page,"",storage.mode,storage.user,guide(),storage.role,unreadMail(storage.world,s),lastEdition756);
+ for(const sel of [".black-hud757",".topbar .top-balances",".topbar .career-badge",".topbar .mobile-menu",".side-division"]){const old=app.querySelector(sel),next=shell.content.querySelector(sel);if(old&&next)patchDOM(old,next);}
  for(const old of app.querySelectorAll(".sidebar .nav-item[data-page]")){
   const next=[...shell.content.querySelectorAll(".sidebar .nav-item[data-page]")].find(el=>el.dataset.page===old.dataset.page);if(!next)continue;
   for(const sel of [".count",".nav-unread",".notification-dot"]){const a=old.querySelector(sel),b=next.querySelector(sel);if(a&&b)patchDOM(a,b);else if(a)a.remove();else if(b)old.append(b.cloneNode(true));}
