@@ -1,3 +1,4 @@
+import {marketEconomy754} from "./economy754.js";
 import {modelRoot73} from "./color73.js";
 import {categoryEffect} from "./market-control.js";
 import {segmentsFor,transmissionOf,accelerationSeconds} from "./vehicle-traits.js";
@@ -70,7 +71,7 @@ export function marketPrice(c,now=Date.now(),base=c.basePrice??c.price){
   const variation=((hash((c.variantOf&&c.color?c.variantOf:c.id)+":"+marketBucket(now))%1601)-800)/10000;
   const news=marketNews(now),groups=vehicleGroups(c),rare=eventOnly(c)||groups.some(g=>/supercoleção|superesportiv|edição limitada|competição|le mans|carpass|vip/i.test(g));
   const macro=macroEvent72(now);const effect=(groups.includes(macro.group)?macro.delta:0)+(news.active&&groups.includes(news.group)?news.delta:0)+categoryEffect(groups);
-  const delta=rare?Math.max(0,Math.min(.30,variation+.12+effect)):variation+effect;
+  const delta=rare?Math.max(0,Math.min(.30,variation+.12+effect)):Math.max(-.35,Math.min(.35,variation+effect+marketEconomy754(c)));
   return Math.max(1,Math.round(base*(1+delta)));
 }
 export function sortVehicles(rows,sort="year-price",get=x=>x){

@@ -35,6 +35,7 @@ jobs:
           mkdir -p public
           cp index.html studio.html styles.css deck-741.css studio-editor.css manifest.webmanifest sw.js .nojekyll public/
           cp -r src assets public/
+          node scripts/catalog754.mjs export public/veiculos-completo.json
           node scripts/release-news.mjs
       - uses: actions/upload-pages-artifact@v5
         with:

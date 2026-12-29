@@ -233,7 +233,7 @@ export function proposal(s) {
   const n=s.proposalCounter=(s.proposalCounter||0)+1;
   const sell=n%10!==0;
   const accessible=regularCars.filter(c=>availableAt(c,s)&&(!s.tutorialComplete||!purchaseBlock(c,s)));
-  let pool=accessible.length?accessible:regularCars.filter(c=>c.season!==2&&c.season!==3&&auctionNPCAllowed(c));const focus=s.tutorialComplete&&n%4===0?SPECIALTIES72[s.career72?.focus]:null;if(focus&&pool.some(focus.match))pool=pool.filter(focus.match);
+  let pool=accessible.length?accessible:regularCars.filter(c=>c.season!==2&&c.season!==3&&auctionNPCAllowed(c));const focus=s.tutorialComplete&&(s.branchId750?n%3!==0:n%4===0)?SPECIALTIES72[s.career72?.focus]:null;if(focus&&pool.some(focus.match))pool=pool.filter(focus.match);
   const vehicle=sell&&stock.length&&n%3!==0?pick(stock.filter(u=>getItem(u.modelId)&&(!focus||focus.match(getItem(u.modelId))))):null;
   const missing=pool.filter(c=>!stock.some(u=>u.modelId===c.id));const car=vehicle?getItem(vehicle.modelId):pick(missing.length?missing:pool);
   let style=Math.random()*100<techBonus(s,"client")?pick(["flexível","premium","urgente","colecionador"]):pick(["econômico","flexível","colecionador","urgente","prudente","agressivo","premium"]);
@@ -591,9 +591,9 @@ export function buyPack(s,id){
  if(s.pistons<p.pistonCost)throw Error("Pistões insuficientes.");
  simPurchase(s,id);s.pistons-=p.pistonCost;
 }
-export function deliverGrant(s,car,source="Presente",now=Date.now()){
+export function deliverGrant(s,car,source="Presente",now=Date.now(),immediate=false){
  const u=unit(car.id,0);u.dossier72.origin=source;log72(u,"Aquisição: "+source,now);
- if(requiresDelivery(car)||car.season===3||["CarPass","VIP","Temporada Março"].includes(source))enqueueDelivery(s,u,car,{source,now,grant:true});
+ if(!immediate&&(requiresDelivery(car)||car.season===3||["CarPass","VIP","Temporada Março"].includes(source)))enqueueDelivery(s,u,car,{source,now,grant:true});
  else s.inventory.push(u);
  s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s));
  return u;
@@ -664,7 +664,7 @@ export function unlockVIP(s,level){activateVIP(s,level);}
 export function grantCampaignReward(s,r,eventReward=false){
  for(const k of ["cash","pistons","ipvaTokens","superTokens","megaphones","tuningParts"])s[k]=(s[k]||0)+(r[k]||0);
  if(r.fragments){if(r.fragmentModelId&&getItem(r.fragmentModelId)?.category==="Fragmentos")grantFragments(s,r.fragmentModelId,r.fragments);else s.fragments=(s.fragments||0)+r.fragments;}
- if(r.carId&&getItem(r.carId)&&(!eventOnly(getItem(r.carId))||eventReward)&&(!eventOnly(getItem(r.carId))||!s.exclusiveEventAwards743?.[r.carId])){if(eventOnly(getItem(r.carId)))(s.exclusiveEventAwards743??={})[r.carId]=true;for(let i=0;i<(r.carQuantity||1);i++)deliverGrant(s,getItem(r.carId),"Recompensa");s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s));}
+ if(r.carId&&getItem(r.carId)&&(!eventOnly(getItem(r.carId))||eventReward||r.adminOverride754)&&(!eventOnly(getItem(r.carId))||!s.exclusiveEventAwards743?.[r.carId]||r.adminOverride754)){if(eventOnly(getItem(r.carId)))(s.exclusiveEventAwards743??={})[r.carId]=true;for(let i=0;i<(r.carQuantity||1);i++)deliverGrant(s,getItem(r.carId),"Recompensa");s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s));}
  if(r.collectibleId&&getItem(r.collectibleId)){for(let i=0;i<(r.collectibleQuantity||1);i++)s.collection.push(unit(r.collectibleId,0));}
  if(r.xp)gain(s,r.xp);
 }
@@ -679,7 +679,7 @@ export function settleAdminEvents(s,now=Date.now()){
 export function claimEvent(s,id){
   updateEventBaselines(s); const e=eventList(s).find(x=>x.id===id);
   if(!e||e.disabled74||e.autoRewards||e.start>Date.now()||e.end<=Date.now()||e.progress<e.goal||s.eventClaims.includes(id))throw Error("Evento ainda não concluído ou já resgatado.");
-  s.eventClaims.push(id);rank64Add(s,"eventCount");rank64Add(s,"eventCars",e.carQuantity||0);rank64Add(s,"eventCash",e.cash||0);rank64Add(s,"eventXP",e.xp||0);rank64Add(s,"eventPistons",e.pistons||0);if(e.group==="Temporada"){const remaining=Math.max(1,e.end-Date.now());for(let i=0;i<4;i++){const due=Date.now()+Math.floor(remaining*i/4);localMail(s,e.title+" · "+(i+1)+"/4","Recompensa gradual de temporada",{...(i===3?Object.fromEntries(["xp","ipvaTokens","superTokens","megaphones","tuningParts","fragmentModelId","carId","carQuantity","collectibleId","collectibleQuantity"].filter(k=>e[k]!=null).map(k=>[k,e[k]])):{}),cash:Math.floor(e.cash/4)+(i===3?e.cash%4:0),pistons:Math.floor(e.pistons/4)+(i===3?e.pistons%4:0),fragments:i===3?e.fragments:0},due,id+"-"+i);}}else grantCampaignReward(s,e,e.id.startsWith("admin-"));
+  s.eventClaims.push(id);rank64Add(s,"eventCount");rank64Add(s,"eventCars",e.carQuantity||0);rank64Add(s,"eventCash",e.cash||0);rank64Add(s,"eventXP",e.xp||0);rank64Add(s,"eventPistons",e.pistons||0);if(e.group==="Temporada"){const remaining=Math.max(1,e.end-Date.now());for(let i=0;i<4;i++){const due=Date.now()+Math.floor(remaining*i/4);localMail(s,e.title+" · "+(i+1)+"/4","Recompensa gradual de temporada",{...(i===3?Object.fromEntries(["xp","ipvaTokens","superTokens","megaphones","tuningParts","fragmentModelId","carId","carQuantity","adminOverride754","collectibleId","collectibleQuantity"].filter(k=>e[k]!=null).map(k=>[k,e[k]])):{}),cash:Math.floor(e.cash/4)+(i===3?e.cash%4:0),pistons:Math.floor(e.pistons/4)+(i===3?e.pistons%4:0),fragments:i===3?e.fragments:0},due,id+"-"+i);}}else grantCampaignReward(s,e,e.id.startsWith("admin-"));
   gain(s,100);record(s,"Evento",e.cash,e.title);updateEventBaselines(s);
 }
 export function spawnAuction(s, delay = 0, exclusive = false, forcedCar = null, now = Date.now()) {

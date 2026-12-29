@@ -791,7 +791,7 @@ function action(name,d={}){
  if(name==="club70-refresh"){loadClubs70();return;}
  if(name==="club70-action"){if(d.op==="clubLeave70"&&!window.confirm("Sair do clube?"))return;runExchange({operation:d.op,id:d.id}).then(loadClubs70).catch(e=>notify(e.message,true));return;}
  if(name==="expansion70-action"){if(!storage.user)return authModal("register");serverCommand("expansion70",{op:d.op,id:d.id}).then(()=>render()).catch(e=>notify(e.message,true));return;}
- if(name==="career72-action"){const opened=modalRoot.firstChild;serverCommand("career72",{op:d.op,id:d.id,branch:d.branch||"",kit:d.kit||"",kind:d.kind||""}).then(()=>{if(d.op==="certificate")closeModal();if(d.op==="tuneCash"&&modalKind==="tuning74"&&modalRoot.firstChild===opened){refreshTuning745(d.id);return;}render(true);notify("Concluído!");}).catch(e=>notify(e.message,true));return;}
+ if(name==="career72-action"){const opened=modalRoot.firstChild;serverCommand("career72",{op:d.op,id:d.id,branch:d.branch||"",kit:d.kit||"",kind:d.kind||""}).then(()=>{if(d.op==="certificate"||d.op==="rarityCertificate754")closeModal();if(d.op==="tuneCash"&&modalKind==="tuning74"&&modalRoot.firstChild===opened){refreshTuning745(d.id);return;}render(true);notify("Concluído!");}).catch(e=>notify(e.message,true));return;}
  if(name==="house-bid73"){runExchange({operation:"houseBid73",id:d.id}).catch(e=>notify(e.message,true));return;}
  if(name==="lot73-create"){showModal("Leiloar uma coleção",lotCreate73(s));return;}
  if(name==="lot73-detail"){showModal("Leilão em lote",lotDetails73((shared.listings||[]).find(l=>l.id===d.id),storage.user));return;}

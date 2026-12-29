@@ -25,6 +25,10 @@ function setup(select){
  const filter=()=>{const selected=select.value,q=norm(search.value),g=category.value;const result=rows.filter(r=>(!g||groups(r.c).includes(g))&&(!q||norm(r.text+" "+r.value).includes(q)));const chosen=rows.find(r=>r.value===selected);if(chosen&&!result.some(r=>r.value===selected))result.unshift(chosen);select.replaceChildren(...other.map(o=>o.cloneNode(true)),...result.map(r=>{const o=r.option?r.option.cloneNode(true):new Option(r.text,r.value);o.disabled=r.disabled;return o;}));if(selected&&[...select.options].some(o=>o.value===selected))select.value=selected;count.textContent=result.length+" modelo(s)";};
  marked.set(select,{wrap,filter});search.addEventListener("input",filter);category.addEventListener("change",filter);select.addEventListener("focus",filter,{once:true});select.addEventListener("pointerdown",filter,{once:true});count.textContent=rows.length+" modelo(s) · filtre antes de selecionar";
  if(!kind)filter();
+ if(kind||select.closest(".admin-form,.event-editor742,.admin-account-group,[data-admin-operation]")){
+  const b=document.createElement("button");b.type="button";b.className="btn outline catalog-showroom754";b.textContent="◈ Abrir showroom";wrap.append(b);
+  b.addEventListener("click",async()=>{if(b.disabled)return;b.disabled=true;try{const form=select.closest("form");if(form)form.dataset.dirty="true";const {openAdminShowroom754}=await import("./admin-showroom754.js");if(select.isConnected)openAdminShowroom754(select,rows,groups);}finally{b.disabled=false;}});
+ }
 }
 function scan(root){if(root.nodeType!==1&&root.nodeType!==9)return;if(root.matches?.("select"))setup(root);root.querySelectorAll?.("select").forEach(setup);}
 function scopeChange(type){

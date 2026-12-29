@@ -1,3 +1,4 @@
+import {regionEconomy754} from "./economy754.js";
 import {modelRoot73} from "./color73.js";
 // Contratos por fabricante: progresso persistente, ofertas rotativas e preços de fornecedor.
 import {cars,getItem} from "./catalog.js";
@@ -13,7 +14,7 @@ export const contractEnds=now=>(contractCycle(now)+1)*CONTRACT_PERIOD+offset;
 const normal=c=>c&&!eventOnly(c)&&!variantLocked(c)&&!variantHidden(c)&&!["CarPass","VIP","Fragmentos","Leilão","Coleção","Supercoleção","Em breve"].includes(c.formerPass753?c.category:c.futureCategory||c.category);
 export const brandContract=(s,brand)=>Object.prototype.hasOwnProperty.call(s.brandContracts71||{},brand)?s.brandContracts71[brand]:null;
 export const brandDiscount=(s,c)=>c&&c.category!=="Fragmentos"&&!eventOnly(c)?[0,5,10,15][Math.min(3,Math.max(0,Number(brandContract(s,c.brand)?.level)||0))]||0:0;
-export const supplierPrice=(s,c)=>c?.category==="Fragmentos"?0:Math.round((c?.price||0)*(100-brandDiscount(s,c))/100);
+export const supplierPrice=(s,c)=>c?.category==="Fragmentos"?0:Math.round((c?.price||0)*(1+regionEconomy754(s))*(100-brandDiscount(s,c))/100);
 export function eligibleBrands(s,now=Date.now()){
  const brands=new Map();
  for(const c of cars){if(!normal(c)||!availableAt(c,s,now)||!marketListed(c,now)||purchaseBlock(c,s,now))continue;const a=brands.get(c.brand)||[];a.push(c);brands.set(c.brand,a);}

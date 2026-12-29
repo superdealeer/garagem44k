@@ -1,5 +1,5 @@
-const VERSION="753", STATIC="garagem44k-static-"+VERSION, ART="garagem44k-art-"+VERSION;
-const ROOT=new URL("./",self.location.href),CORE=["./","./index.html","./styles.css?v=7.5.3","./deck-741.css?v=7.5.3","./manifest.webmanifest","./assets/app-icon-192.png","./assets/app-icon-512.png"];
+const VERSION="754", STATIC="garagem44k-static-"+VERSION, ART="garagem44k-art-"+VERSION;
+const ROOT=new URL("./",self.location.href),CORE=["./","./index.html","./styles.css?v=7.5.4","./deck-741.css?v=7.5.4","./manifest.webmanifest","./assets/app-icon-192.png","./assets/app-icon-512.png"];
 const pending=new Map();let assetWrites=0;
 self.addEventListener("install",e=>e.waitUntil(caches.open(STATIC).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("garagem44k-")&&![STATIC,ART].includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
@@ -28,5 +28,5 @@ self.addEventListener("fetch",e=>{
  if(r.method!=="GET"||u.origin!==ROOT.origin||!u.pathname.startsWith(ROOT.pathname)||u.pathname.endsWith("/firebase-config.js"))return;
  if(r.mode==="navigate"){e.respondWith(navigate(r));return;}
  const isArt=/\.(png|webp|jpg|jpeg|svg|avif|woff2?)$/i.test(u.pathname);
- if(isArt||/\.(js|css|webmanifest)$/i.test(u.pathname))e.respondWith(staticRequest(r,isArt,e));
+ if(isArt||/\.(js|css|webmanifest|json)$/i.test(u.pathname))e.respondWith(staticRequest(r,isArt,e));
 });

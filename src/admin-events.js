@@ -26,7 +26,7 @@ export function exclusiveRewardRegistry(previous,events,event,lookup){
  for(const e of events)for(const r of [e,...(e.stages||[]).flatMap(t=>[t.reward,...(t.conditions||[]).map(c=>c.reward)])])if(r.carId&&eventOnly(lookup(r.carId)))registry[r.carId]??=e.id;
  const exclusive=[event,...(event.stages||[]).flatMap(t=>[t.reward,...(t.conditions||[]).map(c=>c.reward)])].filter(r=>r.carId&&eventOnly(lookup(r.carId)));
  const ids=new Set();
- for(const r of exclusive){if(ids.has(r.carId)||Number(r.carQuantity||1)!==1)throw Error("Cada veículo exclusivo pode ser premiado uma única vez por evento, uma unidade por jogador.");ids.add(r.carId);if(registry[r.carId]&&registry[r.carId]!==event.id)throw Error("Este veículo exclusivo já está reservado a outro evento.");registry[r.carId]=event.id;}
+ for(const r of exclusive){if(r.adminOverride754){registry[r.carId]??=event.id;continue;}if(ids.has(r.carId)||Number(r.carQuantity||1)!==1)throw Error("Cada veículo exclusivo pode ser premiado uma única vez por evento, uma unidade por jogador.");ids.add(r.carId);if(registry[r.carId]&&registry[r.carId]!==event.id)throw Error("Este veículo exclusivo já está reservado a outro evento.");registry[r.carId]=event.id;}
  return registry;
 }
 const amount=(s,key,read,now)=>Number(read(s,key,now))||0;

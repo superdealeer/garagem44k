@@ -44,12 +44,13 @@ export function refreshBulk752(s,now=Date.now(),uid=()=>globalThis.crypto?.rando
  const pool=cars.filter(c=>eligible(s,c,now)),owned=[...new Set((s.inventory||[]).filter(available).map(u=>bulkModel752(u.modelId)))].filter(id=>pool.some(c=>c.id===id));
  const limit=Math.max(200000,Math.max(0,s.cash||0)*.32,...owned.map(id=>getItem(id)?.price||0));
  const seed=Math.floor((s.sales||0)/3)+Math.floor(now/86400000);
+ const loyal=Object.entries(s.career72?.customers||{}).filter(([,r])=>r.loyalty>=75&&r.deals>=3).sort((a,b)=>(b[1].totalSpent||0)-(a[1].totalSpent||0))[0];
  const candidates=pool.filter(c=>c.price<=limit&&!owned.includes(c.id)).sort((a,b)=>a.price-b.price||a.id.localeCompare(b.id));
  const rotate=candidates.length?[...candidates.slice(seed%candidates.length),...candidates.slice(0,seed%candidates.length)]:[];
  // Up to three models already in stock; the rest must be found or transported.
- const choices=[...owned.slice(0,3),...rotate.map(c=>c.id),...owned.slice(3)].slice(0,5);
+ const preferred=loyal?rotate.filter(c=>c.brand===loyal[1].brand).map(c=>c.id):[];const choices=[...new Set([...owned.slice(0,3),...preferred,...rotate.map(c=>c.id),...owned.slice(3)])].slice(0,5);
  if(choices.length!==5)return null;
- e.bulk={id:uid(),models:choices,createdAt:now};return e.bulk;
+ e.bulk={id:uid(),models:choices,createdAt:now,...(loyal?{customer754:loyal[0],preferredBrand754:loyal[1].brand}:{})};return e.bulk;
 }
 export function finishBulk752(s,now=Date.now()){
  s.empire.bulk=null;s.empire.bulkNextSale752=(s.sales||0)+3;s.empire.bulkNextAt752=now+15*60000;

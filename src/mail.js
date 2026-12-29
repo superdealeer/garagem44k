@@ -25,8 +25,8 @@ export function mailAction(s,world,id,command,grant,now=Date.now()){
   for(const carId of progress.remaining){
    const car=getItem(carId);if(!car)continue;
    const room=garageCount(s)+inTransit(s).length<s.capacity&&(!requiresDelivery(car)||inTransit(s).length<2);
-   if(room)grant(s,{carId,carQuantity:1},true);
-   else if(eventOnly(car))s.mailVehicleQueue.push(carId);
+   if(room)grant(s,{carId,carQuantity:1,adminOverride754:!!m.reward?.adminOverride754},true);
+   else if(eventOnly(car))s.mailVehicleQueue.push(m.reward?.adminOverride754?{carId,adminOverride754:true}:carId);
    else left.push(carId);
   }
   progress.remaining=left;
@@ -45,4 +45,4 @@ export function mailAll(s,world,grant,now=Date.now()){
  return {read,claimed};
 }
 
-export function processMailVehicles(s,grant){const pending=s.mailVehicleQueue||[];while(pending.length&&garageCount(s)+inTransit(s).length<s.capacity&&inTransit(s).length<2){const id=pending.shift();grant(s,{carId:id,carQuantity:1},true);}return pending.length;}
+export function processMailVehicles(s,grant){const pending=s.mailVehicleQueue||[];while(pending.length&&garageCount(s)+inTransit(s).length<s.capacity&&inTransit(s).length<2){const id=pending.shift();grant(s,typeof id==="object"?{...id,carQuantity:1}:{carId:id,carQuantity:1},true);}return pending.length;}
