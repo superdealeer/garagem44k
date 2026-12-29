@@ -81,13 +81,14 @@ function specifications(c,s) {
 }
 export function variantInfo(c,s={},mode="browse",unit=null){
  const admin=s.uiRole==="admin",family=family74(c,admin),ordered=[c,...family.filter(v=>v.id!==c.id)];
- return '<div class="variant-deck" data-variant-deck><div class="deck-stage" data-deck-stage tabindex="0" role="region" aria-roledescription="Deck de cartas" aria-label="Versões de '+esc(c.model)+'">'+ordered.map((v,i)=>{
+ const deckKey=ordered.map(v=>[v.id,v.price,variantReason74(v,s),v.media?.render,v.color].join("~")).join("|")+(unit?":"+unit.id+":"+unit.condition+":"+unit.cost+":"+unit.staffProtected:"");
+ return '<div class="variant-deck" data-variant-deck data-deck-key="'+esc(deckKey)+'"><div class="deck-stage" data-deck-stage tabindex="0" role="region" aria-roledescription="Deck de cartas" aria-label="Versões de '+esc(c.model)+'">'+ordered.map((v,i)=>{
  const reason=variantReason74(v,s),owned=unit?.modelId===v.id,paint=unit&&paintOptions74(c,s).some(x=>x.id===v.id);
  const difference=[["Potência",v.power,c.power," cv"],["Câmbio",v.transmission,c.transmission,""],["Motor",v.specs?.engine,c.specs?.engine,""],["Preço",v.price,c.price,""]].filter(([,x,y])=>x!=null&&y!=null&&x!==y).map(([l,x,y,suffix])=>'<small>'+esc(l)+': '+esc(l==="Preço"?BRL(y):y+suffix)+' → '+esc(l==="Preço"?BRL(x):x+suffix)+'</small>').join("");
  const label=v.id===c.id?"Modelo selecionado":"Variante cadastrada";
  const actions=mode==="stock"?(owned?'<span class="deck-owned744">Seu exemplar · ações abaixo</span>':paint?btn("Pintar nesta cor","paint-menu",'data-id="'+esc(unit.id)+'"',"primary"):'<span class="deck-unavailable">Versão para comparação</span>'):reason?'<button class="btn outline deck-unavailable" disabled>🔒 '+esc(reason)+'</button>':btn(v.category==="Fragmentos"?"Resgatar variante":"Comprar variante","choose-color",'data-id="'+esc(v.id)+'"',"primary");
  const locked=(reason&&!owned?'<span class="deck-lock">🔒 '+esc(reason)+'</span>':"")+(owned&&unit.staffProtected?'<span class="deck-lock deck-protected744">🔒 Protegido da equipe</span>':"");
- const heading='<div class="deck-model"><small>'+esc(v.brand)+' · '+esc(v.year)+'</small><h3>'+esc(v.model)+'</h3><p>'+esc(v.color||"Arte original")+(owned?' · Seu exemplar':'')+'</p></div>';
+ const heading='<div class="deck-model"><small>'+esc(v.brand)+' · '+esc(v.year)+'</small><h3>'+esc(v.model)+'</h3><p>'+esc(v.color||"Arte original")+" · Nv. "+requiredLevel(v)+(owned?' · Seu exemplar':'')+'</p></div>';
  const currentValue=owned?Math.round(vehicleValue(v,unit.condition,unit.tuning)*historyValue72(unit,v)):v.price;
  const gross=owned&&Number.isFinite(unit.cost)?currentValue-unit.cost:null;
  const price='<div class="deck-price"><span>Valor de mercado</span><strong>'+compact(v.price)+'</strong></div>'+(gross===null?"":'<small class="margin756 '+(gross>=0?"positive":"negative")+'">Margem bruta estimada · '+compact(gross)+'</small>');

@@ -16,16 +16,16 @@ export function restoreDisclosures(root,saved){
 }
 // Atlases WebP têm várias imagens juntas. Adia a pintura dos cartões distantes;
 // imagens comuns já usam loading=lazy. Na ausência de IO, todas aparecem normalmente.
-let observer;
+let observer;const observed=new Set();
 export function observeCardArt(...roots){
  if(typeof IntersectionObserver==="undefined")return;
- observer?.disconnect();
- observer=new IntersectionObserver(entries=>{
-  for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add("art-visible");observer.unobserve(entry.target);}
+ for(const el of observed)if(!el.isConnected){observer?.unobserve(el);observed.delete(el);}
+ observer??=new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add("art-visible");observer.unobserve(entry.target);observed.delete(entry.target);}
  },{rootMargin:"360px 0px",threshold:0});
  for(const root of roots.filter(Boolean)){
   root.classList.add("lazy-card-art");
-  for(const el of root.querySelectorAll(".vehicle-flip-card:not(.art-visible)"))observer.observe(el);
+  for(const el of root.querySelectorAll(".vehicle-flip-card:not(.art-visible)"))if(!observed.has(el)){observed.add(el);observer.observe(el);}
  }
 }
 

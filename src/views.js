@@ -27,7 +27,7 @@ import {rewardChips} from "./campaign-ui.js";
 import {launchVisible,launchActive} from "./launches.js";
 import {launchBanner} from "./launch-ui.js";
 import {packPrice,packageActive} from "./catalog.js";
-import { technicalPanel } from "./vehicle-cards.js";
+import { technicalPanel,variantInfo } from "./vehicle-cards.js";
 import { careerBadge,marchBanner,packDescription,progressionPage,vipGarage } from "./progression-ui.js";
 import { careerLevel,featureUnlocked,featureLevels,missionXp750 } from "./progression.js";
 import { eventWindow } from "./beta.js";
@@ -241,6 +241,12 @@ export function chats(s, selected, tab = "messages",compactMode=false) {
   );
 }
 function groupHeader(list,i,group,groups){const k=group(list[i]);return !i||group(list[i-1])!==k?'<h2 class="catalog-section" data-category-section="'+esc(k)+'">'+esc(groups.find(x=>x[0]===k)?.[1]||k)+'</h2>':"";}
+function showroom757(s,rows,stock,f){
+ if(!f.black757||!rows.length||f.requestMode)return "";
+ const selected=rows.find(x=>(stock?x.id:x.id)===f.featured757)||rows[0],u=stock?selected:null,c=stock?getItem(selected.modelId):selected;
+ if(!c)return "";
+ return '<section class="showroom757"><header><div><small>SHOWROOM 44K</small><h2>'+esc(stock?"Seu exemplar":"Mercado de veículos")+'</h2></div><span>'+rows.length+' opções</span></header>'+variantInfo(c,s,stock?"stock":"browse",u)+'<div class="showroom-select757">'+rows.slice(0,5).map(x=>{const v=stock?getItem(x.modelId):x;return '<button class="'+(x.id===selected.id?"active":"")+'" data-action="showroom-select757" data-id="'+esc(x.id)+'">'+img(v)+'<span>'+esc(v.model)+'</span></button>';}).join("")+'</div></section>';
+}
 export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pageSize=12,stockSize=24) {
   const stock=tab==="stock"||tab.startsWith("stock:");
   const groups=[["all","Todos"],["regular","Mercado"],["pass","CarPass"],["vip","VIP"],["fragments","Fragmentos"],["auction","Leilão"],["eventOnly","Eventos"],["upcoming","Em breve"],["favorites","♥ Favoritos"]];
@@ -254,7 +260,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
     const result=active==="all"?listPage(inventory,1,stockSize*page):listPage(inventory,page,stockSize),reserved=reservedSlots(s);
     const capacity='<div class="summary-strip stock-capacity"><div><small>Capacidade</small><h2>'+(s.inventory.length+reserved)+' / '+s.capacity+'</h2><small>'+reserved+' em leilão / reserva / transporte</small></div>'+progress(s.inventory.length+reserved,s.capacity)+btn("Expandir loja","upgrade","","outline")+'</div>';
     return top+disclosure("stock-overview","Garagem e entregas",capacity+(s.tutorialComplete?transportSummary(s):""),(s.inventory.length+reserved)+" / "+s.capacity+" vagas","stock-overview")+
-      filtersPanel("stock",f)+'<div class="vehicle-list-tools" data-list-start="stock">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+result.count+' veículos</span></div>'+
+      filtersPanel("stock",f)+showroom757(s,result.rows,true,f)+'<div class="vehicle-list-tools" data-list-start="stock">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+result.count+' veículos</span></div>'+
       (inventory.length?'<div class="car-grid vehicle-flip-grid">'+result.rows.map((u,i)=>groupHeader(result.rows,i,x=>groupOf(getItem(x.modelId)),groups)+stockVehicleCard(getItem(u.modelId),s,u)).join("")+'</div>'+(active==="all"&&result.rows.length<inventory.length?btn("Carregar mais veículos","market-more",'data-page="'+(page+1)+'"',"outline load-more-catalog"):listPager(result,"market-page")):
         empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."));
 
@@ -298,7 +304,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
       "</div>";
   return (
     top + (benefits?disclosure("market-benefits:"+tab,"Benefícios e informações",benefits):"")+
-    (f.requestMode?'<div class="client-filter-banner guided752"><div><b>'+(f.bulkId752?"Pedido VIP · "+missing.length+" modelos a adquirir":customer?esc(customer.name)+" · modelos compatíveis":"Modelos compatíveis com o cliente")+'</b><span>'+(f.bulkId752?(bulk?"Somente modelos ainda não comprados; entregas pendentes não precisam ser recompradas.":"Pedido encerrado."):customer?"Chance estimada pelo motor de negociação, com preço proposto para margem de 10% sobre o custo de aquisição. Não garante a venda.":f.requestId752?"A proposta já foi encerrada ou expirou.":"Requisitos e faixa de preço aplicados.")+'</span></div>'+btn("Voltar às vendas","nav",'data-page="sales"',"primary small")+btn("Limpar busca","clear-filters",'data-scope="market"',"outline small")+'</div>':"")+filtersPanel("market",{...f,sort:f.sort||"price-asc"})+'<div class="vehicle-list-tools" data-list-start="market">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
+    (f.requestMode?'<div class="client-filter-banner guided752"><div><b>'+(f.bulkId752?"Pedido VIP · "+missing.length+" modelos a adquirir":customer?esc(customer.name)+" · modelos compatíveis":"Modelos compatíveis com o cliente")+'</b><span>'+(f.bulkId752?(bulk?"Somente modelos ainda não comprados; entregas pendentes não precisam ser recompradas.":"Pedido encerrado."):customer?"Chance estimada pelo motor de negociação, com preço proposto para margem de 10% sobre o custo de aquisição. Não garante a venda.":f.requestId752?"A proposta já foi encerrada ou expirou.":"Requisitos e faixa de preço aplicados.")+'</span></div>'+btn("Voltar às vendas","nav",'data-page="sales"',"primary small")+btn("Limpar busca","clear-filters",'data-scope="market"',"outline small")+'</div>':"")+filtersPanel("market",{...f,sort:f.sort||"price-asc"})+showroom757(s,visible,false,f)+'<div class="vehicle-list-tools" data-list-start="market">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
     count + ' veículos</span></div><div class="car-grid vehicle-flip-grid">' +
     visible.map(c=>marketVehicleCard(c,s,{requestMode:!!f.requestMode,estimate:bulk?bulkEstimate752(s,c):customer?estimates.get(c.id):null})).join("") +
     "</div>" +

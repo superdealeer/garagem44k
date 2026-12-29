@@ -1,3 +1,4 @@
+import {offlineSnapshot757,settleOffline757} from "./systems/offline.js";
 import {aggregateEconomy754,setEconomy754} from "./economy754.js";
 import {adminDeliveryRows753,adminCompleteDeliveries753} from "./admin-deliveries753.js";
 import {updateCards751} from "./updates751.js";
@@ -189,7 +190,7 @@ class FirebaseStore {
     const requestId=typeof args.requestId==="string"&&args.requestId.length<=100?args.requestId:null,receipt=receiptFor(root?(branch?root.branchProfiles750?.[branch]||{}:root):{},requestId,command);
     if(receipt)return {state:plain(root),result:receipt.result,role,world,now};
     if(!root){if(command!=="init"||branch)throw Error("Crie sua concessionária primeiro.");root=E.newGame(sanitizeName(args.name||this.user?.displayName||"Minha concessionária"));root.tutorialComplete=true;root.tutorial=14;}
-    ensureBranches(root,E.newGame,now);advanceBranchTrips(root,now);let s=prepare(activeProfile(root,branch),world,now);s.ownerUid=uid;if(branch&&command==="init"&&!s.proposals?.length)E.fillProposals(s);if(peers.length)s.exhibitionPeers=peers.flatMap(p=>(p.exhibitions||[]).map(x=>({...x,uid:p.uid}))).slice(0,800);
+    ensureBranches(root,E.newGame,now);const offlineBefore=offlineSnapshot757(root,now);advanceBranchTrips(root,now);let s=prepare(activeProfile(root,branch),world,now);s.ownerUid=uid;if(branch&&command==="init"&&!s.proposals?.length)E.fillProposals(s);if(peers.length)s.exhibitionPeers=peers.flatMap(p=>(p.exhibitions||[]).map(x=>({...x,uid:p.uid}))).slice(0,800);
     // Todas as leituras precedem as gravações, inclusive custódias.
     const ids=[...new Set(reservations(s).map(r=>r.listingId))];
     const lots=await Promise.all(ids.map(id=>prefetched.get(id)||tx.get(this.doc("listings",id))));guard();
@@ -205,12 +206,13 @@ class FirebaseStore {
     }
     applyRank64Cut(s,world.leagueDay||leagueDayKey(now),world.leagueCuts?._rank64?.[branch?uid+"~"+branch:uid]);
     if(command!=="bid")E.tick(s,now,false,{deferExhibitions:!peersChecked});processMailVehicles(s,E.grantCampaignReward);delete s.exhibitionPeers;if(command==="sync")buyerLocal74(s,{buy:E.buyCar,salvage:(state,id)=>execute(state,"empire",{op:"salvage",id},role)},now);
-    if(command==="sync"){
+    if(command==="sync"||offlineBefore.duration>=12*3600000){
      for(const p of [root,...Object.values(root.branchProfiles750||{})])if(p!==s&&now-(p.lastTick||0)>=300000){
       prepare(p,world,now);E.tick(p,now,false,{deferExhibitions:true});buyerLocal74(p,{buy:E.buyCar,salvage:(state,id)=>execute(state,"empire",{op:"salvage",id},role)},now);
       E.settleAdminEvents(p,now);settleSalesGoal744(p,cars,car=>E.deliverGrant(p,car,"Meta de vendas",now),now);
      }
     }
+    if(command!=="bid")settleOffline757(root,offlineBefore,E.repairCost757);
     let result=null;
     if(branch&&["googleLink","claimNotice"].includes(command))throw Error("Acesse a matriz para resgatar benefícios da conta.");
     if(command==="branchTransfer750"){if(branch)throw Error("Gerencie transferências na matriz.");result=queueBranchTransfer(root,args,E.reservedSlots,now);}
@@ -276,7 +278,7 @@ class FirebaseStore {
     if(op==="edition756"){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
      if(!["preview","public","traditional"].includes(a.mode))throw Error("Modo visual inválido.");
-     const theme=normalizeTheme({...world.theme,edition756:a.mode});
+     const theme=normalizeTheme({...world.theme,edition756:a.mode,edition757:a.mode});
      tx.set(worldRef,{theme},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,before:world.theme?.edition756||"preview",after:a.mode});return {ok:true,theme};
     }
     if(["saveUpdate751","deleteUpdate751","saveEventTemplate751","deleteEventTemplate751"].includes(op)){
@@ -301,7 +303,7 @@ class FirebaseStore {
     if(["theme","sendMail","editMail","archiveMail"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
      let patch;
-     if(op==="theme")patch={theme:normalizeTheme({...a.theme,edition756:world.theme?.edition756||"preview"})};
+     if(op==="theme")patch={theme:normalizeTheme({...a.theme,edition756:world.theme?.edition756||"preview",edition757:world.theme?.edition757})};
      else {let mail=(world.mail||[]).filter(m=>m.end>now);
       if(op==="sendMail"){if(mail.length>=100)throw Error("Limite de 100 mensagens ativas/programadas.");mail.push(makeMail(a,now,"mail-"+E.uid(),privilegedReward754(a,r.data()?.role)));}
       else if(op==="editMail"){const i=mail.findIndex(m=>m.id===a.id);if(i<0)throw Error("Mensagem inexistente.");mail[i]={...makeMail(a,now,a.id,privilegedReward754(a,r.data()?.role)),createdAt:mail[i].createdAt};}
