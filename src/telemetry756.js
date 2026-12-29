@@ -48,7 +48,7 @@ export function organizeSidebar756(sidebar,page){
 }
 
 // Submenu entries match the actual existing view routes.
-const submenus757={
+export const submenus757={
  sales:[["sales","","Vendas presenciais"],["chat","","Marketplace"],["stock","","Pátio"]],
  market:[["market","all","Todos os veículos"],["market","regular","Mercado"],["market","pass","CarPass"],["market","vip","VIP"],["market","fragments","Fragmentos"],["market","auction","Leilão"],["market","eventOnly","Eventos"],["market","upcoming","Em breve"],["market","favorites","Favoritos"]],
  store:[["store","summary","Visão geral"],["stock","","Meus veículos"],["store","staff","Funcionários"],["store","paint","Pinturas"],["store","strategy","Estratégia e filiais"],["store","ledger","Extrato"]],

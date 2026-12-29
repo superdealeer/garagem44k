@@ -102,3 +102,5 @@ Consulte [ATUALIZACAO-5.0.md](ATUALIZACAO-5.0.md) para regras, calendário, limi
 
 - [Guia para editar e manter o Garagem 44K](docs/GUIA-DO-PROPRIETARIO.md)
 - [Log de alterações 7.5.7](docs/PATCH-7.5.7.md)
+
+- [Cockpit 7.5.8 — manutenção e rollback](docs/COCKPIT-7.5.8.md)
