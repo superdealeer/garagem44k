@@ -131,7 +131,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
           "</button>",
       )
       .join("") +
-    '</nav><div class="side-bottom"><button class="nav-item install-game" data-action="install-app"><span class="nav-icon">↓</span><span class="nav-label">Instalar aplicativo</span></button><div class="side-division">' +
+    '</nav><div class="side-bottom">'+(user?'<button class="nav-item notice-button756" data-action="notices756"><span class="nav-icon">♧</span><span class="nav-label">Notificações</span><span data-notice-count756 hidden></span></button>':"")+'<button class="nav-item install-game" data-action="install-app"><span class="nav-icon">↓</span><span class="nav-label">Instalar aplicativo</span></button><div class="side-division">' +
     careerBadge(s)+tag(leagueLabel(s.score),"rank") +
     "<b>" +
     num(s.score) +

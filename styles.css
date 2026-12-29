@@ -4590,3 +4590,94 @@ body.sales-immersive752{overflow:hidden}
 @media(min-width:641px){.season-grid754{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .spec-provenance755{margin-top:10px;padding:12px;border:1px solid #5b84bc55;border-radius:12px;background:#225ba016;color:inherit;font-size:.78rem;line-height:1.45}
 .spec-provenance755 p{margin:0 0 5px;color:inherit}.spec-provenance755 small{display:block;color:inherit;opacity:.82}.spec-provenance755 .vehicle-source{display:block;overflow-wrap:anywhere;margin-top:7px}
+
+/* 7.5.6 — Black Edition / Automotive Telemetry Dark.
+   Isolated by the authenticated edition flag. Traditional styles remain available. */
+.margin756,.proposal-chance756,.counter756{display:none}
+.notice-button756{position:relative}
+[data-notice-count756]{background:#1f8bff;color:white;border-radius:100px;padding:2px 7px;font-size:11px;font-variant-numeric:tabular-nums}
+.notice-center756{display:grid;gap:12px}.notice-center756 summary{cursor:pointer;padding:10px 0;font-weight:700}.notice-pref756{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;text-align:left;min-height:44px}.notice-pref756[aria-pressed="true"] b{color:var(--green)}.notice-list756{display:grid;gap:8px}.notice-item756{display:grid;padding:12px;border:1px solid var(--line);border-radius:10px;gap:4px}.notice-item756.unread756{border-left:3px solid #1f8bff}.notice-item756 small{color:var(--muted)}.edition-buttons756{display:flex;flex-wrap:wrap;gap:8px}.edition-buttons756 .btn{min-height:44px}
+html[data-edition756="telemetry"]{
+ --telemetry-canvas:#060b14;--telemetry-panel:#0d1626;--telemetry-card:#132036;--telemetry-hover:#182945;--telemetry-blue:#1f8bff;--telemetry-cyan:#22d3ee;--telemetry-amber:#f5b731;--telemetry-green:#10b981;--telemetry-red:#f43f5e;--telemetry-line:rgba(120,180,255,.14);--telemetry-active:rgba(56,152,255,.55);
+ --bg:var(--telemetry-canvas)!important;--sidebar:var(--telemetry-panel)!important;--panel:var(--telemetry-card)!important;--panel2:#0d1626!important;--text:#e7effb!important;--muted:#a1b3ce!important;--accent:#1f8bff!important;--accent2:#1267bc!important;--line:var(--telemetry-line)!important;--green:#10b981!important;--red:#f43f5e!important;
+ color-scheme:dark;font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+html[data-edition756="telemetry"] body,html[data-edition756="telemetry"] .workspace,html[data-edition756="telemetry"] .content{background:var(--telemetry-canvas)!important;color:var(--text)!important;font-family:Inter,system-ui,sans-serif}
+html[data-edition756="telemetry"] :is(h1,h2,h3,h4,.eyebrow,.logo,.side-group756){font-family:"Chakra Petch","Rajdhani",system-ui,sans-serif}
+html[data-edition756="telemetry"] :is(.sidebar,.floating-panel,.modal,.sales-sheet752,.sales-inline752){background:var(--telemetry-panel)!important;color:var(--text)!important;border-color:var(--telemetry-line)!important}
+html[data-edition756="telemetry"] :is(.panel,.client-request-card,.request-criteria,.request-insights>div,.news750-story,.sales-kpis>div,.top-balances>div,.side-division,.bulk-model752,.deal-outcome,.deal-main,.vehicle-back,.floating-panel>header,.modal>header){background:var(--telemetry-card)!important;color:var(--text)!important;border:1px solid var(--telemetry-line)!important;box-shadow:none}
+html[data-edition756="telemetry"] :is(.panel,.client-request-card,.modal,.floating-panel,.request-criteria,.request-insights) :is(h1,h2,h3,h4,summary,label,b,strong){color:inherit}
+html[data-edition756="telemetry"] :is(.panel,.client-request-card,.modal,.floating-panel,.request-criteria,.request-insights) :is(p,small){color:var(--muted)}
+html[data-edition756="telemetry"] .topbar{background:rgba(13,22,38,.96)!important;border-bottom:1px solid var(--telemetry-line)!important;backdrop-filter:blur(6px);box-shadow:none;color:var(--text)}
+html[data-edition756="telemetry"] :is(.top-balances,.topbar,.career-badge,.quota-item744,.deck-price,.vehicle-front-price,.deal-probability,.side-division){font-variant-numeric:tabular-nums}
+html[data-edition756="telemetry"] .top-balances strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(.67rem,1vw,.9rem);color:var(--text)!important}
+html[data-edition756="telemetry"] :is(.btn,.nav-item,.side-group756,.install-game,.studio-side-link,.mobile-menu,.notice-pref756){min-height:44px}
+html[data-edition756="telemetry"] :is(.btn.outline,.sub-tabs button,.tab,.tag,.text-button,.deal-profile-tag){background:var(--telemetry-card)!important;color:var(--text)!important;border-color:var(--telemetry-line)!important}
+html[data-edition756="telemetry"] :is(.btn.primary,.btn.active,.nav-item.active,.sub-tabs button.active){background:#1267bc!important;color:#fff!important;border-color:var(--telemetry-active)!important;box-shadow:none}
+html[data-edition756="telemetry"] :is(.btn,.nav-item,.side-group756):hover{border-color:var(--telemetry-active)!important}
+html[data-edition756="telemetry"] :is(input,select,textarea){background:#0a1323!important;color:var(--text)!important;border-color:var(--telemetry-line)!important;min-height:44px}
+html[data-edition756="telemetry"] :is(.positive,.good752){color:var(--telemetry-green)!important}
+html[data-edition756="telemetry"] :is(.negative,.low752){color:var(--telemetry-red)!important}
+html[data-edition756="telemetry"] :is(.access-badge,.studio-side-link){color:var(--telemetry-amber)!important}
+html[data-edition756="telemetry"] .sidebar>.side-section{display:none}
+html[data-edition756="telemetry"] .sidebar{display:flex;flex-direction:column;overflow:hidden}
+html[data-edition756="telemetry"] .sidebar nav[data-telemetry756]{flex:1;min-height:0;overflow-y:auto;display:block}
+html[data-edition756="telemetry"] .side-bottom{margin-top:auto;flex:none;background:var(--telemetry-panel);border-top:1px solid var(--telemetry-line)}
+html[data-edition756="telemetry"] [data-group-items756][hidden]{display:none!important}
+html[data-edition756="telemetry"] [data-group-items756]{display:grid;gap:3px}
+html[data-edition756="telemetry"] .side-group756{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--telemetry-line);color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;padding:0 10px;cursor:pointer}
+html[data-edition756="telemetry"] .side-group756::after{content:"+";color:var(--telemetry-cyan)}html[data-edition756="telemetry"] .side-group756[aria-expanded="true"]::after{content:"−"}
+html[data-edition756="telemetry"] .sidebar nav section .studio-side-link{display:flex;align-items:center;padding:8px 12px}
+html[data-edition756="telemetry"] .telemetry-news756{margin:0 0 12px}
+html[data-edition756="telemetry"] .news750-story{border-radius:0!important}
+html[data-edition756="telemetry"] .vehicle-front{background:#132036!important;color:var(--text)!important;box-shadow:none;border:1px solid var(--telemetry-line)!important;padding:10px;justify-content:flex-start;gap:6px}
+html[data-edition756="telemetry"] .vehicle-front-art{position:relative;inset:auto!important;width:100%;height:auto;aspect-ratio:16/10;flex:none;z-index:0;border-radius:8px}
+html[data-edition756="telemetry"] .vehicle-front-art :is(.car-render,.vehicle-photo-frame){position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;transform:none;mask-image:none}
+html[data-edition756="telemetry"] .vehicle-front-art::after{background:linear-gradient(180deg,transparent 48%,#132036 100%)}
+html[data-edition756="telemetry"] .vehicle-front-top{position:absolute;top:14px;left:14px;right:14px}
+html[data-edition756="telemetry"] .vehicle-front-content{flex:1;justify-content:flex-end;gap:4px}
+html[data-edition756="telemetry"] .car-card.vehicle-flip-card{height:clamp(415px,32vw,530px)}
+html[data-edition756="telemetry"] .vehicle-classification{display:flex;flex-wrap:wrap;gap:4px}
+html[data-edition756="telemetry"] .vehicle-category{max-width:100%;font-size:.65rem;background:#0d1626e8!important;color:#c8d8ee!important;border-color:var(--telemetry-line)!important}
+html[data-edition756="telemetry"] .vehicle-category.segment756{background:#132036!important;color:#9fdfff!important;border-color:#22d3ee55!important}
+html[data-edition756="telemetry"] .vehicle-category.collection756{color:#f5b731!important}
+html[data-edition756="telemetry"] .vehicle-brand{color:var(--telemetry-cyan)!important}
+html[data-edition756="telemetry"] :is(.vehicle-front-price b,.deck-price strong){color:#ecf8ff!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+html[data-edition756="telemetry"] .margin756{display:block;font-size:11px;line-height:1.2}
+html[data-edition756="telemetry"] .proposal-chance756{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;margin:10px 0;padding:10px;border:1px solid var(--telemetry-line);border-radius:8px}
+html[data-edition756="telemetry"] .proposal-chance756 strong{color:var(--telemetry-cyan)!important;font-size:1.2rem}.proposal-chance756 .progress{grid-column:1/-1}
+html[data-edition756="telemetry"] .deal-swipe-controls{display:flex!important;flex-wrap:wrap;gap:6px}
+html[data-edition756="telemetry"] .counter756{display:inline-flex!important}
+html[data-edition756="telemetry"] .bulk-model752.owned752{border-color:#1f8bff!important;background:#132d50!important}
+html[data-edition756="telemetry"] .bulk-model752.pending752{background:#151e2c!important;color:#b1bed0!important;border-color:#334154!important}
+html[data-edition756="telemetry"] .bulk-model752.transit756{border-color:#22d3ee!important;color:#b4f1f8!important}
+button.is-loading::after{content:attr(data-loading-label751);position:absolute;inset:0;display:grid;place-items:center;font:inherit;white-space:nowrap;pointer-events:none;clip-path:inset(0 100% 0 0);animation:fill751 7s cubic-bezier(.1,.78,.2,1) forwards}
+html[data-edition756="telemetry"] button.is-loading::after{background:#1f8bff;color:#fff}
+html[data-edition756="telemetry"] button.is-loading[data-loading751="light"]::after{background:#e7effb;color:#132036}
+@media(max-width:480px){
+ html[data-edition756="telemetry"] .top-balances strong{font-size:clamp(.66rem,3vw,.83rem)}
+ html[data-edition756="telemetry"] .car-card.vehicle-flip-card{height:440px}
+ html[data-edition756="telemetry"] .vehicle-front-top{left:10px;right:10px;top:10px}
+ html[data-edition756="telemetry"] .deal-swipe-controls .btn{flex:1 1 100px;min-width:0}
+ html[data-edition756="telemetry"] .topbar{backdrop-filter:none}
+}
+@media(prefers-reduced-motion:reduce){button.is-loading::after{animation:none;clip-path:inset(0 52% 0 0)}}
+html[data-edition756="telemetry"] :is(.showroom-actions744,.request-preference,.request-trade,.deal-modal,.sales-queue,.missing-stock,.admin-nav,.admin-card,.notice-center756,.notice-item756){background:var(--telemetry-panel)!important;color:var(--text)!important;border-color:var(--telemetry-line)!important}
+html[data-edition756="telemetry"] :is(.news751 summary,.quota-panel744 summary){color:#fff}
+html[data-edition756="telemetry"] .sidebar nav .nav-item{margin:0}
+html[data-edition756="telemetry"] .side-bottom .notice-button756{border:1px solid var(--telemetry-line);border-radius:8px}
+html[data-edition756="telemetry"] .sidebar .side-division{font-size:.75rem}
+html[data-edition756="telemetry"] :is(.showroom-actions744,.vehicle-quick-action) .btn{min-height:44px}
+html[data-edition756="telemetry"] .vehicle-front:focus-visible,html[data-edition756="telemetry"] .btn:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+/* Rebind the existing per-surface contrast system, including accessible inputs. */
+html[data-edition756="telemetry"] :where(.panel,.stat,.modal,.modal-body,.floating-panel,.floating-header,.topbar,.admin-subnav,.car-card:not(.vehicle-flip-card),.purchase-choice,.mission-track-card,.mission-milestone,.mission-track-nav,.research-node,.campaign-reward-fields,.variant-entry,.broadcast-feed>div,.deal-form,.deal-stock-item,.deal-toggle,.chat-layout,.chat-item,.chat-main,.chat-list,.chat-compose,.chat-header,.connect-address,.chat-car,.client-request-card,.request-criteria,.request-insights,.guide){
+ --ink:#e7effb;--subink:#a1b3ce;--accent-ink:#9acfff;--positive-ink:#10b981;--negative-ink:#f43f5e;--control-bg:#0a1323;--control-ink:#e7effb;--control-border:rgba(120,180,255,.35);--control-focus:#22d3ee;
+ background-color:#132036!important;color:var(--ink)!important;color-scheme:dark;border-color:var(--telemetry-line)!important
+}
+html[data-edition756="telemetry"] :is(.request-criteria li,.request-insights strong,.sales-kpis b,.deal-amount-caption b,.deal-form .deal-toggle b){color:#e7effb!important}
+html[data-edition756="telemetry"] :is(.request-insights span,.request-insights small,.deal-form .deal-toggle small,.request-trade){color:#a1b3ce!important}
+html[data-edition756="telemetry"] :is(.deal-modal>header,.deal-stock-item.selected,.deal-delta,.deal-profile-tag){background:#182945!important;color:#9acfff!important;border-color:var(--telemetry-line)!important}
+html[data-edition756="telemetry"] .tag{background:#182945!important;color:#b9d7ff!important}
+html[data-edition756="telemetry"] .tag.good{color:#10b981!important}html[data-edition756="telemetry"] .tag.bad{color:#f43f5e!important}
+html:not([data-edition756="telemetry"]) .deal-swipe-controls .counter756{display:none!important}
+html[data-edition756="telemetry"] input:is([type="checkbox"],[type="radio"]){min-height:0}

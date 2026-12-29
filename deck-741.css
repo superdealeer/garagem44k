@@ -118,3 +118,15 @@
 /* The front is a gesture surface; the technical back retains native vertical scrolling. */
 .deck-front{touch-action:none;-webkit-user-select:none}
 .deck-front button{touch-action:manipulation}
+
+/* Scoped deck: original gesture controller and original traditional visuals are retained. */
+html[data-edition756="telemetry"] #modal-root .variant-deck-backdrop{background:#060b14e8;backdrop-filter:none}
+html[data-edition756="telemetry"] #modal-root .deck-card-content{background:#132036;border:1px solid rgba(120,180,255,.14);box-shadow:0 12px 24px #0007}
+html[data-edition756="telemetry"] #modal-root .deck-card[data-deck-position="active"] .deck-card-content{border-color:rgba(56,152,255,.55)}
+html[data-edition756="telemetry"] #modal-root .deck-art{aspect-ratio:16/10;height:auto;min-height:0;background:#132036;position:relative}
+html[data-edition756="telemetry"] #modal-root .deck-art .vehicle-front-art{position:absolute;inset:0!important;height:100%;width:100%;aspect-ratio:16/10}
+html[data-edition756="telemetry"] #modal-root :is(.deck-front,.deck-back,.deck-front-body){background:#132036!important;color:#e7effb!important}
+html[data-edition756="telemetry"] #modal-root :is(.deck-price,.deck-details,.deck-diff){border-color:rgba(120,180,255,.14)!important}
+html[data-edition756="telemetry"] #modal-root :is(.deck-details,.deck-arrow,.deck-return,.deck-front-body .btn){min-height:44px}
+html[data-edition756="telemetry"] #modal-root .deck-price strong{font-variant-numeric:tabular-nums;color:#22d3ee!important}
+html[data-edition756="telemetry"] #modal-root .deck-card-content :is(h2,h3,h4){font-family:"Chakra Petch","Rajdhani",system-ui,sans-serif}

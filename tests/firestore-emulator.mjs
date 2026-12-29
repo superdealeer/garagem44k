@@ -73,6 +73,11 @@ try{
  // Tema/correio: escrita admin, bloqueio direto de conta comum e resgate único no SDK real.
  await a.admin({operation:'theme',theme:{brand:'Estúdio emulado',screens:{chat:{title:'Connect emulado'}}}});
  await assertFails(db.updateDoc(db.doc(b.db,'world','current'),{theme:{brand:'Não autorizado'}}));
+ const preview756=await a.admin({operation:'edition756',mode:'preview'});assert.equal(preview756.theme.edition756,'preview');
+ await assert.rejects(b.admin({operation:'edition756',mode:'public'}),/restrito|administrador/);
+ const public756=await a.admin({operation:'edition756',mode:'public'});assert.equal(public756.theme.edition756,'public');
+ const traditional756=await a.admin({operation:'edition756',mode:'traditional'});assert.equal(traditional756.theme.brand,'Estúdio emulado');assert.equal(traditional756.theme.edition756,'traditional');
+ await a.admin({operation:'edition756',mode:'preview'});
  await a.admin({operation:'sendMail',title:'Teste',body:'Mensagem emulada',type:'Presente',pistons:25});
  const world=(await db.getDoc(db.doc(b.db,'world','current'))).data(),mail=world.mail[0],coins=b.state.pistons;
  await b.command('claimMail',{id:mail.id});
