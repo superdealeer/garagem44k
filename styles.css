@@ -4713,3 +4713,65 @@ html[data-edition756="telemetry"]{font-variant-numeric:tabular-nums}
 .dock757 button.active,.dock757 button:hover{border-color:#37628c;background:#142e4a;color:#fff}
 .dock757 .dock-menu757{display:none}
 @media(max-width:1023px){.black-hud757{height:auto;min-height:64px;flex-wrap:wrap;gap:4px;padding:6px 8px!important}.hud-brand757{flex:1}.hud-balances757{flex:1 1 100%;justify-content:space-between;gap:3px}.hud-pill757{padding:3px 5px;height:38px}.hud-pill757 strong{font-size:12px}.hud-pill757 .hud-glyph757{display:none}.hud-xp757>div{min-width:49px}.hud-balances757 .notices757{display:none}.hud-more757{min-width:26px;height:38px}.hud-brand757 .logo{width:30px;height:30px;font-size:12px}.hud-brand757 b{font-size:12px}.hud-brand757 small{font-size:8px}.dock757{justify-content:flex-start}.dock757 button{flex:1 0 65px;flex-direction:column;gap:3px}.dock757 .dock-menu757{display:flex}.ticker757{padding:4px 7px}.ticker757 .disclosure-arrow:before{content:"VER"}.hud-pill757 small{font-size:8px}}
+
+/* 7.5.7 — workspace geometry. The original theme remains the fallback. */
+.black-shell757 .nav-module757{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:center}
+.black-shell757 .nav-module757>.nav-item{min-width:0;padding-right:0;font-size:12px}
+.black-shell757 .nav-chevron757{height:44px;background:transparent;border:0;color:#87a6c8;cursor:pointer;font-size:16px}
+.black-shell757 .nav-chevron757[aria-expanded="true"]{color:#22d3ee;transform:rotate(180deg)}
+.nav-submenu757{grid-column:1/-1;margin:0 0 5px 16px;padding-left:10px;border-left:1px solid #2a506f}
+.nav-submenu757[hidden]{display:none!important}
+.nav-submenu757 button{display:block;text-align:left;width:100%;min-height:44px;padding:7px 5px;border:0;background:transparent;color:#a9c3dc;font-size:12px}
+.nav-submenu757 button:hover,.nav-submenu757 button:focus-visible{color:#fff;background:#18314b}
+.rail757{min-width:0;background:#080f1c;border-left:1px solid #20364e;padding:10px;overflow:auto;scrollbar-width:thin;color:#e7effb}
+.rail-mobile757>summary{display:none}
+.rail-card757{padding:12px;margin-bottom:9px;border:1px solid #253d57;border-radius:7px;background:linear-gradient(154deg,#14263a,#0d1828);display:grid;gap:8px;min-width:0;font-size:12px}
+.rail-card757 header{display:flex;align-items:center;gap:8px;border-bottom:1px solid #263a50;padding-bottom:7px}
+.rail-card757 header span{color:#82c9ff;font-size:10px}
+.rail-card757 h3{margin:0;font-size:12px;letter-spacing:.04em;color:#d9eaff}
+.rail-card757 p,.rail-card757 small{color:#a8bcd1;margin:0;font-size:11px}
+.rail-card757 .btn{min-height:44px;width:100%;font-size:11px}
+.rail-meter757,.rail-mode757>div{display:grid;grid-template-columns:1fr auto;gap:4px}
+.rail-meter757 b{font-weight:600;color:#92d3ff;font-size:11px}
+.rail-meter757 .progress,.rail-unknown757{grid-column:1/-1;height:5px;margin:0;background:#263c53;border-radius:4px}
+.rail-unknown757{background:repeating-linear-gradient(90deg,#263c53 0 5px,transparent 5px 8px)}
+.rival757{display:flex;align-items:center;gap:7px;border-bottom:1px solid #22364c;padding:5px 0;min-width:0}
+.rival757>div{flex:1;min-width:0}.rival757 b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rival757 strong{font-size:11px;color:#9cd9ff;white-space:nowrap}.rival-mark757{border:1px solid #385778;background:#1e3550;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;flex:none}
+.rail-mode757{border-color:#745a2e}.rail-mode757 header{justify-content:space-between}.rail-mode757 .rail-live757{color:#10b981}
+.black-shell757 .sales-inline752,.black-shell757 .sales-after752{width:100%;max-width:none;margin:0}
+.black-shell757 .sales-stage{max-width:none}.black-shell757 .sales-swipe-wrap{max-width:none;width:100%}
+.black-shell757 .content{min-width:0;width:100%;max-width:none;margin:0;scrollbar-width:thin}
+.black-shell757 .content>.hub-tabs{margin-top:0}
+@media(min-width:1024px){
+ html[data-edition756="telemetry"] .black-shell757{display:grid!important;grid-template-columns:244px minmax(0,1fr) clamp(260px,23vw,340px);grid-template-rows:64px auto minmax(0,1fr) 56px;grid-template-areas:"hud hud hud" "sidebar ticker ticker" "sidebar main rail" "sidebar dock dock";width:100%;height:100dvh;min-height:0;overflow:hidden;background:#060b14}
+ html[data-edition756="telemetry"] .black-shell757>.workspace{display:contents!important;margin:0;min-width:0}
+ .black-shell757 .black-hud757{grid-area:hud;width:100%;position:relative!important;top:auto;left:auto;z-index:15}
+ .black-shell757 .ticker757{grid-area:ticker}
+ html[data-edition756="telemetry"] .black-shell757>.sidebar{grid-area:sidebar;position:relative!important;width:auto!important;max-width:none!important;height:auto!important;min-height:0;inset:auto;transform:none!important;padding:10px 9px;background:#0d1626!important;border-right:1px solid #29415b;box-shadow:none;z-index:10}
+ .black-shell757 .content{grid-area:main;overflow:auto;padding:10px 12px 22px!important;min-height:0;overscroll-behavior:contain}
+ .black-shell757 .rail757{grid-area:rail;min-height:0}
+ .black-shell757 .dock757{grid-area:dock}
+ .black-shell757 :is(.account-row,.side-bottom){padding:7px!important}
+ .black-shell757 .side-bottom .career-badge{display:none}
+ .black-shell757 .sidebar nav .nav-item{min-height:44px}
+ .black-shell757 .content .car-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .black-shell757 .request-main{grid-template-columns:minmax(0,1fr);gap:8px}
+ .black-shell757 .request-name h2{font-size:clamp(18px,2vw,27px)}
+ .black-shell757 .content .sales-hero,.black-shell757 .content .cinema-banner{min-height:100px}
+}
+@media(min-width:1440px){.black-shell757 .request-main{grid-template-columns:1fr 1fr}.black-shell757 .content .car-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1023px){
+ html[data-edition756="telemetry"] .black-shell757{display:flex!important;flex-direction:column;min-height:100dvh;width:100%;overflow:clip;padding:0}
+ html[data-edition756="telemetry"] .black-shell757>.workspace{display:flex!important;flex-direction:column;width:100%;margin:0;min-height:100dvh}
+ .black-shell757 .black-hud757{position:sticky!important;top:0;z-index:14;min-width:0}
+ .black-shell757 .content{flex:1;padding:8px 8px 14px!important;overflow:visible}
+ .black-shell757 .rail757{border-left:0;border-top:1px solid #21384f;padding:8px;overflow:visible}
+ .rail-mobile757>summary{display:block;padding:12px;color:#b4d3ef;cursor:pointer}
+ .black-shell757 .dock757{position:sticky;bottom:0;z-index:16;padding-bottom:max(4px,env(safe-area-inset-bottom));width:100%}
+ .black-shell757>.sidebar{max-height:100dvh;width:min(88vw,320px)!important}
+ .black-shell757 .request-head{grid-template-columns:auto minmax(0,1fr);gap:6px}
+ .black-shell757 .request-main{grid-template-columns:minmax(0,1fr)}
+ .black-shell757 .request-insights{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .black-shell757 .request-insights div{padding:6px!important;min-width:0}
+}

@@ -1,3 +1,4 @@
+import {symbol757} from "./presentation/hud.js";
 // Global presentation flag, independent of game state and server privileges.
 export const EDITIONS756=["preview","public","traditional"];
 export const editionMode756=theme=>EDITIONS756.includes(theme?.edition756)?theme.edition756:"preview";
@@ -41,4 +42,38 @@ export function organizeSidebar756(sidebar,page){
    section.querySelector("[data-group-items756]").hidden=!open;
   }
  }
+}
+
+// Submenu entries match the actual existing view routes.
+const submenus757={
+ sales:[["sales","","Vendas presenciais"],["chat","","Marketplace"],["stock","","Pátio"]],
+ market:[["market","all","Todos os veículos"],["market","regular","Mercado"],["market","pass","CarPass"],["market","vip","VIP"],["market","fragments","Fragmentos"],["market","auction","Leilão"],["market","eventOnly","Eventos"],["market","upcoming","Em breve"],["market","favorites","Favoritos"]],
+ store:[["store","summary","Visão geral"],["stock","","Meus veículos"],["store","staff","Funcionários"],["store","paint","Pinturas"],["store","strategy","Estratégia e filiais"],["store","ledger","Extrato"]],
+ bank:[["bank","","Finanças, crédito e bolsa"]],
+ salvage:[["salvage","projects","Restaurações"],["salvage","explore","Achados de galpão"]],
+ auctions:[["auctions","active","Leilões ativos"],["auctions","super","Supercoleção"],["auctions","lots","Lotes"],["auctions","mine","Meus anúncios"]],
+ events:[["events","events","Eventos"],["events","contracts","Contratos"],["events","season","Temporada"],["events","daily","Login diário"],["events","expo","Exposições"],["events","collection","Coleções"]],
+ club:[["club","all","Loja e benefícios"],["club","community","Clubes e pesquisa cooperativa"]],
+ profile:[["profile","overview","Perfil e rede"],["profile","progression","Evolução e pesquisa"],["profile","rewards","Missões"],["profile","rank","Ranking"],["profile","staff","Funcionários"],["profile","collection","Colecionáveis"],["profile","mail","Correio"],["transport","","Entregas"],["stock","paint","Oficina e pintura"],["stock","bills","Contas a pagar"],["stock","showroom","Garagem 3D"]],
+ admin:[["admin","accounts","Contas e permissões"],["admin","cars","Veículos"],["admin","events","Eventos"],["admin","categories","Categorias"],["admin","art","Imagens e cenários"],["admin","news","Comunicados"],["admin","draw","Sorteios"],["admin","audit","Auditoria"],["admin","studio","Studio e correio"]]
+};
+export function organizeSubmenus757(sidebar,page,role){
+ if(!sidebar)return;
+ const nav=sidebar.querySelector("nav");if(!nav)return;
+ for(const item of nav.querySelectorAll(".nav-item[data-page]")){
+  const id=item.dataset.page,icon=item.querySelector(".nav-icon");if(icon)icon.innerHTML=symbol757(id);
+  if(!submenus757[id])continue;
+  let wrap=item.parentElement;if(!wrap.matches(".nav-module757")){
+   wrap=sidebar.ownerDocument.createElement("div");wrap.className="nav-module757";item.before(wrap);wrap.append(item);
+   const toggle=sidebar.ownerDocument.createElement("button");toggle.className="nav-chevron757";toggle.dataset.action="submenu757";toggle.dataset.id=id;toggle.setAttribute("aria-label","Submenus de "+item.textContent.trim());toggle.setAttribute("aria-expanded","false");toggle.textContent="⌄";wrap.append(toggle);
+   const list=sidebar.ownerDocument.createElement("div");list.className="nav-submenu757";list.hidden=true;for(const [target,tab,label] of submenus757[id]){
+    if(id==="admin"&&role!=="admin"&&!["accounts","cars","events"].includes(tab))continue;
+    const b=sidebar.ownerDocument.createElement("button");b.dataset.action="route757";b.dataset.page=target;b.dataset.tab=tab;b.textContent=label;list.append(b);
+   }wrap.append(list);
+  }
+ }
+ if(nav.dataset.module757!==page){nav.dataset.module757=page;const current=nav.querySelector('.nav-item[data-page="'+page+'"]');setSubmenu757(sidebar,current?.dataset.page,true);}
+}
+export function setSubmenu757(sidebar,id,force=false){
+ for(const wrap of sidebar?.querySelectorAll(".nav-module757")||[]){const toggle=wrap.querySelector(".nav-chevron757"),list=wrap.querySelector(".nav-submenu757"),open=toggle.dataset.id===id&&(force||list.hidden);list.hidden=!open;toggle.setAttribute("aria-expanded",String(open));}
 }
