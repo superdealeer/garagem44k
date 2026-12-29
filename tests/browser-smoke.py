@@ -24,9 +24,12 @@ with sync_playwright() as p:
     page.mouse.move(box['x']+box['width']*.8-120,box['y']+box['height']/2,steps=8)
     page.mouse.up()
     assert page.locator('#swipe-card').is_visible()
+    # Guard the actual DOM identity during breakpoint changes (not just appearance).
+    page.evaluate("window.resizeCardNode=document.querySelector('#swipe-card .request-name h2')")
     # Toque real por CDP no Chromium, com captura em superfície imóvel.
     page.set_viewport_size({'width':390,'height':844})
     page.locator('#swipe-card .request-name h2').scroll_into_view_if_needed()
+    assert page.evaluate("window.resizeCardNode === document.querySelector('#swipe-card .request-name h2') && window.resizeCardNode.isConnected")
     old=page.locator('#swipe-card').get_attribute('data-id')
     box=page.locator('#swipe-card .request-name h2').bounding_box()
     x=round(box['x']+box['width']*.85); y=round(box['y']+box['height']*.5)

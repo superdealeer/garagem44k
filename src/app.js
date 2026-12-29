@@ -214,7 +214,14 @@ function listStart(scope=currentList()){
  el?.scrollIntoView({block:"start",behavior:"auto"});
 }
 function closeListFilters(scope){const panel=app.querySelector('[data-filter-scope="'+scope+'"]');if(panel)panel.open=false;}
-mobileLists.addEventListener?.("change",()=>{if(stage==="game"&&s&&!modalRoot.firstChild){marketPage=auctionPage=sharedAuctionPage=1;render();}});
+// CSS already reflows the proposal and all other non-paginated screens.
+// Only views whose page size/layout actually depends on the breakpoint need new markup.
+// Never detach a proposal title during a responsive measurement / pointer gesture.
+mobileLists.addEventListener?.("change",()=>{
+ if(stage!=="game"||!s||modalRoot.firstChild)return;
+ if(!["market","stock","auctions","chat"].includes(page))return;
+ marketPage=auctionPage=sharedAuctionPage=1;render(true);
+});
 
 const editingNewModel=()=>!!document.querySelector(".create-model-form[data-dirty],.announcement-form[data-dirty],.visual-edit-form[data-dirty],.studio-category-form[data-dirty],.admin-form[data-dirty],[data-buyer74][data-dirty]");
 function acceptServer(r){if(!r?.state||storage.user&&r.state.ownerUid&&r.state.ownerUid!==storage.user.uid)return;lastSync=Math.max(lastSync,r.now||Date.now());s=storage.state||r.state;s.uiRole=s.branchId750?null:storage.role;applyCatalog(Date.now(),storage.world?.catalog||r.world?.catalog||{},true);}
@@ -425,8 +432,7 @@ function highlightGuide(){
 let campaignEntry750="";
 function campaignOnEntry750(){if(!storage.user||!s?.tutorialComplete||stage!=="game"||s.branchId750||campaignEntry750===storage.user.uid||modalRoot.firstChild||floating)return;campaignEntry750=storage.user.uid;try{const key="44k-campaign-entry:"+campaignEntry750;if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,"1");}catch{}const body=launchBanner(s);if(body)showModal("Campanhas e próximas estreias",'<div class="entry-campaign750">'+body+'<button class="btn outline" data-action="modal-close">Continuar jogando</button></div>',"campaign750");}
 function render(background=false) {
- // The academy guide is outside .workspace; update it after each practice action.
- if(training755())background=false;
+ // The academy guide is patched independently below, without forcing a full redraw.
  const entry=storage.user&&s?.tutorialComplete?storage.user.uid+"~"+(s.branchId750||""):"";
  if(entry!==salesEntry752){salesEntry752=entry;salesImmersive752=!!entry;showBulk752=true;}
  const immersive=!!(entry&&page==="sales"&&stage==="game"&&salesImmersive752&&!floating&&!storage.blocked());
@@ -497,6 +503,9 @@ function render(background=false) {
    const oldContent=oldWorkspace.querySelector(".content"),newContent=newWorkspace.querySelector(".content");
    // Compare markup ignoring interactive countdown text; do not restart unchanged cards.
    if(oldContent&&newContent){patchDOM(oldContent,newContent);}
+   const oldGuide=app.querySelector(".guide"),newGuide=tmp.content.querySelector(".guide");
+   if(oldGuide&&newGuide)patchDOM(oldGuide,newGuide);
+   else if(oldGuide)oldGuide.remove();else if(newGuide)app.querySelector(".app-shell")?.append(newGuide.cloneNode(true));
   }else app.replaceChildren(tmp.content);
   if(menuOpen&&background)app.querySelector(".app-shell")?.classList.add("menu-open");
   restoreScroll(app,oldScreen===page?scrollPositions:scrollPositions.filter(([x])=>x.includes("sidebar")));
@@ -1420,7 +1429,7 @@ function bindSwipe() {
  };
  const reset=()=>{const id=pointer;pointer=null;axis=null;if(frame)cancelAnimationFrame(frame);frame=0;swipeActive=false;
    card.classList.remove("dragging");card.style.transform="";stamp.style.opacity=0;
-   if(id!==null&&stage.hasPointerCapture(id))stage.releasePointerCapture(id);if(pendingCardRefresh)requestAnimationFrame(()=>{if(!swipeActive&&pendingCardRefresh)render();});
+   if(id!==null&&stage.hasPointerCapture(id))stage.releasePointerCapture(id);if(pendingCardRefresh)requestAnimationFrame(()=>{if(!swipeActive&&pendingCardRefresh)render(true);});
  };
  listen(stage,"pointerdown",e=>{if(pointer!==null||e.button!==0||!e.isPrimary||!card.contains(e.target)||e.target.closest("button,a,input,select,textarea,summary"))return;
    pointer=e.pointerId;x=e.clientX;y=e.clientY;dx=0;axis=null;start=performance.now();swipeActive=true;
