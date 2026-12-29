@@ -210,3 +210,13 @@ html[data-edition756="telemetry"] .app-shell.cockpit758.focus758{grid-template-c
 .cockpit758 .showroom-select757 button>.car-render>span{display:block!important;height:100%!important;width:100%!important;max-width:none!important}
 .cockpit758 .deal-art758>.car-render,.cockpit758 .deal-art758>.studio-scene{position:absolute!important;inset:0!important;height:100%!important;width:100%!important;aspect-ratio:auto!important}
 @media(max-width:1023px){.cockpit758 .showroom-select757 button>.car-render{height:54px!important}}
+
+/* Desktop rail can actually be collapsed, and the selected module fills the recovered space. */
+.cockpit758.telemetry-closed758 .stage758{grid-template-columns:minmax(0,1fr)}
+.cockpit758.telemetry-closed758 .stage758>.rail757{display:none}
+@media(min-width:1024px){
+ .cockpit758 .showroom758 .deck-stage{height:clamp(320px,calc(100dvh - 405px),510px)}
+ .cockpit758 .showroom758>header{padding-bottom:2px}
+ .cockpit758 .stage758[data-screen="stock"] .showroom758 .deck-stage{height:clamp(260px,calc(100dvh - 495px),455px)}
+}
+.cockpit758 .showroom-select757 button>.car-render>span{height:auto!important;aspect-ratio:1}

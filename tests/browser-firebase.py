@@ -1,7 +1,7 @@
 """Teste de ponta a ponta da interface com SDK real e emuladores.
 Executar via firebase emulators:exec (projeto demo). O config de produção
 é interceptado antes da primeira importação, sem mudar o arquivo publicado."""
-import os,re,time,subprocess,sys
+import os,re,time,subprocess,sys,json,urllib.request
 from playwright.sync_api import sync_playwright
 for k in ['FIRESTORE_EMULATOR_HOST','FIREBASE_AUTH_EMULATOR_HOST']:
     assert re.fullmatch(r'(127\.0\.0\.1|localhost):\d+',os.environ.get(k,'')),f'{k}: emulador local obrigatório'
@@ -207,6 +207,41 @@ try:
         a.locator('.sidebar .nav-item[data-page=profile]').click(); a.locator('[data-action=profile-tab][data-tab=mail]').click()
         a.locator('#app .mail-list').wait_for()
         a.keyboard.press('Escape')
+        # Real authenticated admin preview, using only the already-validated local
+        # emulator owner credential (never the production project or rules).
+        uid=a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');return storage.user.uid}""")
+        url='http://'+os.environ['FIRESTORE_EMULATOR_HOST']+'/v1/projects/demo-garagem44k/databases/(default)/documents/roles/'+uid
+        data=json.dumps({'fields':{'role':{'stringValue':'admin'},'banned':{'booleanValue':False}}}).encode()
+        req=urllib.request.Request(url,data=data,headers={'Authorization':'Bearer owner','Content-Type':'application/json'},method='PATCH')
+        with urllib.request.urlopen(req,timeout=10) as response: assert response.status==200
+        for cockpit in [a,b]:
+            cockpit.reload(wait_until='domcontentloaded')
+            cockpit.locator('.cockpit758').wait_for(timeout=60000)
+            assert cockpit.locator('.cockpit758 .stage758').is_visible()
+            assert cockpit.locator('.cockpit758 .dock757').is_visible()
+            cockpit.locator('[data-action=sales-pane758][data-pane=goals]').click()
+            assert cockpit.locator('.cockpit758 .cockpit-task758').is_visible()
+            cockpit.locator('[data-action=sales-pane758][data-pane=deal]').click()
+            assert cockpit.locator('.cockpit-sales758').is_visible()
+            if cockpit is b: cockpit.locator('.black-hud757 .mobile-menu').click()
+            cockpit.locator('.sidebar [data-page=market]').click()
+            cockpit.locator('.showroom758 [data-variant-deck]').wait_for()
+            assert cockpit.locator('.content .car-grid').count()==0
+            cockpit.locator('[data-action=market-pane758][data-pane=catalog]').click()
+            assert cockpit.locator('.content .car-grid').is_visible()
+            cockpit.locator('[data-action=market-pane758][data-pane=showroom]').click()
+            assert cockpit.locator('.showroom758').is_visible()
+            if cockpit is a:
+                cockpit.locator('[data-action=cockpit-focus758]').click()
+                assert cockpit.locator('.focus758').count()==1
+                cockpit.locator('[data-action=cockpit-focus758]').click()
+                cockpit.locator('[data-action=hub758][data-group=management]').click()
+                assert cockpit.locator('.hub-grid758 .hub-module758').count()==6
+            else:
+                cockpit.locator('[data-action=cockpit-telemetry758]').click()
+                assert cockpit.locator('.telemetry-open758 .rail757').is_visible()
+                cockpit.locator('[data-action=cockpit-telemetry758]').click()
+            assert cockpit.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
         assert not errors,errors
         browser.close()
         print('OK: cadastro pela UI, compra de variante de cor, venda com preferência, slider 90→52%, login móvel na mesma conta, reload e progresso em nuvem emulada.')

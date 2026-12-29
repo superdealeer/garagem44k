@@ -115,7 +115,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0,e
     (user ? "Conta registrada" : "Sessão visitante") +
     '</small></span><span>›</span></button>';
   return (
-    '<div class="app-shell'+(edition?' black-shell757 cockpit758'+(cockpit.focus?' focus758':'')+(cockpit.telemetry?' telemetry-open758':''):'')+'"><aside class="sidebar"><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button>'+account+'<div class="side-section">GERENCIAMENTO</div><nav>' +
+    '<div class="app-shell'+(edition?' black-shell757 cockpit758'+(cockpit.focus?' focus758':'')+(cockpit.telemetry===true?' telemetry-open758':cockpit.telemetry===false?' telemetry-closed758':''):'')+'"><aside class="sidebar"><button class="mobile-close-menu" data-action="toggle-menu" aria-label="Fechar menu">×</button>'+account+'<div class="side-section">GERENCIAMENTO</div><nav>' +
     [...(user?nav:nav.concat([["chat","◉","Marketplace"],["stock","🏎️","Garagem"],["staff","♟","Funcionários"],["bills","▧","Contas a pagar"],["rank","▥","Ranking"],["rewards","♜","Missões"]])).filter(n=>!["mail","transport"].includes(n[0])||user),...(privileged(role)?[["admin","⚙","Administração"]]:[])]
       .map(
         ([key, icon, label, extra], i) =>
@@ -254,7 +254,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
   const groupOf=c=>groupCategory(c);
   const stockGroups=groups.filter(([k])=>k==="all"||s.inventory.some(u=>groupOf(getItem(u.modelId))===k)||k==="favorites");
   const active=stock?(tab.split(":")[1]||"all"):tab;
-  let top=head(stock?"Meus Veículos":"Mercado de veículos",stock?"Organize os seus veículos, manutenção e transporte.":"Explore todos os canais e descubra seu próximo carro.")+
+  let top=(f.black757?"":head(stock?"Meus Veículos":"Mercado de veículos",stock?"Organize os seus veículos, manutenção e transporte.":"Explore todos os canais e descubra seu próximo carro."))+
     '<div class="tabs category-tabs">'+(stock?stockGroups.filter(([id])=>id!=="favorites"):groups).map(([id,label])=>btn(stock&&id==="regular"?"Convencionais":label,"market-tab",'data-tab="'+(stock?"stock:"+id:id)+'"',active===id?"active":"ghost")).join("")+'</div>';
   if (stock) {
     const inventory = sortVehicles(s.inventory.filter(u=>!u.displayed&&(!favoritesOnly&&active!=="favorites" || isFavorite(s,u.modelId))&& (["all","favorites"].includes(active)||groupOf(getItem(u.modelId))===active)&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId)).sort(active==="all"?(a,b)=>groups.findIndex(x=>x[0]===groupOf(getItem(a.modelId)))-groups.findIndex(x=>x[0]===groupOf(getItem(b.modelId))):()=>0);
