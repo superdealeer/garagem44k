@@ -372,7 +372,7 @@ class FirebaseStore {
      if(world.eventExclusiveAwards?.[c.id]&&!eventOnly({...c,...config}))throw Error("Este modelo já foi reservado como prêmio exclusivo e não pode voltar a outros canais.");
      if(a.color!==undefined)config.color=colorConfig(a.color);
      if(a.collection!==undefined)config.collection=name("collection")||config.category||c.category;if(a.categories!==undefined)config.categories=String(a.categories).slice(0,300).split(",").map(x=>x.trim()).filter(Boolean).slice(0,8);
-     if(a.levelRequired!==undefined){const n=Number(a.levelRequired);if(a.levelRequired!==""&&(!Number.isSafeInteger(n)||n<1||n>50))throw Error("Nível inválido.");config.levelRequired=a.levelRequired===""?null:n;}
+     if(a.levelRequired!==undefined){const n=Number(a.levelRequired);if(a.levelRequired!==""&&(!Number.isSafeInteger(n)||n<1||n>100))throw Error("Nível inválido.");config.levelRequired=a.levelRequired===""?null:n;}
      if(a.fragments!==undefined){const n=Number(a.fragments);if(!Number.isSafeInteger(n)||n<0||n>100000)throw Error("Fragmentos inválidos.");config.fragments=n;}
 
      if(a.releaseMode==="now"||a.releaseMode==="date"){

@@ -51,19 +51,32 @@ const fieldRows=(c,t)=>[
  ["Ano",c.year,false,"year"],["Carroceria",t.body,false,"body"],["Lugares",c.seats,false,"seats"],["Categoria",c.category,true,null],
  ...[["Porta-malas","trunk"],["Consumo","consumption"],["Bateria","battery"],["Autonomia elétrica","range"],["Produção","production"],["Dimensões","dimensions"],["Notas","notes"]].filter(([,k])=>t[k]).map(([l,k])=>[l,t[k],true,k])
 ];
+// Verified fields and simulation parameters are intentionally separate. Sources are
+// recorded with market/version so numbers in hp, PS and cv are not conflated.
+const audited755=c=>!!c.verifiedSpecs755&&!eventOnly(c);
+const verifiedPower755=c=>audited755(c)?(c.verifiedSpecs755.fields?.power||(c.power?c.power+" cv · jogo":null)):(c.power?c.power+" cv":null);
+function sources755(c){
+ if(!audited755(c))return "";
+ const v=c.verifiedSpecs755,links=v.sources||[];
+ return '<div class="spec-provenance755"><p><b>'+esc(links.length?"Referências consultadas":"Ficha ainda não verificada")+'</b>'+ (v.market?' · '+esc(v.market):'')+'</p><small>Campos sem confirmação permanecem não informados. Preço, raridade e nível são valores do jogo. A potência de simulação, quando não confirmada, não é ficha de fábrica.</small>'+
+ links.map((u,i)=>/^https:\/\//.test(u)?'<a class="vehicle-source" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Fonte '+(i+1)+' · '+esc(new URL(u).hostname.replace(/^www\./,""))+'</a>':"").join("")+'</div>';
+}
 export function technicalPanel(c,s={},variant=false){
- const t=variant?(c.variant?.specs||{}):{...(technicalExtras[c.id]||{}),...(c.baseSpecs||{}),...(c.specs||{})};
- const displacement=/motocicleta/i.test(c.segment||"")?String(t.engine||"").match(/([\d.]+)\s*(?:cm³|cc)/i)?.[1]:null;const rows=fieldRows(c,{...t,displacement:t.displacement||(displacement?displacement+" cc":null)}).filter(r=>!variant||!["power","fuel","year","seats",null].includes(r[3]));
- return '<div class="vehicle-spec-grid">'+rows.map(([label,value,wide,key,raw])=>spec(label,value,wide,s.uiRole==="admin"&&key?{id:c.id,key,raw:raw??value,variant}:null)).join("")+'</div>';
+ const audited=audited755(c),verified=c.verifiedSpecs755?.fields||{};
+ const t=audited&&!variant?{...verified,body:c.segment}:variant?(c.variant?.specs||{}):{...(technicalExtras[c.id]||{}),...(c.baseSpecs||{}),...(c.specs||{})};
+ const displacement=/motocicleta/i.test(c.segment||"")?String(t.engine||"").match(/([\d.]+)\s*(?:cm³|cc)/i)?.[1]:null;
+ const sourceCar=audited?{...c,power:null,fuel:verified.fuel||null,seats:verified.seats||null,transmission:verified.gearbox||null}:c;
+ const rows=fieldRows(sourceCar,{...t,displacement:t.displacement||(displacement?displacement+" cc":null)}).filter(r=>!variant||!["power","fuel","year","seats",null].includes(r[3]));
+ if(audited&&!variant){const p=rows.find(r=>r[3]==="power");if(p){p[1]=verified.power||null;p[4]=c.power;}}
+ return '<div class="vehicle-spec-grid">'+rows.map(([label,value,wide,key,raw])=>spec(label,value,wide,s.uiRole==="admin"&&key?{id:c.id,key,raw:raw??(audited?(c.specs?.[key]??c[key]):value),variant}:null)).join("")+'</div>'+sources755(c)+(audited&&Object.keys(c.technicalOverrides755||{}).length?'<details class="spec-provenance755"><summary>Configuração administrativa do jogo</summary>'+Object.entries(c.technicalOverrides755).map(([k,v])=>'<p>'+esc(k)+': '+esc(v)+'</p>').join("")+'</details>':"")+(audited&&c.power&&!verified.power?'<p class="vehicle-spec-note">Potência de simulação: '+esc(c.power)+' cv (não confirmada).</p>':"");
 }
 function specifications(c,s) {
- const t={...(technicalExtras[c.id]||{}),...(c.specs||{})};
- const quick=spec("Potência",c.power?c.power+" cv":null,false,s.uiRole==="admin"?{id:c.id,key:"power",raw:c.power}:null)+
- (t.speed?spec("Velocidade máxima",t.speed,false,s.uiRole==="admin"?{id:c.id,key:"speed",raw:t.speed}:null):spec("Combustível",c.fuel,false,s.uiRole==="admin"?{id:c.id,key:"fuel",raw:c.fuel}:null));
+ const t=audited755(c)?c.verifiedSpecs755.fields||{}:{...(technicalExtras[c.id]||{}),...(c.specs||{})};
+ const quick=spec("Potência",verifiedPower755(c),false,s.uiRole==="admin"?{id:c.id,key:"power",raw:c.power}:null)+
+ (t.speed?spec("Velocidade máxima",t.speed,false,s.uiRole==="admin"?{id:c.id,key:"speed",raw:t.speed}:null):spec("Combustível",audited755(c)?t.fuel||null:c.fuel,false,s.uiRole==="admin"?{id:c.id,key:"fuel",raw:c.fuel}:null));
  return '<div class="vehicle-spec-grid" data-spec-quick>'+quick+'</div>'+
  '<div class="vehicle-full-spec" data-spec-full hidden>'+technicalPanel(c,s)+
- '<p class="vehicle-spec-note">Ficha ilustrativa; campos ausentes não foram catalogados. Modelos futuros podem ter dados preliminares.</p>'+
- (c.media?.wiki?'<a class="vehicle-source" href="'+esc(c.media.wiki)+'" target="_blank" rel="noopener noreferrer">Consultar referência do modelo</a>':'')+
+ (!audited755(c)?'<p class="vehicle-spec-note">Ficha ilustrativa; parâmetros do jogo, não dados homologados.</p>':"")+
  '</div><button type="button" class="vehicle-expand" data-flip-control="expand" aria-expanded="false">Ficha completa <span aria-hidden="true">⌄</span></button>';
 }
 export function variantInfo(c,s={},mode="browse",unit=null){
@@ -77,7 +90,7 @@ export function variantInfo(c,s={},mode="browse",unit=null){
  const heading='<div class="deck-model"><small>'+esc(v.brand)+' · '+esc(v.year)+'</small><h3>'+esc(v.model)+'</h3><p>'+esc(v.color||"Arte original")+(owned?' · Seu exemplar':'')+'</p></div>';
  const price='<div class="deck-price"><span>Valor de mercado</span><strong>'+compact(v.price)+'</strong></div>';
  return '<article class="deck-card" data-deck-card data-deck-position="'+(i===0?"active":i===1?"next":"far")+'" data-deck-id="'+esc(v.id)+'" data-deck-index="'+i+'" aria-label="'+esc(v.model+' · '+(v.color||"Arte original")+' · '+label)+'" aria-hidden="'+(i!==0)+'"><div class="deck-card-content"'+(i!==0?' inert':'')+'>'+
- '<div class="deck-face deck-front" data-deck-front><div class="deck-art"><div class="vehicle-front-art">'+img(v)+'</div><div class="deck-top">'+classificationBadges(v)+locked+'</div>'+heading+'</div><div class="deck-front-body"><p class="deck-spec-preview">'+esc(v.power?v.power+" cv":"Potência não catalogada")+' · '+esc(v.transmission||"—")+' · '+esc(v.fuel||"—")+'</p>'+price+'<button type="button" class="deck-details" data-deck-flip aria-label="Ficha técnica de '+esc(v.model)+'">Ficha e detalhes <span aria-hidden="true">⤾</span></button>'+actions+'</div></div>'+
+ '<div class="deck-face deck-front" data-deck-front><div class="deck-art"><div class="vehicle-front-art">'+img(v)+'</div><div class="deck-top">'+classificationBadges(v)+locked+'</div>'+heading+'</div><div class="deck-front-body"><p class="deck-spec-preview">'+esc(verifiedPower755(v)||"Potência não catalogada")+' · '+esc(v.transmission||"—")+' · '+esc(v.fuel||"—")+'</p>'+price+'<button type="button" class="deck-details" data-deck-flip aria-label="Ficha técnica de '+esc(v.model)+'">Ficha e detalhes <span aria-hidden="true">⤾</span></button>'+actions+'</div></div>'+
  '<div class="deck-face deck-back" data-deck-back hidden><div class="deck-back-top">'+heading+'<button type="button" class="deck-return" data-deck-flip aria-label="Voltar à imagem">↶</button></div><div class="deck-back-scroll">'+classificationBadges(v)+locked+price+(difference?'<div class="deck-diff"><b>Diferenças em relação ao selecionado</b>'+difference+'</div>':"")+'<h4>Ficha técnica da versão</h4>'+technicalPanel(v,s)+(admin?'<div class="deck-admin">'+btn("Gerenciar variante","admin-vehicle-config",'data-id="'+esc(v.id)+'"',"outline")+btn("Editar imagens","admin-images",'data-id="'+esc(v.id)+'"',"outline")+'</div>':"")+'</div></div></div><button type="button" class="deck-side-hit" tabindex="-1" aria-hidden="true" aria-label="Selecionar esta versão"></button></article>';
  }).join("")+'</div><div class="deck-navigation"><button type="button" class="deck-arrow" data-deck-step="-1" aria-label="Versão anterior"'+(ordered.length<2?' disabled':'')+'>‹</button><div class="deck-navigation-center"><div class="deck-dots" aria-label="Selecionar versão">'+ordered.map((v,i)=>'<button type="button" data-deck-select="'+i+'" aria-label="'+esc(v.model+' · '+(v.color||"Arte original"))+'" aria-current="'+(i===0?"true":"false")+'"></button>').join("")+'</div><span data-deck-counter aria-live="polite">1 / '+ordered.length+'</span></div><button type="button" class="deck-arrow" data-deck-step="1" aria-label="Próxima versão"'+(ordered.length<2?' disabled':'')+'>›</button></div>'+(ordered.length>1?'<p class="deck-hint">Arraste a carta para ver outras versões</p>':'')+'</div>'+(mode==="stock"&&unit?stockShowroomActions744(unit,s):"");
 }
@@ -128,7 +141,7 @@ export function marketVehicleCard(c,s,{requestMode=false,estimate=null}={}) {
     action: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
     extraActions:(estimate?'<div class="guided-chance752"><strong>'+estimate.prob+'%</strong><span>Oferta estimada · '+compact(estimate.offer)+'</span></div>':"")+(c.category==="Fragmentos"?btn("Converter fragmentos livres","fragment-convert",'data-id="'+c.id+'"',"outline"):""),
     frontAction: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
-    frontMeta:'<span class="vehicle-front-meta">'+(c.power?esc(c.power)+" cv · ":"")+esc(c.fuel)+'</span>'+(estimate?'<span class="guided-chance752 '+(estimate.prob>=70?"good752":estimate.prob>=40?"mid752":"low752")+'"><strong>'+estimate.prob+'%</strong><span>'+ (estimate.bulk?'Chance estimada do lote':'Chance estimada de venda')+'<small>Oferta '+compact(estimate.offer)+(estimate.bulk?" · lote":"")+'</small></span></span>':"")});
+    frontMeta:'<span class="vehicle-front-meta">'+(verifiedPower755(c)?esc(verifiedPower755(c))+" · ":"")+esc(audited755(c)?c.verifiedSpecs755.fields?.fuel||"Combustível não confirmado":c.fuel)+'</span>'+(estimate?'<span class="guided-chance752 '+(estimate.prob>=70?"good752":estimate.prob>=40?"mid752":"low752")+'"><strong>'+estimate.prob+'%</strong><span>'+ (estimate.bulk?'Chance estimada do lote':'Chance estimada de venda')+'<small>Oferta '+compact(estimate.offer)+(estimate.bulk?" · lote":"")+'</small></span></span>':"")});
 }
 
 export function stockVehicleCard(c,s,u) {

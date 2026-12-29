@@ -1,4 +1,4 @@
-// Canonical catalog: six stable partitions, one JSON record per model/variant.
+// Canonical catalog: eight stable partitions, one JSON record per model/variant.
 import fs from "node:fs";
 import path from "node:path";
 const dir=path.resolve("src/catalog-data");

@@ -43,7 +43,7 @@ export function launchMail(s,now,post){
   const at=releaseAt(c);if(!at||at<FINAL_RELEASE||eventOnly(c)&&!c.season73||c.color73||c.variantOf&&c.color)continue;
   const name=c.brand+" "+c.model;
   for(const days of [15,10]){const id="launch-news-"+c.id+"-"+days;if(now>=at-days*DAY&&now<at&&!seen[id]){seen[id]=true;post(s,"Estreia em "+days+" dias • "+name,"Data de lançamento: "+new Date(at).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+". Prepare a garagem e acompanhe os eventos.",{},now,id);}}
-  if(!c.season73&&now>=at&&!s.passGrants?.includes(c.id)&&!s.vipGrants?.includes(c.id)&&!s.marchGrants?.includes(c.id)&&!s.launchEvents?.[c.id]?.delivered&&!seen["launch-gift-"+c.id]&&(c.category!=="CarPass"||s.pass)&&(c.category!=="VIP"||activeVIP(s,now))){
+  if(!c.id.startsWith("launch755-")&&!c.season73&&now>=at&&!s.passGrants?.includes(c.id)&&!s.vipGrants?.includes(c.id)&&!s.marchGrants?.includes(c.id)&&!s.launchEvents?.[c.id]?.delivered&&!seen["launch-gift-"+c.id]&&(c.category!=="CarPass"||s.pass)&&(c.category!=="VIP"||activeVIP(s,now))){
     const id="launch-gift-"+c.id;seen[id]=true;post(s,"Presente de estreia • "+name,"Você tem 1 hora para reivindicar seu exemplar. O veículo vai para a logística, quando aplicável.",{carId:c.id},now,id);
     const m=own.find(x=>x.id===id)||s.empire.mail.find(x=>x.id===id);if(m)m.end=now+HOUR;
   }

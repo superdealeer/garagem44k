@@ -1,7 +1,7 @@
 // Classificações e critérios compartilhados por negociação, catálogo e busca.
 // Valores técnicos não catalogados nunca satisfazem uma exigência técnica.
 const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
-export const BODY_SEGMENTS=["Sedan","Hatchback","Coupé","SUV","Picape","Conversível","Esportivo","Perua","Minivan","Protótipo de corrida","Motocicleta esportiva","Motocicleta naked"];
+export const BODY_SEGMENTS=["Sedan","Hatchback","Coupé","SUV","Picape","Conversível","Esportivo","Perua","Van","Minivan","Protótipo de corrida","Motocicleta esportiva","Motocicleta naked"];
 const broad=new Set(["Populares","Clássicos","Sedãs e hatches","SUVs e picapes","Esportivos","Luxo","CarPass","VIP","Fragmentos","Leilão","Supercoleção","Exclusivo de eventos","Em breve"]);
 const classifyBody=b=>{const t=norm(b);if(/motocicleta naked|naked/.test(t))return "Motocicleta naked";if(/motocicleta|superbike|moto esportiva/.test(t))return "Motocicleta esportiva";if(/prototipo|hypercar de corrida|lmdh|lmh/.test(t))return "Protótipo de corrida";if(/hatch/.test(t))return "Hatchback";if(/sedan|seda|saloon/.test(t))return "Sedan";if(/cupe|coupe/.test(t))return "Coupé";if(/picape|pickup/.test(t))return "Picape";if(/suv|crossover/.test(t))return "SUV";if(/conversivel|roadster|spyder|spider|cabrio/.test(t))return "Conversível";if(/perua|wagon|touring|avant/.test(t))return "Perua";if(/liftback/.test(t))return "Hatchback";return null;};
 export function segmentOf(c={}){
