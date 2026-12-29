@@ -1,3 +1,4 @@
+import {rail757} from "./presentation/rail.js";
 import {blackHud757,dock757} from "./presentation/hud.js";
 import {bulkRows752,missingBulk752,sameBulkModel752,customerEstimate752,bulkEstimate752} from "./sales752.js";
 import {vehicleSelect743,buyerItem743} from "./vehicle-picker743.js";
@@ -146,7 +147,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0,e
     num(s.pistons) +
     '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="balance-more" data-action="toggle-balances" aria-label="Mostrar mais saldos" aria-expanded="false">⌄</button>'+careerBadge(s)+'</header>')+(edition?'<div class="ticker757">'+marketTicker()+'</div>':'')+'<main class="content">'+
     body +
-    "</main>"+(edition?dock757(page,role):"")+"</section>" +
+    "</main>"+(edition?rail757(s,page)+dock757(page,role):"")+"</section>" +
     guide +
     "</div>"
   );

@@ -11,6 +11,7 @@ import {buyerShared74} from "./buyer74.js";
 import {family74,paintOptions74,paintFee74,variantReason74} from "./variants74.js";
 import {houseAuctions,playerLots73,lotCreate73,lotDetails73,myLots73} from "./house73-ui.js";
 import {missionRows73,rewardSummaryDetails} from "./reward-summary73.js";
+import {organizeSubmenus757,setSubmenu757} from "./telemetry756.js";
 import {patchDOM} from "./dom73.js";
 import {clubExtras72} from "./club72-ui.js";
 import {dossierPanel72,specializations72,branchPanel72,branchCreateForm751,ordersPanel72,customerPanel72,competitionsPanel72,careerGoals72,tuningCashButton72} from "./career72-ui.js";
@@ -316,7 +317,7 @@ function quickSales752(){
  return '<nav class="sales-quick752" aria-label="Atalhos comerciais">'+btn("Contratos de fabricantes","nav",'data-page="brand-contracts"',"primary")+btn("Encomendas especiais","sales-orders752","","primary")+btn("Clientes recorrentes · "+count,"sales-customers752","","primary")+'</nav>';
 }
 function go(p) {
- if(storage.user&&s?.tutorialComplete){salesImmersive752=p==="sales";if(p==="sales")showBulk752=true;}
+ if(storage.user&&s?.tutorialComplete){salesImmersive752=p==="sales"&&!lastEdition756;if(p==="sales")showBulk752=!lastEdition756;}
 
  if(p==="expansion70"&&storage.user)loadClubs70();
  let requested=p;
@@ -344,7 +345,7 @@ function go(p) {
  resetDisclosures=true;moreBalances=false;
  if(requested==="rewards"){rewardPage=1;while(rewardPage<E.REWARD_PAGES&&Array.from({length:5},(_,i)=>(rewardPage-1)*5+i+1).every(l=>s.claimed.includes("f"+l)&&(!s.pass||s.claimed.includes("p"+l))))rewardPage++;}
  closeModal();
- if(storage.user&&floatingPage(p)){
+ if(storage.user&&floatingPage(p)&&!(lastEdition756&&["store","events","club","salvage","bank"].includes(p))){
   if(p!=="store"&&app.querySelector(".sales-overlay752"))render(true);
   if(p==="store"){closePanel();page="store";stage="game";render();}
   if(!floating)panelReturn=document.activeElement;
@@ -472,7 +473,7 @@ function render(background=false) {
   const demo755=training755();let body;
   if(demo755)s.tutorialComplete=true;
   try { body =
-    page==="expansion70"?expansion70Page(s,clubs70,storage.user?.uid):page==="updates"?V.updatesPage(storage.world,s.branchId750?null:storage.role):(storage.user||demo755)&&page==="profile"?profileHub():(storage.user||demo755)&&page==="stock"?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"stock","sales-channel")+garageHub(listSize,stockSize):empirePages[page]?empirePage(s,page,others,storage.user):page === "sales"
+    edition&&page==="salvage"?salvageHub():page==="expansion70"?expansion70Page(s,clubs70,storage.user?.uid):page==="updates"?V.updatesPage(storage.world,s.branchId750?null:storage.role):(storage.user||demo755)&&page==="profile"?profileHub():(storage.user||demo755)&&page==="stock"?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"stock","sales-channel")+garageHub(listSize,stockSize):empirePages[page]?empirePage(s,page,others,storage.user):page === "sales"
       ? (storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"sales","sales-channel"):"")+V.sales(s,storage.user?'<div class="broadcast-tools">'+btn("📣 Megafone","megaphone","","outline small")+'</div>':"",{immersive,black757:edition,showBulk:showBulk752,quick:storage.user?quickSales752():""})+(storage.user?contractBanner(s)+ordersPanel72(s)+customerPanel72(s)+expansion70Page(s,[],storage.user?.uid,"clients"):"")
       : page === "chat"
         ? ((storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"chat","sales-channel"):"")+V.chats(s,selectedChat,connectTab,mobileLists.matches)+(["real","browse"].includes(connectTab)&&storage.user?B.socialReal(s,shared,storage.user,others,connectTab):""))
@@ -485,9 +486,9 @@ function render(background=false) {
               : page === "rank"
                 ? V.ranking(s, others, rankDivision, storage.user)
                 : page === "events"
-                  ? (demo755?eventTabs():marchBanner(s)+V.events(s,storage.world))
+                  ? (demo755||edition?eventTabs():marchBanner(s)+V.events(s,storage.world))
                   : page === "club"
-                    ? V.club(s, clubTab,storage.role)
+                    ? (edition?clubHub():V.club(s, clubTab,storage.role))
                     : page === "rewards"
                       ? V.rewards(s, rewardPage)
                       : page==="staff"?V.store(s,"staff")+empirePage(s,"empirestaff"):page==="bills"?V.store(s,"bills"):page==="progression"?V.progressionPage(s):page==="garage"?V.vipGarage(s):page==="admin"?B.adminPage(s,storage.role,admin,storage.world,adminTab):page==="favorites"?B.favoritesPage(s):V.profile(
@@ -527,7 +528,7 @@ function render(background=false) {
   revealActiveTabs(app);
   if(moreBalances){app.querySelector(".topbar")?.classList.add("balances-expanded");app.querySelector(".balance-more")?.setAttribute("aria-expanded","true");}
   if(storage.user)applyTheme(app,storage.world.theme||{},page==="profile"&&["progression","rewards","rank"].includes(profileTab)?profileTab:page==="stock"&&garageTab==="favorites"?"favorites":page);
-  if(edition)organizeSidebar756(app.querySelector(".sidebar"),floating||page);
+  if(edition){organizeSidebar756(app.querySelector(".sidebar"),floating||page);organizeSubmenus757(app.querySelector(".sidebar"),floating||page,storage.role);}
   refreshNotices756();
   if(floating)renderPanel(background);
   restoreCards(app,cardStates);
@@ -756,6 +757,21 @@ function action(name,d={}){
  if(name==="notice-read756"){const n=noticeSession756();if(!n)return;for(const item of n.state.data.items)item.read=true;saveNoticeState756(localStorage,n.uid,n.branch,n.state);refreshNotices756(true);openNotices756();return;}
 
  if(name==="sales-close752"){salesImmersive752=false;render(true);app.querySelector('[data-action="sales-open752"]')?.focus({preventScroll:true});return;}
+ if(name==="submenu757"){setSubmenu757(app.querySelector(".sidebar"),d.id);return;}
+ if(name==="route757"){
+  const target=d.page,tab=d.tab;if(!target)return;
+  go(target);if(!tab||page!==target||floating)return;
+  if(target==="market"){marketTab=tab;marketPage=1;marketFavorites=false;resetDisclosures=true;}
+  else if(target==="stock")garageTab=tab;
+  else if(target==="store")storeTab=tab;
+  else if(target==="events")eventTab=tab;
+  else if(target==="salvage")salvageTab=tab;
+  else if(target==="auctions"){auctionTab=tab;auctionPage=sharedAuctionPage=1;}
+  else if(target==="club"){clubTab=tab;if(tab==="community")loadClubs70();}
+  else if(target==="profile"){profileTab=tab;if(tab==="rank")loadRanks();}
+  else if(target==="admin"&&B.privileged(storage.role)){adminTab=tab;}
+  render();return;
+ }
  if(name==="sales-open752"){salesImmersive752=true;render();return;}
  if(name==="sales-bulk-toggle752"){showBulk752=!showBulk752;render(true);return;}
  if(name==="sales-orders752"){showModal("Encomendas especiais",ordersPanel72(s).replace("<details ","<details open "));return;}
@@ -774,12 +790,12 @@ function action(name,d={}){
 
  if(name==="event-track-claim"){serverCommand("eventTrack",{id:d.id}).then(()=>{render();notify("Recompensa resgatada.");}).catch(e=>notify(e.message,true));return;}
  if(name==="contract71-action"){serverCommand("brandContract",{op:d.op,id:d.id}).then(()=>{render();notify(d.op==="brandClaim"?"Desconto ativado nos Fornecedores.":"Contrato aceito.");}).catch(e=>notify(e.message,true));return;}
- if(name==="salvage71-tab"){salvageTab=d.tab;renderPanel();return;}
+ if(name==="salvage71-tab"){salvageTab=d.tab;floating?renderPanel():render();return;}
  if(name==="reward-preview73"){const entries=storage.world.catalog?.__eventTracks||{},rows=d.kind==="missions"?missionRows73(s,E.MAX_REWARD_LEVEL,E.rewardFor):d.kind.startsWith("event:")?((e)=>e?[e,...(e.stages||[]).flatMap(t=>[t.reward,...(t.conditions||[]).map(c=>c.reward)])]:[])(E.eventList(s).find(x=>x.id===d.kind.slice(6))):Object.values(entries).filter(t=>t.kind===d.kind).map(t=>t.reward);showModal("Todas as recompensas",rewardSummaryDetails(rows)+btn("OK","modal-close","","primary"));return;}
  if(name==="achievement73"){serverCommand("achievement73",{id:d.id}).then(()=>{render();notify("Troféu e recompensa conquistados!");}).catch(e=>notify(e.message,true));return;}
  if(name==="barn71-action"){serverCommand("barn71",{op:d.op,id:d.id}).then(()=>{render(true);if(d.op==="recover"){salvageTab="projects";renderPanel();notify("Projeto encaminhado para restauração.");}}).catch(e=>notify(e.message,true));return;}
- if(name==="club71-tab"){clubTab=d.tab;renderPanel();if(d.tab==="community")loadClubs70();return;}
- if(name==="event-tab"){eventTab=d.tab;if(training755())render();else renderPanel();return;}
+ if(name==="club71-tab"){clubTab=d.tab;floating?renderPanel():render();if(d.tab==="community")loadClubs70();return;}
+ if(name==="event-tab"){eventTab=d.tab;if(training755()||!floating)render();else renderPanel();return;}
  if(name==="sales-channel"){go(d.tab);return;}
  if(name==="garage-tab"){garageTab=d.tab;resetDisclosures=true;render();if(garageTab==="vehicles")acknowledgeDeliveries();return;}
  if(name==="mission-notice"){document.querySelector(".mission-notice")?.remove();go("rewards");return;}
