@@ -173,7 +173,7 @@ async function resumeAccess(){
  catch(e){notify(e.message,true);}finally{unlocking=false;}
 }
 function authGate(){
- app.innerHTML='<main class="auth-gate"><div class="panel"><span class="logo">44K</span><h1>Sua concessionária começa agora</h1><p>Sua jornada rumo ao pódio começa aqui. Desbloqueie novos carros, dispute leilões e siga sua evolução em qualquer dispositivo. Crie sua identidade 44K ou entre.</p>'+btn("Criar conta","register","","primary")+btn("Entrar","login","","outline")+'</div></main>';
+ app.innerHTML='<main class="auth-gate"><div class="panel"><span class="logo">44K</span><h1>Sua concessionária começa agora</h1><p>Sua jornada rumo ao pódio começa aqui. Desbloqueie novos carros, dispute leilões e siga sua evolução em qualquer dispositivo. Crie sua identidade 44K ou entre. Os recursos utilizados na academia eram somente de treinamento.</p>'+btn("Criar conta","register","","primary")+btn("Entrar","login","","outline")+'</div></main>';
 }
 let collectingAll=false,pointerHeld=false;
 let swipeActive=false,watchFrame=0,reservationSyncTimer=0,interactionUntil=0,backgroundOperation=null;
@@ -425,6 +425,8 @@ function highlightGuide(){
 let campaignEntry750="";
 function campaignOnEntry750(){if(!storage.user||!s?.tutorialComplete||stage!=="game"||s.branchId750||campaignEntry750===storage.user.uid||modalRoot.firstChild||floating)return;campaignEntry750=storage.user.uid;try{const key="44k-campaign-entry:"+campaignEntry750;if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,"1");}catch{}const body=launchBanner(s);if(body)showModal("Campanhas e próximas estreias",'<div class="entry-campaign750">'+body+'<button class="btn outline" data-action="modal-close">Continuar jogando</button></div>',"campaign750");}
 function render(background=false) {
+ // The academy guide is outside .workspace; update it after each practice action.
+ if(training755())background=false;
  const entry=storage.user&&s?.tutorialComplete?storage.user.uid+"~"+(s.branchId750||""):"";
  if(entry!==salesEntry752){salesEntry752=entry;salesImmersive752=!!entry;showBulk752=true;}
  const immersive=!!(entry&&page==="sales"&&stage==="game"&&salesImmersive752&&!floating&&!storage.blocked());
