@@ -77,6 +77,26 @@ with sync_playwright() as p:
         }''',screen)
         assert result['heading'],(screen,w,result)
         assert result['width']<=2,(screen,w,result)
+        # Both editions use the same screen DOM; exercise the scoped theme, including narrow viewports.
+        if screen in ['sales','market','stock','admin','profile','store','events']:
+          result756=page.evaluate("""async screen=>{
+            const t=await import('./src/telemetry756.js');
+            document.documentElement.dataset.edition756='telemetry';
+            const sidebar=document.querySelector('.sidebar');t.organizeSidebar756(sidebar,screen);
+            const open=sidebar.querySelectorAll('[data-group-toggle756][aria-expanded="true"]').length;
+            const count=sidebar.querySelectorAll('.nav-item[data-page]').length;
+            t.toggleGroup756(sidebar,'admin');
+            const after=sidebar.querySelectorAll('[data-group-toggle756][aria-expanded="true"]').length;
+            return {open,after,count,width:document.documentElement.scrollWidth-innerWidth,background:getComputedStyle(document.querySelector('.workspace')).backgroundColor};
+          }""",screen)
+          assert result756['open']==1 and result756['after']<=1 and result756['count']>=11,(screen,w,result756)
+          assert result756['width']<=2,(screen,w,result756)
+          assert result756['background']=='rgb(6, 11, 20)',result756
+          # Rebuild the traditional fixture before the existing interactions below.
+          page.evaluate("""()=>{document.documentElement.dataset.edition756='traditional';
+          const nav=document.querySelector('.sidebar nav');const items=[...nav.querySelectorAll('.nav-item[data-page]')];const studio=nav.querySelector('.studio-side-link');if(studio)document.querySelector('.side-bottom').append(studio);nav.replaceChildren(...items);
+          delete nav.dataset.telemetry756;delete nav.dataset.activePage756;}""")
+
         if screen=='admin':
           page.get_by_text('Recursos e evolução',exact=True).click()
           assert page.get_by_label('Caixa (R$)').is_visible()

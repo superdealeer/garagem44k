@@ -42,7 +42,7 @@ export function toggleFavorite(s, id) {
 export const favoriteFilter = (active, action) =>
   '<button type="button" class="btn outline favorite-filter'+(active?' active':'')+'" data-action="'+esc(action)+'" aria-pressed="'+active+'">'+(active?'♥':'♡')+' Favoritos</button>';
 
-const classificationBadges=(c,badge=c.category,favorite=false)=>'<span class="vehicle-classification">'+[...new Set([c.collection,segmentOf(c),...(c.categories||[]),badge,eventOnly(c)?"Exclusivo de eventos":null,releaseAt(c)>Date.now()?"Em breve":null].filter(Boolean))].map((v,i)=>'<span class="vehicle-category'+(["Em breve","Exclusivo de eventos","VIP","CarPass","Fragmentos","Leilão"].includes(v)?" access-badge":"")+'">'+(favorite&&i===0?"♥ ":"")+esc(v)+'</span>').join("")+'</span>';
+const classificationBadges=(c,badge=c.category,favorite=false)=>'<span class="vehicle-classification">'+[...new Set([c.collection,segmentOf(c),...(c.categories||[]),badge,eventOnly(c)?"Exclusivo de eventos":null,releaseAt(c)>Date.now()?"Em breve":null].filter(Boolean))].map((v,i)=>'<span class="vehicle-category'+(["Em breve","Exclusivo de eventos","VIP","CarPass","Fragmentos","Leilão"].includes(v)?" access-badge":"")+(v===segmentOf(c)?" segment756":v===c.collection?" collection756":" channel756")+'">'+(favorite&&i===0?"♥ ":"")+esc(v)+'</span>').join("")+'</span>';
 const fieldRows=(c,t)=>[
  ["Motor",t.engine,true,"engine"],["Cilindrada",t.displacement,false,"displacement"],["Cilindros",t.cylinders,false,"cylinders"],
  ["Potência",c.power?c.power+" cv":null,false,"power",c.power],["Torque",t.torque,false,"torque"],
@@ -88,7 +88,9 @@ export function variantInfo(c,s={},mode="browse",unit=null){
  const actions=mode==="stock"?(owned?'<span class="deck-owned744">Seu exemplar · ações abaixo</span>':paint?btn("Pintar nesta cor","paint-menu",'data-id="'+esc(unit.id)+'"',"primary"):'<span class="deck-unavailable">Versão para comparação</span>'):reason?'<button class="btn outline deck-unavailable" disabled>🔒 '+esc(reason)+'</button>':btn(v.category==="Fragmentos"?"Resgatar variante":"Comprar variante","choose-color",'data-id="'+esc(v.id)+'"',"primary");
  const locked=(reason&&!owned?'<span class="deck-lock">🔒 '+esc(reason)+'</span>':"")+(owned&&unit.staffProtected?'<span class="deck-lock deck-protected744">🔒 Protegido da equipe</span>':"");
  const heading='<div class="deck-model"><small>'+esc(v.brand)+' · '+esc(v.year)+'</small><h3>'+esc(v.model)+'</h3><p>'+esc(v.color||"Arte original")+(owned?' · Seu exemplar':'')+'</p></div>';
- const price='<div class="deck-price"><span>Valor de mercado</span><strong>'+compact(v.price)+'</strong></div>';
+ const currentValue=owned?Math.round(vehicleValue(v,unit.condition,unit.tuning)*historyValue72(unit,v)):v.price;
+ const gross=owned&&Number.isFinite(unit.cost)?currentValue-unit.cost:null;
+ const price='<div class="deck-price"><span>Valor de mercado</span><strong>'+compact(v.price)+'</strong></div>'+(gross===null?"":'<small class="margin756 '+(gross>=0?"positive":"negative")+'">Margem bruta estimada · '+compact(gross)+'</small>');
  return '<article class="deck-card" data-deck-card data-deck-position="'+(i===0?"active":i===1?"next":"far")+'" data-deck-id="'+esc(v.id)+'" data-deck-index="'+i+'" aria-label="'+esc(v.model+' · '+(v.color||"Arte original")+' · '+label)+'" aria-hidden="'+(i!==0)+'"><div class="deck-card-content"'+(i!==0?' inert':'')+'>'+
  '<div class="deck-face deck-front" data-deck-front><div class="deck-art"><div class="vehicle-front-art">'+img(v)+'</div><div class="deck-top">'+classificationBadges(v)+locked+'</div>'+heading+'</div><div class="deck-front-body"><p class="deck-spec-preview">'+esc(verifiedPower755(v)||"Potência não catalogada")+' · '+esc(v.transmission||"—")+' · '+esc(v.fuel||"—")+'</p>'+price+'<button type="button" class="deck-details" data-deck-flip aria-label="Ficha técnica de '+esc(v.model)+'">Ficha e detalhes <span aria-hidden="true">⤾</span></button>'+actions+'</div></div>'+
  '<div class="deck-face deck-back" data-deck-back hidden><div class="deck-back-top">'+heading+'<button type="button" class="deck-return" data-deck-flip aria-label="Voltar à imagem">↶</button></div><div class="deck-back-scroll">'+classificationBadges(v)+locked+price+(difference?'<div class="deck-diff"><b>Diferenças em relação ao selecionado</b>'+difference+'</div>':"")+'<h4>Ficha técnica da versão</h4>'+technicalPanel(v,s)+(admin?'<div class="deck-admin">'+btn("Gerenciar variante","admin-vehicle-config",'data-id="'+esc(v.id)+'"',"outline")+btn("Editar imagens","admin-images",'data-id="'+esc(v.id)+'"',"outline")+'</div>':"")+'</div></div></div><button type="button" class="deck-side-hit" tabindex="-1" aria-hidden="true" aria-label="Selecionar esta versão"></button></article>';
@@ -100,6 +102,9 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
   const favorite = isFavorite(s,c.id);
   const name = c.brand+" "+c.model,artItem=key?.startsWith("market:")&&!requestMode?marketArt73(c,cars):c;
   const parent=c.variantOf?getItem(c.variantOf):c;
+  const unit=key?.startsWith("stock:")?s.inventory?.find(u=>u.id===key.slice(6)):null;
+  const gross=unit&&Number.isFinite(unit.cost)?price-unit.cost:null;
+  const margin756=gross===null?"":'<small class="margin756 '+(gross>=0?"positive":"negative")+'">Margem bruta estimada · '+compact(gross)+'</small>';
   const related=family74(c,s.uiRole==="admin").filter(v=>v.id!==c.id);
   return '<article class="car-card vehicle-flip-card" data-vehicle-key="'+esc(key || "market:"+c.id)+'" data-model-id="'+esc(c.id)+'">'+
     '<div class="vehicle-flip-inner">'+
@@ -108,7 +113,7 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
         '<span class="vehicle-front-top">'+classificationBadges(c,badge,favorite)+(key?.startsWith("stock:")&&s.inventory?.find(u=>u.id===key.slice(6))?.staffProtected?'<span class="stock-lock744" title="Protegido da equipe">🔒</span>':"")+'<span class="vehicle-info" title="Abrir ficha e ações do exemplar" aria-hidden="true">i</span></span>'+
         '<span class="vehicle-front-content"><span class="vehicle-brand">'+esc(c.brand)+' · '+esc(c.year)+'</span><strong class="vehicle-name">'+esc(c.model)+'</strong>'+
         (artItem.color?'<span class="vehicle-front-meta">'+esc(artItem.color)+'</span>':"")+frontMeta+(price===c.price&&c.editableBasePrice?'<small class="market-delta '+(price>c.editableBasePrice?"negative":price<c.editableBasePrice?"positive":"muted")+'">'+(price>c.editableBasePrice?"↑ ":price<c.editableBasePrice?"↓ ":"")+Math.abs(price-c.editableBasePrice).toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0})+(price>c.editableBasePrice?" acima":price<c.editableBasePrice?" abaixo":" estável")+' da base</small>':"")+'<span class="vehicle-front-price"><small>'+esc(priceLabel)+'</small><b>'+compact(price)+'</b></span>'+
-        (status?'<span class="vehicle-status">'+esc(status)+'</span>':'')+
+        margin756+(status?'<span class="vehicle-status">'+esc(status)+'</span>':'')+
         '<span class="vehicle-front-hint">Ficha e detalhes <span aria-hidden="true">⟳</span></span></span>'+
       '</button>'+
       '<section class="vehicle-face vehicle-back" aria-label="Ficha de '+esc(name)+'" aria-hidden="true" inert>'+

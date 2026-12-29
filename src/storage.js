@@ -268,11 +268,17 @@ class FirebaseStore {
    try{await this.d.setDoc(this.doc("publicStats","maintenance"),{enabled:cfg.enabled,message:cfg.message,updated:now});}catch{publicStatus=false;}
    return {ok:true,maintenance:cfg,publicStatus};
   }
-  if(["saveUpdate751","deleteUpdate751","saveEventTemplate751","deleteEventTemplate751","salesGoal744","balance73","editTrack","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editBuiltInEvent","editMissionReward","eventToggle74","endEvent","startEvent","archiveEvent","editLaunchCampaign"].includes(op)){
+  if(["edition756","saveUpdate751","deleteUpdate751","saveEventTemplate751","deleteEventTemplate751","salesGoal744","balance73","editTrack","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editBuiltInEvent","editMissionReward","eventToggle74","endEvent","startEvent","archiveEvent","editLaunchCampaign"].includes(op)){
    return this.tx(async tx=>{
     const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
     const world=w.data()||{};
     setEconomy754(world.leagueCuts?._economy754);applyCatalog(now,world.catalog||{},true);
+    if(op==="edition756"){
+     if(r.data()?.role!=="admin")throw Error("Somente administrador.");
+     if(!["preview","public","traditional"].includes(a.mode))throw Error("Modo visual inválido.");
+     const theme=normalizeTheme({...world.theme,edition756:a.mode});
+     tx.set(worldRef,{theme},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,before:world.theme?.edition756||"preview",after:a.mode});return {ok:true,theme};
+    }
     if(["saveUpdate751","deleteUpdate751","saveEventTemplate751","deleteEventTemplate751"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");let patch;
      if(op==="saveUpdate751"||op==="deleteUpdate751")patch={updates751:updateCards751(world,a,E.uid)};
@@ -295,7 +301,7 @@ class FirebaseStore {
     if(["theme","sendMail","editMail","archiveMail"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
      let patch;
-     if(op==="theme")patch={theme:normalizeTheme(a.theme)};
+     if(op==="theme")patch={theme:normalizeTheme({...a.theme,edition756:world.theme?.edition756||"preview"})};
      else {let mail=(world.mail||[]).filter(m=>m.end>now);
       if(op==="sendMail"){if(mail.length>=100)throw Error("Limite de 100 mensagens ativas/programadas.");mail.push(makeMail(a,now,"mail-"+E.uid(),privilegedReward754(a,r.data()?.role)));}
       else if(op==="editMail"){const i=mail.findIndex(m=>m.id===a.id);if(i<0)throw Error("Mensagem inexistente.");mail[i]={...makeMail(a,now,a.id,privilegedReward754(a,r.data()?.role)),createdAt:mail[i].createdAt};}
