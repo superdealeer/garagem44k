@@ -1781,7 +1781,7 @@ let visibilitySignature="",lastVisibilityCheck=0;
 let lastMarketBucket=-1;
 setInterval(()=>{
  if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&!modalRoot.firstChild&&Date.now()-lastVisibilityCheck>=5000){lastVisibilityCheck=Date.now();if(Math.floor(Date.now()/(page==="auctions"?10000:60000))!==lastMarketBucket){lastMarketBucket=Math.floor(Date.now()/(page==="auctions"?10000:60000));applyCatalog(Date.now(),storage.world.catalog||{},true);}const sign=(s?.empire?.salvage||[]).map(v=>v.id+":"+(v.phaseAt<=Date.now())).join("|")+":"+Math.floor(Date.now()/(page==="auctions"?10000:60000))+":"+contractCycle(Date.now())+":"+barnSlot(Date.now())+":"+lotSlot(Date.now())+":"+(Date.now()%LOT_WINDOW>=LOT_WINDOW-LOT_DURATION)+":"+Object.values(s?.barn71?.searches||{}).map(x=>[x.ready<=Date.now(),x.expires<=Date.now()]).join("|")+":"+cars.filter(c=>marketListed(c)).map(c=>c.id).join("|")+":"+unreadMail(storage.world,s)+":"+(storage.world.mail||[]).filter(m=>m.start<=Date.now()&&Date.now()<m.end).map(m=>m.id).join("|");if(visibilitySignature&&sign!==visibilitySignature)scheduleWatchRender();visibilitySignature=sign;}
- if(document.hidden)return;
+ if(document.hidden){if(storage.user&&stage==="game"&&s&&devicePermission757()==="granted")refreshNotices756();return;}
  const now=Date.now();document.querySelectorAll("[data-countdown]").forEach(x=>{const closed=x.closest("details:not([open])");if(closed&&!x.closest("summary")||x.closest("[inert]"))return;const value=x.dataset.countdownFormat==="short"?shortQuota744(Number(x.dataset.countdown)-now):clock(Number(x.dataset.countdown)-now);if(x.textContent!==value)x.textContent=value;});
  if(storage.user&&stage==="game"&&s){refreshQuotaPanel744(app,s,now);refreshNotices756();}
  if(watchDirty&&allowWatchRender())scheduleWatchRender();
@@ -1889,11 +1889,12 @@ function refreshNotices756(force=false){
  const n=noticeSession756();if(!n)return;
  const now=Date.now();
  const quota={sales:quotaNotice756(s,"physical:sale",now).used,buys:quotaNotice756(s,"physical:purchase",now).used};
- const deliverySet=new Set(s.deliveryUnread||[]),seen=new Set(n.state.data.seen||[]);
+ const dueCargo=document.hidden?(s.transportTrips||[]).filter(t=>!t.delivered&&t.arrival<=now).flatMap(t=>t.cargo||[]):[];
+ const deliverySet=new Set([...(s.deliveryUnread||[]),...dueCargo.map(x=>x.unit.id)]),seen=new Set(n.state.data.seen||[]);
  const changedQuota=Object.keys(quota).some(k=>quota[k]!==n.state.data.quota?.[k]);
  if(force||now-noticeLast756>=15000||changedQuota||[...deliverySet].some(id=>!seen.has("delivery:"+id))){
   noticeLast756=now;
-  const snapshot={deliveries:s.inventory.filter(u=>deliverySet.has(u.id)).map(u=>({id:u.id,title:(getItem(u.modelId)?.model||"Veículo")+" entregue à garagem"})),
+  const snapshot={deliveries:[...s.inventory.filter(u=>deliverySet.has(u.id)).map(u=>({id:u.id,title:(getItem(u.modelId)?.model||"Veículo")+" entregue à garagem"})),...dueCargo.map(x=>({id:x.unit.id,title:(getItem(x.unit.modelId)?.model||"Veículo")+" chegou ao horário de entrega · abra o jogo para confirmar"}))],
    quota,
    launches:cars.filter(c=>c.releaseAt&&c.releaseAt>n.state.data.at&&c.releaseAt<=now&&!c.variantHidden).map(c=>({id:c.id,at:c.releaseAt,title:c.brand+" "+c.model+" chegou ao catálogo"})),
    events:E.eventList(s,now).filter(e=>e.start<=now&&e.end>now&&!e.disabled74).map(e=>({id:e.id,title:"Novo evento: "+e.title})),
