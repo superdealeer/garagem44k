@@ -109,7 +109,7 @@ export function vehicleCard(c, s, { key, price=c.price, priceLabel="Preço no jo
     '</div>'+(frontAction?'<div class="vehicle-quick-action">'+frontAction+'</div>':'')+'</article>';
 }
 
-export function marketVehicleCard(c,s,{requestMode=false}={}) {
+export function marketVehicleCard(c,s,{requestMode=false,estimate=null}={}) {
   if(variantLocked(c)&&s.uiRole!=="admin")return '<article class="car-card locked-variant-card"><div class="detail-image variant-obscured">'+img({...c,brand:"Garagem 44K",model:"Versão bloqueada"})+'<span class="variant-lock">VERSÃO BLOQUEADA</span></div><div class="variant-teaser-copy"><h3>Versão em preparação</h3><p>Aguarde a liberação.</p></div></article>';
   let label="Comprar veículo", action="buy", id=c.id, status="";
   if(variantLocked(c)){label="Bloqueado pela administração";action="";status=variantHidden(c)?"Oculto · Admin":"Bloqueado · Admin";}
@@ -125,9 +125,9 @@ export function marketVehicleCard(c,s,{requestMode=false}={}) {
   const discount=action==="buy"&&c.category!=="Fragmentos"?brandDiscount(s,c):0;
   return vehicleCard(c,s,{key:"market:"+c.id,requestMode,price:discount?supplierPrice(s,c):c.price,priceLabel:discount?"Preço com contrato −"+discount+"%":"Valor de mercado",status:(discount?"Contrato "+discount+"% de desconto · tabela "+compact(c.price)+(status?" · ":""):"")+status,
     action: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
-    extraActions:c.category==="Fragmentos"?btn("Converter fragmentos livres","fragment-convert",'data-id="'+c.id+'"',"outline"):"",
+    extraActions:(estimate?'<div class="guided-chance752"><strong>'+estimate.prob+'%</strong><span>Oferta estimada · '+compact(estimate.offer)+'</span></div>':"")+(c.category==="Fragmentos"?btn("Converter fragmentos livres","fragment-convert",'data-id="'+c.id+'"',"outline"):""),
     frontAction: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
-    frontMeta:'<span class="vehicle-front-meta">'+(c.power?esc(c.power)+" cv · ":"")+esc(c.fuel)+'</span>'});
+    frontMeta:'<span class="vehicle-front-meta">'+(c.power?esc(c.power)+" cv · ":"")+esc(c.fuel)+'</span>'+(estimate?'<span class="guided-chance752 '+(estimate.prob>=70?"good752":estimate.prob>=40?"mid752":"low752")+'"><strong>'+estimate.prob+'%</strong><span>'+ (estimate.bulk?'Chance estimada do lote':'Chance estimada de venda')+'<small>Oferta '+compact(estimate.offer)+(estimate.bulk?" · lote":"")+'</small></span></span>':"")});
 }
 
 export function stockVehicleCard(c,s,u) {

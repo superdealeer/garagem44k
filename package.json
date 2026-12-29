@@ -1,7 +1,7 @@
 {
   "name": "garagem-44k",
-  "version": "7.5.1",
-  "releaseNewsBase": "f98cf5477f187c04b9e98b473e3832a1e05ae1af",
+  "version": "7.5.2",
+  "releaseNewsBase": "b6838eb334fd1d9aab3132e6f41802230877f46e",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,5 +9,7 @@
     "start": "python -m http.server 8080",
     "test:firebase": "firebase emulators:exec --project demo-garagem44k --only auth,firestore \"node tests/firestore-emulator.mjs\""
   },
-  "engines":{"node":"22"}
+  "engines": {
+    "node": "22"
+  }
 }

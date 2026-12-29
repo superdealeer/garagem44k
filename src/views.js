@@ -1,3 +1,4 @@
+import {bulkRows752,missingBulk752,sameBulkModel752,customerEstimate752,bulkEstimate752} from "./sales752.js";
 import {vehicleSelect743,buyerItem743} from "./vehicle-picker743.js";
 import {paintOptions74,paintFee74} from "./variants74.js";
 import {missionRows73,rewardPreview} from "./reward-summary73.js";
@@ -149,7 +150,8 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0) 
     "</div>"
   );
 }
-export function sales(s,extra="") { return salesDesk(s,s.tutorialComplete?quotaPanel(s)+marketTicker()+extra:"")+(s.club?'<div class="panel auto-team"><b>Equipe de vendedores automática</b>'+btn(s.autoSales?"Pausar equipe":"Ativar equipe","auto-sales",'data-enabled="'+(!s.autoSales)+'"',"outline")+'</div>':""); }
+export function sales(s,extra="",options={}) { return salesDesk(s,s.tutorialComplete?marketTicker()+quotaPanel(s)+extra:"",options); }
+export function autoTeam752(s){return (s.club?'<div class="panel auto-team"><b>Equipe de vendedores automática</b>'+btn(s.autoSales?"Pausar equipe":"Ativar equipe","auto-sales",'data-enabled="'+(!s.autoSales)+'"',"outline")+'</div>':""); }
 export function chats(s, selected, tab = "messages",compactMode=false) {
   if (tab !== "messages") return socialBrowser(s, tab);
   let list = s.chat,
@@ -259,7 +261,12 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
   const category=customSegments.find(x=>x.name===f.category);
   if(category)top+='<div class="category-cover"><img src="'+esc(category.image||getBackground(category.background)?.file||"assets/hero-market.webp")+'" alt=""><div><h2>'+esc(category.name)+'</h2><p>'+esc(category.description||"")+'</p></div></div>';
   let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>eventOnly(c)||!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="favorites"?isFavorite(s,c.id):tab==="all"||tab==="upcoming"&&releaseAt(c)>Date.now()||groupOf(c)===tab);
+  const customer=f.requestId752?[...s.proposals,...s.chat].find(p=>p.id===f.requestId752&&p.type==="sell"&&p.status!=="done"&&p.status!=="closed"&&(!p.expiresAt||p.expiresAt>Date.now())):null;
+  const bulk=f.bulkId752&&s.empire?.bulk?.id===f.bulkId752&&!s.empire.bulk.dismissed?s.empire.bulk:null,missing=bulk?missingBulk752(s):[];
   if(f.requestMode)data=cars.filter(c=>!variantHidden(c)&&!variantLocked(c)&&!eventOnly(c)&&marketListed(c)&&!purchaseBlock(c,s)&&filtersMatch(c,f));
+  if(f.bulkId752)data=bulk?data.filter(c=>missing.some(id=>sameBulkModel752(id,c.id))):[];
+  const estimates=new Map();
+  if(f.requestId752)data=customer?data.filter(c=>{const estimate=customerEstimate752(s,customer,c);if(estimate)estimates.set(c.id,estimate);return !!estimate;}):[];
   if(favoritesOnly)data=data.filter(c=>isFavorite(s,c.id));
   data=sortVehicles(data.filter(c=>filtersMatch(c,f)||!f.requestMode&&variantsOf(c,cars).some(v=>!variantHidden(v)&&!variantLocked(v)&&!v.variantListed&&filtersMatch(v,f))),f.sort||"price-asc");
   if(f.requestMode)data=requestCards751(data);else if(tab!=="favorites"&&tab!=="upcoming")data=sortVehicles(collapseColorCards(data),f.sort||"price-asc");
@@ -289,9 +296,9 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
       "</div>";
   return (
     top + (benefits?disclosure("market-benefits:"+tab,"Benefícios e informações",benefits):"")+
-    (f.requestMode?'<div class="client-filter-banner"><b>Modelos compatíveis com o cliente</b><span>Requisitos e faixa de preço aplicados.</span>'+btn("Limpar busca","clear-filters",'data-scope="market"',"outline small")+'</div>':"")+filtersPanel("market",{...f,sort:f.sort||"price-asc"})+'<div class="vehicle-list-tools" data-list-start="market">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
+    (f.requestMode?'<div class="client-filter-banner guided752"><div><b>'+(f.bulkId752?"Pedido VIP · "+missing.length+" modelos a adquirir":customer?esc(customer.name)+" · modelos compatíveis":"Modelos compatíveis com o cliente")+'</b><span>'+(f.bulkId752?(bulk?"Somente modelos ainda não comprados; entregas pendentes não precisam ser recompradas.":"Pedido encerrado."):customer?"Chance estimada pelo motor de negociação, com preço proposto para margem de 10% sobre o custo de aquisição. Não garante a venda.":f.requestId752?"A proposta já foi encerrada ou expirou.":"Requisitos e faixa de preço aplicados.")+'</span></div>'+btn("Voltar às vendas","nav",'data-page="sales"',"primary small")+btn("Limpar busca","clear-filters",'data-scope="market"',"outline small")+'</div>':"")+filtersPanel("market",{...f,sort:f.sort||"price-asc"})+'<div class="vehicle-list-tools" data-list-start="market">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
     count + ' veículos</span></div><div class="car-grid vehicle-flip-grid">' +
-    visible.map(c=>marketVehicleCard(c,s,{requestMode:!!f.requestMode})).join("") +
+    visible.map(c=>marketVehicleCard(c,s,{requestMode:!!f.requestMode,estimate:bulk?bulkEstimate752(s,c):customer?estimates.get(c.id):null})).join("") +
     "</div>" +
     (count
       ? (visible.length<count?btn("Carregar mais veículos","market-more",'data-page="'+(page+1)+'"',"outline load-more-catalog"):listPager(result,"market-page"))
@@ -386,7 +393,7 @@ export function store(s, tab, garage=false) {
     "</div>";
   if(tab==="strategy")return top;
   if(tab==="paint")return top+paintWorkshop74(s);
-  if(tab==="staff"){const level=careerLevel(s);return top+buyerPanel74(s)+Object.entries(STAFF_GROUPS).map(([key,label])=>{
+  if(tab==="staff"){const level=careerLevel(s);return top+autoTeam752(s)+buyerPanel74(s)+Object.entries(STAFF_GROUPS).map(([key,label])=>{
     const hired=s.staff.filter(id=>staffRole(id)?.group===key).length;
     return '<h2 class="section-title">'+label+' · '+hired+' / '+staffLimit(level,key)+'</h2><div class="feature-grid staff-grid">'+staffCatalog.filter(f=>staffRole(f.id)?.group===key).map(f=>{const active=s.staff.includes(f.id),blocked=staffHireBlock(s,f.id,level),h=staffHappiness(s,f.id),w=staffWage(s,f.id),state=h>=75?"Muito feliz":h>=45?"Satisfeito":"Insatisfeito";return '<article class="panel employee"><div class="employee-icon">'+({care:"⚙",sales:"↗",management:"▤",acquisition:"⌕"}[key])+'</div><h2>'+esc(f.name)+'</h2><p>'+esc(f.desc)+'</p><div class="split"><span>Contratação</span><b>'+BRL(f.fee)+'</b></div><div class="split"><span>Salário / dia</span><b>'+BRL(w)+'</b></div>'+(active?'<div class="staff-happiness"><b>'+state+' · '+h+'%</b>'+progress(h,100)+'<small>Produtividade '+Math.round(staffEfficiency(s,f.id)*100)+'%</small></div><form class="empire-form" data-empire-op="staffWage"><input type="hidden" name="id" value="'+f.id+'"><label>Reajustar salário (R$)<input name="wage" type="number" min="'+Math.ceil(f.wage*.5)+'" max="'+f.wage*3+'" value="'+w+'" required></label><button class="btn primary" type="submit">Salvar salário</button></form>':blocked?'<p class="muted">🔒 '+esc(blocked)+'</p>':"")+btn(active?"Demitir":"Contratar","staff",'data-id="'+f.id+'" '+(!active&&blocked?"disabled":""),active?"outline":"primary")+'</article>';}).join("")+'</div>';
   }).join("");}

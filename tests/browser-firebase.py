@@ -33,6 +33,11 @@ try:
         except Exception:
             print(a.locator('body').inner_text(),flush=True);raise
         if a.get_by_role('dialog',name='Campanhas e próximas estreias').count(): a.get_by_role('button',name='Continuar jogando').click()
+        a.get_by_role('dialog',name='Central de vendas imersiva').wait_for()
+        assert not a.locator('.sales-sheet752 .deal-swipe-controls').is_visible()
+        a.keyboard.press('Escape')
+        assert a.locator('.sales-sheet752').count()==0
+        assert a.locator('.workspace[data-screen=sales]').count()==1
         a.locator('[data-action=nav][data-page=market]').first.click()
         a.locator('[data-filter-scope=market] > summary').click()
         a.locator('[data-filter-key=query]').fill('Uno Way')
@@ -76,10 +81,16 @@ try:
         a.reload(wait_until='domcontentloaded')
         a.locator('main.content').wait_for(timeout=60000)
         assert not a.get_by_role('dialog',name='Campanhas e próximas estreias').count(), 'Campanhas reapareceram no mesmo login após reload'
-        a.locator('[data-action=nav][data-page=sales]').first.click()
+        a.locator('.sales-sheet752').wait_for(timeout=15000)
         a.locator('[data-preferred-model]').wait_for(timeout=15000)
+        a.keyboard.press('Escape')
+        a.locator('[data-action=nav][data-page=sales]').first.click()
+        a.locator('.sales-sheet752').wait_for()
         a.evaluate("async()=>{const {storage}=await import('./src/storage.js');await storage.queue}")
-        a.locator('[data-action=accept][data-id=browser-preferred]').click()
+        card=a.locator('#swipe-card .request-name h2')
+        card.scroll_into_view_if_needed()
+        box=card.bounding_box();x=box['x']+box['width']*.3;y=box['y']+box['height']*.5
+        a.mouse.move(x,y);a.mouse.down();a.mouse.move(x+140,y,steps=12);a.mouse.up()
         try:
             a.locator('.deal-modal').wait_for(timeout=20000)
             a.get_by_role('button',name='+ R$5 mil',exact=True).wait_for()
@@ -116,6 +127,8 @@ try:
         b.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.chat.some(c=>c.id==='browser-preferred'&&c.modelBonusReceived>0&&c.status==='done')}''',timeout=60000)
         assert b.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
         # Gestos de navegação fora do cartão: não devem dispensar clientes.
+        b.locator('.sales-sheet752').wait_for()
+        b.locator('.sales-close752').tap()
         heading=b.locator('#app .workspace[data-screen=sales] .sales-title751 h1')
         heading.scroll_into_view_if_needed()
         # A mensagem temporária não deve interceptar a coordenada de início.
@@ -142,6 +155,7 @@ try:
         b.reload(wait_until='domcontentloaded')
         b.locator('main.content').wait_for(timeout=60000)
         if b.get_by_role('dialog',name='Campanhas e próximas estreias').count(): b.get_by_role('button',name='Continuar jogando').tap()
+        if b.locator('.sales-close752').is_visible():b.locator('.sales-close752').tap()
         b.locator('button.mobile-menu').tap()
         b.locator('.sidebar .nav-item[data-page=profile]').tap()
         b.locator('[data-action=profile-tab][data-tab=rewards]').tap()
@@ -157,6 +171,7 @@ try:
         b.reload(wait_until='domcontentloaded')
         b.locator('main.content').wait_for(timeout=60000)
         if b.get_by_role('dialog',name='Campanhas e próximas estreias').count(): b.get_by_role('button',name='Continuar jogando').tap()
+        if b.locator('.sales-close752').is_visible():b.locator('.sales-close752').tap()
         b.locator('button.mobile-menu').tap()
         b.locator('.sidebar [data-page=store]').tap()
         b.locator('#panel-root [data-action=nav][data-page=stock]').tap()
@@ -178,6 +193,7 @@ try:
         assert workshop.locator('[data-action=execute-tune][data-kit=engine][data-pay=false]').is_enabled()
         b.locator('#modal-root [data-action=modal-close]').tap()
         # Painéis não substituem a tela que estava aberta.
+        if a.locator('.sales-close752').is_visible():a.locator('.sales-close752').click()
         a.locator('.sidebar .nav-item[data-page=profile]').click()
         a.locator('[data-action=profile-tab][data-tab=rewards]').click()
         a.locator('#app .mission-board').wait_for()
@@ -187,6 +203,7 @@ try:
         a.locator('#panel-root .floating-panel[data-screen=club]').wait_for()
         a.keyboard.press('Escape')
         assert a.locator('#panel-root .floating-panel').count()==0
+        if a.locator('.sales-close752').is_visible():a.locator('.sales-close752').click()
         a.locator('.sidebar .nav-item[data-page=profile]').click(); a.locator('[data-action=profile-tab][data-tab=mail]').click()
         a.locator('#app .mail-list').wait_for()
         a.keyboard.press('Escape')

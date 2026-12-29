@@ -12,8 +12,8 @@ export function listPager({current,pages,count},action){
  '<span>Página '+current+' de '+pages+' <small>· '+count+' itens</small></span>'+
  btn("→",action,'data-page="'+Math.min(pages,current+1)+'" aria-label="Próxima página" '+(current===pages?"disabled":""),"outline")+'</div>';
 }
-export const FILTER_KEYS=["query","brand","category","category2","collection","fuel","minYear","maxYear","minPrice","maxPrice","minPower","maxPower","model","modelId","requestMode","requestCategory","segment","transmission","maxAcceleration","sort"];
-export const filterCount=f=>FILTER_KEYS.filter(k=>!["requestMode","requestCategory"].includes(k)&&String(f[k]??"").trim()&&(k!=="sort"||f[k]!=="year-price")).length;
+export const FILTER_KEYS=["query","brand","category","category2","collection","fuel","minYear","maxYear","minPrice","maxPrice","minPower","maxPower","model","modelId","requestMode","requestCategory","requestId752","bulkId752","segment","transmission","maxAcceleration","sort"];
+export const filterCount=f=>FILTER_KEYS.filter(k=>!["requestMode","requestCategory","requestId752","bulkId752"].includes(k)&&String(f[k]??"").trim()&&(k!=="sort"||f[k]!=="year-price")).length;
 export function readFilters(values){
  const out={};
  for(const key of FILTER_KEYS){const v=String(values[key]??"").trim();if(!v)continue;

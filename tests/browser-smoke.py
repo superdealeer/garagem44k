@@ -247,6 +247,15 @@ with sync_playwright() as p:
       assert page.locator('.deal-preference-note').is_visible()
       assert page.locator('[data-deal-bonus]').inner_text()!='—'
       page.evaluate("document.querySelector('#modal-root').innerHTML=''")
+      # Novo modo imersivo em desktop e celulares, incluindo pedido em lote.
+      rect=page.evaluate("""async()=>{const v=await import('./src/views.js'), e=await import('./src/engine.js'),{empireState}=await import('./src/empire.js');const s=e.newGame('Vendas imersivas');s.tutorialComplete=true;empireState(s).bulk={id:'fixture-bulk',models:['v11','v12','v3','v4','v5']};document.querySelector('#app').innerHTML=v.shell(s,'sales',v.sales(s,'',{immersive:true,quick:'<nav class="sales-quick752"><button class="btn primary">Contratos</button><button class="btn primary">Encomendas</button><button class="btn primary">Clientes</button></nav>'}),'firebase',{uid:'fixture',email:'fixture@example.test'},'','admin');const sheet=document.querySelector('.sales-sheet752'),r=sheet.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,viewport:innerHeight,width:innerWidth,overflow:sheet.scrollWidth-sheet.clientWidth};}""")
+      assert rect['left']>=0 and rect['right']<=rect['width']+1 and rect['top']>=0 and rect['bottom']<=rect['viewport']+1 and rect['overflow']<=2,(w,rect)
+      assert page.locator('.bulk-model752.owned752').count()==2
+      assert page.locator('.bulk-model752.pending752').count()==3
+      assert not page.locator('.sales-sheet752 .deal-swipe-controls').is_visible()
+      assert page.locator('.sales-quick752 button').count()==3
+      if os.environ.get('DECK_SCREENSHOTS'):
+        page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'sales-immersive-{w}.png'))
       print(f'25 telas e modal com preferência, largura {w}px: OK')
       page.close()
     assert not errors,errors
