@@ -1,0 +1,5 @@
+import {BRL,num,btn} from "../ui.js";
+export function offlineDialog757(r){
+ const mins=Math.floor(r.duration/60000);
+ return '<div class="offline757"><span class="offline-clock757">◷ AUSENTE POR '+Math.floor(mins/60)+'H '+mins%60+'MIN</span><p>O tempo passou, sua operação continuou. Os créditos abaixo já foram adicionados à sua conta.</p><div class="offline-grid757"><article><small>RESSARCIMENTO DE MANUTENÇÃO</small><strong class="positive">'+BRL(r.repair)+'</strong><p>25% do custo de desgaste adicional · '+r.units+' veículo(s)</p></article><article><small>REEMBOLSO DE IPVA</small><strong class="offline-gold757">'+BRL(r.ipva)+'</strong><p>10% dos novos lançamentos de IPVA após 12 horas.</p></article><article><small>EXPERIÊNCIA OFFLINE</small><strong class="offline-xp757">+'+num(r.xp)+' XP</strong><p>'+r.intervals+' períodos completos de 30 min · 25 XP cada</p></article></div><div class="offline-total757">TOTAL RECEBIDO <strong>'+BRL(r.cash)+' + '+num(r.xp)+' XP</strong></div><div class="offline-actions757">'+btn("Continuar jogando","modal-close","","primary")+btn("Ver pátio","nav",'data-page="stock"',"outline")+'</div></div>';
+}

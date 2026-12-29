@@ -3,6 +3,9 @@ import {symbol757} from "./presentation/hud.js";
 export const EDITIONS756=["preview","public","traditional"];
 export const editionMode756=theme=>EDITIONS756.includes(theme?.edition756)?theme.edition756:"preview";
 export const telemetryEnabled756=(theme,role,authenticated)=>!!authenticated&&(editionMode756(theme)==="public"||editionMode756(theme)==="preview"&&role==="admin");
+// Require an explicit new release authorization; a previous public 7.5.6 does not opt in players.
+export const editionMode757=theme=>EDITIONS756.includes(theme?.edition757)?theme.edition757:theme?.edition756==="traditional"?"traditional":"preview";
+export const telemetryEnabled757=(theme,role,authenticated)=>!!authenticated&&(editionMode757(theme)==="public"||editionMode757(theme)==="preview"&&role==="admin");
 const groups=[
  ["management","Gerenciamento",["sales","market","store","bank","salvage","auctions","chat","stock","staff","bills","transport"]],
  ["progression","Progressão",["events","club","updates","profile","rank","rewards","mail"]],

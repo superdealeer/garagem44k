@@ -547,14 +547,17 @@ export function upgrade(s) {
   gain(s, 80);
   record(s, "Expansão", -price, "Nível " + s.level);
 }
+export function repairCost757(s,u,missing=100-u.condition){
+  return money(
+    ((getItem(u.modelId).price * Math.max(0,missing)) / 100) *
+      (.18-.08*Math.min(1.5,staffEfficiency(s,"mechanic")))*(1-Math.min(.65,(techBonus(s,"repair")+10*staffEfficiency(s,"detailer"))/100)),
+  );
+}
 export function repair(s, id) {
   const u = s.inventory.find((x) => x.id === id);
   requireAvailableUnit(u);
   if (u.condition >= 100) throw Error("Veículo em perfeitas condições.");
-  const fee = money(
-    ((getItem(u.modelId).price * (100 - u.condition)) / 100) *
-      (.18-.08*Math.min(1.5,staffEfficiency(s,"mechanic")))*(1-Math.min(.65,(techBonus(s,"repair")+10*staffEfficiency(s,"detailer"))/100)),
-  );
+  const fee = repairCost757(s,u);
   requireFunds(s, fee);
   s.cash -= fee;
   u.service={type:"mechanic",end:Date.now()+Math.max(60000,(100-u.condition)*30000*(1+Math.log10(1+getItem(u.modelId).price/100000)))};

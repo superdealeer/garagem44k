@@ -97,3 +97,8 @@ Consulte [ATUALIZACAO-5.0.md](ATUALIZACAO-5.0.md) para regras, calendário, limi
 **6.1.0:** [Mega Patch — mobilidade, novas negociações e catálogo](ATUALIZACAO-6.1.md).
 
 - [Expansão de carreira 7.2 — localização dos sistemas e regras Firestore](ATUALIZACAO-7.2.md)
+
+## Manual do proprietário (7.5.7)
+
+- [Guia para editar e manter o Garagem 44K](docs/GUIA-DO-PROPRIETARIO.md)
+- [Log de alterações 7.5.7](docs/PATCH-7.5.7.md)
