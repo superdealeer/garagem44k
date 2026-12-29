@@ -4681,3 +4681,35 @@ html[data-edition756="telemetry"] .tag{background:#182945!important;color:#b9d7f
 html[data-edition756="telemetry"] .tag.good{color:#10b981!important}html[data-edition756="telemetry"] .tag.bad{color:#f43f5e!important}
 html:not([data-edition756="telemetry"]) .deal-swipe-controls .counter756{display:none!important}
 html[data-edition756="telemetry"] input:is([type="checkbox"],[type="radio"]){min-height:0}
+
+/* 7.5.7 — real HUD/ticker/dock; only enabled by the existing edition gate. */
+html[data-edition756="telemetry"]{font-variant-numeric:tabular-nums}
+.black-hud757{height:64px;min-height:64px;display:flex!important;align-items:center;gap:12px;padding:7px 16px!important;position:relative;background:#080f1c!important;border-bottom:1px solid #284568!important}
+.hud-brand757{display:flex;align-items:center;gap:10px;white-space:nowrap;flex:none}
+.hud-brand757 .logo{font-size:16px;width:40px;height:40px;display:grid;place-items:center;background:#0e223b;border:1px solid #5896d1;border-radius:8px;color:#eef8ff;box-shadow:none}
+.hud-brand757 b{display:block;font-size:14px;letter-spacing:.08em;color:#eef5ff}
+.hud-brand757 small{display:block;font-size:10px;letter-spacing:.21em;color:#8daecc}
+.hud-balances757{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:1;min-width:0}
+.hud-pill757{height:47px;padding:5px 8px;display:flex;align-items:center;gap:6px;min-width:0;border:1px solid #21354d;border-radius:6px;background:#101c2c;color:#e7effb;text-align:left;white-space:nowrap}
+.hud-pill757 small{font-size:9px;letter-spacing:.05em;color:#a4b8d1;display:block}
+.hud-pill757 strong{font-size:clamp(12px,1.15vw,16px);line-height:1.2;display:block;color:#edf7ff}
+.hud-glyph757{font-size:17px;font-weight:700;color:#81c6ff;line-height:1}
+.hud-xp757>div{min-width:86px}
+.hud-xp-track757{height:8px;margin-top:4px;background:#24344a;position:relative;border-radius:2px;overflow:hidden}
+.hud-xp-track757 i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#1f8bff,#22d3ee)}
+.hud-xp-track757:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 7px,#080f1c 7px 9px)}
+.hud-cotas757{gap:8px}.hud-cotas757 .quota-count744{display:flex;flex-direction:column;gap:1px;align-items:flex-start}
+.hud-vip757{border-color:#725626;background:#241f16}.hud-vip757 :is(strong,.hud-glyph757){color:#f5b731}
+.hud-more757{background:#132036;color:#cce4ff;border:1px solid #294764;border-radius:6px;height:44px;min-width:34px}
+.hud-extra757{display:none;position:absolute;right:12px;top:100%;z-index:40;padding:12px;background:#132036;border:1px solid #294764;border-radius:6px;gap:14px}
+.balances-expanded .hud-extra757{display:flex}
+.ticker757{padding:7px 12px;background:#080f1c;min-width:0}
+.ticker757 .news751{margin:0!important;border:1px solid #26435f;border-radius:6px;background:#12243b!important;max-width:none}
+.ticker757 .news751 summary{display:flex;gap:8px;padding:8px 12px;min-height:44px;align-items:center;background:#142b45!important}
+.ticker757 .news751-headline{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.ticker757 .disclosure-arrow:before{content:"VER NOTÍCIAS";font-size:10px;color:#8bd0ff;margin-right:6px}
+.dock757{display:flex;align-items:stretch;justify-content:center;gap:4px;min-height:54px;background:#0a1422;border-top:1px solid #294764;padding:4px 8px;overflow-x:auto;flex-shrink:0}
+.dock757 button{min-height:44px;min-width:54px;flex:1;max-width:125px;display:flex;align-items:center;justify-content:center;gap:7px;background:transparent;border:1px solid transparent;color:#c2d4eb;border-radius:5px;font-size:12px;white-space:nowrap}
+.dock757 button.active,.dock757 button:hover{border-color:#37628c;background:#142e4a;color:#fff}
+.dock757 .dock-menu757{display:none}
+@media(max-width:1023px){.black-hud757{height:auto;min-height:64px;flex-wrap:wrap;gap:4px;padding:6px 8px!important}.hud-brand757{flex:1}.hud-balances757{flex:1 1 100%;justify-content:space-between;gap:3px}.hud-pill757{padding:3px 5px;height:38px}.hud-pill757 strong{font-size:12px}.hud-pill757 .hud-glyph757{display:none}.hud-xp757>div{min-width:49px}.hud-balances757 .notices757{display:none}.hud-more757{min-width:26px;height:38px}.hud-brand757 .logo{width:30px;height:30px;font-size:12px}.hud-brand757 b{font-size:12px}.hud-brand757 small{font-size:8px}.dock757{justify-content:flex-start}.dock757 button{flex:1 0 65px;flex-direction:column;gap:3px}.dock757 .dock-menu757{display:flex}.ticker757{padding:4px 7px}.ticker757 .disclosure-arrow:before{content:"VER"}.hud-pill757 small{font-size:8px}}

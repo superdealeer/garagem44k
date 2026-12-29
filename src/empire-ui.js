@@ -66,7 +66,8 @@ export function empireLaunch(s,now=Date.now()){if(now>=EMPIRE_RELEASE)return "";
 export function refreshQuotaPanel744(root,s,now=Date.now()){
  for(const row of root.querySelectorAll("[data-quota-key]")){
   const key=row.dataset.quotaKey,q=quotaView743(s,key,now),max=quotaLimit(s,"physical",key.split(":")[1]),count=row.querySelector("strong"),timer=row.querySelector(".quota-timer744"),value=q.used+" / "+max;
-  if(count.textContent!==value)count.textContent=value;
+  if(count&&count.textContent!==value)count.textContent=value;
+  if(!timer)continue;
   if(!q.used||!q.next){if(timer.textContent!=="Todas disponíveis")timer.textContent="Todas disponíveis";continue;}
   const t=timer.querySelector("[data-countdown]");
   if(!t||Number(t.dataset.countdown)!==q.next)timer.innerHTML='Recarga +1 em <span data-countdown="'+q.next+'" data-countdown-format="short">'+shortQuota744(q.next-now)+'</span>';
