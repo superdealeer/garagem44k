@@ -122,6 +122,7 @@ export function marketVehicleCard(c,s,{requestMode=false,estimate=null}={}) {
   else if(c.category==="CarPass" && s.passGrants.includes(c.id)) { label="Comprar outra unidade"; status="Presente entregue"; }
   if(c.category==="VIP")status="VIP "+vipRequired(c)+" · "+(status||"acesso exclusivo");
   if(c.category==="Fragmentos")status="Nível "+fragmentLevel(c)+" · "+(s.modelFragments?.[modelRoot73(c.id)]||0)+"/"+c.fragments+" peças";
+  if(c.passExitAt753&&!c.formerPass753&&c.category==="CarPass")status+=(status?" · ":"")+"Mercado em "+new Date(c.passExitAt753).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"});
   const discount=action==="buy"&&c.category!=="Fragmentos"?brandDiscount(s,c):0;
   return vehicleCard(c,s,{key:"market:"+c.id,requestMode,price:discount?supplierPrice(s,c):c.price,priceLabel:discount?"Preço com contrato −"+discount+"%":"Valor de mercado",status:(discount?"Contrato "+discount+"% de desconto · tabela "+compact(c.price)+(status?" · ":""):"")+status,
     action: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',

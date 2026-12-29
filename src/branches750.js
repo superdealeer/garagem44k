@@ -25,7 +25,7 @@ export function ensureBranches(root,newGame,now=Date.now()){
    // NPCs are deterministic fixtures; independent profiles do not need duplicate 105-rival saves.
    p.rivals=p.rivals.slice(0,12);p.career72={focus:b.group||"popular",branches:[],research:{},orders:{},contests:[],results:[],stats:{},customers:{}};
    if(b.openMode751==="pistons"){
-    p.pass=!!root.pass;p.vip=activeVIP(root,now);p.vipUntil=p.vip?root.vipUntil:0;p.vipLevel=p.vip?root.vipLevel||1:0;p.vipStartedAt=now;p.vipHistory=p.vip?[{start:now,end:p.vipUntil}]:[];
+    p.pass=!!root.pass;if(p.pass)p.passStartedAt753=now;p.vip=activeVIP(root,now);p.vipUntil=p.vip?root.vipUntil:0;p.vipLevel=p.vip?root.vipLevel||1:0;p.vipStartedAt=now;p.vipHistory=p.vip?[{start:now,end:p.vipUntil}]:[];
     // Membership access inherited; existing acquisition gifts never duplicate.
     const released=cars.filter(c=>!c.releaseAt||c.releaseAt<=now).map(c=>c.id);
     p.passGrants=p.pass?released:[];p.vipGrants=p.vip?released:[];p.marchGrants=released;p.freightFactor751=.5;

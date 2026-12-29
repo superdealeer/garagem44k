@@ -274,7 +274,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
   let benefits="";
   if (tab === "pass")
     benefits +=
-      '<div class="promo-banner pass-banner"><div><div class="eyebrow orange">TEMPORADA 01 · ACESSO ESPECIAL</div><h2>CarPass 44K</h2><p>Receba uma unidade de cada CarPass atual e de futuros lançamentos elegíveis. Cada benefício concede uma unidade por modelo.</p>' +
+      '<div class="promo-banner pass-banner"><div><div class="eyebrow orange">TEMPORADA 01 · ACESSO ESPECIAL</div><h2>CarPass 44K</h2><p>Receba uma unidade de cada CarPass atual e dos futuros lançamentos elegíveis. A cada 45 dias, um modelo passa para o mercado normal, na ordem de lançamento.</p>' +
       btn(
         s.pass ? "CarPass ativo" : "Adquirir CarPass",
         "pack",

@@ -552,3 +552,22 @@ test("7.5: filiais no mesmo UID, entrega em custódia e perfis isolados entre se
  await a.command("sync");assert(a.state.inventory.some(u=>u.id===unit));await a.selectBranch750("");assert.equal(a.state.name,"Matriz");assert(!a.state.inventory.some(u=>u.id===unit));
  const pub=f.data.get("leaderboard/owner");assert.equal(pub.branches750[0].ownerUid,"owner");assert.equal((await a.profile(pub.branches750[0].uid)).name,"Filial teste");
 });
+
+test('7.5.3: administrador edita filial de outro UID sem trocar sessão e conclui entregas selecionadas',async()=>{
+ const f=fake(),admin=f.client('admin753'),owner=f.client('owner753');await admin.command('init',{name:'Admin'});await owner.command('init',{name:'Matriz'});
+ const d=f.data.get('players/owner753');d.state.level=12;d.state.cash=1e8;d.state.capacity=30;f.data.set('players/owner753',d);
+ await owner.command('career72',{op:'branch',name:'Filial 753',group:'popular',location:'RS'});const branch=owner.state.branchNetwork750[0].id;const cash=owner.state.cash;
+ await owner.command('branchTruck750',{branch});const units=owner.state.inventory.map(u=>u.id);await owner.command('branchTransfer750',{branch,direction:'out',ids:units});
+ f.data.set('roles/admin753',{role:'admin'});const own=clone(admin.state);
+ const inspected=await admin.admin({operation:'inspect',uid:'owner753',branchId:branch});assert.equal(inspected.branchId,branch);assert.equal(inspected.inspectedState.name,'Filial 753');assert.equal(inspected.deliveries.length,units.length);
+ await admin.admin({operation:'resources',uid:'owner753',branchId:branch,pistons:3210,cash:12345});
+ const after=await admin.admin({operation:'inspect',uid:'owner753',branchId:branch});assert.equal(after.inspectedState.pistons,3210);assert.equal(after.inspectedState.cash,12345);
+ assert.notEqual(f.data.get('players/owner753').state.cash,12345);
+ const result=await admin.admin({operation:'adminCompleteDeliveries753',uid:'owner753',branchId:branch,mode:'selected',units:[units[0]]});assert.equal(result.deliveredCount,1);
+ const again=await admin.admin({operation:'adminCompleteDeliveries753',uid:'owner753',branchId:branch,mode:'selected',units:[units[0]]});assert.equal(again.deliveredCount,0);
+ await admin.admin({operation:'adminCompleteDeliveries753',uid:'owner753',branchId:branch,mode:'all'});assert.equal((await admin.admin({operation:'inspect',uid:'owner753',branchId:branch})).deliveries.length,0);
+ assert.deepEqual(admin.state,own);assert.equal(admin.user.uid,'admin753');await owner.selectBranch750(branch);assert.equal(owner.state.pistons,3210);assert.equal(owner.state.inventory.filter(u=>units.includes(u.id)).length,units.length);
+ await assert.rejects(admin.admin({operation:'setRole',uid:'owner753',branchId:branch,role:'admin'}),/filial/);
+ await assert.rejects(owner.admin({operation:'adminCompleteDeliveries753',uid:'owner753',branchId:branch,mode:'all'}),/restrito/);
+ assert([...f.data.values()].some(x=>x.op==='adminCompleteDeliveries753'&&x.branchId===branch&&x.deliveredCount===1));
+});

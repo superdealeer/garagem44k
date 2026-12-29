@@ -130,6 +130,22 @@ try{
  await c.command('barn71',{op:'search',id:'rural',requestId:searchRequest});
  assert.equal(c.state.barn71.visited.rural,1);assert(c.state.barn71.searches.rural.items.length>0);
  assert.equal(c.state.barn71.searches.rural.ready,b.state.barn71.searches.rural.ready);
+ // 7.5.3: branch admin cross-UID, actual Firestore rules and idempotent cargo.
+ await a.admin({operation:'resources',uid:b.user.uid,level:50,cash:200000000,capacity:Math.max(250,b.state.capacity)});
+ await b.command('sync');await b.command('career72',{op:'branch',name:'Filial emulada',group:'popular',location:'RS'});
+ const branch=b.state.branchNetwork750.find(x=>x.name==='Filial emulada').id;
+ await b.command('branchTruck750',{branch});
+ const transferUnit=b.state.inventory.find(x=>!x.service&&!x.displayed&&!x.exhibition&&!x.warrantyLoan&&!x.branch72&&!x.history?.quarantine);
+ assert(transferUnit);await b.command('branchTransfer750',{branch,direction:'out',ids:[transferUnit.id]});
+ const branchInspect=await a.admin({operation:'inspect',uid:b.user.uid,branchId:branch});
+ assert.equal(branchInspect.inspectedState.name,'Filial emulada');assert(branchInspect.deliveries.some(x=>x.id===transferUnit.id));
+ await a.admin({operation:'resources',uid:b.user.uid,branchId:branch,pistons:4321});
+ assert.equal((await a.admin({operation:'inspect',uid:b.user.uid,branchId:branch})).inspectedState.pistons,4321);
+ const delivered=await a.admin({operation:'adminCompleteDeliveries753',uid:b.user.uid,branchId:branch,mode:'selected',units:[transferUnit.id]});
+ assert.equal(delivered.deliveredCount,1);assert.equal((await a.admin({operation:'adminCompleteDeliveries753',uid:b.user.uid,branchId:branch,mode:'selected',units:[transferUnit.id]})).deliveredCount,0);
+ assert.equal(a.auth.currentUser.uid,actor);assert.equal(a.state.name,adminBefore);
+ await b.selectBranch750(branch);assert.equal(b.state.pistons,4321);assert.equal(b.state.inventory.filter(x=>x.id===transferUnit.id).length,1);
+ await b.selectBranch750('');
  // Maintenance: authenticated players, direct SDK writes and anonymous status.
  const closed=await a.admin({operation:'maintenance',enabled:true,message:'Homologação'});
  assert.equal(closed.publicStatus,true);

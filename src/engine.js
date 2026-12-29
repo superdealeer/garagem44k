@@ -1,3 +1,4 @@
+import {passBenefit753} from "./carpass753.js";
 import {xpForLevel} from "./progression.js";
 import {preserveCareer750,missionXp750} from "./progression.js";
 import {consumeQuota743} from "./quota743.js";
@@ -567,6 +568,7 @@ export function simPurchase(s, id) {
     throw Error("Benefício já ativo.");
   s.pistons += p.pistons || 0;
   s.fragments += p.fragments || 0;
+  if(p.pass&&!s.pass)s.passStartedAt753=Date.now();
   s.pass = s.pass || !!p.pass;
   s.club = s.club || !!p.club;
   if(p.vip&&!activeVIP(s)){s.vipLevel=1;const now=Date.now();s.vipStartedAt=now;s.vipUntil=now+30*DAY;s.vip=true;s.vipHistory??=[];s.vipHistory.push({start:now,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);}
@@ -966,11 +968,11 @@ export function migrate(s,now=Date.now()) {
 export function grantPassCars(s,now=Date.now()){
   refreshLimits(s,now);let count=0;
   s.marchGrants??=[];const vipMarch=(s.vipHistory||[]).some(x=>x.start<=now&&x.end>Math.min(...cars.filter(c=>c.season===3).map(c=>c.releaseAt)))||(activeVIP(s,now));
-  if(s.pass||vipMarch){const missing=cars.filter(c=>!eventOnly(c)&&c.season===3&&!variantLocked(c)&&now>=c.releaseAt&&(s.pass||(s.vipHistory||[]).some(x=>x.start<=c.releaseAt&&x.end>c.releaseAt)||activeVIP(s,now)&&(s.vipStartedAt||0)<=c.releaseAt)&&!s.marchGrants.includes(c.id));s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s)+missing.length);for(const c of missing){deliverGrant(s,c,"Temporada Março",now);s.marchGrants.push(c.id);record(s,"Temporada Março",0,c.model+" • presente");count++;}}
+  if(s.pass||vipMarch){const missing=cars.filter(c=>!eventOnly(c)&&c.season===3&&!variantLocked(c)&&now>=c.releaseAt&&(!c.formerPass753||s.pass&&passBenefit753(s,c))&&(s.pass||(s.vipHistory||[]).some(x=>x.start<=c.releaseAt&&x.end>c.releaseAt)||activeVIP(s,now)&&(s.vipStartedAt||0)<=c.releaseAt)&&!s.marchGrants.includes(c.id));s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s)+missing.length);for(const c of missing){deliverGrant(s,c,"Temporada Março",now);s.marchGrants.push(c.id);record(s,"Temporada Março",0,c.model+" • presente");count++;}}
   const vipAtLaunch=(s.vipHistory||[]).some(x=>cars.some(c=>c.season===2&&x.start<=c.releaseAt&&x.end>c.releaseAt));
   for(const [enabled,key] of [[s.pass,"passGrants"],[activeVIP(s,now)||vipAtLaunch,"vipGrants"]]){
     if(!enabled)continue;s[key]??=[];
-    const missing=cars.filter(c=>!eventOnly(c)&&!variantLocked(c)&&(!c.releaseAt||now>=c.releaseAt)&&!c.color73&&(key==="passGrants"&&c.category==="CarPass"&&c.season!==2&&(!c.dynamic||now>=c.releaseAt)||c.season===2&&now>=c.releaseAt&&(key==="passGrants"||(s.vipHistory||[]).some(x=>x.start<=c.releaseAt&&x.end>c.releaseAt)||activeVIP(s,now)&&(s.vipStartedAt||0)<=c.releaseAt))&&!s[key].includes(c.id));
+    const missing=cars.filter(c=>!eventOnly(c)&&!variantLocked(c)&&(!c.releaseAt||now>=c.releaseAt)&&!c.color73&&(key==="passGrants"&&(c.category==="CarPass"||c.formerPass753&&passBenefit753(s,c))&&c.season!==2&&(!c.dynamic||now>=c.releaseAt)||c.season===2&&now>=c.releaseAt&&(!c.formerPass753||key==="passGrants"&&passBenefit753(s,c))&&(key==="passGrants"||(s.vipHistory||[]).some(x=>x.start<=c.releaseAt&&x.end>c.releaseAt)||activeVIP(s,now)&&(s.vipStartedAt||0)<=c.releaseAt))&&!s[key].includes(c.id));
     if(!missing.length)continue;
     s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s)+missing.length+4);
     for(const c of missing){deliverGrant(s,c,key==="passGrants"?"CarPass":"VIP",now);s[key].push(c.id);record(s,key==="passGrants"?"CarPass":"VIP",0,c.model+" • presente");count++;}

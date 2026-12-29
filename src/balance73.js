@@ -10,7 +10,7 @@ export function normalizeBalance73(a,now=Date.now()){
 }
 export function editState73(s,path,raw){
  const keys=String(path||"").split(".");
- if(!keys.length||keys.length>8||keys.some(k=>!/^([a-zA-Z][a-zA-Z0-9_]*|[0-9]+)$/.test(k)||["__proto__","prototype","constructor","id","uid","modelId","ownerUid","role","receipts","commandReceipts","sharedReservations","inventory","auctions","transportTrips","mailClaims","rewardClaims"].includes(k)))throw Error("Campo protegido; use o editor específico.");
+ if(!keys.length||keys.length>8||keys.some(k=>!/^([a-zA-Z][a-zA-Z0-9_]*|[0-9]+)$/.test(k)||["__proto__","prototype","constructor","id","uid","modelId","ownerUid","role","receipts","commandReceipts","sharedReservations","inventory","auctions","transportTrips","deliveryEntitlements","branchProfiles750","branchTrips750","branchHistory750","branchId750","branchIncoming750","branchTruckBusyUntil750","branchTransfer750","branch72","mailClaims","rewardClaims"].includes(k)))throw Error("Campo protegido; use o editor específico.");
  let parent=s;for(const k of keys.slice(0,-1)){if(!parent||typeof parent!=="object"||!Object.hasOwn(parent,k))throw Error("Caminho inexistente.");parent=parent[k];}
  const key=keys.at(-1);if(!parent||!Object.hasOwn(parent,key))throw Error("Campo inexistente.");
  const old=parent[key];if(!["string","number","boolean"].includes(typeof old))throw Error("Somente valores simples.");

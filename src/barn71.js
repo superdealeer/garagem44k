@@ -19,7 +19,7 @@ export const LOCATIONS=[
 ];
 export const barnSlot=now=>Math.floor(now/SEARCH_WINDOW);
 export const lotSlot=now=>Math.floor(now/LOT_WINDOW);
-const allowed=c=>c&&!eventOnly(c)&&!variantHidden(c)&&!variantLocked(c)&&!["CarPass","VIP","Fragmentos","Supercoleção","Coleção","Em breve"].includes(c.futureCategory||c.category);
+const allowed=c=>c&&!eventOnly(c)&&!variantHidden(c)&&!variantLocked(c)&&!["CarPass","VIP","Fragmentos","Supercoleção","Coleção","Em breve"].includes(c.formerPass753?c.category:c.futureCategory||c.category);
 export function barnEligible(c,s,now=Date.now(),area=null){
  return !!(allowed(c)&&Number(c.year)<=2025&&Number(c.year)>=1900&&!c.variantOf&&requiredLevel(c)<=careerLevel(s)&&auctionNPCAllowed(c,now)&&(!area||c.year>=area.min&&c.year<=area.max&&(!area.premium||(c.basePrice||c.price)>=200000)));
 }

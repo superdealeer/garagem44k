@@ -10,7 +10,7 @@ export const CONTRACT_PERIOD=72*3600000;
 const offset=3*3600000;
 export const contractCycle=now=>Math.floor((now-offset)/CONTRACT_PERIOD);
 export const contractEnds=now=>(contractCycle(now)+1)*CONTRACT_PERIOD+offset;
-const normal=c=>c&&!eventOnly(c)&&!variantLocked(c)&&!variantHidden(c)&&!["CarPass","VIP","Fragmentos","Leilão","Coleção","Supercoleção","Em breve"].includes(c.futureCategory||c.category);
+const normal=c=>c&&!eventOnly(c)&&!variantLocked(c)&&!variantHidden(c)&&!["CarPass","VIP","Fragmentos","Leilão","Coleção","Supercoleção","Em breve"].includes(c.formerPass753?c.category:c.futureCategory||c.category);
 export const brandContract=(s,brand)=>Object.prototype.hasOwnProperty.call(s.brandContracts71||{},brand)?s.brandContracts71[brand]:null;
 export const brandDiscount=(s,c)=>c&&c.category!=="Fragmentos"&&!eventOnly(c)?[0,5,10,15][Math.min(3,Math.max(0,Number(brandContract(s,c.brand)?.level)||0))]||0:0;
 export const supplierPrice=(s,c)=>c?.category==="Fragmentos"?0:Math.round((c?.price||0)*(100-brandDiscount(s,c))/100);
