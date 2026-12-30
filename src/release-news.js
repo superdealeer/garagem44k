@@ -1,2 +1,5 @@
-// Fallback local; GitHub Pages generates a commit-aware public message.
-export const RELEASE_NEWS={id:"patch-63-oficial-2026",title:"Garagem 44K • Patch Oficial de Correção 2026",body:"Novidades em Atualizações: missão ampliada, financiamento equilibrado, cotações por condição, notícias, entregas, correio, interface, proteção de estoque e gestão."};
+export const RELEASE_NEWS = {
+ id:"patch-763",
+ title:"Garagem 44K • 7.6.3 — A comunidade acelera",
+ body:"Sua concessionária, suas escolhas. Explore o showroom, administre o pátio, negocie clientes e acompanhe os departamentos de Oficina e Estética, Detran, Fornecedores, Banco Central, Bolsa, Leilão e Ferro-velho.\n\nMarcos do Jogo: acompanhe objetivos individuais e da comunidade, veja o progresso e resgate os prêmios definidos pela administração.\n\nO mundo evolui em ciclos de manutenção de oito horas, sem alterar os prazos anunciados de propostas, entregas e serviços. A Bolsa tem rodadas de 48 horas e o avanço da carreira amplia as oportunidades da sua concessionária."
+};

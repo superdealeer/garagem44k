@@ -1,3 +1,5 @@
+import {localSystemPaused} from "./systems/registry.js";
+import {MAINTENANCE_MS} from "./systems/scheduler.js";
 import {dealerFinanceQuote762,dealerLoan762} from "./dealer-credit762.js";
 import {noteService762,discount762} from "./exchange762.js";
 import {staffCanRole762} from "./staff-management.js";
@@ -212,7 +214,7 @@ export function buyCar(s, id, color="original",financeParts=0) {
   const u=unit(id,cost,100,color);if(u.dossier72)u.dossier72.origin="Fornecedor";
   if(delivery)enqueueDelivery(s,u,car,{source:delivery.manufacturer?"Cegonha "+delivery.manufacturer:delivery.market?"Cegonha do mercado":"Mercado especial",fee:freight,manufacturer:delivery.manufacturer||"",market:!!delivery.market});
   else s.inventory.push(u);
-  s.purchases++; noteBuy(s,"physical",price>0?car:null);
+  s.purchases++; noteBuy(s,"physical",price>0?car:null,"supplier");
   gain(s, 15);
   record(s, "Compra", -cost, car.brand + " " + car.model);
   fillProposals(s);
@@ -316,6 +318,7 @@ export function proposal(s) {
   if(p.type==="sell"){if(s.tutorialComplete&&n%5===2){const colors=paintOptions74(car,s);if(colors.length)p.desiredColor762=colors[n%colors.length].color;}const previous=getItem(p.previousModel72);if(previous&&p.tradeId){p.tradeId=tradeCompatible762(car,previous)?previous.id:null;p.tradeValue=p.tradeId?money(Math.min(previous.price*.85,p.target*.55)):0;}p.quoteBasis=quoteBasis(p);}return p;
 }
 export function fillProposals(s) {
+ if(localSystemPaused(s,"sales"))return;
   for (const c of s.chat || [])
     if (
       c.status === "open" &&
@@ -907,11 +910,11 @@ export function tick(s, now = Date.now(), force = false, {deferExhibitions=false
   s.auctions = s.auctions.filter((a) => !a.settled || now - a.ends < 600000);
   if(!s.tutorialComplete)ensureSpecialAuctions(s, now);
   for(let attempts=0;!s.tutorialComplete&&attempts<5&&s.auctions.filter(a=>!a.settled&&!["Supercoleção","VIP"].includes(getItem(a.modelId)?.category)).length<5;attempts++){const before=s.auctions.length;spawnAuction(s,0,false,null,now);if(s.auctions.length===before)break;}
-  if(s.tutorialComplete&&auctionWindow762(now).open&&s.auctions.filter(a=>!a.settled&&a.ends>now&&a.seller!=="player").length<2)spawnAuction(s,0,false,null,now);
+  if(s.tutorialComplete&&!localSystemPaused(s,"auctions")&&auctionWindow762(now).open&&s.auctions.filter(a=>!a.settled&&a.ends>now&&a.seller!=="player").length<2)spawnAuction(s,0,false,null,now);
   grantPassCars(s,now);
-  if(staffActive(s,"marketing762")&&now-(s.lastMarketing762||0)>=3600000){s.lastMarketing762=now;const u=s.inventory.find(u=>availableUnit(u)&&!u.staffProtected&&!eventOnly(getItem(u.modelId))&&!(s.ads||[]).some(a=>a.unitId===u.id&&!a.closed));if(u)try{publishAd(s,u.id,"custom",getItem(u.modelId).price,now,500);}catch{}}
+  if(!localSystemPaused(s,"staff")&&!localSystemPaused(s,"marketplace")&&staffActive(s,"marketing762")&&now-(s.lastMarketing762||0)>=MAINTENANCE_MS){s.lastMarketing762=now;const u=s.inventory.find(u=>availableUnit(u)&&!u.staffProtected&&!eventOnly(getItem(u.modelId))&&!(s.ads||[]).some(a=>a.unitId===u.id&&!a.closed));if(u)try{publishAd(s,u.id,"custom",getItem(u.modelId).price,now,500);}catch{}}
   updateAds(s, now);
-  autoTeamSale(s,now);
+  if(!localSystemPaused(s,"staff")&&!localSystemPaused(s,"sales"))autoTeamSale(s,now);
   const rivalPool=regularCars.filter(c=>auctionNPCAllowed(c,now));
   for (let i = 0; i < 3 && s.rivals?.length && rivalPool.length; i++) {
     const r = pick(s.rivals),
@@ -964,7 +967,7 @@ export function tick(s, now = Date.now(), force = false, {deferExhibitions=false
   }
   s.news = s.news.slice(0, 30);
   if (
-    (s.quotaSales||0)+s.auctions.filter(a=>!a.settled&&a.seller==="player").length+(s.sharedReservations||[]).filter(r=>["listing","offerVehicle"].includes(r.kind)).length<quotaLimit(s,"physical","sale") && salesTeam(s).length &&
+    !localSystemPaused(s,"staff")&&!localSystemPaused(s,"sales")&&(s.quotaSales||0)+s.auctions.filter(a=>!a.settled&&a.seller==="player").length+(s.sharedReservations||[]).filter(r=>["listing","offerVehicle"].includes(r.kind)).length<quotaLimit(s,"physical","sale") && salesTeam(s).length &&
     s.inventory.length &&
     Math.random() < Math.min(.4,salesTeam(s).reduce((n,id)=>n+.12*staffEfficiency(s,id),0))
   ) {

@@ -10,9 +10,7 @@ const currentPackage=JSON.parse(readFileSync("package.json","utf8"));
 const newsRevision=currentPackage.releaseNewsBase||revision;
 if(!/^[a-f0-9]{40}$/i.test(newsRevision))throw Error("SHA da notícia inválido");
 const {version}=newsRevision===revision?currentPackage:JSON.parse(execFileSync("git",["show",newsRevision+":package.json"],{encoding:"utf8"}));
-const subjects=execFileSync("git",["log","-6","--format=%s",newsRevision],{encoding:"utf8"}).trim().split(/\r?\n/).filter(Boolean);
-const summary=subjects.map(s=>"• "+s).join("\n");
-const text=version==="6.0.1"?RELEASE_NEWS.body+"\n\nCommits recentes:\n"+summary:"Alterações publicadas no Garagem 44K:\n"+summary;
+const text=RELEASE_NEWS.body;
 const release={id:"deployment-"+newsRevision,title:"Garagem 44K • Atualização "+version,body:text};
 writeFileSync("public/src/release-news.js","export const RELEASE_NEWS = "+JSON.stringify(release,null,2)+";\n");
 // A publicação muda também a chave do cache PWA: novos códigos não ficam

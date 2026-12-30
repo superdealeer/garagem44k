@@ -1,8 +1,2 @@
-import {getItem} from "./catalog.js";
-import {esc,BRL,btn,img,clock} from "./ui.js";
-import {DOCUMENT_STEPS762,docCost762,docMinutes762,poundCost762} from "./detran762.js";
-const action=(text,op,u="",disabled=false)=>btn(text,"empire-action",'data-op="'+op+'" data-id="'+esc(u)+'" '+(disabled?"disabled":""),"outline");
-export function detranPage762(s,now=Date.now()){
- const units=s.inventory.filter(u=>u.detran762),pending=units.filter(u=>u.detran762.step<u.detran762.steps||u.detran762.poundAt||u.detran762.tax||u.detran762.import);
- return '<section class="panel"><header><h1>Detran 44K</h1><p>Regularização, documentação e pátio de apreensões.</p></header><div class="split"><b>'+pending.length+' pendências · '+units.filter(u=>u.detran762.poundAt).length+' apreendidos</b>'+action("Pagar IPVA e importação","detranPayAll762")+'</div></section><div class="detran-grid762">'+pending.map(u=>{const d=u.detran762,c=getItem(u.modelId);return '<article class="panel detran-card762">'+img(c)+'<div><h3>'+esc(c.brand+" "+c.model)+'</h3><small>'+esc(d.poundAt?"Apreendido":d.step===d.steps?"Documentação em dia":DOCUMENT_STEPS762[d.step])+'</small><p>IPVA '+BRL(d.tax)+' · Importação '+BRL(d.import)+'</p>'+(d.noticeAt&&!d.poundAt?'<p class="negative">Prazo para regularização: <b data-countdown="'+(d.noticeAt+13*3600000)+'">'+clock(d.noticeAt+13*3600000-now)+'</b></p>':"")+(d.poundAt?action("Resgatar · "+BRL(poundCost762(s,u,now)),"detranRedeem762",u.id):d.finish?'<p>Em atendimento · <b data-countdown="'+d.finish+'">'+clock(d.finish-now)+'</b></p>':d.step<d.steps?action(DOCUMENT_STEPS762[d.step]+" · "+BRL(docCost762(s,u))+" · "+docMinutes762(u)+" min","detranStep762",u.id):"")+(d.tax+d.import&&!d.poundAt?action("Regularizar débitos","detranPay762",u.id):"")+'</div></article>';}).join("")+(!pending.length?'<p class="panel">Nenhuma pendência. Sua documentação está em dia.</p>':"")+'</div>';
-}
+// Compatibilidade de importação; implementação em src/systems/detran/ .
+export * from "./systems/detran/detran762-ui.js";

@@ -45,3 +45,8 @@ npm start
 python tests/browser-smoke.py
 ```
 Trabalhe em branch, não diretamente no main. Faça commits pequenos. Consulte os logs de Actions. Não coloque chaves privadas em src/firebase-config.js. Guarde uma referência Git antes de mudar regras ou formato do save. Use somente o projeto demo-garagem44k em emuladores. A UI pode usar feedback imediato, mas compras, vendas, entregas, prêmios e administração só confirmam após a transação: não se deve exibir saldo fictício nem salvar operações financeiras em lote sem idempotência.
+
+## Estrutura dos departamentos (7.6.3)
+A implementação passou para `src/systems/events/`, `workshop/`, `bank/`, `detran/`, `staff/`, `transport/`, `auctions/`, `salvage/`, `sales/` e `progression/`. Arquivos de mesmo nome na raiz de `src/` são reexportações; **edite o arquivo dentro da pasta**. Consulte `src/systems/registry.js` para o mapeamento de comandos e `scheduler.js` para a frequência de manutenção. No jogo, Administração → Manutenção individual de departamentos. Desativar o módulo bloqueia novas ações, não elimina exemplares ou compromissos pendentes. Não altere o campo protegido system70 manualmente pelo console do navegador.
+
+Para configurar metas da comunidade: Eventos → Marcos do Jogo → Configurar etapa. Selecione ano, etapa 1–24, condição, escopo e meta, contribuição mínima e prêmio. Em um marco de prêmio para todos, confirme a meta atingida pelo botão administrativo. A lista de condições comuns também está disponível no editor de eventos; filtros adicionais são combinados por AND, e o valor de preço é o valor-base do catálogo. Os novos contadores só começam a registrar operações depois da atualização.

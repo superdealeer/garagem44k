@@ -20,3 +20,6 @@ Em **Eventos → Marcos do Jogo**, o administrador configura até 24 etapas anua
 ## Limitações antes de publicar
 
 Este protótipo reaproveita resumos públicos do Firestore. No Spark e com as regras atuais, os jogadores escrevem seus próprios saves/resumos; isto **não** oferece antifraude inviolável. É necessário homologar no emulador e navegador, endurecer regras/recibos de contribuições e definir auditoria antes de usar recompensas coletivas valiosas. A apuração acompanha o progresso sincronizado, e não consulta todas as contas em cada ação; transações únicas são contabilizadas por perfil, uma conta uma participação. Não há retroatividade anterior à sincronização da etapa. O lucro usa o indicador existente (não uma contabilidade fiscal completa). Os filtros combináveis, streak, trocas, adimplência, sorteios, detalhamento de oficina/logística/Detran e desafios de coleção avançados ainda precisam de instrumentação específica.
+
+## Revisão 7.6.3
+A implementação foi movida para src/systems/events/. O estado administrativo de marcos e certificações foi movido para world/current.system70 (protegido exclusivamente para administradores pelas regras existentes). Há condições de carreira e premiação para todo o servidor com confirmação administrativa, além dos filtros combinados e contadores descritos em PATCH-7.6.3.md.

@@ -1,3 +1,4 @@
+import {countOperation763} from "./event-counters763.js";
 import {garageDiscount762} from "./exchange762.js";
 import {detranBlocked762} from "./detran762.js";
 import {finishWorkshop761,advanceWorkshop761} from "./workshop761.js";
@@ -32,7 +33,7 @@ export function advanceGarage(s,now=Date.now()){
   if(u.branchTransfer750)continue;
   u.color??="original";u.cleanliness??=100;u.tuning??=[];u.wearAt??=now;
   if(u.service){
-   if(now>=u.service.end){if(!finishWorkshop761(u,u.service)){if(u.service.type==="mechanic")u.condition=100;else u.cleanliness=100;}u.wearAt=u.service.end;delete u.service;}
+   if(now>=u.service.end){countOperation763(s,"workshopServices764");if(u.service.type==="paint761")countOperation763(s,"workshopPaint764");if(u.service.type==="tuning761")countOperation763(s,"workshopTuning764");if(!finishWorkshop761(u,u.service)){if(u.service.type==="mechanic")u.condition=100;else u.cleanliness=100;}u.wearAt=u.service.end;delete u.service;}
    else continue;
   }
   const days=Math.max(0,Math.floor((now-u.wearAt)/DAY_MS));
