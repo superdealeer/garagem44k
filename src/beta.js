@@ -25,11 +25,15 @@ export function refreshLimits(s,now=Date.now()){
  if(s.limitDay!==dayKey(now)){s.limitDay=dayKey(now);s.dailyPurchases=0;s.dailySales=0;s.dailyRevenue=0;s.dailyProfit=0;s.dailyDefaults=0;s.dailyDefaultLoss=0;}
 }
 export function quotaLimit(s,channel,type="sale"){return s.adminQuotaLimits?.[channel+":"+type]??balance73().quotas?.[channel+":"+type]??(channel==="auction"?10:channel==="marketplace"?15:channel==="finance"||channel==="salvage"?5:dailyLimit(s,type));}
-export function ensureQuota(s,type,channel="physical"){refreshLimits(s);const key=channel+":"+type,limit=quotaLimit(s,channel,type);
- const count=channel==="finance"?(s.financeCount||0):channel==="physical"?(type==="sale"?s.quotaSales:s.quotaPurchases)||0:(s.channelQuota?.[key]||0);
+export function quotaReserved761(s,channel,type){
  const auctions=channel==="auction"?(s.auctions||[]).filter(a=>!a.settled&&(type==="sale"?a.seller==="player":a.leader==="player")).length:0;
  const pending=channel==="physical"?0:(s.sharedReservations||[]).filter(r=>(r.channel||(r.kind==="bid"?"auction":"marketplace"))===channel&&(type==="sale"?["listing","offerVehicle"].includes(r.kind):["offerCash","bid"].includes(r.kind))).reduce((n,r)=>n+(r.count||1),0);
- if(count+auctions+pending>=limit){const e=Error("Limite de operações de "+limit+" "+(type==="sale"?"vendas":"compras")+" atingido. Recarga base de 8 minutos.");e.code="quota-limit";e.channel=channel;e.quotaType=type;throw e;}
+ return auctions+pending;
+}
+export function ensureQuota(s,type,channel="physical"){refreshLimits(s);const key=channel+":"+type,limit=quotaLimit(s,channel,type);
+ const count=channel==="finance"?(s.financeCount||0):channel==="physical"?(type==="sale"?s.quotaSales:s.quotaPurchases)||0:(s.channelQuota?.[key]||0);
+ const reserved=quotaReserved761(s,channel,type);
+ if(count+reserved>=limit){const e=Error("Limite de operações de "+limit+" "+(type==="sale"?"vendas":"compras")+" atingido. Recarga base de 8 minutos.");e.code="quota-limit";e.channel=channel;e.quotaType=type;throw e;}
 }
 export const channelGoals761={auction:{purchase:3,sale:3},marketplace:{purchase:5,sale:5},salvage:{purchase:2,sale:2}};
 export function channelGoal761(s,channel,type,now=Date.now()){const goal=channelGoals761[channel]?.[type]||0;return {goal,progress:s.channelGoals761?.day===dayKey(now)?s.channelGoals761?.[channel+":"+type]||0:0};}

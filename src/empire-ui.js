@@ -2,7 +2,7 @@ import {themedCollections754,collectionName754} from "./final-2026.js";
 import {bulkRows752,activeBulk752,bulkChance752,missingBulk752} from "./sales752.js";
 import {quotaView743,quotaInterval751} from "./quota743.js";
 import {modelRoot73} from "./color73.js";
-import {quotaLimit} from "./beta.js";
+import {quotaLimit,quotaReserved761} from "./beta.js";
 import {brandArt,trophyArt,trophyTier} from "./brand-art.js";
 import {SALVAGE_PHASES,salvageBudget,salvageNextCost,migrateSalvage} from "./salvage.js";
 import {collectionModels,collectionReward,collectionStamp,nextExhibition,financeConfig,insurancePricing,insurancePremium,PILOTS} from "./final-2026.js";
@@ -65,7 +65,7 @@ export function empireLaunch(s,now=Date.now()){if(now>=EMPIRE_RELEASE)return "";
 
 export function refreshQuotaPanel744(root,s,now=Date.now()){
  for(const row of root.querySelectorAll("[data-quota-key]")){
-  const key=row.dataset.quotaKey,q=quotaView743(s,key,now),max=quotaLimit(s,key.split(":")[0],key.split(":")[1]),count=row.querySelector("strong"),timer=row.querySelector(".quota-timer744"),value=q.used+" / "+max;
+  const key=row.dataset.quotaKey,q=quotaView743(s,key,now),max=quotaLimit(s,key.split(":")[0],key.split(":")[1]),count=row.querySelector("strong"),timer=row.querySelector(".quota-timer744"),value=(q.used+(row.hasAttribute("data-quota-reserved761")?quotaReserved761(s,key.split(":")[0],key.split(":")[1]):0))+" / "+max;
   if(count&&count.textContent!==value)count.textContent=value;
   if(!timer)continue;
   if(!q.used||!q.next){if(timer.textContent!=="Todas disponíveis")timer.textContent="Todas disponíveis";continue;}
