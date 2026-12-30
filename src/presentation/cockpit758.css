@@ -390,3 +390,9 @@ html[data-edition756="telemetry"] .cockpit758 .deal758>.deal-likelihood758{width
  .cockpit758 .event-card {padding:10px}
  .hud-cotas757 .quota-count744 small {font-size:8px}
 }
+
+/* Documentação: grade de alto contraste e ação por unidade. */
+.detran-grid762{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:12px}
+.detran-card762{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:start}
+.detran-card762 img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:6px}
+.detran-card762 .btn{margin:4px 0;white-space:normal;min-height:44px;width:100%}

@@ -1,3 +1,4 @@
+import {detranBlocked762} from "./detran762.js";
 import {priceDelta762} from "./price762-ui.js";
 import {family74,variantReason74,paintOptions74} from "./variants74.js";
 import {marketArt73,modelRoot73} from "./color73.js";
@@ -87,7 +88,7 @@ export function variantInfo(c,s={},mode="browse",unit=null){
  const reason=variantReason74(v,s),owned=unit?.modelId===v.id,paint=unit&&paintOptions74(c,s).some(x=>x.id===v.id);
  const difference=[["Potência",v.power,c.power," cv"],["Câmbio",v.transmission,c.transmission,""],["Motor",v.specs?.engine,c.specs?.engine,""],["Preço",v.price,c.price,""]].filter(([,x,y])=>x!=null&&y!=null&&x!==y).map(([l,x,y,suffix])=>'<small>'+esc(l)+': '+esc(l==="Preço"?BRL(y):y+suffix)+' → '+esc(l==="Preço"?BRL(x):x+suffix)+'</small>').join("");
  const label=v.id===c.id?"Modelo selecionado":"Variante cadastrada";
- const actions=mode==="stock"?(owned?'<span class="deck-owned744">Seu exemplar · ações abaixo</span>':paint?btn("Abrir Oficina e Estética","nav",'data-page="workshop"',"primary"):'<span class="deck-unavailable">Versão para comparação</span>'):reason?'<button class="btn outline deck-unavailable" disabled>🔒 '+esc(reason)+'</button>':btn(v.category==="Fragmentos"?"Resgatar variante":"Comprar variante","choose-color",'data-id="'+esc(v.id)+'"',"primary");
+ const actions=mode==="stock"?(owned?'<span class="deck-owned744">Seu exemplar · ações abaixo</span>':paint?btn("Abrir Oficina e Estética","nav",'data-page="workshop"',"primary"):'<span class="deck-unavailable">Versão para comparação</span>'):reason?'<button class="btn outline deck-unavailable" disabled>🔒 '+esc(reason)+'</button>':btn(v.category==="Fragmentos"?"Resgatar variante":"Comprar variante","choose-color",'data-id="'+esc(v.id)+'"',"primary")+(s.ownerUid?btn("Adicionar ao lote","cart762-add",'data-id="'+esc(v.id)+'"',"outline"):"");
  const locked=(reason&&!owned?'<span class="deck-lock">🔒 '+esc(reason)+'</span>':"")+(owned&&unit.staffProtected?'<span class="deck-lock deck-protected744">🔒 Protegido da equipe</span>':"");
  const heading='<div class="deck-model"><small>'+esc(v.brand)+' · '+esc(v.year)+'</small><h3>'+esc(v.model)+'</h3><p>'+esc(v.color||"Arte original")+" · Nv. "+requiredLevel(v)+(owned?' · Seu exemplar':'')+'</p></div>';
  const currentValue=owned?Math.round(vehicleValue(v,unit.condition,unit.tuning)*historyValue72(unit,v)):v.price;
@@ -143,17 +144,18 @@ export function marketVehicleCard(c,s,{requestMode=false,estimate=null}={}) {
   if(c.category==="VIP")status="VIP "+vipRequired(c)+" · "+(status||"acesso exclusivo");
   if(c.category==="Fragmentos")status="Nível "+fragmentLevel(c)+" · "+(s.modelFragments?.[modelRoot73(c.id)]||0)+"/"+c.fragments+" peças";
   if(c.passExitAt753&&!c.formerPass753&&c.category==="CarPass")status+=(status?" · ":"")+"Mercado em "+new Date(c.passExitAt753).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"});
+  const cart=s.ownerUid&&action==="buy"?btn("Adicionar ao lote","cart762-add",'data-id="'+esc(c.id)+'"',"outline"):"";
   const discount=action==="buy"&&c.category!=="Fragmentos"?brandDiscount(s,c):0;
   return vehicleCard(c,s,{key:"market:"+c.id,requestMode,price:discount?supplierPrice(s,c):c.price,priceLabel:discount?"Preço com contrato −"+discount+"%":"Valor de mercado",status:(discount?"Contrato "+discount+"% de desconto · tabela "+compact(c.price)+(status?" · ":""):"")+status,
     action: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
-    extraActions:(estimate?'<div class="guided-chance752"><strong>'+estimate.prob+'%</strong><span>Oferta estimada · '+compact(estimate.offer)+'</span></div>':"")+(c.category==="Fragmentos"?btn("Converter fragmentos livres","fragment-convert",'data-id="'+c.id+'"',"outline"):""),
-    frontAction: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
+    extraActions:cart+(estimate?'<div class="guided-chance752"><strong>'+estimate.prob+'%</strong><span>Oferta estimada · '+compact(estimate.offer)+'</span></div>':"")+(c.category==="Fragmentos"?btn("Converter fragmentos livres","fragment-convert",'data-id="'+c.id+'"',"outline"):""),
+    frontAction: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary")+cart : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
     frontMeta:'<span class="vehicle-front-meta">'+(verifiedPower755(c)?esc(verifiedPower755(c))+" · ":"")+esc(audited755(c)?c.verifiedSpecs755.fields?.fuel||"Combustível não confirmado":c.fuel)+'</span>'+(estimate?'<span class="guided-chance752 '+(estimate.prob>=70?"good752":estimate.prob>=40?"mid752":"low752")+'"><strong>'+estimate.prob+'%</strong><span>'+ (estimate.bulk?'Chance estimada do lote':'Chance estimada de venda')+'<small>Oferta '+compact(estimate.offer)+(estimate.bulk?" · lote":"")+'</small>'+(!estimate.bulk&&estimate.fit?.length?'<small>'+esc(estimate.fit.filter(x=>x.points>0).sort((a,b)=>b.points-a.points).slice(0,2).map(x=>x.label).join(' · '))+'</small>':'')+'</span></span>':"")});
 }
 
 export function stockVehicleCard(c,s,u) {
   const attrs='data-id="'+esc(u.id)+'"';
-  const servicing=!!u.service,unavailable=servicing||u.displayed||u.exhibition||u.warrantyLoan||u.branch72;
+  const servicing=!!u.service,unavailable=detranBlocked762(u)||servicing||u.displayed||u.exhibition||u.warrantyLoan||u.branch72;
   const time=servicing?'<p class="service-timer"> '+(u.service.type==="mechanic"?"Na oficina mecânica":u.service.type==="tuning761"?"Preparação Stage "+u.service.stage:u.service.type==="paint761"?"Na pintura":"Na estética")+' · <b data-countdown="'+u.service.end+'">'+clock(u.service.end-Date.now())+'</b></p>':"";
   return vehicleCard(c,s,{key:"stock:"+u.id,price:Math.round(vehicleValue(c,u.condition,u.tuning)*historyValue72(u,c)),frontMeta:'<span class="vehicle-front-meta">'+dossier72(u,c).km.toLocaleString("pt-BR")+' km · '+esc(dossier72(u,c).rarity)+'</span>',priceLabel:"Valor de mercado",status:(u.branch72?"Em filial · ":"")+(u.staffProtected?"🔒 Protegido da equipe · ":"")+(u.displayed?"EM COLEÇÃO · ":u.exhibition?"EM EXPOSIÇÃO · ":"")+u.condition+"% condição · "+(u.cleanliness??100)+"% limpeza"+(u.color&&u.color!=="original"?" · "+u.color:""),
     action:eventOnly(c)?'<button disabled class="btn outline">Prêmio exclusivo · não negociável</button>':unavailable?'<button disabled class="btn outline">'+(u.branchTransfer750?"Bloqueado · transporte":u.branch72?"Em filial":servicing?"Em atendimento":u.displayed?"Em coleção":u.warrantyLoan?"Emprestado em garantia":"Em exposição")+'</button>':btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Marketplace","advertise",attrs,"primary"),
@@ -177,7 +179,7 @@ export function auctionVehicleCard(c,s,a) {
 }
 
 function stockShowroomActions744(u,s){
- const c=getItem(u.modelId),attrs='data-id="'+esc(u.id)+'"',busy=!!(u.service||u.displayed||u.exhibition||u.warrantyLoan||u.branch72),displayBlocked=!!(u.service||u.exhibition||u.warrantyLoan||u.branch72);
+ const c=getItem(u.modelId),attrs='data-id="'+esc(u.id)+'"',busy=!!(detranBlocked762(u)||u.service||u.displayed||u.exhibition||u.warrantyLoan||u.branch72),displayBlocked=!!(detranBlocked762(u)||u.service||u.exhibition||u.warrantyLoan||u.branch72);
  const button=(label,action,blocked=false,extra="",tone="outline")=>btn(label,action,attrs+" "+extra+(blocked?' disabled aria-disabled="true"':""),tone);
  return '<section class="showroom-actions744" data-showroom-unit="'+esc(u.id)+'"><div class="showroom-actions-head744"><div><small>SEU EXEMPLAR</small><h3>'+esc(c.brand+" "+c.model)+(c.color?" · "+esc(c.color):"")+'</h3></div>'+(u.staffProtected?'<span class="showroom-protected744">🔒 Protegido</span>':"")+'</div><div class="showroom-actions-grid744">'+button("Anunciar no Marketplace","advertise",busy||eventOnly(c),"","primary")+button("Leiloar veículo","real-auction",busy||restrictedAuction(c))+button(u.staffProtected?"🔓 Liberar para equipe":"🔒 Proteger da equipe","protect-unit",false,'data-protected="'+!u.staffProtected+'"')+button(u.displayed?"Retirar da coleção":"Expor veículo","showroom-display744",displayBlocked)+btn("Oficina e Estética","tune-menu",attrs,"outline")+'</div><small>'+(busy?"Exemplar em atendimento, filial, empréstimo ou exposição. Algumas ações estão indisponíveis. ":eventOnly(c)?"Exclusivo de eventos: não negociável. ":restrictedAuction(c)?"Este modelo não pode ser leiloado por jogadores. ":"")+'A proteção impede vendas pela equipe, mas mantém os serviços de conservação.</small></section>';
 }

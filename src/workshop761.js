@@ -1,3 +1,4 @@
+import {discount762,noteService762} from "./exchange762.js";
 import {deliveryQuote} from "./transport.js";
 // Oficina: serviços persistidos no save, concluídos pelo relógio da simulação.
 // Kits históricos continuam válidos; os estágios acrescentam apenas peças faltantes.
@@ -22,7 +23,7 @@ export function stageQuote761(u,stage,useParts=false){
 }
 function applyStage(u,stage){const target=STAGES761[stage-1];if(!target)return;u.tuning=[...new Set([...(u.tuning||[]),...target.kits])];u.workshopStage761=stage;if(u.dossier72?.certificate)delete u.dossier72.certificate;}
 function available(s,id){const u=requireAvailableUnit(s.inventory.find(x=>x.id===id));if(s.chat?.some(c=>c.status==="open"&&c.unitId===id))throw Error("Encerre a negociação antes de enviar à oficina.");return u;}
-function start(s,u,job,now){if(s.cash<job.fee)throw Error("Saldo insuficiente para o serviço.");if((s.tuningParts||0)<(job.parts||0))throw Error("Peças universais insuficientes.");s.cash-=job.fee;s.tuningParts=(s.tuningParts||0)-(job.parts||0);u.cost+=job.fee;u.service={...job,start:now,end:now+job.minutes*60000};log72(u,"Entrada na oficina",now);return u.service;}
+function start(s,u,job,now){job.fee=Math.round(job.fee*(1-discount762(s,"workshop")));if(s.cash<job.fee)throw Error("Saldo insuficiente para o serviço.");if((s.tuningParts||0)<(job.parts||0))throw Error("Peças universais insuficientes.");s.cash-=job.fee;noteService762(s,"workshop",job.fee);s.tuningParts=(s.tuningParts||0)-(job.parts||0);u.cost+=job.fee;u.service={...job,start:now,end:now+job.minutes*60000};log72(u,"Entrada na oficina",now);return u.service;}
 export function workshopCommand761(s,args,now=Date.now()){
  const u=available(s,args.id);
  if(args.op==="stage"){if(s.tutorialComplete&&careerLevel(s)<stageLevel762(args.stage))throw Error("Stage desbloqueado no nível "+stageLevel762(args.stage)+".");const q=stageQuote761(u,args.stage,args.parts===true);if(!q)throw Error("Selecione um estágio superior ao atual.");return start(s,u,{type:"tuning761",...q},now);}

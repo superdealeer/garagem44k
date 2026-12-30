@@ -2,7 +2,7 @@
 import {eligibleSalesRewards744} from "./sales-goal744.js";
 import {cars,collectibles,getItem} from "./catalog.js";
 import {eventOnly} from "./admin-events.js";
-import {scopeValues} from "./event-goals743.js";
+import {scopeValues,scopeModelCount762} from "./event-goals743.js";
 import {vehicleGroups} from "./vehicle-groups.js";
 import {esc} from "./ui.js";
 const label=c=>c.brand+" "+c.model+(c.year?" · "+c.year:"")+(c.color?" · "+c.color:"");
@@ -35,11 +35,20 @@ function scopeChange(type){
  const group=type.closest("[data-goal-scope]"),value=group?.querySelector("[data-goal-value]");if(!value)return;const marker=marked.get(value);if(marker){marker.wrap.remove();marked.delete(value);}
  delete value.dataset.catalogKind;value.replaceChildren(new Option(type.value?"Selecione":"Mercado geral",""));if(type.value==="model"){value.dataset.catalogKind="car";setup(value);}else if(type.value)for(const [v,l] of scopeValues(type.value))value.add(new Option(l,v));value.disabled=!type.value;
 }
+function updateGoalCount762(el){
+ const prefix=el.name?.replace(/(?:scopeType|scopeValue|metric)$/,"");if(prefix==null)return;
+ const form=el.closest("form");if(!form)return;const metric=form.elements.namedItem(prefix+"metric"),type=form.elements.namedItem(prefix+"scopeType"),value=form.elements.namedItem(prefix+"scopeValue"),goal=form.elements.namedItem(prefix+"goal");if(!goal||!metric)return;
+ if(metric.value!=="collectionCount"||!type?.value||!value?.value){if(goal.dataset.count762){goal.removeAttribute("list");delete goal.dataset.count762;}return;}
+ const max=scopeModelCount762(type.value+":"+value.value);if(!max)return;const id="goal762-"+prefix.replace(/[^a-z0-9_-]/gi,"")+"-"+Array.from(document.querySelectorAll("form")).indexOf(form);
+ let list=document.getElementById(id);if(!list){list=document.createElement("datalist");list.id=id;goal.after(list);}
+ list.replaceChildren(...Array.from({length:max},(_,i)=>new Option(String(max-i),String(max-i))));
+ goal.setAttribute("list",id);goal.dataset.count762="true";goal.value=String(max);
+}
 export function buyerItem743(c){return '<div class="buyer-model743"><input type="hidden" name="models" value="'+esc(c.id)+'"><span>'+esc(label(c))+'</span><button type="button" class="btn outline small" data-buyer-remove aria-label="Remover '+esc(c.model)+'">×</button></div>';}
 if(typeof document!=="undefined"){
  const install=()=>{scan(document);new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1&&n.tagName!=="OPTION"&&n.tagName!=="OPTGROUP"&&!n.closest(".catalog-filter743"))scan(n);}).observe(document.body,{childList:true,subtree:true});};
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();
- document.addEventListener("change",e=>{if(e.target.matches("[data-goal-type]"))scopeChange(e.target);if(e.target.closest("[data-buyer74]"))e.target.closest("form").dataset.dirty="true";});
+ document.addEventListener("change",e=>{if(e.target.matches("[data-goal-type]"))scopeChange(e.target);if(e.target.matches("[data-goal-type],[data-goal-value],select[name$=metric]"))updateGoalCount762(e.target);if(e.target.closest("[data-buyer74]"))e.target.closest("form").dataset.dirty="true";});
  document.addEventListener("input",e=>{if(e.target.closest("[data-buyer74]"))e.target.closest("form").dataset.dirty="true";});
  document.addEventListener("click",e=>{const b=e.target.closest("[data-buyer-add],[data-buyer-remove]");if(!b)return;const f=b.closest("[data-buyer74]"),basket=f?.querySelector("[data-buyer-basket]");if(!basket)return;e.preventDefault();f.dataset.dirty="true";
  const status=f.querySelector("[data-buyer-status]");if(b.matches("[data-buyer-remove]"))b.closest(".buyer-model743").remove();else{const c=getItem(f.querySelector("[data-buyer-select]").value);if(!c){status.textContent="Selecione um modelo.";return;}if([...basket.querySelectorAll("input")].some(x=>x.value===c.id)){status.textContent="Modelo já selecionado.";return;}if(basket.children.length>=30){status.textContent="Limite de 30 modelos.";return;}basket.insertAdjacentHTML("beforeend",buyerItem743(c));}

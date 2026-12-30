@@ -1,3 +1,4 @@
+import {garageDiscount762} from "./exchange762.js";
 import {regionEconomy754} from "./economy754.js";
 import {modelRoot73} from "./color73.js";
 // Contratos por fabricante: progresso persistente, ofertas rotativas e preços de fornecedor.
@@ -44,7 +45,7 @@ function loyaltyTrade760(s,c,now=Date.now()){
  const id="manufacturer:"+x.brand+":"+x.started+":"+x.total;
  if(!e.mail.some(m=>m.id===id)){e.mail.unshift({id,title:"Advertência de fidelidade · "+x.brand,body:"Sua participação nas últimas "+v.total+" compras e vendas é "+v.share+"%. A fabricante exige pelo menos 51%. Concentre novas operações na marca.",type:"Anúncio",start:now,end:now+365*86400000,createdAt:now,reward:{}});e.mail=e.mail.slice(0,150);}
 }
-export const supplierPrice=(s,c)=>c?.category==="Fragmentos"?0:Math.round((c?.price||0)*(1+regionEconomy754(s))*(100-brandDiscount(s,c))/100);
+export const supplierPrice=(s,c)=>c?.category==="Fragmentos"?0:Math.round((c?.price||0)*(1+regionEconomy754(s))*(100-brandDiscount(s,c))/100*(1-garageDiscount762(s,c)));
 export function eligibleBrands(s,now=Date.now()){
  const brands=new Map();
  for(const c of cars){if(!normal(c)||!availableAt(c,s,now)||!marketListed(c,now)||purchaseBlock(c,s,now))continue;const a=brands.get(c.brand)||[];a.push(c);brands.set(c.brand,a);}

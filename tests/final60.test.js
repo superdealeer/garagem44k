@@ -16,7 +16,7 @@ test("6.0: refresh não depende de revisões nem do relógio; saldos visíveis a
  assert.equal(parseMoney("1.234.567"),1234567);assert.equal(parseMoney("70.789"),70789);
 });
 test("6.0: fila limitada, carga em duas unidades, direitos de pacote preservados",()=>{
- const s=game();E.simPurchase(s,"pass");assert.equal(queueCount(s),15);assert(inTransit(s).length>15);assert(s.transportTrips.every(t=>t.cargo.length<=2));assert(deliveryQuote(getItem("v143")).duration<=300*60000);assert(deliveryQuote(getItem("v1")).duration>=10*60000);
+ const s=game();E.simPurchase(s,"pass");assert.equal(queueCount(s),6);assert(inTransit(s).length>6);assert(s.transportTrips.every(t=>t.cargo.length<=2));assert(deliveryQuote(getItem("v143")).duration<=300*60000);assert(deliveryQuote(getItem("v1")).duration>=10*60000);
  const balance=s.cash;assert.throws(()=>E.buyCar(s,cars.find(c=>c.category==="CarPass"&&!c.releaseAt).id),/Fila/);assert.equal(s.cash,balance);
  let steps=0;while(s.transportTrips.length&&steps++<100)advanceTransport(s,s.transportTrips.at(-1).returnAt);assert.equal(inTransit(s).length,0);assert(s.passGrants.every(id=>s.inventory.some(u=>u.modelId===id)));
 });
@@ -25,7 +25,7 @@ test("6.0: restauração 75%, filtros e parcelas configuráveis",()=>{
  empireCommand(s,{op:"salvage",id:offer.id},api,now);const x=s.empire.salvage[0];assert.equal(x.missing,10);
  for(let i=0;i<10;i++)empireCommand(s,{op:"salvageStep",id:x.id},api,x.phaseAt);while(x.phase<5)empireCommand(s,{op:"salvageStep",id:x.id},api,x.phaseAt);advanceEmpire(s,x.phaseAt);
  const u=s.inventory.at(-1);assert.equal(u.modelId,c.id);assert(u.cost===Math.floor(offer.base*.75));
- empireCommand(s,{op:"financeConfig",enabled:true,maxPercent:60,installments:14},api,now);assert.equal(financeConfig(s).installments,14);assert.equal(financeQuote({defaultRisk:0},100000,40,14).count,14);
+ s.level=100;empireCommand(s,{op:"financeConfig",enabled:true,maxPercent:60,installments:14},api,now);assert.equal(financeConfig(s).installments,14);assert.equal(financeQuote({defaultRisk:0},100000,40,14).count,14);
  assert(taxValue(s)>0);assert.equal(leagueLabel(0),"Bronze V");assert.equal(leagueLabel(7500),"Diamante");
  const expo=nextExhibition(now);assert.equal(expo.end-expo.start,30*60000);assert.equal(expo.start-expo.cut,15*60000);
  const r=collectionReward(collectionModels("Ferrari",now));assert(r.cash>=50000&&r.cash<=100000000);

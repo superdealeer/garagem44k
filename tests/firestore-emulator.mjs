@@ -151,8 +151,19 @@ try{
  assert.equal(a.auth.currentUser.uid,actor);assert.equal(a.state.name,adminBefore);
  await b.selectBranch750(branch);assert.equal(b.state.pistons,4321);assert.equal(b.state.inventory.filter(x=>x.id===transferUnit.id).length,1);
  await b.selectBranch750('');
+ // 7.6.2: global share supply is validated by real Firestore security rules.
+ await a.admin({operation:'resources',uid:a.user.uid,level:100,cash:1000000000});
+ await a.admin({operation:'resources',uid:b.user.uid,level:100,cash:1000000000});
+ await assert.rejects(b.command('empire',{op:'marketInit762'}),/administrador/);
+ await a.command('empire',{op:'marketInit762'});
+ const companyRef=db.doc(b.db,'companies762','log');
+ await assertFails(db.updateDoc(companyRef,{available:0}));
+ await a.command('empire',{op:'marketBuy762',id:'log',quantity:99,requestId:'emulator-99'});
+ const result=await Promise.allSettled([a.command('empire',{op:'marketBuy762',id:'log',quantity:1,requestId:'emulator-a'}),b.command('empire',{op:'marketBuy762',id:'log',quantity:1,requestId:'emulator-b'})]);
+ assert.equal(result.filter(x=>x.status==='fulfilled').length,1);
+ const issued=(await db.getDoc(companyRef)).data();assert.equal(issued.available,0);assert.equal(Object.values(issued.owners).reduce((n,x)=>n+x.qty,0),100);
  // Maintenance: authenticated players, direct SDK writes and anonymous status.
- const closed=await a.admin({operation:'maintenance',enabled:true,message:'Homologação',appearance:'traditional'});assert.equal(closed.theme.edition757,'traditional');assert.equal(closed.maintenance.release,'7.6.1');
+ const closed=await a.admin({operation:'maintenance',enabled:true,message:'Homologação',appearance:'traditional'});assert.equal(closed.theme.edition757,'traditional');assert.equal(closed.maintenance.release,'7.6.2');
  assert.equal(closed.publicStatus,true);
  const held=await b.enter();assert.equal(held.maintenance,true);
  await assert.rejects(b.command('sync'),/manutenção/i);

@@ -4,7 +4,7 @@ import {submenus757} from "../telemetry756.js";
 import {transitCount} from "../transport.js";
 import {icon758} from "./icons758.js";
 export const groups758=[
- ["management","Gerenciamento",[["sales","Vendas"],["market","Fornecedores"],["store","Concessionária"],["bank","Banco Central"],["salvage","Ferro-velho"],["auctions","Leilão"],["workshop","Oficina e Estética"]]],
+ ["management","Gerenciamento",[["sales","Vendas"],["market","Fornecedores"],["store","Concessionária"],["bank","Banco Central"],["salvage","Ferro-velho"],["auctions","Leilão"],["workshop","Oficina e Estética"],["detran","Detran"]]],
  ["progression","Progressão",[["events","Eventos"],["club","Clube"],["updates","Atualizações"],["profile","Perfil"]]],
  ["admin","Administração",[["admin","Administração"],["studio","Studio 44K"]]]
 ];
@@ -52,6 +52,6 @@ export function cockpitContext758(page,role,settings={}){
 export function cockpitHub758(s,group,role){
  const g=groups758.find(x=>x[0]===group)||groups758[0];
  const count=s.proposals?.length||0,stock=s.inventory?.length||0;
- const specs={sales:["hero-sales.webp",count+" propostas na fila"],market:["hero-market.webp","Explorar o catálogo"],store:["hero-market.webp",stock+" veículos · "+transitCount(s)+" em trânsito"],bank:["hero-rank.webp",compact(s.cash)+" em caixa"],salvage:["classics-showroom.webp","Projetos e achados"],auctions:["hero-auction.webp","Disputas ao vivo"],workshop:["hero-market.webp","Preparação e pintura"],events:["hero-events.webp","Campanhas e temporadas"],club:["hero-club.webp","Benefícios e cooperação"],updates:["hero-rank.webp","Notas de versão"],profile:["hero-market.webp",s.name],admin:["hero-rank.webp","Gestão e auditoria"],studio:["collection-3d.webp","Edição de catálogo e cenários"]};
+ const specs={sales:["hero-sales.webp",count+" propostas na fila"],market:["hero-market.webp","Explorar o catálogo"],store:["hero-market.webp",stock+" veículos · "+transitCount(s)+" em trânsito"],bank:["hero-rank.webp",compact(s.cash)+" em caixa"],salvage:["classics-showroom.webp","Projetos e achados"],auctions:["hero-auction.webp","Disputas ao vivo"],workshop:["hero-market.webp","Preparação e pintura"],detran:["hero-market.webp","Documentação, tributos e pátio"],events:["hero-events.webp","Campanhas e temporadas"],club:["hero-club.webp","Benefícios e cooperação"],updates:["hero-rank.webp","Notas de versão"],profile:["hero-market.webp",s.name],admin:["hero-rank.webp","Gestão e auditoria"],studio:["collection-3d.webp","Edição de catálogo e cenários"]};
  return '<section class="hub758"><header><h1>'+g[1]+'</h1><small>Escolha a operação</small></header><div class="hub-grid758">'+g[2].filter(([key])=>key!=="admin"&&key!=="studio"||role==="admin"||["gm","mod"].includes(role)&&key==="admin").map(([key,label])=>{const [art,metric]=specs[key];return '<article class="hub-module758" style="--hub-art:url(assets/'+art+')"><div class="hub-module-top758">'+icon758(key)+'<h2>'+label+'</h2></div><strong>'+esc(metric)+'</strong><div class="hub-links758">'+(key==="studio"?'<a href="studio.html" target="_blank" rel="noopener">Abrir Studio ↗</a>':(submenus757[key]||[[key,"","Abrir módulo"]]).filter(([_,t])=>key!=="admin"||role==="admin"||["accounts","cars","events"].includes(t)).slice(0,4).map(([target,tab,label])=>route(target,tab,label)).join(""))+'</div></article>';}).join("")+'</div></section>';
 }

@@ -50,12 +50,12 @@ test("7.6: parceria por nicho, legado e exclusividade com frota separada e adver
  contractCommand(s,{op:"brandExit760",id:a.brand});assert.equal(brandDiscount(s,a),15);assert.equal(brandDiscount(s,b),0);assert.equal(brandDiscount(s,other),0);
 });
 test("7.6: manutenção única e rollback visual, inclusive para contas comuns",()=>{
- const cfg=maintenanceConfig({enabled:false},100,"admin");assert.equal(cfg.release,"7.6.1");assert(!maintenanceBlocked({maintenance:cfg},null));
+ const cfg=maintenanceConfig({enabled:false},100,"admin");assert.equal(cfg.release,"7.6.2");assert(!maintenanceBlocked({maintenance:cfg},null));
  assert(telemetryEnabled760({edition757:"preview"},true));assert(telemetryEnabled760({},true));assert(!telemetryEnabled760({edition757:"traditional"},true));assert(!telemetryEnabled760({},false));
 });
 
 test("7.6: financiamento e garantia da contraproposta preservam entrada e lucro projetado",()=>{
- const s=E.newGame("760");Object.assign(s,{tutorialComplete:true,level:30,pistons:1000});empireState(s).finance={enabled:true,maxPercent:70,installments:6};
+ const s=E.newGame("760");Object.assign(s,{tutorialComplete:true,level:50,pistons:1000});empireState(s).finance={enabled:true,maxPercent:70,installments:6};
  const u=s.inventory[0];s.proposals.unshift({id:"fin",name:"Fin",style:"flexível",type:"sell",modelId:u.modelId,unitId:u.id,condition:u.condition,target:100000,floor:70000,ceiling:140000,defaultRisk:0});
  const c=E.acceptProposal(s,"fin"),original=Math.random;Math.random=()=>.999;
  try{

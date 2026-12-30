@@ -1,3 +1,4 @@
+import {detranBlocked762} from "./detran762.js";
 // Filiais pertencem à mesma conta autenticada, mas têm caixa, estoque e carreira próprios.
 import {cars,getItem} from "./catalog.js";
 import {quotaInterval751,refreshQuota743} from "./quota743.js";
@@ -16,7 +17,7 @@ export function transferBranchCash751(root,id,amount,now=Date.now()){
 }
 export const branchKey=s=>s.branchId750||"";
 export const branchProfiles=root=>root.branchProfiles750??={};
-export const branchFree=u=>u&&!u.branch72&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.history?.quarantine;
+export const branchFree=u=>u&&!detranBlocked762(u)&&!u.branch72&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.history?.quarantine;
 export function ensureBranches(root,newGame,now=Date.now()){
  const profiles=branchProfiles(root);root.branchTrips750??=[];
  for(const [i,b] of (root.career72?.branches||[]).entries()){

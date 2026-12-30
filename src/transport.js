@@ -48,7 +48,7 @@ export function enqueueDelivery(s,unit,c,{source="Compra especial",price=c.price
  advanceTransport(s,now);const duration=market?90000:Math.round(deliveryQuote(c,price).duration*(manufacturer?0.75:1)*(s.freightFactor751||1));
  if(s.inventory.some(u=>u.id===unit.id)||inTransit(s).some(x=>x.unit.id===unit.id))throw Error("Unidade já registrada.");
  const cargo={unit,source,fee,duration,...(manufacturer?{manufacturer}: {}),...(market?{market:true}:{})};
- if(queueCount(s)>=queueLimit762(s)){if(!grant)throw Error("Fila da cegonha cheia. Aguarde a próxima entrega.");(s.deliveryEntitlements??=[]).push(cargo);return {deferred:true};}
+ if((manufacturer||market?activeCargo(s).filter(x=>(x.manufacturer||"")===manufacturer&&!!x.market===market).length:activeCargo(s).filter(x=>!x.manufacturer&&!x.market).length)>=(manufacturer||market?15:queueLimit762(s))){if(!grant)throw Error("Fila da cegonha cheia. Aguarde a próxima entrega.");(s.deliveryEntitlements??=[]).push(cargo);return {deferred:true};}
  return schedule(s,cargo,duration,now);
 }
 function schedule(s,cargo,duration,now){

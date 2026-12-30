@@ -1,3 +1,4 @@
+import {staffGrid762} from "./staff762-ui.js";
 import {cockpitContext758} from "./presentation/cockpit758.js";
 import {rail757} from "./presentation/rail.js";
 import {blackHud757,dock757} from "./presentation/hud.js";
@@ -13,6 +14,7 @@ import {staffRole,staffLimit,staffWage,staffHappiness,staffHireBlock,STAFF_GROUP
 import {empirePage,empirePages} from "./empire-ui.js";
 import {PILOTS,commercialPrestige761,hash32} from "./final-2026.js";
 import {playerAvatar,groupCategory} from "./final-ui.js";
+import {ownership762} from "./exchange762.js";
 import {eventOnly} from "./admin-events.js";
 import {quotaPanel,bulkPanel,marketTicker,empireLaunch} from "./empire-ui.js";
 import {listPage,listPager,disclosure} from "./list-ui.js";
@@ -84,7 +86,7 @@ export const nav = [
   ["market", "🚘", "Fornecedores"],
   ["store", "🏎️", "Gestão da loja"],
   ["bank","▣","Banco Central"],["salvage","⚒","Ferro-velho"],
-  ["auctions", "⚒", "Leilão"],["workshop","⚙","Oficina e Estética"],
+  ["auctions", "⚒", "Leilão"],["workshop","⚙","Oficina e Estética"],["detran","▤","Detran"],
   ["events", "◈", "Eventos"],
   ["club", "✦", "Clube"],
   ["updates","↻","Atualizações"],
@@ -255,7 +257,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
   const stockGroups=groups.filter(([k])=>k==="all"||s.inventory.some(u=>groupOf(getItem(u.modelId))===k)||k==="favorites");
   const active=stock?(tab.split(":")[1]||"all"):tab;
   let top=(f.black757?"":head(stock?"Meus Veículos":"Mercado de veículos",stock?"Organize os seus veículos, manutenção e transporte.":"Explore todos os canais e descubra seu próximo carro."))+
-    '<div class="tabs category-tabs">'+(stock?stockGroups.filter(([id])=>id!=="favorites"):groups).map(([id,label])=>btn(stock&&id==="regular"?"Convencionais":label,"market-tab",'data-tab="'+(stock?"stock:"+id:id)+'"',active===id?"active":"ghost")).join("")+'</div>';
+    '<div class="tabs category-tabs">'+(stock?stockGroups.filter(([id])=>id!=="favorites"):groups.filter(([id])=>s.uiRole==="admin"||id!=="eventOnly"&&id!=="upcoming"||id==="eventOnly"&&ownership762(s,"garage")>=75||id==="upcoming"&&ownership762(s,"garage")===100)).map(([id,label])=>btn(stock&&id==="regular"?"Convencionais":label,"market-tab",'data-tab="'+(stock?"stock:"+id:id)+'"',active===id?"active":"ghost")).join("")+'</div>';
   if (stock) {
     const inventory = sortVehicles(s.inventory.filter(u=>!u.displayed&&(!favoritesOnly&&active!=="favorites" || isFavorite(s,u.modelId))&& (["all","favorites"].includes(active)||groupOf(getItem(u.modelId))===active)&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId)).sort(active==="all"?(a,b)=>groups.findIndex(x=>x[0]===groupOf(getItem(a.modelId)))-groups.findIndex(x=>x[0]===groupOf(getItem(b.modelId))):()=>0);
     const result=active==="all"?listPage(inventory,1,stockSize*page):listPage(inventory,page,stockSize),reserved=reservedSlots(s);
@@ -267,10 +269,12 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
         empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."));
 
   }
+  if(s.ownerUid)top+='<div class="vehicle-list-tools">'+btn("Revisar compras em lote","cart762-open","","outline")+'</div>';
   if(tab==="upcoming")top+=disclosure("upcoming","Calendário de lançamentos",marchBanner(s)+launchBanner(s),"Ver campanhas");
   const category=customSegments.find(x=>x.name===f.category);
   if(category)top+='<div class="category-cover"><img src="'+esc(category.image||getBackground(category.background)?.file||"assets/hero-market.webp")+'" alt=""><div><h2>'+esc(category.name)+'</h2><p>'+esc(category.description||"")+'</p></div></div>';
   let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>eventOnly(c)||!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="favorites"?isFavorite(s,c.id):tab==="all"||tab==="upcoming"&&releaseAt(c)>Date.now()||groupOf(c)===tab);
+  if(s.uiRole!=="admin"&&s.ownerUid)data=data.filter(c=>(!eventOnly(c)||ownership762(s,"garage")>=75)&&(releaseAt(c)<=Date.now()||ownership762(s,"garage")===100));
   const customer=f.requestId752?[...s.proposals,...s.chat].find(p=>p.id===f.requestId752&&p.type==="sell"&&p.status!=="done"&&p.status!=="closed"&&(!p.expiresAt||p.expiresAt>Date.now())):null;
   const bulk=f.bulkId752&&s.empire?.bulk?.id===f.bulkId752&&!s.empire.bulk.dismissed?s.empire.bulk:null,missing=bulk?missingBulk752(s):[];
   if(f.requestMode)data=cars.filter(c=>!variantHidden(c)&&!variantLocked(c)&&!eventOnly(c)&&marketListed(c)&&!purchaseBlock(c,s)&&filtersMatch(c,f));
@@ -294,7 +298,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
       "</div>" +
       img(cars.find(c=>!variantLocked(c)&&c.category==="CarPass"&&c.media.render) || getItem("v31")) +
       "</div>";
-  if (tab === "vip") benefits += vipProgress(s)+ '<div class="promo-banner vip-banner"><div><div class="eyebrow orange">PASSE VIP</div><h2>Seleção de acesso restrito</h2><p>Compra direta exclusiva: não-VIP pode encontrar esses carros no leilão de jogadores.</p>' + btn(s.vip?"VIP ativo":"Resgatar Passe VIP · pistões","pack",'data-id="vip"',"primary") + '</div>' + img(cars.find(c=>!variantLocked(c)&&c.category==="VIP")) + "</div>";
+  if (tab === "vip") benefits += vipProgress(s)+ '<div class="promo-banner vip-banner"><div><div class="eyebrow orange">PASSE VIP</div><h2>Seleção de acesso restrito</h2><p>Compra direta exclusiva: Acesso reservado ao nível e ao benefício VIP exigidos.</p>' + btn(s.vip?"VIP ativo":"Resgatar Passe VIP · pistões","pack",'data-id="vip"',"primary") + '</div>' + img(cars.find(c=>!variantLocked(c)&&c.category==="VIP")) + "</div>";
   if (tab === "fragments")
     benefits +=
       '<div class="promo-banner fragment-banner"><div><div class="eyebrow orange">COLEÇÃO RARA</div><h2><img class="reward-icon" src="assets/reward-fragment.webp" alt=""> Supercarros por fragmentos</h2><p>Seu saldo: ' +
@@ -404,6 +408,7 @@ export function store(s, tab, garage=false) {
     "</div>";
   if(tab==="strategy")return top;
   if(tab==="paint")return top+paintWorkshop74(s);
+  if(tab==="staff"&&s.ownerUid)return top+autoTeam752(s)+buyerPanel74(s)+staffGrid762(s);
   if(tab==="staff"){const level=careerLevel(s);return top+autoTeam752(s)+buyerPanel74(s)+Object.entries(STAFF_GROUPS).map(([key,label])=>{
     const hired=s.staff.filter(id=>staffRole(id)?.group===key).length;
     return '<h2 class="section-title">'+label+' · '+hired+' / '+staffLimit(level,key)+'</h2><div class="feature-grid staff-grid">'+staffCatalog.filter(f=>staffRole(f.id)?.group===key).map(f=>{const active=s.staff.includes(f.id),blocked=staffHireBlock(s,f.id,level),h=staffHappiness(s,f.id),w=staffWage(s,f.id),state=h>=75?"Muito feliz":h>=45?"Satisfeito":"Insatisfeito";return '<article class="panel employee"><div class="employee-icon">'+({care:"⚙",sales:"↗",management:"▤",acquisition:"⌕"}[key])+'</div><h2>'+esc(f.name)+'</h2><p>'+esc(f.desc)+'</p><div class="split"><span>Contratação</span><b>'+BRL(f.fee)+'</b></div><div class="split"><span>Salário / dia</span><b>'+BRL(w)+'</b></div>'+(active?'<div class="staff-happiness"><b>'+state+' · '+h+'%</b>'+progress(h,100)+'<small>Produtividade '+Math.round(staffEfficiency(s,f.id)*100)+'%</small></div><form class="empire-form" data-empire-op="staffWage"><input type="hidden" name="id" value="'+f.id+'"><label>Reajustar salário (R$)<input name="wage" type="number" min="'+Math.ceil(f.wage*.5)+'" max="'+f.wage*3+'" value="'+w+'" required></label><button class="btn primary" type="submit">Salvar salário</button></form>':blocked?'<p class="muted">🔒 '+esc(blocked)+'</p>':"")+btn(active?"Demitir":"Contratar","staff",'data-id="'+f.id+'" '+(!active&&blocked?"disabled":""),active?"outline":"primary")+'</article>';}).join("")+'</div>';

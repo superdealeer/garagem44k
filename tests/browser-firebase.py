@@ -219,7 +219,7 @@ try:
         a.locator('.sidebar .nav-item[data-page=admin]').wait_for(timeout=60000)
         a.wait_for_function("async()=>{const {storage}=await import('./src/storage.js');return storage.role==='admin'}",timeout=60000)
         # The original maintenance command publishes both access and appearance atomically.
-        publication=a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');return storage.admin({operation:'maintenance',enabled:false,appearance:'cockpit',message:'7.6.1'});}""")
+        publication=a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');return storage.admin({operation:'maintenance',enabled:false,appearance:'cockpit',message:'7.6.2'});}""")
         assert publication['publicStatus'] and publication['theme']['edition757']=='public'
         for cockpit in [a,b]:
             cockpit.reload(wait_until='domcontentloaded')
@@ -232,8 +232,8 @@ try:
             assert cockpit.locator('.cockpit-sales758').is_visible()
             if cockpit is b: cockpit.locator('.black-hud757 .mobile-menu').click()
             cockpit.locator('.sidebar [data-page=market]').click()
-            cockpit.locator('.showroom758 [data-variant-deck]').wait_for()
-            assert cockpit.locator('.content .car-grid').count()==0
+            cockpit.locator('.content .car-grid').wait_for()
+            assert cockpit.locator('.content .car-grid').count()==1
             cockpit.locator('[data-action=market-pane758][data-pane=catalog]').click()
             assert cockpit.locator('.content .car-grid').is_visible()
             cockpit.locator('[data-action=market-pane758][data-pane=showroom]').click()
@@ -243,8 +243,8 @@ try:
                 assert cockpit.locator('.focus758').count()==1
                 cockpit.locator('[data-action=cockpit-focus758]').click()
                 cockpit.locator('[data-action=hub758][data-group=management]').click()
-                assert cockpit.locator('.hub-grid758 .hub-module758').count()==7
-                assert cockpit.locator('.hub-grid758 .hub-module758').filter(has=cockpit.locator('h2',has_text='Oficina de Tuning')).count()==1
+                assert cockpit.locator('.hub-grid758 .hub-module758').count()==8
+                assert cockpit.locator('.hub-grid758 .hub-module758').filter(has=cockpit.locator('h2',has_text='Oficina e Estética')).count()==1
                 cockpit.locator('.hub-grid758 [data-page=workshop][data-tab=stage]').click()
                 cockpit.locator('.workshop-page761').wait_for()
             else:

@@ -40,3 +40,41 @@ Manter a main intacta até toda a suíte de testes, Firebase e smoke passarem.
 2. Separar por departamentos e executar migrações versionadas, mantendo IDs e saves. Ações financeiras compartilhadas devem ser atômicas, com recibo de idempotência. Não confiar em totais enviados livremente pelo cliente.
 3. Testar concorrência de dois jogadores tentando adquirir a mesma última ação ou último exemplar, resgate durante leilão, retry e desconexão. Somente então ativar novos sistemas.
 4. Depois de homologação completa, revisar manutenção via controle existente do admin e decidir abertura.
+
+## Segunda etapa — retomada após o rascunho
+
+As pendências da seção histórica acima **não representam o estado atual**.
+A revisão seguinte acrescenta:
+
+| Área | Implementação candidata |
+|---|---|
+| Bolsa | `src/exchange762.js`, `src/storage.js` e `firestore.rules`: sete empresas, emissão global de 100 pontos percentuais, compra e resgate de dividendos em transação, recibos idempotentes, preços por atividade, descontos; carteira simulada anterior liquidada em dinheiro virtual sem fabricar propriedade. O administrador inaugura a Bolsa pelo Banco Central. |
+| Detran | `src/detran762.js` e `src/detran762-ui.js`: etapas por exemplar, custos e duração por canal; IPVA 0,3% e importação 0,1% por 12h; aviso após 3 parcelas, apreensão após 13h, oferta de resgate e taxa de pátio; leilão a partir de 36h para modelos elegíveis, lance inicial de 40% e regularização adicional exibida antes do lance. Compras/negociações/oficina excluem exemplares pendentes. Oferecer 1–3 custos ao cliente soma 3 p.p. por etapa e deduz o custo da margem. Estoque existente recebe registro inicial regular para evitar apreensão retroativa. |
+| Funcionários | `src/staff-management.js`, `src/staff762-ui.js`: três vagas na maior parte dos cargos; progressão da primeira vaga, diferenças por nível; gerente operacional adicional aos níveis 75/100; salário por hora e paralisação com 24h em atraso; margem, modelo, remuneração e pausa por contrato; marketing Nv. 5/50/100 e despachante após 50% do Detran. |
+| Crédito e seguros | `src/dealer-credit762.js`: entrada, juros e parcelas por nível/reputação para Fornecedores e negociação com NPC vendedor. Estatística de ocorrências, danos e indenizações estimadas da cobertura do pátio. |
+| Compras | Carrinho transitório de múltiplos modelos (`src/app.js`, `src/vehicle-cards.js`), máximo de 15 e limitadores do domínio, despacho atômico por uma única operação. |
+| Ferro-velho | `src/salvage.js`: propriedade completa libera projetos de modelos 2020+ e limite de restauros ilimitado, respeitada a capacidade de pátio. |
+| Eventos | `src/event-goals743.js`, `src/vehicle-picker743.js`: ao escolher filtro de marca/segmento para veículos expostos, sugerir a quantidade de modelos disponíveis no catálogo. Campanhas de estreia continuam visíveis mesmo quando a categoria Em breve é reservada a acionistas. |
+
+As taxas, tetos, níveis, frete, remuneração e preços da Bolsa são **parâmetros de simulação**, não cotações do mundo real. A taxa de importação de 0,1% foi escolhida provisoriamente porque o pedido não definia o valor. Dividendos de serviços correspondem a 20% da receita contabilizada, distribuída conforme a participação e o período de posse. Compras de ações do Garagem44K seguem o piso global multiplicado por 1,3 e exigência de faturamento individual. O caixa das filiais e da matriz permanece separado; a operação de ações é na matriz.
+
+### Segurança e publicação
+
+A arquitetura Spark atual permite ao cliente escrever seu próprio save. As novas regras validam emissão global, débito/crédito em transação e titular, mas **não tornam os faturamentos/benefícios imunes a saves modificados**, nem demonstram que todos os serviços faturados foram efetivamente usados. A cópia de cotações é um cache, não autoridade de titularidade. É necessário homologar as regras no emulador e publicar as regras separadamente no Firebase somente quando o proprietário decidir ativar o patch. Em nenhum momento publicar diretamente em main ou exigir Blaze.
+
+### Restante a concluir antes de liberar
+
+- Sorteios de bilhetes com resultado justo e auditável, três ciclos de 8h, e extinção do sorteio automático anterior. Não há mecanismo confiável de aleatoriedade no cliente para uma competição global sem revisão de confiança.
+- Leilão exclusivo de eventos para o proprietário da Casa de Leilões, incluindo regra de elegibilidade compatível com emissão global (somente um dono pode ter 100%).
+- Crédito de compra no Marketplace e leilão compartilhados (reserva, cancelamento e devolução financiada); configuração individual completa dos compradores; mensuração exata do aumento de 60% no marketing, divulgação multicanal e contabilidade de automações.
+- Completar contabilidade de todas as origens de receita, benefícios de todas as empresas e estatísticas por categoria de seguro; revisar importação em cada ponto de recebimento e cobrança pelo banco.
+- Rever fluxos reais de edição de eventos e Le Mans, interface de atualizações não técnica, responsividade, tutorial e identidade do swipe em navegador.
+- Validar efeitos em saves grandes e carga de Firestore, além de definir proteção contra manipulação do próprio save antes de confiar recursos globais a jogadores comuns.
+
+### Testes desta revisão
+
+- `npm test`: 258 testes aprovados no ambiente local (inclui `catalog:check`, 498 veículos em 8 arquivos).
+- Novos testes de emissão, dividendos, exigência de faturamento, regularização e apreensão, salários, financiamento, atomicidade de lote, hub de gerenciamento e corrida pela última participação.
+- `npm run test:firebase`: tentativa bloqueada porque a CLI Firebase não está instalada; adicionada cobertura para disputa de emissão no teste do emulador.
+- `python tests/browser-smoke.py`: tentativa bloqueada por falta do Chromium do Playwright. Os asserts foram ajustados ao showroom padrão e à inclusão do Detran; a prova visual continua pendente.
+- Não declarar homologação ou alterar manutenção com base somente na suíte local.

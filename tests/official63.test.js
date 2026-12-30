@@ -26,7 +26,7 @@ test("6.3: channel quotas are independent and repeat after eight hours",()=>{
 });
 test("6.3: legacy missions preserved, advanced missions require objectives, protected vehicle stays with player",()=>{
  const s=newGame();s.xp=MAX_REWARD_LEVEL*100;assert(missionEligible(385,s));s.sales=0;assert(!missionEligible(386,s));s.sales=2;assert(missionEligible(386,s));assert.equal(careerAchievements(s).length,50);
- const u=s.inventory[0];u.staffProtected=true;assert(!staffCanHandle(s,u));u.displayed=true;assert.equal(garageCount(s),s.inventory.length-1);assert.match(updatesPage(),/PATCH OFICIAL/);
+ const u=s.inventory[0];u.staffProtected=true;assert(!staffCanHandle(s,u));u.displayed=true;assert.equal(garageCount(s),s.inventory.length-1);assert.match(updatesPage(),/universo Garagem 44K/i);
 });
 test("6.3: bulk mail grants once, marks messages read and does not lose a car waiting for capacity",()=>{
  const s=newGame();s.capacity=s.inventory.length;const now=Date.now(),world={mail:[{id:"m",start:now-1,end:now+10000,reward:{cash:100,carId:getItem("v1").id}}]};let cash=0,cars=0;
