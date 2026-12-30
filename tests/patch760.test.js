@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../src/engine.js";
 import {getItem,cars} from "../src/catalog.js";
-import {candidateFit760,chance,dealProbability760,priceForChance,sameFinanceTerms760} from "../src/negotiation.js";
+import {candidateFit760,chance,dealProbability760,priceForChance,sameFinanceTerms760,saleSettlement} from "../src/negotiation.js";
 import {contractSegment760,brandDiscount,contractCommand,contractProgress,exclusiveStatus760} from "../src/contracts71.js";
 import {deliveryQuote,supplierDelivery760,enqueueDelivery,advanceTransport} from "../src/transport.js";
+import {empireState,financeQuote} from "../src/empire.js";
 import {telemetryEnabled760} from "../src/telemetry756.js";
 import {maintenanceConfig,maintenanceBlocked} from "../src/maintenance.js";
 
@@ -51,4 +52,18 @@ test("7.6: parceria por nicho, legado e exclusividade com frota separada e adver
 test("7.6: manutenção única e rollback visual, inclusive para contas comuns",()=>{
  const cfg=maintenanceConfig({enabled:false},100,"admin");assert.equal(cfg.release,"7.6.0");assert(!maintenanceBlocked({maintenance:cfg},null));
  assert(telemetryEnabled760({edition757:"preview"},true));assert(telemetryEnabled760({},true));assert(!telemetryEnabled760({edition757:"traditional"},true));assert(!telemetryEnabled760({},false));
+});
+
+test("7.6: financiamento e garantia da contraproposta preservam entrada e lucro projetado",()=>{
+ const s=E.newGame("760");Object.assign(s,{tutorialComplete:true,level:30,pistons:1000});empireState(s).finance={enabled:true,maxPercent:70,installments:6};
+ const u=s.inventory[0];s.proposals.unshift({id:"fin",name:"Fin",style:"flexível",type:"sell",modelId:u.modelId,unitId:u.id,condition:u.condition,target:100000,floor:70000,ceiling:140000,defaultRisk:0});
+ const c=E.acceptProposal(s,"fin"),original=Math.random;Math.random=()=>.999;
+ try{
+  const opts={finance:true,warranty:true,down:30,installments:6};assert.equal(E.negotiate(s,c.id,140000,false,false,{...opts,acceptCurrent:false}),false);
+  const a=c.offer,settlement=saleSettlement(s,c,u,a,false,false),q=financeQuote(c,settlement.customerDue,30,6);
+  assert(E.negotiate(s,c.id,a,false,false,{...opts,acceptCurrent:true}));
+  assert.equal(c.projectedProfit760,q.final+settlement.gameBonus+Math.round(a*.025)-u.cost);
+  assert.equal(s.empire.receivables.at(-1).remaining,q.total);
+  assert.equal(c.cashReceived,q.entry+settlement.gameBonus+Math.round(a*.025));
+ }finally{Math.random=original;}
 });
