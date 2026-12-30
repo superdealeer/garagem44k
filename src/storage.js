@@ -264,41 +264,50 @@ class FirebaseStore {
  async marketOperation762(args,branch=""){
   if(branch)throw Error("Ações são administradas pela matriz.");
   const uid=this.user.uid,session=this.session,now=Date.now();
+  const round=round762(now),refresh=["marketRefresh762","marketInit762"].includes(args.op);
+  let docs={},archive={};
+  if(refresh){
+   // Quotes are read separately: the rules expression budget is shared by
+   // transactional reads/writes. Never put fourteen companies in a trade.
+   const [p,r,w]=await Promise.all([this.get("players",uid),this.get("roles",uid),this.get("world","current")]);
+   const root=p.data()?.state,role=r.data()?.role||null;
+   notBanned(r.data());assertPlayable(w.data()||{},role,this.maintenanceFallback);
+   if(!root)throw Error("Conta indisponível.");
+   if(args.op==="marketInit762"&&role!=="admin")throw Error("Somente administrador.");
+   const current=await Promise.all(companyIds762.map(async id=>{
+    const key=companyKey762(id,round),existing=(await this.get("companies762",key)).data();
+    if(existing||careerLevel(root)<20&&role!=="admin")return existing||null;
+    return this.tx(async tx=>{const ref=this.doc("companies762",key),snap=await tx.get(ref);if(snap.data())return snap.data();const fresh=newCompany762(id,round);tx.set(ref,fresh);return fresh;});
+   }));
+   docs=Object.fromEntries(companyIds762.map((id,i)=>[id,current[i]]));
+   const keys=new Set(Object.keys(root.market762Tickets||{}).filter(k=>/^\d+-(log|bank|salvage|auction|workshop|detran|garage)$/.test(k)&&Number(k.split("-")[0])<round).slice(0,35));
+   for(const id of companyIds762)keys.add(companyKey762(id,round-1));
+   archive=Object.fromEntries(await Promise.all([...keys].map(async key=>[key,(await this.get("companies762",key)).data()||null])));
+  }
   const r=await this.tx(async tx=>{
-   const round=round762(now);
-   const [p,r,w,...companies]=await Promise.all([tx.get(this.doc("players",uid)),tx.get(this.doc("roles",uid)),tx.get(this.doc("world","current")),...companyIds762.map(id=>tx.get(this.doc("companies762",companyKey762(id,round))))]);
+   const [p,r,w]=await Promise.all([tx.get(this.doc("players",uid)),tx.get(this.doc("roles",uid)),tx.get(this.doc("world","current"))]);
    notBanned(r.data());const role=r.data()?.role||null,world=w.data()||{};assertPlayable(world,role,this.maintenanceFallback);
    const root=plain(p.data()?.state);if(!root)throw Error("Conta indisponível.");
    const existing=receiptFor(root,args.requestId,"market762");if(existing)return {state:root,result:existing.result,role,world,now};
-   const docs=Object.fromEntries(companyIds762.map((id,i)=>[id,companies[i].data()||null]));
-   const tickets=root.market762Tickets??={};
-   const closeRound=Number(args.round),closeId=args.op==="marketClose762"?ID(args.id):"";
-   if(args.op==="marketClose762"&&(!Number.isSafeInteger(closeRound)||closeRound<0||closeRound>=round||!COMPANIES762[closeId]))throw Error("Rodada inválida.");
-   const archiveKeys=new Set(Object.keys(tickets).filter(k=>/^\d+-(log|bank|salvage|auction|workshop|detran|garage)$/.test(k)&&Number(k.split("-")[0])<round).slice(0,35));
-   for(const id of companyIds762)archiveKeys.add(companyKey762(id,round-1));
-   if(args.op==="marketClose762")archiveKeys.add(companyKey762(closeId,closeRound));
-   const keys=[...archiveKeys],snapshots=await Promise.all(keys.map(k=>tx.get(this.doc("companies762",k))));
-   const archive=Object.fromEntries(keys.map((key,i)=>[key,snapshots[i].data()||null]));
-   let result=true;
-   if(args.op==="marketInit762"&&role!=="admin")throw Error("Somente administrador.");
-   if(["marketRefresh762","marketInit762"].includes(args.op)){
-    if(careerLevel(root)>=20||role==="admin")for(const id of companyIds762)if(!docs[id]){docs[id]=newCompany762(id,round);tx.set(this.doc("companies762",companyKey762(id,round)),docs[id]);}
-   } else if(args.op==="marketClose762"){
-    const key=companyKey762(closeId,closeRound),company=archive[key];
-    result=tradeCompany762(company,uid,root,{op:"close"},now);delete tickets[key];tx.set(this.doc("companies762",key),company);
-   } else {
-    if(careerLevel(root)<20&&role!=="admin")throw Error("Bolsa liberada no nível 20.");
-    const id=ID(args.id),company=docs[id];if(!company||!COMPANIES762[id])throw Error("Atualize as cotações para abrir a nova rodada.");
-    if(args.op==="marketBuy762"&&args.round!=null&&Number(args.round)!==round)throw Error("A rodada encerrou. Atualize as cotações.");
-    result=tradeCompany762(company,uid,root,{op:args.op==="marketBuy762"?"buy":"claim",quantity:Number(args.quantity)},now);
-    const key=companyKey762(id,round);if(args.op==="marketBuy762")tickets[key]=true;
-    tx.set(this.doc("companies762",key),company);
+   const tickets=root.market762Tickets??={};let result=true;
+   if(refresh){
+    root.market762View=Object.fromEntries(companyIds762.filter(id=>docs[id]).map(id=>[id,exchangeQuote762(docs[id],uid,root)]));
+    root.market762Previous=Object.values(archive).filter(c=>c?.round===round-1).map(c=>exchangeQuote762(c,uid,root));
+    root.market762Closed=Object.values(archive).filter(c=>c&&c.owners[uid]?.qty&&!c.owners[uid]?.settled).map(c=>exchangeQuote762(c,uid,root));
+    root.market762ViewedAt=now;
+   }else{
+    const closing=args.op==="marketClose762",id=ID(args.id),targetRound=closing?Number(args.round):round;
+    if(!COMPANIES762[id]||!Number.isSafeInteger(targetRound)||targetRound<0||closing&&targetRound>=round)throw Error("Rodada inválida.");
+    if(!closing&&careerLevel(root)<20&&role!=="admin")throw Error("Bolsa liberada no nível 20.");
+    if(!closing&&args.round!=null&&Number(args.round)!==round)throw Error("A rodada encerrou. Atualize as cotações.");
+    const key=companyKey762(id,targetRound),ref=this.doc("companies762",key),company=(await tx.get(ref)).data();
+    if(!company)throw Error("Atualize as cotações para abrir a nova rodada.");
+    result=tradeCompany762(company,uid,root,{op:closing?"close":args.op==="marketBuy762"?"buy":"claim",quantity:Number(args.quantity)},now);
+    if(closing){delete tickets[key];root.market762Closed=(root.market762Closed||[]).filter(q=>q.id!==id||q.round!==targetRound);}
+    else{if(root.market762Round!==round)root.market762View={};(root.market762View??={})[id]=exchangeQuote762(company,uid,root);if(args.op==="marketBuy762")tickets[key]=true;}
+    tx.set(ref,company);
    }
-   root.market762View=Object.fromEntries(companyIds762.filter(id=>docs[id]).map(id=>[id,exchangeQuote762(docs[id],uid,root)]));
-   root.market762Round=round;
-   root.market762Previous=Object.values(archive).filter(c=>c?.round===round-1).map(c=>exchangeQuote762(c,uid,root));
-   root.market762Closed=Object.values(archive).filter(c=>c&&c.owners[uid]?.qty&&!c.owners[uid]?.settled).map(c=>exchangeQuote762(c,uid,root));
-   root.market762ViewedAt=now;root.syncRevision=revision(root)+1;rememberReceipt(root,args.requestId,"market762",plain(result),now);
+   root.market762Round=round;root.syncRevision=revision(root)+1;rememberReceipt(root,args.requestId,"market762",plain(result),now);
    tx.set(this.doc("players",uid),{state:root,updated:now});
    return {state:root,result,role,world,now};
   });
