@@ -170,7 +170,7 @@ try:
         b.locator("#modal-root [data-action=modal-close]").first.tap()
         b.locator('[data-action=profile-tab][data-tab=overview]').tap()
         # Real mobile tap during delayed tuning: keep the workshop and car art mounted.
-        tune_id=b.evaluate("""async()=>{const {storage:t}=await import('./src/storage.js');await t.queue;const ref=t.doc('players',t.user.uid),snap=await t.d.getDoc(ref),s=snap.data().state;const u=s.inventory.find(v=>v.modelId==='color73-v1')||s.inventory[0];s.tuningParts=3;s.capacity=Math.max(10,s.capacity);await t.d.updateDoc(ref,{state:s});return u.id;}""")
+        tune_id=b.evaluate("""async()=>{const {storage:t}=await import('./src/storage.js');await t.queue;const ref=t.doc('players',t.user.uid),snap=await t.d.getDoc(ref),s=snap.data().state;const {availableUnit}=await import('./src/empire.js'),{currentStage761}=await import('./src/workshop761.js');const u=s.inventory.find(v=>availableUnit(v)&&currentStage761(v)===0&&!s.chat?.some(c=>c.status==='open'&&c.unitId===v.id));if(!u)throw Error('Fixture sem veículo regularizado para preparação');s.careerFloor750=Math.max(15,s.careerFloor750||1);s.cash=Math.max(s.cash,1000000);s.tuningParts=3;s.capacity=Math.max(10,s.capacity);await t.d.updateDoc(ref,{state:s});return u.id;}""")
         b.reload(wait_until='domcontentloaded')
         b.locator('main.content').wait_for(timeout=60000)
         if b.get_by_role('dialog',name='Campanhas e próximas estreias').count(): b.get_by_role('button',name='Continuar jogando').tap()
