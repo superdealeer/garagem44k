@@ -1,10 +1,11 @@
 /* Event-only models and staged administrative challenges. All values are virtual.
  * Milestones are measured from first synchronization inside the event window. */
+import {OPERATION_METRICS763} from "./event-counters763.js";
 import {goalKey,normalizeScope,snapshotGoal} from "./event-target743.js";
 import {normalizeCampaignReward,hasCampaignReward} from "./campaign-rewards.js";
 export const EVENT_CHANNEL="Exclusivo de eventos";
 export const eventOnly=c=>c?.category===EVENT_CHANNEL;
-export const EVENT_METRICS={sales:"Vendas",purchases:"Compras",popularSales:"Vendas populares",revenue:"Faturamento",profit:"Lucro",stock:"Estoque",luxury:"Carros de luxo",classics:"Clássicos",collection:"Colecionáveis",safeSales:"Vendas sem calote",auctionBuy:"Arremates",auctionSell:"Vendas no leilão",marketBuy:"Compras Marketplace",marketSell:"Vendas Marketplace",salvage:"Restaurações",finance:"Vendas financiadas",brands:"Marcas negociadas",collectionCount:"Veículos expostos",collectionComplete:"Coleções completas expostas",exhibitions:"Exposições",xp:"Experiência",bestMargin:"Margem recorde"};
+export const EVENT_METRICS={sales:"Vendas",purchases:"Compras",popularSales:"Vendas populares",revenue:"Faturamento",profit:"Lucro",stock:"Estoque",luxury:"Carros de luxo",classics:"Clássicos",collection:"Colecionáveis",safeSales:"Vendas sem calote",auctionBuy:"Arremates",auctionSell:"Vendas no leilão",marketBuy:"Compras Marketplace",marketSell:"Vendas Marketplace",salvage:"Restaurações",finance:"Vendas financiadas",brands:"Marcas negociadas",collectionCount:"Veículos expostos",collectionComplete:"Coleções completas expostas",exhibitions:"Exposições",xp:"Experiência",bestMargin:"Margem recorde",...OPERATION_METRICS763};
 export const MAX_STAGES=12;
 
 export function normalizeStages(raw,lookup,existing=null,uid=()=>Math.random().toString(36).slice(2)){

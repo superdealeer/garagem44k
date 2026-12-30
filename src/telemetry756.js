@@ -58,7 +58,7 @@ export const submenus757={
  salvage:[["salvage","projects","Restaurações"],["salvage","explore","Achados de galpão"]],
  workshop:[["workshop","stage","Preparação"],["workshop","paint","Pintura"],["workshop","jobs","Em serviço"]],
  auctions:[["auctions","active","Leilões ativos"],["auctions","super","Supercoleção"],["auctions","lots","Lotes"],["auctions","mine","Meus anúncios"]],
- events:[["events","events","Eventos"],["events","contracts","Contratos"],["events","season","Temporada"],["events","daily","Login diário"],["events","expo","Exposições"],["events","collection","Coleções"]],
+ events:[["events","events","Eventos"],["events","contracts","Contratos"],["events","season","Temporada"],["events","milestones","Marcos do Jogo"],["events","daily","Login diário"],["events","expo","Exposições"],["events","collection","Coleções"]],
  club:[["club","all","Loja e benefícios"],["club","community","Clubes e pesquisa cooperativa"]],
  profile:[["profile","overview","Perfil e rede"],["profile","progression","Evolução e pesquisa"],["profile","rewards","Missões"],["profile","rank","Ranking"],["profile","staff","Funcionários"],["profile","collection","Colecionáveis"],["profile","mail","Correio"],["transport","","Entregas"],["workshop","paint","Oficina e pintura"],["stock","bills","Contas a pagar"],["stock","showroom","Garagem 3D"]],
  admin:[["admin","accounts","Contas e permissões"],["admin","cars","Veículos"],["admin","events","Eventos"],["admin","categories","Categorias"],["admin","art","Imagens e cenários"],["admin","news","Comunicados"],["admin","draw","Sorteios"],["admin","audit","Auditoria"],["admin","studio","Studio e correio"]]

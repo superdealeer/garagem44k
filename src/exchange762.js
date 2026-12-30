@@ -1,3 +1,4 @@
+import {countOperation763} from "./event-counters763.js";
 // Global issuance: 100 indivisible percentage points per company. Never import
 // simulated legacy shares into this ledger. Company documents are authoritative.
 export const COMPANIES762=Object.freeze({log:{name:"44K Log",base:250000},bank:{name:"Banco Central",base:400000},salvage:{name:"Ferro-velho",base:150000},auction:{name:"Casa de Leilões",base:350000},workshop:{name:"Oficina e Estética",base:180000},detran:{name:"Detran",base:230000},garage:{name:"Garagem 44K",base:250000000}});
@@ -17,19 +18,19 @@ export function tradeCompany762(c,uid,s,args,now=Date.now()){
  const p=position762(c,uid),q=exchangeQuote762(c,uid,s),revenue=s.revenue||0;
  if(args.op==="close"){
   if(c.round>=round762(now)||!p.qty||p.settled)throw Error("Rodada ainda ativa ou encerramento já resgatado.");
-  s.cash+=q.dividend;c.owners[uid]={...p,index:dividendIndex762(c),settled:true};return {cash:q.dividend,qty:p.qty,closed:true};
+  s.cash+=q.dividend;countOperation763(s,"dividends763",q.dividend);c.owners[uid]={...p,index:dividendIndex762(c),settled:true};return {cash:q.dividend,qty:p.qty,closed:true};
  }
  if(c.round!==round762(now))throw Error("A rodada encerrou. Atualize as cotações.");
  if(args.op==="claim"){
   if(!q.dividend)throw Error("Não há dividendos disponíveis.");
-  s.cash+=q.dividend;c.owners[uid]={...p,index:dividendIndex762(c)};return {cash:q.dividend,qty:p.qty};
+  s.cash+=q.dividend;countOperation763(s,"dividends763",q.dividend);c.owners[uid]={...p,index:dividendIndex762(c)};return {cash:q.dividend,qty:p.qty};
  }
  const n=Number(args.quantity);
  if(args.op!=="buy"||!Number.isSafeInteger(n)||n<1||n>c.available)throw Error("Participação indisponível.");
  if(c.id==="garage"&&(n!==1||q.price<c.minimum||p.lastRevenue&&revenue*10<p.lastRevenue*11))throw Error("Exigências de faturamento ou preço mínimo não atingidas.");
  const cost=q.price*n;if(!Number.isSafeInteger(cost)||s.cash<cost)throw Error("Caixa insuficiente.");
  // Pay accrued dividends before changing the quantity; no retroactive returns.
- s.cash+=q.dividend-cost;c.available-=n;c.owners[uid]={qty:p.qty+n,index:dividendIndex762(c),lastRevenue:c.id==="garage"?revenue:0,name:String(s.name||"Jogador").slice(0,50),settled:false};
+ s.cash+=q.dividend-cost;countOperation763(s,"dividends763",q.dividend);countOperation763(s,"sharesBought763",n);c.available-=n;c.owners[uid]={qty:p.qty+n,index:dividendIndex762(c),lastRevenue:c.id==="garage"?revenue:0,name:String(s.name||"Jogador").slice(0,50),settled:false};
  if(c.id==="garage")c.minimum=Math.floor((c.minimum*13+9)/10);
  return {cost,dividend:q.dividend,qty:p.qty+n};
 }

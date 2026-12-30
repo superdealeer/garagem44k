@@ -1,3 +1,4 @@
+import {countOperation763} from "./event-counters763.js";
 // Virtual administrative procedure. No real-world fee assumptions.
 import {getItem} from "./catalog.js";
 import {eventOnly} from "./admin-events.js";
@@ -45,6 +46,7 @@ export function detranCommand762(s,args,now=Date.now()){
  else if(args.op==="detranRedeem762"){if(!d.poundAt)throw Error("Exemplar não está apreendido.");cost=poundCost762(s,u,now);}
  else throw Error("Operação inválida.");
  if(s.cash<cost)throw Error("Saldo insuficiente.");s.cash-=cost;noteService762(s,"detran",cost);
+ if(args.op==="detranRedeem762")countOperation763(s,"detranRescue763");
  if(args.op==="detranStep762")d.finish=now+docMinutes762(u)*60000;
  else {d.tax=0;d.import=0;d.taxCount=0;d.importCount=0;d.noticeAt=0;d.poundAt=0;}
  return cost;
