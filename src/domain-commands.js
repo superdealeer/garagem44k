@@ -1,6 +1,6 @@
+import {workshopCommand761} from "./workshop761.js";
 import {setQuotaUsed743} from "./quota743.js";
 import {buyerConfig74} from "./buyer74.js";
-import {repaint74} from "./variants74.js";
 import {editState73} from "./balance73.js";
 import {claimAchievement} from "./official-2026.js";
 import {command72} from "./career72.js";
@@ -26,7 +26,7 @@ const cosmetics={skin:["Vermelho Competição","Preto Fosco","Azul Oceano","Bran
 export function execute(s,command,args={},role=null){
   refreshLimits(s);updateEventBaselines(s);
   switch(command){
-   case "career72":return command72(s,args,{sell:E.sellCareer72,ensureSale:E.ensureSale72,noteQuota:E.noteQuota72,tuneCash:E.tuneCash72});
+   case "career72":if(args.op==="tuneCash")throw Error("Use a Oficina de Tuning para preparar o veículo.");return command72(s,args,{sell:E.sellCareer72,ensureSale:E.ensureSale72,noteQuota:E.noteQuota72,tuneCash:E.tuneCash72});
    case "barn71":return barnCommand(s,args,Date.now(),E);
    case "brandContract":return contractCommand(s,args);
    case "expansion70":return command70(s,args,Date.now(),E);
@@ -36,17 +36,19 @@ export function execute(s,command,args={},role=null){
    case "reject":return E.discard(s,id(args.id));
    case "accept":return E.acceptProposal(s,id(args.id)).id;
    case "selectUnit":return E.selectNegotiationUnit(s,id(args.id),id(args.unit)).id;
-   case "negotiate":return E.negotiate(s,id(args.id),amount(args.amount),args.trade===true,false,{acceptCurrent:args.acceptCurrent===true,boost:args.boost===true,superSale:args.superSale===true,finance:args.finance===true,down:Number(args.down),installments:Number(args.installments),warranty:args.warranty===true});
+   case "negotiate":return E.negotiate(s,id(args.id),amount(args.amount),args.trade===true,false,{acceptCurrent:args.acceptCurrent===true,boost:args.boost===true,superSale:args.superSale===true,finance:args.finance===true,down:Number(args.down),installments:Number(args.installments),warranty:args.warranty===true,tuningStage:Number(args.tuningStage)||0});
    case "closeChat":return E.closeChat(s,id(args.id));
    case "chat":return E.chatMessage(s,id(args.id),String(args.text||"").slice(0,300));
    case "contact":return E.contactListing(s,id(args.rival),id(args.id)).id;
    case "ad":return E.publishAd(s,id(args.id),id(args.plan),amount(args.asking),Date.now(),args.reach)?.id||null;
    case "buyerConfig74":return buyerConfig74(s,args);
-   case "paint74":return repaint74(s,id(args.id),id(args.model));
+   case "salvageSale761":return E.sellRestored761(s,id(args.id));
+   case "workshop761":return workshopCommand761(s,{...args,id:id(args.id)});
+   case "paint74":return workshopCommand761(s,{op:"paint",id:id(args.id),model:id(args.model)});
    case "buy":return E.buyCar(s,id(args.id),args.color);
    case "repair":{const result=E.repair(s,id(args.id));noteUnit70(s.inventory.find(u=>u.id===args.id),"Oficina solicitada");return result;}
    case "clean":{const result=E.cleanCar(s,id(args.id));noteUnit70(s.inventory.find(u=>u.id===args.id),"Estética solicitada");return result;}
-   case "tune":{const result=E.tuneCar(s,id(args.id),id(args.kit),args.pay===true);noteUnit70(s.inventory.find(u=>u.id===args.id),"Tuning instalado");return result;}
+   case "tune":throw Error("Use a Oficina de Tuning para preparar o veículo.");
    case "convertFragments":return E.convertFragments(s,id(args.id),amount(args.amount));
    case "activateVIP":return E.unlockVIP(s,amount(args.level));
    case "auction":return E.listAuction(s,id(args.id));
@@ -81,7 +83,7 @@ export function adminEdit(s,args,role){
  if(args.operation.startsWith("admin")&&role!=="admin")throw Error("Somente administrador.");
  switch(args.operation){
   case "adminScalar73":return editState73(s,args.path,args.value);
-  case "adminQuota":{const channel=String(args.channel),type=String(args.type);if(!["physical","marketplace","auction","finance"].includes(channel)||!["sale","purchase"].includes(type)||channel==="finance"&&type!=="sale")throw Error("Canal inválido.");const used=amount(args.used),limit=amount(args.limit);if(limit>100000||used>100000)throw Error("Limites fora da faixa.");s.adminQuotaLimits??={};s.adminQuotaLimits[channel+":"+type]=limit;setQuotaUsed743(s,channel+":"+type,used);return;}
+  case "adminQuota":{const channel=String(args.channel),type=String(args.type);if(!["physical","marketplace","auction","finance","salvage"].includes(channel)||!["sale","purchase"].includes(type)||channel==="finance"&&type!=="sale")throw Error("Canal inválido.");const used=amount(args.used),limit=amount(args.limit);if(limit>100000||used>100000)throw Error("Limites fora da faixa.");s.adminQuotaLimits??={};s.adminQuotaLimits[channel+":"+type]=limit;setQuotaUsed743(s,channel+":"+type,used);return;}
   case "adminUnit":{const u=s.inventory.find(u=>u.id===args.unit);if(!u||u.branchTransfer750)throw Error("Unidade indisponível ou em transferência.");const condition=amount(args.condition),cleanliness=amount(args.cleanliness);if(condition>100||cleanliness>100)throw Error("Percentual inválido.");Object.assign(u,{condition,cleanliness,cost:amount(args.cost)});if(args.protected==="yes"||args.protected==="no")u.staffProtected=args.protected==="yes";return;}
   case "adminBills":{s.bills=amount(args.bills);s.empire??={};for(const k of ["marketingDue","salaryDue","debt","taxDue","collectionTaxDue"])s.empire[k]=amount(args[k]);return;}
   case "adminVip":{const tier=amount(args.tier),days=amount(args.days);if(tier<1||tier>3||days>3650)throw Error("VIP inválido.");const now=Date.now();s.vipHistory??=[];if(s.vipHistory.length)s.vipHistory.at(-1).end=Math.min(now,s.vipHistory.at(-1).end);s.vipLevel=tier;s.vipStartedAt=now;s.vipUntil=days?now+days*86400000:0;s.vip=!!days;if(days)s.vipHistory.push({start:now,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);if(days)E.grantPassCars(s);return;}

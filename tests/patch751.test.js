@@ -14,7 +14,7 @@ test('751 franchise prices, inherited benefits, new zero balance and quota recov
  consumeQuota743(s,'physical:sale',now);
  s.career72={branches:[{id:'cash',name:'Caixa',slots:8},{id:'premium',name:'Premium',slots:8,openMode751:'pistons'}]};
  const p=ensureBranches(s,E.newGame,now);assert.equal(p.cash.cash,0);assert.equal(p.premium.cash,0);assert.equal(p.cash.pass,false);assert.equal(p.premium.pass,true);assert.equal(p.premium.vipLevel,3);assert.equal(p.premium.freightFactor751,.5);
- assert.equal(quotaInterval751(s,'physical:sale'),192000);assert.equal(quotaInterval751(p.cash,'physical:purchase'),192000);assert.equal(quotaInterval751(s,'auction:sale'),300000);refreshQuota743(s,now+192000);assert.equal(s.quotaSales,0);
+ assert.equal(quotaInterval751(s,'physical:sale',now),261120);assert.equal(quotaInterval751(p.cash,'physical:purchase',now),307200);assert.equal(quotaInterval751(s,'auction:sale',now),408000);refreshQuota743(s,now+261120);assert.equal(s.quotaSales,0);
  transferBranchCash751(s,'cash',750000,now);assert.equal(p.cash.cash,750000);assert.equal(s.cash,1e9-750000);assert.throws(()=>transferBranchCash751(s,'cash',250001,now),/Limite/);transferBranchCash751(s,'cash',250000,now);ensureBranches(s,E.newGame,now);assert.equal(p.cash.cash,1e6);
 });
 test('751 dedup filtered model families without dropping distinct technical editions',()=>{

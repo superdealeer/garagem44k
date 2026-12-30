@@ -46,14 +46,14 @@ test("template Le Mans global e rotação automática recebem etapas; edição a
  const a=betaEvents(s,now).find(e=>e.templateId==="lemans"),b=betaEvents(other,now+H).find(e=>e.templateId==="lemans");assert.equal(a.title,"Le Mans editado");assert.equal(a.stages.length,7);assert.equal(b.stages.length,7);assert.notEqual(a.id,b.id);
  const world={eventRewardOverrides:s.eventRewardOverrides};assert.match(eventManager742(s,world),/template-lemans/);const html=eventEditor742("builtin",a.id,s,world);assert.equal((html.match(/data-event-stage /g)||[]).length,7);assert.match(html,/scopeType/);assert.match(html,/durationHours/);assert.match(html,/lemans743-499p/);
 });
-test("cotas: 25 normal, recarga de um em cinco minutos, canais independentes, sem acumular além do teto",()=>{
+test("cotas: 25 normal, recarga de um em oito minutos, canais independentes, sem acumular além do teto",()=>{
  const s=E.newGame(),now=Date.now();const a="physical:sale",b="physical:purchase",c="auction:purchase";
  assert.equal(quotaLimit(s,"physical"),25);
  setQuotaUsed743(s,a,25,now);setQuotaUsed743(s,b,10,now+60000);setQuotaUsed743(s,c,4,now+120000);
- refreshQuota743(s,now+300000);assert.equal(quotaUsed(s,a),24);assert.equal(quotaUsed(s,b),10);assert.equal(quotaUsed(s,c),4);
- refreshQuota743(s,now+900000);assert.equal(quotaUsed(s,a),22);assert.equal(quotaUsed(s,b),8);assert.equal(quotaUsed(s,c),2);
- refreshQuota743(s,now+2*H+5*60000);assert.equal(quotaUsed(s,a),0);assert.equal(quotaNext743(s,a),0);
- const later=now+3*H;consumeQuota743(s,a,later);assert.equal(quotaNext743(s,a,later),later+300000);assert.equal(quotaUsed(s,a),1);
+ refreshQuota743(s,now+480000);assert.equal(quotaUsed(s,a),24);assert.equal(quotaUsed(s,b),10);assert.equal(quotaUsed(s,c),4);
+ refreshQuota743(s,now+1440000);assert.equal(quotaUsed(s,a),22);assert.equal(quotaUsed(s,b),8);assert.equal(quotaUsed(s,c),2);
+ refreshQuota743(s,now+4*H);assert.equal(quotaUsed(s,a),0);assert.equal(quotaNext743(s,a),0);
+ const later=now+5*H;consumeQuota743(s,a,later);assert.equal(quotaNext743(s,a,later),later+480000);assert.equal(quotaUsed(s,a),1);
 });
 test("comprador: salvar modelos específicos, remover e pausar; filtros compartilhados",()=>{
  const s=E.newGame();s.staff.push("buyer74");buyerConfig74(s,{models:"v1,v2,"+LEMANS_IDS[0],channels:"supplier,auction",margin:15,enabled:"true"});assert.deepEqual(s.buyer74.models,["v1","v2"]);

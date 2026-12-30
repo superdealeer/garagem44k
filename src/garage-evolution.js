@@ -1,3 +1,4 @@
+import {finishWorkshop761,advanceWorkshop761} from "./workshop761.js";
 import {modelRoot73} from "./color73.js";
 import {careerLevel} from "./progression.js";
 /* Evolução de garagem. Dados novos são opcionais para compatibilidade com saves antigos.
@@ -24,12 +25,12 @@ export function activateVIP(s,level,now=Date.now()){
  s.vipHistory??=[];s.vipHistory.push({start:now,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);
 }
 export function advanceGarage(s,now=Date.now()){
- s.modelFragments??={};s.tuningParts??=0;
+ s.modelFragments??={};s.tuningParts??=0;advanceWorkshop761(s,now);
  for(const u of s.inventory||[]){
   if(u.branchTransfer750)continue;
   u.color??="original";u.cleanliness??=100;u.tuning??=[];u.wearAt??=now;
   if(u.service){
-   if(now>=u.service.end){if(u.service.type==="mechanic"){u.condition=100;}else u.cleanliness=100;u.wearAt=u.service.end;delete u.service;}
+   if(now>=u.service.end){if(!finishWorkshop761(u,u.service)){if(u.service.type==="mechanic")u.condition=100;else u.cleanliness=100;}u.wearAt=u.service.end;delete u.service;}
    else continue;
   }
   const days=Math.max(0,Math.floor((now-u.wearAt)/DAY_MS));

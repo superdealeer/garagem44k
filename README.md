@@ -105,4 +105,5 @@ Consulte [ATUALIZACAO-5.0.md](ATUALIZACAO-5.0.md) para regras, calendário, limi
 
 - [Cockpit 7.5.8 — manutenção e rollback](docs/COCKPIT-7.5.8.md)
 
+- [7.6.1 — oficina, cotas e especializações](docs/PATCH-7.6.1.md)
 - [7.6.0 — cockpit comercial, manutenção e fabricantes](docs/PATCH-7.6.0.md)

@@ -19,7 +19,7 @@ test("Império: IDs estáveis, 42 novos renders e calendário exato",()=>{
  assert(marketNews(EMPIRE_RELEASE+300000).active);
 });
 test("Império: cota gradual, VIP 30 e recuperação parcial em pistões",()=>{
- const s=game();s.quotaSales=25;assert.throws(()=>ensureQuota(s,"sale"),/5 minutos/);const p=s.pistons;execute(s,"empire",{op:"quota",kind:"sale",quantity:3});assert.equal(s.quotaSales,22);assert.equal(s.pistons,p-45);refreshLimits(s,Date.now()+8*3600000);assert.equal(s.quotaSales,0);
+ const s=game();s.quotaSales=25;assert.throws(()=>ensureQuota(s,"sale"),/8 minutos/);const p=s.pistons;execute(s,"empire",{op:"quota",kind:"sale",quantity:3});assert.equal(s.quotaSales,22);assert.equal(s.pistons,p-45);refreshLimits(s,Date.now()+8*3600000);assert.equal(s.quotaSales,0);
 });
 test("Coleção reserva veículo; personagem preserva dados",()=>{
  const s=game(),u=s.inventory[0];execute(s,"empire",{op:"display",id:u.id});assert(u.displayed);assert.throws(()=>E.listAuction(s,u.id),/exposição/);execute(s,"empire",{op:"display",id:u.id});assert(!u.displayed);

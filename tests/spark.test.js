@@ -288,7 +288,7 @@ test('3.8: envelhecimento, oficina com prazo, limpeza, tuning e fragmentos indep
  await a.command('sync');const u=a.state.inventory[0];assert(u.condition<87&&u.cleanliness<100);
  await a.command('repair',{id:u.id});assert(a.state.inventory[0].service.end>Date.now());await assert.rejects(a.command('auction',{id:u.id}),/atendimento/);
  const a1=f.data.get('players/a');a1.state.inventory[0].service.end=Date.now()-1;f.data.set('players/a',a1);await a.command('sync');assert.equal(a.state.inventory[0].condition,100);
- await a.command('tune',{id:u.id,kit:'engine',pay:false});assert.equal(a.state.tuningParts,0);assert(a.state.inventory[0].tuning.includes('engine'));
+ await a.command('workshop761',{id:u.id,op:'stage',stage:1,parts:true});assert.equal(a.state.tuningParts,0);assert.equal(a.state.inventory[0].service.type,'tuning761');const serviced=f.data.get('players/a');serviced.state.inventory[0].service.end=Date.now()-1;f.data.set('players/a',serviced);await a.command('sync');assert(a.state.inventory[0].tuning.includes('engine'));
  await a.command('clean',{id:u.id});assert.equal(a.state.inventory[0].service.type,'detail');
  await a.command('convertFragments',{id:'v34',amount:3});assert.equal(a.state.fragments,5);await assert.rejects(a.command('buy',{id:'v35'}),/Fragmentos/);
  await a.command('buy',{id:'v34',color:'copper'});assert.equal(a.state.modelFragments.v34,0);assert.equal(inTransit(a.state).at(-1).unit.color,getItem('v34').color||'original');
@@ -494,12 +494,12 @@ test('7.4.5: compras de carcaça e instalação de tuning não aguardam consulta
  a.rank=()=>{called.push('rank');return new Promise(()=>{});};
  let timer;try{await Promise.race([(async()=>{
   await a.command('empire',{op:'salvage',id:offer.id,requestId:'fast-salvage'});
-  await a.command('tune',{id:unit.id,kit:'wheels',pay:false,requestId:'fast-tune'});
+  await a.command('workshop761',{id:unit.id,op:'stage',stage:1,parts:true,requestId:'fast-tune'});
  })(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Operações aguardaram consulta global')),750);})]);}finally{clearTimeout(timer);}
  assert.deepEqual(called,[]);assert.equal(a.state.empire.salvage.filter(x=>x.offer===offer.id).length,1);
- assert(a.state.inventory.find(u=>u.id===unit.id).tuning.includes('wheels'));assert.equal(a.state.tuningParts,1);
- await a.command('tune',{id:unit.id,kit:'wheels',pay:false,requestId:'fast-tune'});assert.equal(a.state.tuningParts,1);
- await assert.rejects(a.command('tune',{id:unit.id,kit:'wheels',pay:false}),/já instalada/);
+ assert.equal(a.state.inventory.find(u=>u.id===unit.id).service.type,'tuning761');assert.equal(a.state.tuningParts,1);
+ await a.command('workshop761',{id:unit.id,op:'stage',stage:1,parts:true,requestId:'fast-tune'});assert.equal(a.state.tuningParts,1);
+ await assert.rejects(a.command('workshop761',{id:unit.id,op:'stage',stage:1,parts:true}),/atendimento/);
  assert.equal(a.state.tuningParts,1);
 });
 

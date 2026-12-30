@@ -1,3 +1,5 @@
+import {applyCommercial761} from "./negotiation.js";
+import {offerQuote761,soldWorkshop761} from "./workshop761.js";
 import {passBenefit753} from "./carpass753.js";
 import {xpForLevel} from "./progression.js";
 import {preserveCareer750,missionXp750} from "./progression.js";
@@ -397,14 +399,17 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
   // Aceitar a oferta já declarada é uma confirmação, diferente de uma nova
   // contraproposta. Mantemos o comportamento legado da API sem opções.
   const terms=financeTerms760(options),acceptCurrent=options.acceptCurrent!==false && amount===c.offer && trade===offerTrade(c)&&sameFinanceTerms760(c,terms);
+  const workshopQuote=c.type==="sell"&&!forceTutorial?offerQuote761(s,selectedStock(s,c),terms.tuningStage):null;
+  if(terms.tuningStage&&!workshopQuote)throw Error("Estágio de tuning indisponível para este exemplar.");
   const boosted=!!options.boost && c.type==="sell" && !forceTutorial && !acceptCurrent;
   const finance=!!options.finance&&c.type==="sell"&&!forceTutorial;if(finance&&(careerLevel(s)<3||!empireState(s).finance?.enabled))throw Error("Ative o financiamento no Banco Central.");
-  if(finance){refreshLimits(s);if((s.financeCount||0)>=quotaLimit(s,"finance","sale"))throw Error("Limite de financiamentos atingido. Uma vaga é liberada a cada 5 minutos.");}
+  if(finance){refreshLimits(s);if((s.financeCount||0)>=quotaLimit(s,"finance","sale"))throw Error("Limite de financiamentos atingido. Recarga base de 8 minutos.");}
   const superSale=!finance&&!!options.superSale&&c.type==="sell"&&!forceTutorial;
   if(boosted && (s.ipvaTokens||0)<1 && s.pistons<IPVA_COST) throw Error("Pistões insuficientes ou bônus IPVA indisponível.");
   if(superSale&&(s.superTokens||0)<1)throw Error("Super Venda indisponível.");
+  if(workshopQuote){const u=selectedStock(s,c),preview=saleSettlement(s,c,u,amount,trade,superSale),available=finance?financeQuote(c,preview.customerDue,Math.max(100-empireState(s).finance.maxPercent,terms.down),terms.installments).entry+preview.gameBonus:Math.round(preview.cash-(c.defaultRisk>0?preview.customerDue*.65:0));if(s.cash+available<workshopQuote.fee)throw Error("Caixa insuficiente para assumir a preparação do cliente.");}
   c.tuningChance74=tuningPreference74(c,selectedStock(s,c));
-  const probability=dealProbability760(c,amount,boosted,trade,{...terms,finance,warranty:terms.warranty&&!forceTutorial});
+  const probability=dealProbability760(applyCommercial761(s,c),amount,boosted,trade,{...terms,finance,warranty:terms.warranty&&!forceTutorial});
   if(boosted){if(s.ipvaTokens>0)s.ipvaTokens--;else s.pistons-=IPVA_COST;}
   if(superSale)s.superTokens--;
   c.trade=trade;
@@ -428,10 +433,11 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
       const settlement=saleSettlement(s,c,u,amount,trade,superSale,shortfall),bonus=settlement.bonus;
       if(finance){consumeQuota743(s,"finance:sale");s.financedSales=(s.financedSales||0)+1;const q=financeQuote(c,settlement.customerDue,Math.max(100-empireState(s).finance.maxPercent,terms.down),terms.installments);const entry=createReceivable(s,c,u,settlement.customerDue,terms.down,Date.now(),terms.installments);settlement.financedTotal=q.final+settlement.gameBonus+settlement.exchange;settlement.cash=entry+settlement.gameBonus;settlement.gross=settlement.cash+settlement.exchange;settlement.margin=settlement.cash-u.cost;settlement.assetMargin=settlement.gross-u.cost;}
       if(options.warranty&&!forceTutorial){const premium=money(amount*.025);settlement.cash+=premium;settlement.gross+=premium;settlement.margin+=premium;settlement.assetMargin+=premium;const e=empireState(s);e.warranties??=[];e.warranties.push({due:Date.now()+Math.round(rand(1,7)*86400000),value:money(Math.max(0,settlement.assetMargin)*rand(.2,.95)),id:uid(),modelId:u.modelId,client:c.name,status:"waiting",returns:Math.random()<.15});}
+      if(workshopQuote){settlement.cash-=workshopQuote.fee;settlement.margin-=workshopQuote.fee;settlement.assetMargin-=workshopQuote.fee;soldWorkshop761(s,u,c,workshopQuote);}
       s.bestSaleMargin=Math.max(s.bestSaleMargin||0,Math.round(settlement.assetMargin/Math.max(1,u.cost)*100));s.cash+=settlement.cash;noteSpecialty(s,getItem(u.modelId));trackSale70(s,getItem(u.modelId),c);noteClient72(s,getItem(u.modelId),settlement.gross,u.cost,{...c,defaultLoss:shortfall});noteUnit70(u,"Venda a cliente");
-      noteSale(s,settlement.gross,u.cost+settlement.exchange,shortfall,c.connect?"marketplace":"physical",getItem(u.modelId));if(u.salvage)rank64Add(s,"salvageSell");
+      noteSale(s,settlement.gross,u.cost+settlement.exchange+(workshopQuote?.fee||0),shortfall,c.connect?"marketplace":"physical",getItem(u.modelId));if(u.salvage)rank64Add(s,"salvageSell");
       Object.assign(c,{defaultLoss:shortfall,received:settlement.gross,cashReceived:settlement.cash,customerDue:settlement.customerDue,
-        tradeCredit:settlement.exchange,realizedProfit:settlement.margin,assetMargin:settlement.assetMargin,gameBonus:settlement.gameBonus,modelBonusReceived:bonus,superSale,...(finance?{financedTotal760:settlement.financedTotal+(options.warranty?money(amount*.025):0),projectedProfit760:settlement.financedTotal-settlement.exchange+(options.warranty?money(amount*.025):0)-u.cost}: {})});
+        tradeCredit:settlement.exchange,realizedProfit:settlement.margin,assetMargin:settlement.assetMargin,gameBonus:settlement.gameBonus,modelBonusReceived:bonus,superSale,...(workshopQuote?{workshopStage761:workshopQuote.stage,workshopFee761:workshopQuote.fee}:{}),...(finance?{financedTotal760:settlement.financedTotal+(options.warranty?money(amount*.025):0),projectedProfit760:settlement.financedTotal-settlement.exchange+(options.warranty?money(amount*.025):0)-u.cost-(workshopQuote?.fee||0)}: {})});
       if (trade) {const tc=getItem(c.tradeId),tu=unit(c.tradeId,value,82);tu.dossier72.origin="Entrada por troca";log72(tu,"Recebido em troca",Date.now(),c.name);if(requiresDelivery(tc))enqueueDelivery(s,tu,tc,{source:"Troca"});else s.inventory.push(tu);}
       s.sales++;
       s.dailySales++;
@@ -671,7 +677,8 @@ export function cleanCar(s,id){
 }
 export function tuneCar(s,id,kit,pay){const u=s.inventory.find(x=>x.id===id);installTuning(s,u,kit,pay,getItem(u?.modelId)?.price||0);log72(u,"Tuning instalado",Date.now(),kit);count72(s,"tuning");}
 export function tuneCash72(s,u,kit){installTuning(s,u,kit,"cash",getItem(u?.modelId)?.price||0);}
-export function sellCareer72(s,u,price){ensureQuota(s,"sale");const i=s.inventory.findIndex(x=>x.id===u.id);if(i<0)throw Error("Exemplar não encontrado.");s.inventory.splice(i,1);for(const ad of s.ads||[])if(ad.unitId===u.id)ad.closed=true;const c=getItem(u.modelId);s.cash+=price;s.sales++;s.dailySales++;s.weekSales++;s.revenue+=price;s.profit+=price-u.cost;if(c.category==="Populares")s.popularSales++;noteSale(s,price,u.cost,0,"physical",c);noteSpecialty(s,c);gain(s,75);record(s,"Venda de carreira",price,c.model);fillProposals(s);}
+export function sellRestored761(s,id){const u=s.inventory.find(x=>x.id===id);requireAvailableUnit(u);if(!u.salvage||s.chat.some(c=>c.status==="open"&&c.unitId===id)||eventOnly(getItem(u.modelId)))throw Error("Restaurado indisponível para revenda.");const price=Math.round(vehicleValue(getItem(u.modelId),u.condition,u.tuning)*.92);sellCareer72(s,u,price,"salvage");rank64Add(s,"salvageSell");return price;}
+export function sellCareer72(s,u,price,channel="physical"){ensureQuota(s,"sale",channel);const i=s.inventory.findIndex(x=>x.id===u.id);if(i<0)throw Error("Exemplar não encontrado.");s.inventory.splice(i,1);for(const ad of s.ads||[])if(ad.unitId===u.id)ad.closed=true;const c=getItem(u.modelId);s.cash+=price;s.sales++;s.dailySales++;s.weekSales++;s.revenue+=price;s.profit+=price-u.cost;if(c.category==="Populares")s.popularSales++;noteSale(s,price,u.cost,0,channel,c);noteSpecialty(s,c);gain(s,75);record(s,"Venda de carreira",price,c.model);fillProposals(s);}
 export const ensureSale72=s=>ensureQuota(s,"sale");export const noteQuota72=(s,c)=>noteSale(s,0,0,0,"physical",c);
 export function convertFragments(s,id,n){const c=getItem(id);if(c?.category!=="Fragmentos")throw Error("Modelo inválido.");exchangeFragments(s,id,n);}
 export function unlockVIP(s,level){activateVIP(s,level);}

@@ -9,7 +9,7 @@ export const telemetryEnabled757=(theme,role,authenticated)=>!!authenticated&&(e
 // 7.6: a manutenção é o único controle de acesso. A interface tradicional é um rollback visual.
 export const telemetryEnabled760=(theme,authenticated)=>!!authenticated&&editionMode757(theme)!=="traditional";
 const groups=[
- ["management","Gerenciamento",["sales","market","store","bank","salvage","auctions","chat","stock","staff","bills","transport"]],
+ ["management","Gerenciamento",["sales","market","store","bank","salvage","auctions","workshop","chat","stock","staff","bills","transport"]],
  ["progression","Progressão",["events","club","updates","profile","rank","rewards","mail"]],
  ["admin","Administração",["admin","studio"]]
 ];
@@ -53,13 +53,14 @@ export function organizeSidebar756(sidebar,page){
 export const submenus757={
  sales:[["sales","","Vendas presenciais"],["chat","","Marketplace"],["stock","","Pátio"]],
  market:[["market","all","Todos os veículos"],["market","regular","Mercado"],["market","pass","CarPass"],["market","vip","VIP"],["market","fragments","Fragmentos"],["market","auction","Leilão"],["market","eventOnly","Eventos"],["market","upcoming","Em breve"],["market","favorites","Favoritos"]],
- store:[["store","summary","Visão geral"],["stock","","Meus veículos"],["store","staff","Funcionários"],["store","paint","Pinturas"],["store","strategy","Estratégia e filiais"],["store","ledger","Extrato"]],
+ store:[["store","summary","Visão geral"],["stock","","Meus veículos"],["store","staff","Funcionários"],["workshop","paint","Pintura"],["store","strategy","Especializações e filiais"],["store","ledger","Extrato"]],
  bank:[["bank","","Finanças, crédito e bolsa"]],
  salvage:[["salvage","projects","Restaurações"],["salvage","explore","Achados de galpão"]],
+ workshop:[["workshop","stage","Preparação"],["workshop","paint","Pintura"],["workshop","jobs","Em serviço"]],
  auctions:[["auctions","active","Leilões ativos"],["auctions","super","Supercoleção"],["auctions","lots","Lotes"],["auctions","mine","Meus anúncios"]],
  events:[["events","events","Eventos"],["events","contracts","Contratos"],["events","season","Temporada"],["events","daily","Login diário"],["events","expo","Exposições"],["events","collection","Coleções"]],
  club:[["club","all","Loja e benefícios"],["club","community","Clubes e pesquisa cooperativa"]],
- profile:[["profile","overview","Perfil e rede"],["profile","progression","Evolução e pesquisa"],["profile","rewards","Missões"],["profile","rank","Ranking"],["profile","staff","Funcionários"],["profile","collection","Colecionáveis"],["profile","mail","Correio"],["transport","","Entregas"],["stock","paint","Oficina e pintura"],["stock","bills","Contas a pagar"],["stock","showroom","Garagem 3D"]],
+ profile:[["profile","overview","Perfil e rede"],["profile","progression","Evolução e pesquisa"],["profile","rewards","Missões"],["profile","rank","Ranking"],["profile","staff","Funcionários"],["profile","collection","Colecionáveis"],["profile","mail","Correio"],["transport","","Entregas"],["workshop","paint","Oficina e pintura"],["stock","bills","Contas a pagar"],["stock","showroom","Garagem 3D"]],
  admin:[["admin","accounts","Contas e permissões"],["admin","cars","Veículos"],["admin","events","Eventos"],["admin","categories","Categorias"],["admin","art","Imagens e cenários"],["admin","news","Comunicados"],["admin","draw","Sorteios"],["admin","audit","Auditoria"],["admin","studio","Studio e correio"]]
 };
 export function organizeSubmenus757(sidebar,page,role){

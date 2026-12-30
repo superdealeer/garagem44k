@@ -34,6 +34,7 @@ export const insurancePricing={insured:250000,transportInsured:90000,deteriorati
 export const insurancePremium=k=>Math.round(insurancePricing[k]*.075); // 15% a day split in two bills.
 export function financeConfig(s){return s.empire?.finance||{enabled:false,maxPercent:70,installments:6};}
 export const PILOTS=["Rafael","Henrique","Kenji","Aline","Camila","Mika"];
+export function commercialPrestige761(score){const p=Number(score)||0;return p>=7500?"Holding automotiva":p>=3500?"Grupo nacional":p>=1500?"Rede regional":p>=500?"Concessionária consolidada":"Revenda local";}
 export function leagueLabel(score){const points=Math.max(0,Number(score)||0),tiers=["Bronze","Prata","Ouro","Platina"];const cuts=[0,500,1500,3500,7500];if(points>=7500)return "Diamante";let i=0;while(i<3&&points>=cuts[i+1])i++;const step=Math.min(4,Math.floor((points-cuts[i])/(cuts[i+1]-cuts[i])*5));return tiers[i]+" "+["V","IV","III","II","I"][step];}
 export const regionFields=["city","state","country"];
 export function publicLocation(value){return String(value||"").trim().replace(/[<>]/g,"").slice(0,60);}

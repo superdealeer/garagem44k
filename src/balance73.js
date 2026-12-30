@@ -6,7 +6,7 @@ export function normalizeBalance73(a,now=Date.now()){
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=Math.max(start,now))throw Error("Período inválido.");
  const numeric=(v,min,max)=>{const n=Number(v);if(!Number.isFinite(n)||n<min||n>max)throw Error("Valor fora dos limites.");return n;};
  const next={start,end,xp:numeric(a.xp,0,10),profit:numeric(a.profit,0,10),quotas:{}};
- for(const k of ["physical:sale","physical:purchase","auction:sale","auction:purchase","marketplace:sale","marketplace:purchase","finance:sale"])if(a[k]!==undefined&&a[k]!=="")next.quotas[k]=Math.floor(numeric(a[k],0,1000));return next;
+ for(const k of ["physical:sale","physical:purchase","auction:sale","auction:purchase","marketplace:sale","marketplace:purchase","finance:sale","salvage:purchase","salvage:sale"])if(a[k]!==undefined&&a[k]!=="")next.quotas[k]=Math.floor(numeric(a[k],0,1000));return next;
 }
 export function editState73(s,path,raw){
  const keys=String(path||"").split(".");

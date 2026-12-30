@@ -4781,3 +4781,30 @@ html[data-edition756="telemetry"]{font-variant-numeric:tabular-nums}
 .vip-lot757{background:#101d2d;border:1px solid #30475e;border-radius:7px;padding:9px;margin:12px 0;display:grid;gap:8px}.vip-lot757 header{display:flex;justify-content:space-between;align-items:center;gap:6px}.vip-lot757 h3{font-size:14px;margin:2px 0}.vip-lot757 header small{font-size:10px;color:#f5b731}.vip-lot757 .bulk-grid752{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.vip-lot757 .bulk-model752{padding:4px;min-width:0}.vip-lot757 .bulk-model752 b,.vip-lot757 .bulk-model752 small{font-size:10px;overflow-wrap:anywhere}.vip-lot757 .bulk-model752 .car-render{height:45px}
 @media(max-width:480px){.vip-lot757 .bulk-grid752{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:390px){.black-hud757 .hud-cash757{max-width:95px}.black-hud757 .hud-pill757{padding-inline:4px}.black-hud757 .hud-more757{min-width:22px}.black-hud757 .hud-xp757>div{min-width:43px}.black-hud757 .hud-cotas757{gap:4px}.black-hud757 .hud-balances757{gap:2px}.black-shell757 .content .hub-tabs{max-width:100%}}
+
+/* Oficina 7.6.1: shared by both presentations. */
+.workshop-page761{max-width:1200px;margin:auto;color:inherit;min-width:0}
+.workshop-header761{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px;border:1px solid #527ca54d;border-radius:10px;background:linear-gradient(110deg,#17334d,#101d2c);color:#eaf5ff}
+.workshop-header761 h1{font-size:clamp(23px,3vw,34px);margin:3px 0}.workshop-header761 p{margin:0;color:#bcd1e3}.workshop-header761 small{letter-spacing:.13em;color:#78bff9}
+.workshop-header761>strong{font-size:12px;color:#90d6ff;text-align:right}
+.workshop-tabs761{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.workshop-tabs761 .btn{flex:1;min-height:44px}
+.workshop-workspace761{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.workshop-vehicle761,.workshop-services761,.workshop-jobs761{border:1px solid #7399bd49;border-radius:9px;padding:12px;min-width:0;background:var(--panel,#eef3f8)}
+.cockpit758 .workshop-vehicle761,.cockpit758 .workshop-services761,.cockpit758 .workshop-jobs761{background:#101d2d}
+.workshop-vehicle761 select,.deal-tuning761 select{width:100%;min-height:44px;padding:8px;max-width:100%}
+.workshop-art761{aspect-ratio:16/10;margin:10px 0;overflow:hidden;border-radius:6px;background:#0a1623}
+.workshop-art761 .vehicle-photo-frame,.workshop-art761 .car-render,.workshop-art761 img{width:100%;height:100%;object-fit:cover}
+.workshop-stage761{display:grid;gap:7px;border:1px solid #6284a345;border-radius:8px;padding:10px;margin-top:9px;min-width:0}
+.workshop-stage-head761{display:flex;justify-content:space-between;align-items:center}
+.workshop-stage-head761 b{color:#1f95ef;font-size:18px}
+.workshop-stage761 .btn,.workshop-colors761 .btn{min-height:44px;width:100%}
+.workshop-colors761{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.workshop-colors761 article{display:grid;gap:6px;min-width:0}
+.workshop-colors761 .car-render,.workshop-colors761 img{width:100%;aspect-ratio:16/10;object-fit:cover}
+.workshop-job761{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px;padding:8px;border-bottom:1px solid #6284a345;align-items:center}
+.workshop-job761 small{display:block}.workshop-thumb761{height:65px;overflow:hidden;border-radius:6px}.workshop-thumb761 img,.workshop-thumb761 .car-render{width:100%;height:100%;object-fit:cover}
+.deal-tuning761{display:grid;gap:5px;padding:10px;border:1px solid #7196c048;border-radius:7px;margin:8px 0}
+.quota-stop761{padding:10px;border:1px solid #b78a2f;border-radius:8px;margin:8px 0;display:grid;gap:7px}.quota-stop761 h3{margin:0}.quota-next761{display:flex;gap:6px;flex-wrap:wrap}.quota-next761 .btn{flex:1;min-height:44px}
+@media(max-width:700px){.workshop-workspace761{grid-template-columns:minmax(0,1fr)}.workshop-header761{padding:9px;align-items:flex-start}.workshop-header761>strong{font-size:10px;max-width:100px}.workshop-header761 p{font-size:12px}.workshop-art761{max-height:180px}.workshop-tabs761 .btn{padding-inline:6px;font-size:12px}.workshop-colors761{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.quota-rows761{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quota-rows761 .quota-item744{display:grid;gap:3px}.quota-rows761 small{font-size:11px}.quota-stop761 p{margin:0;font-size:13px}

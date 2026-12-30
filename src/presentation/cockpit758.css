@@ -298,3 +298,52 @@ html[data-edition756="telemetry"] .cockpit758 :is(.tabs,.category-tabs,.hub-tabs
  .cockpit758 .showroom758 .deck-price strong{text-align:left;font-size:clamp(17px,5vw,22px)!important}
  .cockpit758 .showroom758 .deck-front-body>.btn{white-space:normal;padding-inline:5px}
 }
+
+/* 7.6.1: the active sales card is a single flex column, not a legacy
+   multi-column swipe grid. Width belongs to the stage, not the card's children. */
+html[data-edition756="telemetry"] .cockpit758 .cockpit-sales758{width:100%;max-width:1180px;margin:0 auto;min-width:0}
+html[data-edition756="telemetry"] .cockpit758 .swipe-stage:has(>.deal758){display:block;width:100%;max-width:none;min-width:0}
+html[data-edition756="telemetry"] .cockpit758 .swipe-card.deal758{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;grid-template-columns:none!important;gap:0!important;width:100%!important;min-width:0!important;max-width:none!important;min-height:0!important}
+html[data-edition756="telemetry"] .cockpit758 .deal758>.request-head,
+html[data-edition756="telemetry"] .cockpit758 .deal758>.deal-stage758,
+html[data-edition756="telemetry"] .cockpit758 .deal758>.deal-money758,
+html[data-edition756="telemetry"] .cockpit758 .deal758>.deal-likelihood758{width:100%!important;max-width:none!important;min-width:0;box-sizing:border-box;flex:none}
+.cockpit758 .deal758>.deal-stage758{display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:stretch;gap:0}
+.cockpit758 .deal758 .deal-art758{max-height:unset;min-height:210px;aspect-ratio:16/10}
+.cockpit758 .deal758 .deal-criteria758{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.cockpit758 .deal758 .deal-criteria758 ul{margin:0}
+.cockpit758 .cockpit-actions758{margin:0;position:sticky;bottom:0;z-index:10;background:#0b1421ee;backdrop-filter:none;padding:6px 0}
+.cockpit758 .cockpit-actions758>.btn{min-height:46px}
+.cockpit758 .context758 nav{min-width:0;overflow-x:auto;scrollbar-width:thin}
+.cockpit758 .quota-stop761{background:#10273a;border:1px solid #35618a;border-left:4px solid #f5b731;color:#e6f3ff}
+@media(min-width:1024px) and (max-width:1270px){
+ .cockpit758 .stage758{grid-template-columns:minmax(0,1fr)!important}
+ .cockpit758 .stage758>.rail757{display:none}
+ .cockpit758.telemetry-open758 .stage758>.rail757{display:block;position:absolute;right:0;top:0;bottom:0;width:min(320px,90%);background:#101b2b;z-index:21;overflow:auto;box-shadow:-12px 0 30px #0008}
+}
+@media(max-width:700px){
+ html[data-edition756="telemetry"] .cockpit758 .deal758>.request-head{order:0}
+ html[data-edition756="telemetry"] .cockpit758 .deal758>.deal-likelihood758{order:1}
+ html[data-edition756="telemetry"] .cockpit758 .deal758>.deal-money758{order:2}
+ html[data-edition756="telemetry"] .cockpit758 .deal758>.deal-stage758{order:3;grid-template-columns:minmax(0,1fr)}
+ .cockpit758 .deal758 .deal-art758{min-height:100px;max-height:180px;aspect-ratio:16/9}
+ .cockpit758 .deal758 .request-head{grid-template-columns:38px minmax(0,1fr) auto;gap:4px}
+ .cockpit758 .deal758 .request-profile-actions{grid-column:3;grid-row:1;max-width:85px}
+ .cockpit758 .deal758 .proposal-clock{grid-column:2/-1;grid-row:2;justify-self:start}
+ .cockpit758 .deal758 .deal-criteria758{gap:3px;padding:7px 10px}
+ .cockpit758 .deal758 .deal-criteria758 li{padding-block:3px}
+ .cockpit758 .deal758 .deal-money758{gap:3px;padding:7px 8px}
+ .cockpit758 .deal758 .deal-money758 strong{font-size:clamp(13px,4.5vw,19px)}
+ .cockpit758 .deal758 .deal-money758 small{font-size:8px}
+ .cockpit758 .dock757 button:not([data-page="sales"]):not([data-page="stock"]):not([data-page="auctions"]):not([data-page="workshop"]):not(.dock-menu757){display:none}
+ .cockpit758 .dock757 .dock-menu757{order:5;position:static}
+ .cockpit758 .dock757 button{min-width:0;flex:1 1 0;min-height:44px}
+ .cockpit758 .context758 .context-tab758{font-size:12px;min-height:44px}
+ .cockpit758 .cockpit-negotiation760 .deal-outcome{min-width:0}
+ .cockpit758 .cockpit-negotiation760 .deal-form{min-width:0}
+}
+.cockpit758 .stage758{position:relative}
+.cockpit758 .stage758[data-screen="workshop"]{grid-template-columns:minmax(0,1fr)}
+.cockpit758 .stage758[data-screen="workshop"]>.rail757{display:none}
+.cockpit758 .workshop-tabs761{display:none}
+@media(max-width:700px){.cockpit758 .workshop-header761>strong{display:none}}
