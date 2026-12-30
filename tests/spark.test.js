@@ -1,3 +1,4 @@
+import {companyKey762,round762} from "../src/exchange762.js";
 import {auctionQuote,auctionFee,inTransit,advanceTransport,transitCount} from "../src/transport.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -187,7 +188,7 @@ test('novo veículo: admin cria, clientes enxergam só na campanha, completam pe
  assert(!market(b.state,'upcoming','Todas','',1,false,{query:'Boreal'}).includes('Projeto Boreal'));
  await assert.rejects(b.command('buy',{id}),/Em breve|indisponível/);
  t.mock.timers.setTime(now+15*DAY);await b.command('sync');
- assert(launchEvents(b.state).includes('Projeto Boreal'));assert(!market(b.state,'upcoming','Todas','',1,false,{query:'Boreal'}).includes('Projeto Boreal'));assert(market({...b.state,market762View:{garage:{qty:100}}},'upcoming','Todas','',1,false,{query:'Boreal'}).includes('Projeto Boreal'));
+ assert(launchEvents(b.state).includes('Projeto Boreal'));assert(!market(b.state,'upcoming','Todas','',1,false,{query:'Boreal'}).includes('Projeto Boreal'));assert(market({...b.state,market762View:{garage:{qty:100,round:round762()}}},'upcoming','Todas','',1,false,{query:'Boreal'}).includes('Projeto Boreal'));
  assert.equal(b.state.launchEvents[id].parts,0);
  const player=f.data.get('players/b');const {launchPlan,recordLaunchTrade}=await import('../src/launches.js');const plan=launchPlan(c,cars,{},Date.now());for(let i=0;i<plan.tasks[0].goal;i++)recordLaunchTrade(player.state,cars,getItem('v1'),'buy');for(let i=0;i<plan.tasks[1].goal;i++)recordLaunchTrade(player.state,cars,getItem('v1'),'sale',plan.tasks[3].goal);f.data.set('players/b',player);
  await b.command('sync');assert.equal(b.state.launchEvents[id].parts,10);assert.equal(b.state.inventory.filter(u=>u.modelId===id).length,0);
@@ -574,5 +575,5 @@ test("7.6.2: duas contas disputam a última ação; nem compra nem dividendo se 
  await a.command("empire",{op:"marketBuy762",id:"log",quantity:99,requestId:"shares99"});
  const settled=await Promise.allSettled([a.command("empire",{op:"marketBuy762",id:"log",quantity:1,requestId:"last-a"}),b.command("empire",{op:"marketBuy762",id:"log",quantity:1,requestId:"last-b"})]);
  assert.equal(settled.filter(r=>r.status==="fulfilled").length,1);
- const c=f.data.get("companies762/log");assert.equal(c.available,0);assert.equal(Object.values(c.owners).reduce((n,p)=>n+p.qty,0),100);
+ const c=f.data.get("companies762/"+companyKey762("log"));assert.equal(c.available,0);assert.equal(Object.values(c.owners).reduce((n,p)=>n+p.qty,0),100);
 });

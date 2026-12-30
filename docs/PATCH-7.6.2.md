@@ -84,3 +84,11 @@ A arquitetura Spark atual permite ao cliente escrever seu próprio save. As nova
 - Compradores individuais passam a obedecer modelo, canal, teto de preço e intervalo próprio, mantendo a antiga estratégia por listas para funcionários sem modelo individual.
 - A chance de gerar pedido com exemplar do estoque foi balanceada de 60% para 96% quando o marketing está ativo (+60% relativo, sem ultrapassar 100%). A automação de campanhas ainda precisa abranger todos os canais e custos.
 - Expandidas as descrições ao jogador em Atualizações para Bolsa, Detran e Ranking.
+
+## Bolsa de Valores: temporada permanente de 48 horas
+- Calendário global com âncora à meia-noite de Brasília (UTC−03); cada empresa volta a oferecer 100 pontos percentuais na rodada seguinte.
+- A compra é um investimento temporário **sem devolução do principal**. Os descontos cessam na virada; os dividendos acumulados permanecem resgatáveis uma única vez.
+- Eventos apresenta a abertura, o relógio de encerramento e os controladores de 100% da rodada anterior. A Bolsa carrega automaticamente a rodada vigente ao entrar e ao cruzar o limite.
+- src/exchange762.js contém preço, calendário, benefícios e dividendos; src/storage.js coordena as transações; firestore.rules impede mudar a oferta de rodadas encerradas ou resgatar duas vezes. Uma empresa faz parte de cada rodada sob a chave {rodada}-{empresa}. Não se apagam os documentos anteriores.
+- O lançamento exige publicar as regras Firestore atuais **antes** de liberar a atualização; GitHub Pages não publica regras do Firebase. Faça a validação no emulador e mantenha a manutenção administrativa habilitada até confirmar o funcionamento em produção.
+- Limitação Spark: o motor contabiliza serviços enviados pelo cliente; valores que ainda não foram consolidados ao virar a rodada não são transferidos à nova. Não há tarefa agendada de servidor nem garantia contra adulteração do próprio save.

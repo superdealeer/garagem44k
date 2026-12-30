@@ -1,3 +1,4 @@
+import {round762} from "./exchange762.js";
 import {rail757} from "./presentation/rail.js";
 import {paintChance762} from "./workshop761.js";
 import {operationPanel761,restoredSale761,quotaAlternatives761} from "./operations761-ui.js";
@@ -44,7 +45,7 @@ import {eventOnly} from "./admin-events.js";
 import {stageRow} from "./beta-ui.js";
 import {installApp,initPWA} from "./pwa.js";
 import {tuningCost} from "./garage-evolution.js";
-import {empirePage,empirePages,marketTicker,bulkPanel,shortQuota744,refreshQuotaPanel744} from "./empire-ui.js";
+import {exchangeEvent762,empirePage,empirePages,marketTicker,bulkPanel,shortQuota744,refreshQuotaPanel744} from "./empire-ui.js";
 import {financeQuote} from "./empire.js";
 import {mobileListSize,readFilters,disclosure} from "./list-ui.js";
 import {captureDisclosures,restoreDisclosures,observeCardArt,revealActiveTabs} from "./mobile-ui.js";
@@ -312,7 +313,7 @@ function renderPanel(background=false){
  else if(!background&&old?.contains(focus)&&!modalRoot.firstChild)panelRoot.querySelector(".floating-close")?.focus({preventScroll:true});
 }
 const subTabs=(rows,active,action)=>'<div class="tabs hub-tabs">'+rows.map(([id,label])=>btn(label,action,'data-tab="'+id+'"',active===id?"active":"ghost")).join("")+'</div>';
-function eventTabs(){return subTabs([["events","Eventos"],["contracts","Contratos"],["season","Temporada"],["daily","Login Diário"],["expo","Exposições"],["collection","Coleções"]],eventTab,"event-tab")+(["season","daily"].includes(eventTab)?trackPage(s,eventTab,storage.world,storage.role):eventTab==="contracts"?contractsPage(s):eventTab==="expo"?empirePage(s,"exhibitions",others,storage.user)+competitionsPanel72(s)+expansion70Page(s,[],storage.user?.uid,"contest"):eventTab==="collection"?empirePage(s,"collection",others,storage.user):eventTab==="luxury"?V.profile(s,storage.user,"collection",collectionCategory):contractBanner(s)+announcementBanner(storage.world,true,Date.now(),s)+marchBanner(s)+V.events(s,storage.world));}
+function eventTabs(){return subTabs([["events","Eventos"],["contracts","Contratos"],["season","Temporada"],["daily","Login Diário"],["expo","Exposições"],["collection","Coleções"]],eventTab,"event-tab")+(["season","daily"].includes(eventTab)?trackPage(s,eventTab,storage.world,storage.role):eventTab==="contracts"?contractsPage(s):eventTab==="expo"?empirePage(s,"exhibitions",others,storage.user)+competitionsPanel72(s)+expansion70Page(s,[],storage.user?.uid,"contest"):eventTab==="collection"?empirePage(s,"collection",others,storage.user):eventTab==="luxury"?V.profile(s,storage.user,"collection",collectionCategory):contractBanner(s)+announcementBanner(storage.world,true,Date.now(),s)+marchBanner(s)+exchangeEvent762(s)+V.events(s,storage.world));}
 function salvageHub(){return subTabs([["projects","Restaurações"],["explore","Achados de galpão"]],salvageTab,"salvage71-tab")+(salvageTab==="explore"?barnExplorePage(s):salvageTab==="lots"?barnLotsPage(s):'<section class="contract71-banner"><div><strong>Expedições e leilões de galpões</strong><p>Encontre veículos até 2025 e encaminhe-os à restauração.</p></div>'+btn("Explorar","salvage71-tab",'data-tab="explore"',"primary small")+'</section>'+empirePage(s,"salvage",others,storage.user));}
 function storeHub(){return V.store(s,storeTab)+(storeTab==="staff"?empirePage(s,"empirestaff"):storeTab==="strategy"?specializations72(s)+branchPanel72(s):"");}
 function clubHub(){return subTabs([["all","Loja e benefícios"],["community","Clubes de jogadores"]],clubTab==="community"?"community":"all","club71-tab")+(clubTab==="community"?expansion70Page(s,clubs70,storage.user?.uid,"clubs")+clubExtras72(s,clubs70,storage.user?.uid,shared):V.club(s,clubTab,storage.role));}
@@ -326,6 +327,12 @@ async function loadClubs70(){try{clubs70=await storage.listClubs70();if(page==="
 function quickSales752(){
  const count=Object.keys(s.career72?.customers||{}).length;
  return '<nav class="sales-quick752" aria-label="Atalhos comerciais">'+btn("Contratos de fabricantes","nav",'data-page="brand-contracts"',"primary")+btn("Encomendas especiais","sales-orders752","","primary")+btn("Clientes recorrentes · "+count,"sales-customers752","","primary")+'</nav>';
+}
+let exchangeRefreshing762=false,exchangeRetry762=0;
+function refreshExchange762(){
+ if(!storage.user||s.branchId750||exchangeRefreshing762||Date.now()<exchangeRetry762||s.market762Round===round762()&&Date.now()-(s.market762ViewedAt||0)<180000)return;
+ exchangeRefreshing762=true;
+ serverCommand("empire",{op:"marketRefresh762"}).then(()=>{if(["bank","events"].includes(page)||["bank","events"].includes(floating))render(true);}).catch(()=>{exchangeRetry762=Date.now()+30000;}).finally(()=>{exchangeRefreshing762=false;});
 }
 function go(p,requestedTab="") {
  cockpitDeal760=null;
@@ -387,7 +394,7 @@ function go(p,requestedTab="") {
   if(p!=="sales")app.querySelector(".content")?.classList.add("screen-enter");
   window.scrollTo(0, 0);
   if(p==="stock"&&garageTab==="vehicles")acknowledgeDeliveries();
- if(p==="bank"&&storage.user&&!s.branchId750&&Date.now()-(s.market762ViewedAt||0)>180000)serverCommand("empire",{op:"marketRefresh762"}).then(()=>{if(page==="bank"||floating==="bank")render(true);}).catch(()=>{});
+ if(["bank","events"].includes(p))refreshExchange762();
 }
 // A telemetria de rivais não deve recriar a mesa de negociação nem consultar a cada tick.
 let nextRivals762=0,rankLoading762=false;
@@ -533,7 +540,7 @@ function render(background=false) {
               : page === "rank"
                 ? V.ranking(s, others, rankDivision, storage.user)
                 : page === "events"
-                  ? (demo755||edition?eventTabs():marchBanner(s)+V.events(s,storage.world))
+                  ? (demo755||edition?eventTabs():marchBanner(s)+exchangeEvent762(s)+V.events(s,storage.world))
                   : page === "club"
                     ? (edition?clubHub():V.club(s, clubTab,storage.role))
                     : page === "rewards"
@@ -842,7 +849,7 @@ function action(name,d={}){
  if(name==="sales-pane758"){cockpitDeal760=null;if(!lastEdition756||!["deal","contracts","orders","clients","goals","operations"].includes(d.pane))return;salesPane758=d.pane;render();app.querySelector(".content")?.scrollTo(0,0);return;}
  if(name==="market-pane758"){if(!lastEdition756||!["showroom","catalog"].includes(d.pane))return;marketPane758=d.pane;render();app.querySelector(".content")?.scrollTo(0,0);return;}
  if(name==="hub758"){if(!lastEdition756||!["management","progression","admin"].includes(d.group)||d.group==="admin"&&!B.privileged(storage.role))return;hubGroup758=d.group;go("hub758");return;}
- if(name==="cockpit-focus758"||name==="cockpit-telemetry758"){const shell=app.querySelector(".cockpit758");if(!shell)return;if(name==="cockpit-focus758"){cockpitFocus758=!cockpitFocus758;cockpitTelemetry758=null;shell.classList.toggle("focus758",cockpitFocus758);shell.classList.remove("telemetry-open758","telemetry-closed758");}else{const currently=cockpitTelemetry758??(!cockpitFocus758&&innerWidth>=1024&&!["admin","hub758","updates"].includes(page));cockpitTelemetry758=!currently;shell.classList.toggle("telemetry-open758",cockpitTelemetry758===true);shell.classList.toggle("telemetry-closed758",cockpitTelemetry758===false);}shell.querySelector('[data-action="'+name+'"]')?.setAttribute("aria-pressed",String(name==="cockpit-focus758"?cockpitFocus758:cockpitTelemetry758));return;}
+ if(name==="cockpit-focus758"||name==="cockpit-telemetry758"){const shell=app.querySelector(".cockpit758");if(!shell)return;if(name==="cockpit-focus758"){cockpitFocus758=!cockpitFocus758;cockpitTelemetry758=null;shell.classList.toggle("focus758",cockpitFocus758);shell.classList.remove("telemetry-open758","telemetry-closed758");}else{const currently=cockpitTelemetry758??(!cockpitFocus758&&innerWidth>=1024&&!["admin","hub758","updates","market","stock","events"].includes(page));cockpitTelemetry758=!currently;shell.classList.toggle("telemetry-open758",cockpitTelemetry758===true);shell.classList.toggle("telemetry-closed758",cockpitTelemetry758===false);}shell.querySelector('[data-action="'+name+'"]')?.setAttribute("aria-pressed",String(name==="cockpit-focus758"?cockpitFocus758:cockpitTelemetry758));return;}
 
  if(name==="edition-group756"){toggleGroup756(app.querySelector(".sidebar"),d.id);return;}
  
@@ -1863,7 +1870,7 @@ let lastMarketBucket=-1;
 setInterval(()=>{
  if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&!modalRoot.firstChild&&Date.now()-lastVisibilityCheck>=5000){lastVisibilityCheck=Date.now();if(Math.floor(Date.now()/(page==="auctions"?10000:60000))!==lastMarketBucket){lastMarketBucket=Math.floor(Date.now()/(page==="auctions"?10000:60000));applyCatalog(Date.now(),storage.world.catalog||{},true);}const sign=(s?.empire?.salvage||[]).map(v=>v.id+":"+(v.phaseAt<=Date.now())).join("|")+":"+Math.floor(Date.now()/(page==="auctions"?10000:60000))+":"+contractCycle(Date.now())+":"+barnSlot(Date.now())+":"+lotSlot(Date.now())+":"+(Date.now()%LOT_WINDOW>=LOT_WINDOW-LOT_DURATION)+":"+Object.values(s?.barn71?.searches||{}).map(x=>[x.ready<=Date.now(),x.expires<=Date.now()]).join("|")+":"+cars.filter(c=>marketListed(c)).map(c=>c.id).join("|")+":"+unreadMail(storage.world,s)+":"+(storage.world.mail||[]).filter(m=>m.start<=Date.now()&&Date.now()<m.end).map(m=>m.id).join("|");if(visibilitySignature&&sign!==visibilitySignature)scheduleWatchRender();visibilitySignature=sign;}
  if(document.hidden){if(storage.user&&stage==="game"&&s&&devicePermission757()==="granted")refreshNotices756();return;}
- const now=Date.now();document.querySelectorAll("[data-countdown]").forEach(x=>{const closed=x.closest("details:not([open])");if(closed&&!x.closest("summary")||x.closest("[inert]"))return;const value=x.dataset.countdownFormat==="short"?shortQuota744(Number(x.dataset.countdown)-now):clock(Number(x.dataset.countdown)-now);if(x.textContent!==value)x.textContent=value;});
+ const now=Date.now();if(["bank","events"].includes(page)||["bank","events"].includes(floating))refreshExchange762();document.querySelectorAll("[data-countdown]").forEach(x=>{const closed=x.closest("details:not([open])");if(closed&&!x.closest("summary")||x.closest("[inert]"))return;const value=x.dataset.countdownFormat==="short"?shortQuota744(Number(x.dataset.countdown)-now):clock(Number(x.dataset.countdown)-now);if(x.textContent!==value)x.textContent=value;});
  if(storage.user&&stage==="game"&&s){refreshQuotaPanel744(app,s,now);refreshNotices756();}
  if(watchDirty&&allowWatchRender())scheduleWatchRender();
  if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!backgroundOperation&&!swipeActive&&!pointerHeld&&!interacting()&&now>=nextSyncAttempt){

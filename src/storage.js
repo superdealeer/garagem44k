@@ -1,5 +1,5 @@
 import {advanceDetran762,detranAuctionEligible762,poundCost762,detranBlocked762} from "./detran762.js";
-import {companyIds762,newCompany762,exchangeQuote762,tradeCompany762,COMPANIES762} from "./exchange762.js";
+import {companyIds762,newCompany762,exchangeQuote762,tradeCompany762,COMPANIES762,round762,companyKey762} from "./exchange762.js";
 import {offlineSnapshot757,settleOffline757} from "./systems/offline.js";
 import {aggregateEconomy754,setEconomy754} from "./economy754.js";
 import {adminDeliveryRows753,adminCompleteDeliveries753} from "./admin-deliveries753.js";
@@ -158,7 +158,7 @@ class FirebaseStore {
  async pendingPrizes(uid){const d=this.d;const list=await deadline(d.getDocs(d.query(this.col("lotteryDraws"),d.where("uid","==",uid),d.where("claimed","==",false),d.limit(20))),4000);return list.docs.map(x=>x.ref);}
  command(command,args={}){
   this.check();const uid=this.user.uid,session=this.session,branch=this.activeBranch750||"";
-  if(command==="empire"&&["marketRefresh762","marketBuy762","marketClaim762","marketInit762"].includes(args.op))return this.enqueue(()=>this.marketOperation762(args,branch));
+  if(command==="empire"&&["marketRefresh762","marketBuy762","marketClaim762","marketInit762","marketClose762"].includes(args.op))return this.enqueue(()=>this.marketOperation762(args,branch));
   const run=async()=>{
    const now=Date.now();if(this.user?.uid!==uid||this.session!==session)throw Error("Sua sessão mudou.");assertPlayable(this.world,this.role,this.maintenanceFallback);
    // Only passive reconciliation and entry perform global queries. User actions
@@ -196,11 +196,13 @@ class FirebaseStore {
     const lots=await Promise.all(ids.map(id=>prefetched.get(id)||tx.get(this.doc("listings",id))));guard();
     // Consolidated turnover from already recorded service charges. No scan of players.
     const serviceUpdates=[];
-    if((passive||command==="init")&&now-(root.lastMarketPost762||0)>=300000){
-     const totals=Object.fromEntries(companyIds762.filter(id=>id!=="garage").map(id=>[id,[root,...Object.values(root.branchProfiles750||{})].reduce((n,p)=>n+(p.serviceTotals762?.[id]||0),0)]));
+    const marketRound=round762(now);
+    if((passive||command==="init")&&(root.servicePostedRound762!==marketRound||now-(root.lastMarketPost762||0)>=300000)){
+     if(root.servicePostedRound762!==marketRound){root.servicePostedRound762=marketRound;root.servicePosted762={};}
+     const totals=Object.fromEntries(companyIds762.filter(id=>id!=="garage").map(id=>[id,[root,...Object.values(root.branchProfiles750||{})].reduce((n,p)=>n+(p.serviceRound762===marketRound?(p.serviceTotals762?.[id]||0):0),0)]));
      const pending=Object.entries(totals).filter(([id,n])=>n>(root.servicePosted762?.[id]||0));
-     const snapshots=await Promise.all(pending.map(([id])=>tx.get(this.doc("companies762",id))));
-     for(let i=0;i<pending.length;i++){const [id,total]=pending[i],d=snapshots[i].data();if(!d)continue;const delta=Math.min(1e12,total-(root.servicePosted762?.[id]||0));if(delta<=0)continue;serviceUpdates.push([id,{...d,revenue:d.revenue+delta,operations:d.operations+1}]);(root.servicePosted762??={})[id]=(root.servicePosted762[id]||0)+delta;}
+     const snapshots=await Promise.all(pending.map(([id])=>tx.get(this.doc("companies762",companyKey762(id,marketRound)))));
+     for(let i=0;i<pending.length;i++){const [id,total]=pending[i],d=snapshots[i].data();if(!d)continue;const delta=Math.min(1e12,total-(root.servicePosted762?.[id]||0));if(delta<=0)continue;serviceUpdates.push([companyKey762(id,marketRound),{...d,revenue:d.revenue+delta,operations:d.operations+1}]);(root.servicePosted762??={})[id]=(root.servicePosted762[id]||0)+delta;}
      root.lastMarketPost762=now;
     }
     const map=new Map(lots.map((snap,i)=>[ids[i],snap.data()]));
@@ -263,22 +265,39 @@ class FirebaseStore {
   if(branch)throw Error("Ações são administradas pela matriz.");
   const uid=this.user.uid,session=this.session,now=Date.now();
   const r=await this.tx(async tx=>{
-   const [p,r,w,...companies]=await Promise.all([tx.get(this.doc("players",uid)),tx.get(this.doc("roles",uid)),tx.get(this.doc("world","current")),...companyIds762.map(id=>tx.get(this.doc("companies762",id)))]);
+   const round=round762(now);
+   const [p,r,w,...companies]=await Promise.all([tx.get(this.doc("players",uid)),tx.get(this.doc("roles",uid)),tx.get(this.doc("world","current")),...companyIds762.map(id=>tx.get(this.doc("companies762",companyKey762(id,round))))]);
    notBanned(r.data());const role=r.data()?.role||null,world=w.data()||{};assertPlayable(world,role,this.maintenanceFallback);
    const root=plain(p.data()?.state);if(!root)throw Error("Conta indisponível.");
    const existing=receiptFor(root,args.requestId,"market762");if(existing)return {state:root,result:existing.result,role,world,now};
    const docs=Object.fromEntries(companyIds762.map((id,i)=>[id,companies[i].data()||null]));
+   const tickets=root.market762Tickets??={};
+   const closeRound=Number(args.round),closeId=args.op==="marketClose762"?ID(args.id):"";
+   if(args.op==="marketClose762"&&(!Number.isSafeInteger(closeRound)||closeRound<0||closeRound>=round||!COMPANIES762[closeId]))throw Error("Rodada inválida.");
+   const archiveKeys=new Set(Object.keys(tickets).filter(k=>/^\d+-(log|bank|salvage|auction|workshop|detran|garage)$/.test(k)&&Number(k.split("-")[0])<round).slice(0,35));
+   for(const id of companyIds762)archiveKeys.add(companyKey762(id,round-1));
+   if(args.op==="marketClose762")archiveKeys.add(companyKey762(closeId,closeRound));
+   const keys=[...archiveKeys],snapshots=await Promise.all(keys.map(k=>tx.get(this.doc("companies762",k))));
+   const archive=Object.fromEntries(keys.map((key,i)=>[key,snapshots[i].data()||null]));
    let result=true;
-   if(args.op==="marketInit762"){
-    if(role!=="admin")throw Error("Somente administrador.");
-    for(const id of companyIds762)if(!docs[id]){docs[id]=newCompany762(id);tx.set(this.doc("companies762",id),docs[id]);}
-   } else if(args.op!=="marketRefresh762"){
+   if(args.op==="marketInit762"&&role!=="admin")throw Error("Somente administrador.");
+   if(["marketRefresh762","marketInit762"].includes(args.op)){
+    if(careerLevel(root)>=20||role==="admin")for(const id of companyIds762)if(!docs[id]){docs[id]=newCompany762(id,round);tx.set(this.doc("companies762",companyKey762(id,round)),docs[id]);}
+   } else if(args.op==="marketClose762"){
+    const key=companyKey762(closeId,closeRound),company=archive[key];
+    result=tradeCompany762(company,uid,root,{op:"close"},now);delete tickets[key];tx.set(this.doc("companies762",key),company);
+   } else {
     if(careerLevel(root)<20&&role!=="admin")throw Error("Bolsa liberada no nível 20.");
-    const id=ID(args.id),company=docs[id];if(!company||!COMPANIES762[id])throw Error("Bolsa ainda não inaugurada.");
-    result=tradeCompany762(company,uid,root,{op:args.op==="marketBuy762"?"buy":"claim",quantity:Number(args.quantity)});
-    tx.set(this.doc("companies762",id),company);
+    const id=ID(args.id),company=docs[id];if(!company||!COMPANIES762[id])throw Error("Atualize as cotações para abrir a nova rodada.");
+    if(args.op==="marketBuy762"&&args.round!=null&&Number(args.round)!==round)throw Error("A rodada encerrou. Atualize as cotações.");
+    result=tradeCompany762(company,uid,root,{op:args.op==="marketBuy762"?"buy":"claim",quantity:Number(args.quantity)},now);
+    const key=companyKey762(id,round);if(args.op==="marketBuy762")tickets[key]=true;
+    tx.set(this.doc("companies762",key),company);
    }
    root.market762View=Object.fromEntries(companyIds762.filter(id=>docs[id]).map(id=>[id,exchangeQuote762(docs[id],uid,root)]));
+   root.market762Round=round;
+   root.market762Previous=Object.values(archive).filter(c=>c?.round===round-1).map(c=>exchangeQuote762(c,uid,root));
+   root.market762Closed=Object.values(archive).filter(c=>c&&c.owners[uid]?.qty&&!c.owners[uid]?.settled).map(c=>exchangeQuote762(c,uid,root));
    root.market762ViewedAt=now;root.syncRevision=revision(root)+1;rememberReceipt(root,args.requestId,"market762",plain(result),now);
    tx.set(this.doc("players",uid),{state:root,updated:now});
    return {state:root,result,role,world,now};

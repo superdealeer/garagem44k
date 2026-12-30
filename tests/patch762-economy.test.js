@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {newCompany762,tradeCompany762,exchangeQuote762,discount762,garageDiscount762} from "../src/exchange762.js";
+import {newCompany762,tradeCompany762,exchangeQuote762,discount762,garageDiscount762,round762,roundStart762,ownership762,companyKey762} from "../src/exchange762.js";
 import {advanceDetran762,detranAuctionEligible762,detranBlocked762,detranCommand762,poundCost762} from "../src/detran762.js";
 import {staffContract762,accrueStaff762,staffEfficiency,settleStaff762,staffSlotLimit762} from "../src/staff-management.js";
 import {dealerTerms762,dealerFinanceQuote762,dealerLoan762} from "../src/dealer-credit762.js";
@@ -24,7 +24,7 @@ test("Garagem 44K: preço de 80% da receita, piso global e aumento de 10% do fat
  tradeCompany762(c,"a",s,{op:"buy",quantity:1});assert.equal(c.minimum,325e6);
  s.revenue=410e6;assert.throws(()=>tradeCompany762(c,"a",s,{op:"buy",quantity:1}),/Exigências/);
  s.revenue=440e6;tradeCompany762(c,"a",s,{op:"buy",quantity:1});assert.equal(c.minimum,422500000);
- const benefits={market762View:{garage:{qty:50},detran:{qty:75}}};
+ const benefits={market762View:{garage:{qty:50,round:round762()},detran:{qty:75,round:round762()}}};
  assert.equal(garageDiscount762(benefits,{category:"Mercado"}),.25);
  assert.equal(garageDiscount762(benefits,{category:"VIP"}),.025);
  assert.equal(discount762(benefits,"detran"),.75);
@@ -43,7 +43,7 @@ test("Detran: migração não paralisa estoque existente, novo exemplar requer d
 test("Detran não pode leiloar carro de evento ou exemplar de acionista protegido",()=>{
  const c=cars.find(eventOnly)||cars.find(c=>c.category==="VIP"),u={modelId:c.id,detran762:{poundAt:now}};
  assert.equal(detranAuctionEligible762({},u,now+40*H),false);
- assert.equal(detranAuctionEligible762({market762View:{detran:{qty:75}}},{modelId:"v1",detran762:{poundAt:now}},now+40*H),false);
+ assert.equal(detranAuctionEligible762({market762View:{detran:{qty:75,round:round762()}}},{modelId:"v1",detran762:{poundAt:now}},now+40*H),false);
 });
 test("Funcionário tem vagas progressivas e deixa de produzir com 24 horas de salários em atraso",()=>{
  const s={ownerUid:"a",tutorialComplete:true,cash:1e9,staff:[],empire:{}};
@@ -74,4 +74,15 @@ test("Compradores individuais respeitam modelo, canal, teto de preço e descanso
  const aPrice=a.editableBasePrice??a.basePrice??a.price,bPrice=b.editableBasePrice??b.basePrice??b.price;
  assert(buyerCan74(s,a,"supplier",aPrice,now));assert(!buyerCan74(s,a,"auction",aPrice,now));assert(!buyerCan74(s,a,"supplier",aPrice+1,now));
  buyerDone74(s,a,"supplier",aPrice,now);assert(!buyerCan74(s,a,"supplier",aPrice,now));assert(buyerCan74(s,b,"auction",bPrice,now));
+});
+
+test("Bolsa: rodadas de 48h, encerramento sem devolver capital e benefício expira",()=>{
+ const r=round762(now),t=roundStart762(r),c=newCompany762("log",r),s={name:"Loja",cash:1e9};
+ const before=s.cash;tradeCompany762(c,"a",s,{op:"buy",quantity:100},t);assert.equal(s.cash,before-25000000);
+ c.revenue=500000;s.market762View={log:exchangeQuote762(c,"a",s)};
+ assert.equal(ownership762(s,"log",t+48*H-1),100);assert.equal(ownership762(s,"log",t+48*H),0);
+ assert.throws(()=>tradeCompany762(c,"a",s,{op:"buy",quantity:1},t+48*H),/encerrou/);
+ const debit=s.cash;tradeCompany762(c,"a",s,{op:"close"},t+48*H);assert.equal(s.cash,debit+100000);
+ assert.throws(()=>tradeCompany762(c,"a",s,{op:"close"},t+48*H),/resgatado/);
+ const next=newCompany762("log",r+1);assert.equal(next.available,100);assert.notEqual(companyKey762("log",r),companyKey762("log",r+1));assert.equal(exchangeQuote762(c,"a",s).winner,"Loja");
 });
