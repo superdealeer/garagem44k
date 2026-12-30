@@ -152,13 +152,13 @@ try{
  await b.selectBranch750(branch);assert.equal(b.state.pistons,4321);assert.equal(b.state.inventory.filter(x=>x.id===transferUnit.id).length,1);
  await b.selectBranch750('');
  // Maintenance: authenticated players, direct SDK writes and anonymous status.
- const closed=await a.admin({operation:'maintenance',enabled:true,message:'Homologação'});
+ const closed=await a.admin({operation:'maintenance',enabled:true,message:'Homologação',appearance:'traditional'});assert.equal(closed.theme.edition757,'traditional');assert.equal(closed.maintenance.release,'7.6.0');
  assert.equal(closed.publicStatus,true);
  const held=await b.enter();assert.equal(held.maintenance,true);
  await assert.rejects(b.command('sync'),/manutenção/i);
  await assertFails(db.setDoc(db.doc(b.db,'players',b.user.uid),{state:b.state,updated:Date.now()}));
  assert.equal((await a.command('sync')).role,'admin');
- const opened=await a.admin({operation:'maintenance',enabled:false});
+ const opened=await a.admin({operation:'maintenance',enabled:false,appearance:'cockpit'});assert.equal(opened.theme.edition757,'public');
  assert.equal(opened.publicStatus,true);assert.equal((await b.enter()).maintenance,undefined);
  console.log('OK: Firebase Auth real no emulador, 2 UIDs/3 sessões, regras, admin, entrega, venda, ban/desban e sincronização.');
 }finally{

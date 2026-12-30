@@ -4,11 +4,11 @@ import {eventOnly} from "./admin-events.js";
 import {purchaseBlock,availableAt} from "./season.js";
 import {variantHidden,variantLocked} from "./variants.js";
 import {modelRoot73} from "./color73.js";
-import {inTransit,requiresDelivery,deliveryQuote} from "./transport.js";
+import {inTransit,supplierDelivery760} from "./transport.js";
 import {licensing} from "./vehicle-groups.js";
 import {supplierPrice} from "./contracts71.js";
 import {careerLevel} from "./progression.js";
-import {chance,quoteFor,offerTrade,tradeCredit,tuningPreference74,matchesRequest} from "./negotiation.js";
+import {chance,candidateFit760,quoteFor,offerTrade,tradeCredit,tuningPreference74,matchesRequest} from "./negotiation.js";
 
 export function bulkModel752(id){
  const c=getItem(id),p=c?.variantOf&&getItem(c.variantOf);
@@ -55,7 +55,7 @@ export function refreshBulk752(s,now=Date.now(),uid=()=>globalThis.crypto?.rando
 export function finishBulk752(s,now=Date.now()){
  s.empire.bulk=null;s.empire.bulkNextSale752=(s.sales||0)+3;s.empire.bulkNextAt752=now+15*60000;
 }
-export const acquisition752=(s,c)=>{const price=supplierPrice(s,c);return price+licensing(c,price)+(requiresDelivery(c)?deliveryQuote(c).fee:0);};
+export const acquisition752=(s,c)=>{const price=supplierPrice(s,c);return price+licensing(c,price)+(supplierDelivery760(s,c)?.fee||0);};
 // Example negotiation: 10% cash margin on acquisition, adjusted for accepted trade.
 export function customerEstimate752(s,p,c){
  if(!p||p.type!=="sell"||!c)return null;
@@ -63,7 +63,7 @@ export function customerEstimate752(s,p,c){
  if(!matchesRequest(p,unit))return null;
  const q=quoteFor(p,unit),cost=acquisition752(s,c),trade=offerTrade(p),offer=Math.max(1,Math.round(cost*1.1)+(trade?tradeCredit(p):0));
  const prob=chance({...p,...q,modelId:c.id,condition:100,tuningChance74:tuningPreference74(p,unit)},offer,false,trade);
- return {offer,cost,prob};
+ return {offer,cost,prob,fit:candidateFit760({...p,modelId:c.id,condition:100}).reasons};
 }
 export function bulkEstimate752(s,c){
  const rows=bulkRows752(s),reference=rows.reduce((n,r)=>n+(r.car?.price||0),0);

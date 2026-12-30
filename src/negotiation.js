@@ -1,6 +1,7 @@
 import {historyValue72} from "./identity72.js";
-import {vehicleValue} from "./official-2026.js";
+import {vehicleValue,financeBonus} from "./official-2026.js";
 import {criteriaMatch,segmentOf,transmissionOf,accelerationSeconds} from "./vehicle-traits.js";
+import {modelRoot73} from "./color73.js";
 import {eventOnly} from "./admin-events.js";
 /* Regras puras para a mesa de negociação. Valores e perfis são balanceamento
    fictício do jogo, não informações financeiras nem tributárias reais. */
@@ -29,6 +30,39 @@ export function negotiationBounds(c,trade=offerTrade(c),carPrice=getItem(c.model
   const max=Math.max(min,Math.min(c.jackpot?Math.max(carPrice*16,c.ceiling||0):carPrice*15,Math.ceil(Math.max(c.target*2.25,c.offer||0,c.ceiling||0,trade?tradeCredit(c):0))));
   return {min,max};
 }
+// Qualidade relativa da alternativa, independente do preço pedido. Os critérios
+// obrigatórios continuam em criteriaMatch; nenhum dado técnico ausente é inventado.
+export function candidateFit760(p,car=getItem(p.modelId)){
+ if(p.type!=="sell"||!p.request?.catalogBudget||!car)return {points:0,reasons:[]};
+ const r=p.request,ref=getItem(p.quoteBasis?.modelId||r.modelId||p.modelId),favorite=preferredModelId(p),reasons=[];
+ let points=-10;
+ const add=(n,label)=>{if(n){points+=n;reasons.push({label,points:n});}};
+ if(favorite)add(modelRoot73(car.id)===modelRoot73(favorite)?13:-4,modelRoot73(car.id)===modelRoot73(favorite)?"Modelo favorito":"Outro modelo");
+ if(p.desiredBrand)add(car.brand===p.desiredBrand?10:-4,car.brand===p.desiredBrand?"Marca favorita":"Outra marca");
+ else if(ref?.brand===car.brand)add(3,"Marca de referência");
+ if(r.minYear&&Number.isFinite(Number(car.year)))add(Math.min(10,Math.max(0,(car.year-r.minYear)*.65)),"Ano mais recente");
+ if(r.minPower&&car.power>0)add(Math.min(7,Math.max(0,(car.power/r.minPower-1)*13)),"Potência acima do mínimo");
+ else if(ref?.power>0&&car.power>0)add(Math.min(3,Math.max(0,(car.power/ref.power-1)*4)),"Potência");
+ if(Number.isFinite(p.condition))add(Math.max(-8,Math.min(2,(p.condition-90)*.3)),"Condição");
+ const table=Number(car.editableBasePrice||car.basePrice),market=Number(car.price);
+ if(table>0&&market>0){const delta=(table-market)/table*100;add(Math.max(-12,Math.min(12,delta*.9)),delta>=0?"Mercado abaixo da tabela":"Mercado acima da tabela");}
+ if(p.manufacturer760===car.brand)add(8,"Cliente da fabricante");
+ return {points:Math.round(points*10)/10,reasons};
+}
+export function dealProbability760(c,amount,boost=false,trade=offerTrade(c),options={}){
+ const base=chance(c,amount,boost,trade);
+ if(base<=0)return base;
+ const warranty=c.type==="sell"&&options.warranty?6:0;
+ const finance=c.type==="sell"&&options.finance?financeBonus(base,options.down,options.installments)+(c.wantsFinance?4:0):0;
+ return Math.min(100,base+warranty+finance);
+}
+export function financeTerms760(options={}){
+ return {finance:!!options.finance,down:Math.max(1,Math.min(99,Math.round(Number(options.down)||30))),installments:Math.max(1,Math.min(14,Math.round(Number(options.installments)||6))),warranty:!!options.warranty};
+}
+export function sameFinanceTerms760(c,options={}){
+ const a=financeTerms760(c.counterTerms760||{}),b=financeTerms760(options);
+ return a.finance===b.finance&&(!b.finance||(a.down===b.down&&a.installments===b.installments))&&a.warranty===b.warranty;
+}
 // Curva contínua: orçamento é uma referência de tolerância, não um corte abrupto.
 // Recusar a entrada aumenta a pressão de caixa do comprador.
 export function chance(c,amount,boost=false,trade=offerTrade(c)) {
@@ -38,12 +72,19 @@ export function chance(c,amount,boost=false,trade=offerTrade(c)) {
   if(trade&&amount<credit)return 0;
   const p=profileFor(c), adverse=(amount/c.target-1)*100*(c.type==="sell"?1:-1)+(credit&&!trade?credit/c.target*65:0);
   const pressure=Math.min(8, Math.max(0,Number(c.attempts||0))*2);
-  const base=p.base+Number(c.salesBoost||0)+Number(c.tuningChance74||0)-pressure+(boost?IPVA_BONUS:0);
+  const fit=candidateFit760(c),base=p.base+Number(c.salesBoost||0)+Number(c.tuningChance74||0)+fit.points-pressure+(boost?IPVA_BONUS:0);
   let value=base-p.slope*adverse;
   const limit=c.type==="sell"?(Number(c.ceiling)/c.target-1)*100:(1-Number(c.floor)/c.target)*100;
   if(Number.isFinite(limit)){
     const start=Math.max(0,limit*.65),end=Math.max(start+32,limit+20);
     if(adverse>start)value=Math.min(value,Math.max(0,base-p.slope*start)*(end-adverse)/(end-start));
+  }
+  if(c.type==="sell"&&c.request?.catalogBudget&&!c.jackpot){
+    // Um pedido dentro de faixa não torna todos os modelos igualmente atraentes.
+    // Compressão contínua no topo evita que a maioria apareça como 100%.
+    if(value>91)value=91+8*(1-Math.exp(-(value-91)/19));
+    if(value<=0&&adverse<=Math.max(12,Number.isFinite(limit)?limit+12:24)&&amount<=c.request.maxAmount*1.20)value=1;
+    // Se o preço exceder muito o orçamento, a probabilidade pode ser zero.
   }
   return round(clamp(value,0,100));
 }
@@ -96,7 +137,7 @@ export function preferredModelId(p){
 }
 export function modelBonusPercent(p,modelId){
   if(p.type==="sell"&&p.desiredBrand)return getItem(modelId)?.brand===p.desiredBrand?clamp(round(Number(p.brandBonus)||0),5,15):0;
-  return modelId&&modelId===preferredModelId(p)?clamp(round(Number(p.exactBonus)||0),0,p.tutorialDemo?100:15):0;
+  return modelId&&preferredModelId(p)&&modelRoot73(modelId)===modelRoot73(preferredModelId(p))?clamp(round(Number(p.exactBonus)||0),0,p.tutorialDemo?100:15):0;
 }
 export const modelBonus=(p,modelId,amount)=>round(Math.max(0,Number(amount)||0)*modelBonusPercent(p,modelId)/100);
 
@@ -139,7 +180,7 @@ export function selectUnit(s,c,id) {
 // Dinheiro e patrimônio são registrados separadamente; o bônus de Super Venda
 // é pago pelo jogo, não pelo cliente, e nunca duplica o carro de entrada.
 export function saleSettlement(s,c,u,amount,trade=offerTrade(c),superSale=false,shortfall=0){
-  const exchange=trade?tradeCredit(c):0,bonus=modelBonus(c,u.modelId,amount);
+  const exchange=trade?tradeCredit(c):0,bonus=modelBonus(c,u.modelId,amount)+Math.round(amount*(c.manufacturer760&&c.manufacturer760===getItem(u.modelId)?.brand&&s.exclusiveBrand760?.brand===c.manufacturer760?0.04:0));
   const customerDue=Math.max(0,amount+bonus-exchange);
   const paid=Math.max(0,customerDue-shortfall);
   const superBonus=superSale?paid+exchange:0;

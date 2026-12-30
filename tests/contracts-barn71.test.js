@@ -6,7 +6,7 @@ import {empireState} from "../src/empire.js";
 import {noteSale} from "../src/beta.js";
 import {licensing} from "../src/vehicle-groups.js";
 import {collectionModels} from "../src/final-2026.js";
-import {contractOffers,contractCommand,contractProgress,contractReady,activeContracts,brandDiscount,supplierPrice,contractEnds,eligibleBrands} from "../src/contracts71.js";
+import {contractOffers,contractCommand,contractProgress,contractReady,activeContracts,brandDiscount,supplierPrice,contractEnds,eligibleBrands,contractSegment760} from "../src/contracts71.js";
 import {barnEligible,barnPool,barnCommand,searchSite,lotPreview,settleBarn,LOCATIONS} from "../src/barn71.js";
 import {salvageNextCost,salvageStep} from "../src/salvage.js";
 import {purchaseSummary} from "../src/purchase-ui.js";
@@ -33,10 +33,10 @@ test("contratos rotativos, metas específicas e desconto real de 5%, 10%, 15%",(
   const offer=contractOffers(s,t).find(x=>x.brand===brand);assert(offer);assert.equal(offer.stage,stage);accept(t);
   for(let i=0;i<offer.goal.buys;i++)contractProgress(s,car,"buy");
   assert.throws(()=>claim(t));for(let i=0;i<offer.goal.sales;i++)noteSale(s,10000,8000,0,"physical",car);
-  if(stage===3){assert.throws(()=>claim(t));for(const c of collectionModels(brand,t))s.inventory.push({id:"exposed-"+c.id,modelId:c.id,displayed:true});}
+  if(stage===3){if(activeContracts(s,t)[0].collection.total)assert.throws(()=>claim(t));for(const c of collectionModels(brand,t))s.inventory.push({id:"exposed-"+c.id,modelId:c.id,displayed:true});}
   claim(t);assert.equal(brandDiscount(s,car),stage*5);assert.throws(()=>claim(t));t=contractEnds(t)+1;
  }
- assert(!contractOffers(s,t).some(x=>x.brand===brand));assert.match(contractsPage(s,t),/Descontos conquistados/);
+ assert(!contractOffers(s,t).some(x=>x.brand===brand&&x.segment===o.segment));assert.match(contractsPage(s,t),/Descontos conquistados/);
 });
 test("aceite continua fora da rodada, compras de outras marcas não avançam",()=>{
  const s=game(),o=contractOffers(s,now)[0];contractCommand(s,{op:"brandAccept",id:o.brand},now);

@@ -18,6 +18,9 @@ try:
             page.on('pageerror',lambda err:errors.append(str(err)))
             page.goto('http://127.0.0.1:8878/',wait_until='domcontentloaded')
             return page
+        world_url='http://'+os.environ['FIRESTORE_EMULATOR_HOST']+'/v1/projects/demo-garagem44k/databases/(default)/documents/world/current'
+        fixture=json.dumps({'fields':{'theme':{'mapValue':{'fields':{'edition757':{'stringValue':'traditional'}}}}}}).encode()
+        with urllib.request.urlopen(urllib.request.Request(world_url+'?updateMask.fieldPaths=theme',data=fixture,headers={'Authorization':'Bearer owner','Content-Type':'application/json'},method='PATCH'),timeout=10) as response: assert response.status==200
         email='browser-'+str(int(time.time()*1000))+'@example.test';password='testPassword123'
         a=context(1440,900)
         a.get_by_role('button',name='Começar minha garagem').click(timeout=60000)
@@ -214,6 +217,12 @@ try:
         data=json.dumps({'fields':{'role':{'stringValue':'admin'},'banned':{'booleanValue':False}}}).encode()
         req=urllib.request.Request(url,data=data,headers={'Authorization':'Bearer owner','Content-Type':'application/json'},method='PATCH')
         with urllib.request.urlopen(req,timeout=10) as response: assert response.status==200
+        a.reload(wait_until='domcontentloaded')
+        a.locator('.sidebar .nav-item[data-page=admin]').wait_for(timeout=60000)
+        a.wait_for_function("async()=>{const {storage}=await import('./src/storage.js');return storage.role==='admin'}",timeout=60000)
+        # The original maintenance command publishes both access and appearance atomically.
+        publication=a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');return storage.admin({operation:'maintenance',enabled:false,appearance:'cockpit',message:'7.6.0'});}""")
+        assert publication['publicStatus'] and publication['theme']['edition757']=='public'
         for cockpit in [a,b]:
             cockpit.reload(wait_until='domcontentloaded')
             cockpit.locator('.cockpit758').wait_for(timeout=60000)
@@ -242,6 +251,24 @@ try:
                 assert cockpit.locator('.telemetry-open758 .rail757').is_visible()
                 cockpit.locator('[data-action=cockpit-telemetry758]').click()
             assert cockpit.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
+        # Remove administrator permissions and verify that ordinary authenticated
+        # players receive the identical cockpit, not the old preview gate.
+        ordinary=json.dumps({'fields':{'banned':{'booleanValue':False}}}).encode()
+        with urllib.request.urlopen(urllib.request.Request(url,data=ordinary,headers={'Authorization':'Bearer owner','Content-Type':'application/json'},method='PATCH'),timeout=10) as response: assert response.status==200
+        b.reload(wait_until='domcontentloaded')
+        b.locator('.cockpit758').wait_for(timeout=60000)
+        assert b.locator('.sidebar [data-page=admin]').count()==0
+        # Seed an ordinary NPC seller through the existing emulator-only fixture path;
+        # real UI acceptance must open the in-place desk, never the modal.
+        b.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const {getItem}=await import('./src/catalog.js');await storage.queue;const ref=storage.doc('players',storage.user.uid),snap=await storage.d.getDoc(ref),state=snap.data().state;const c=getItem('v1');state.cash=Math.max(state.cash,1000000);state.proposals=[{id:'inline760',name:'Cliente 760',style:'flexível',type:'buy',modelId:c.id,condition:100,target:c.price,offer:c.price,floor:Math.round(c.price*.8),ceiling:Math.round(c.price*1.4),created:Date.now(),expiresAt:Date.now()+600000}];await storage.d.updateDoc(ref,{state});}""")
+        b.reload(wait_until='domcontentloaded')
+        b.locator('#swipe-card[data-id=inline760]').wait_for(timeout=60000)
+        b.locator('.cockpit758 [data-action=accept][data-id=inline760]').first.click()
+        b.locator('.cockpit-negotiation760 [data-deal-id=inline760]').wait_for(timeout=30000)
+        assert b.locator('#modal-root .deal-desk').count()==0
+        assert b.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
+        b.locator('[data-action=deal-back760]').click()
+        assert b.locator('.cockpit-negotiation760').count()==0
         assert not errors,errors
         browser.close()
         print('OK: cadastro pela UI, compra de variante de cor, venda com preferência, slider 90→52%, login móvel na mesma conta, reload e progresso em nuvem emulada.')
