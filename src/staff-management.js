@@ -14,7 +14,7 @@ export function staffLimit(level,group){
 }
 export const staffRole=id=>STAFF_ROLES[id];
 export const staffWage=(s,id)=>Number(s.empire?.staffWages?.[id]??STAFF_ROLES[id]?.wage??0);
-export function staffHappiness(s,id){const base=STAFF_ROLES[id]?.wage||1;return Math.round(Math.max(0,Math.min(100,50+(staffWage(s,id)/base-1)*100)));}
+export function staffHappiness(s,id){if(s.staffSlots762&&s.staffSlots762.some(x=>x.role===id)&&!s.staffSlots762.some(x=>x.role===id&&!x.paused&&x.hours<24))return 0;const base=STAFF_ROLES[id]?.wage||1;return Math.round(Math.max(0,Math.min(100,50+(staffWage(s,id)/base-1)*100)));}
 export const employed=(s,id)=>(s.staff||[]).includes(id)&&!(s.empire?.staffPaused||[]).includes(id)&&(!s.staffSlots762||s.staffSlots762.some(x=>x.role===id&&!x.paused&&x.hours<24));
 export function staffEfficiency(s,id){
  if(!employed(s,id))return 0;
@@ -58,7 +58,7 @@ export function staffContract762(s,args,level,now=Date.now()){
  if(!one)throw Error("Funcionário indisponível.");
  if(args.op==="staffFire762"){if(one.due)throw Error("Quite os salários antes de demitir.");list.splice(list.indexOf(one),1);if(!list.some(x=>x.role===one.role))s.staff=s.staff.filter(x=>x!==one.role);return;}
  const wage=Number(args.wage),margin=args.margin===""?null:Number(args.margin),base=STAFF_ROLES[one.role].wage;if(!Number.isSafeInteger(wage)||wage<Math.ceil(base*.5)||wage>base*3||margin!==null&&(!Number.isFinite(margin)||margin< -100||margin>1500))throw Error("Configuração inválida.");
- one.wage=wage;one.margin=margin;one.model=String(args.model||"").slice(0,100);one.paused=args.paused==="true"||args.paused===true;
+ one.wage=wage;one.margin=margin;one.model=String(args.model||"").slice(0,100);one.channel=["supplier","marketplace","auction","salvage"].includes(args.channel)?args.channel:"";one.paused=args.paused==="true"||args.paused===true;
 }
 export function settleStaff762(s,now=Date.now()){for(const x of staffSlots762(s,now)){x.due=0;x.hours=0;x.clock=now;}}
 export const staffCanRole762=(s,role,u,price)=>!s.staffSlots762||s.staffSlots762.some(x=>x.role===role&&!x.paused&&x.hours<24&&(!x.model||u.modelId===x.model)&& (x.margin==null||(price-u.cost)/Math.max(1,u.cost)*100>=x.margin));

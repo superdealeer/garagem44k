@@ -255,7 +255,7 @@ export function proposal(s) {
   const partner=exclusiveBrand760(s),brandPool=partner?accessible.filter(c=>c.brand===partner):[],brandReferral=sell&&s.tutorialComplete&&brandPool.length>0&&n%5<3;
   if(brandReferral)pool=brandPool;
   const candidates=stock.filter(u=>getItem(u.modelId)&&(brandReferral?getItem(u.modelId).brand===partner:!focus||focus.match(getItem(u.modelId))));
-  const vehicle=sell&&candidates.length&&(staffActive(s,"marketing762")?n%15!==0:n%3!==0)?pick(candidates):null;
+  const vehicle=sell&&candidates.length&&(staffActive(s,"marketing762")?n%25!==0:n%5<3)?pick(candidates):null;
   const missing=pool.filter(c=>!stock.some(u=>u.modelId===c.id));const car=vehicle?getItem(vehicle.modelId):pick(missing.length?missing:pool);
   let style=Math.random()*100<techBonus(s,"client")?pick(["flexível","premium","urgente","colecionador"]):pick(["econômico","flexível","colecionador","urgente","prudente","agressivo","premium"]);
   const bands={"econômico":[.76,.92,13],"agressivo":[.72,.91,19],"prudente":[.92,1.07,5],"flexível":[1.01,1.14,2],"urgente":[1.10,1.30,4],"premium":[1.16,1.42,1],"colecionador":[1.18,1.55,0]};

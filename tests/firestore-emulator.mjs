@@ -159,8 +159,8 @@ try{
  const companyRef=db.doc(b.db,'companies762','log');
  await assertFails(db.updateDoc(companyRef,{available:0}));
  await a.command('empire',{op:'marketBuy762',id:'log',quantity:99,requestId:'emulator-99'});
- const result=await Promise.allSettled([a.command('empire',{op:'marketBuy762',id:'log',quantity:1,requestId:'emulator-a'}),b.command('empire',{op:'marketBuy762',id:'log',quantity:1,requestId:'emulator-b'})]);
- assert.equal(result.filter(x=>x.status==='fulfilled').length,1);
+ const globalRace762=await Promise.allSettled([a.command('empire',{op:'marketBuy762',id:'log',quantity:1,requestId:'emulator-a'}),b.command('empire',{op:'marketBuy762',id:'log',quantity:1,requestId:'emulator-b'})]);
+ assert.equal(globalRace762.filter(x=>x.status==='fulfilled').length,1);
  const issued=(await db.getDoc(companyRef)).data();assert.equal(issued.available,0);assert.equal(Object.values(issued.owners).reduce((n,x)=>n+x.qty,0),100);
  // Maintenance: authenticated players, direct SDK writes and anonymous status.
  const closed=await a.admin({operation:'maintenance',enabled:true,message:'Homologação',appearance:'traditional'});assert.equal(closed.theme.edition757,'traditional');assert.equal(closed.maintenance.release,'7.6.2');

@@ -78,3 +78,9 @@ A arquitetura Spark atual permite ao cliente escrever seu próprio save. As nova
 - `npm run test:firebase`: tentativa bloqueada porque a CLI Firebase não está instalada; adicionada cobertura para disputa de emissão no teste do emulador.
 - `python tests/browser-smoke.py`: tentativa bloqueada por falta do Chromium do Playwright. Os asserts foram ajustados ao showroom padrão e à inclusão do Detran; a prova visual continua pendente.
 - Não declarar homologação ou alterar manutenção com base somente na suíte local.
+
+### Revisão de homologação seguinte
+- Ajustado o cenário do emulador que inicialmente falhou por variável duplicada; sintaxe verificada com `node --check`.
+- Compradores individuais passam a obedecer modelo, canal, teto de preço e intervalo próprio, mantendo a antiga estratégia por listas para funcionários sem modelo individual.
+- A chance de gerar pedido com exemplar do estoque foi balanceada de 60% para 96% quando o marketing está ativo (+60% relativo, sem ultrapassar 100%). A automação de campanhas ainda precisa abranger todos os canais e custos.
+- Expandidas as descrições ao jogador em Atualizações para Bolsa, Detran e Ranking.

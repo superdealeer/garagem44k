@@ -67,3 +67,11 @@ test("Compra em lote inválida não aplica uma compra parcial",()=>{
 test("Hub de gerenciamento renderiza todos os oito departamentos inclusive Detran",async()=>{
  const {cockpitHub758}=await import("../src/presentation/cockpit758.js");const html=cockpitHub758(newGame("Hub"),"management","admin");assert(html.includes("Detran"));assert.equal((html.match(/class="hub-module758"/g)||[]).length,8);
 });
+test("Compradores individuais respeitam modelo, canal, teto de preço e descanso por funcionário",async()=>{
+ const {buyerCan74,buyerDone74}=await import("../src/buyer74.js");
+ const [a,b]=cars.filter(c=>!eventOnly(c)&&c.id.startsWith("v")&&!c.variantOf).slice(0,2);
+ const s={tutorialComplete:true,cash:1e10,staff:["buyer74"],inventory:[],staffSlots762:[{id:"buyer74-1",role:"buyer74",hours:0,model:a.id,channel:"supplier",margin:0},{id:"buyer74-2",role:"buyer74",hours:0,model:b.id,channel:"auction",margin:0}]};
+ const aPrice=a.editableBasePrice??a.basePrice??a.price,bPrice=b.editableBasePrice??b.basePrice??b.price;
+ assert(buyerCan74(s,a,"supplier",aPrice,now));assert(!buyerCan74(s,a,"auction",aPrice,now));assert(!buyerCan74(s,a,"supplier",aPrice+1,now));
+ buyerDone74(s,a,"supplier",aPrice,now);assert(!buyerCan74(s,a,"supplier",aPrice,now));assert(buyerCan74(s,b,"auction",bPrice,now));
+});
