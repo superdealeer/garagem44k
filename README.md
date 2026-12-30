@@ -107,3 +107,5 @@ Consulte [ATUALIZACAO-5.0.md](ATUALIZACAO-5.0.md) para regras, calendário, limi
 
 - [7.6.1 — oficina, cotas e especializações](docs/PATCH-7.6.1.md)
 - [7.6.0 — cockpit comercial, manutenção e fabricantes](docs/PATCH-7.6.0.md)
+
+- [7.6.2 — rascunho e plano de homologação (não publicado)](docs/PATCH-7.6.2.md)

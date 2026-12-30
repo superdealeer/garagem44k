@@ -85,7 +85,7 @@ export function betaEvents(s,now=Date.now(),skipUpdate=false){
   const group=e.end<=now?"Encerrados":e.start>now?"Em breve":"Em andamento",r=make(e.id,group,e.title,e.metric,e.goal,{...e,group,baseline:s.eventBaselines[e.id]});
   if(group==="Em breve")r.progress=0;return r;
  });
- const advanced=Object.entries(s.launchCampaigns||{}).filter(([id,cfg])=>cfg.advanced&&!cfg.disabled&&cfg.start<=now+7*DAY&&cfg.end>=now-7*DAY&&!(s.launchEvents?.[id]?.parts>=10)).map(([id,cfg])=>make("launch-stages-"+id,cfg.end<=now?"Encerrados":cfg.start>now?"Em breve":"Em andamento",cfg.title,cfg.metric,cfg.goal,{...cfg,autoRewards:true}));
+ const advanced=Object.entries(s.launchCampaigns||{}).filter(([id,cfg])=>cfg.advanced&&(!cfg.disabled||s.uiRole==="admin")&&(s.uiRole==="admin"||cfg.end>=now-7*DAY)).map(([id,cfg])=>make("launch-stages-"+id,cfg.end<=now?"Encerrados":cfg.start>now?"Em breve":"Em andamento",cfg.title,cfg.metric,cfg.goal,{...cfg,autoRewards:true}));
  const lemans=s.club&&s.lemansUntil?[make("lemans-"+s.lemansUntil,"Especial",LEMANS_DEFAULT.title,LEMANS_DEFAULT.metric,LEMANS_DEFAULT.goal,{...LEMANS_DEFAULT,start:s.lemansUntil-7*DAY,end:s.lemansUntil,templateId:"lemans"})].filter(e=>e.end>=now-7*DAY):[];
  const all=[...lemans,...(s.level<=3?novice:novice.filter(e=>e.autoRewards||!(s.eventClaims||[]).includes(e.id)&&e.progress>=e.goal)),...career,seasonal,periodic,...custom,...advanced].filter(e=>!["scheduled","draft"].includes(e.scheduleMode744));
  // A scheduled override replaces the native rotation with one fixed BRT
@@ -105,7 +105,7 @@ export function betaEvents(s,now=Date.now(),skipUpdate=false){
   const scheduled={...cfg,id,sourceId744:source,start,end,group,autoRewards:true,progress:0};adminProgress(s,scheduled,now,metricValue);all.push(decorate(scheduled));
  }
  const ids=new Set(all.map(e=>e.id));
- for(const [id,x] of Object.entries(s.eventInstances743)){if(x.extra.end<now-7*DAY){delete s.eventInstances743[id];continue;}if(!ids.has(id)&&(!id.startsWith("lemans-")||s.club)){const r=make(id,x.group,x.title,x.metric,x.goal,x.extra);if(r.autoRewards&&!["scheduled","draft"].includes(r.scheduleMode744)&&r.end>=now-7*DAY)all.push(r);}}
+ for(const [id,x] of Object.entries(s.eventInstances743)){if(x.extra.end<now-7*DAY){delete s.eventInstances743[id];continue;}if(!ids.has(id)&&(!id.startsWith("lemans-")||s.club)&&!["scheduled","draft"].includes(s.eventRewardOverrides?.[id]?.scheduleMode744)&&!(x.extra?.templateId&&["scheduled","draft"].includes(s.eventRewardOverrides?.["template-"+x.extra.templateId]?.scheduleMode744))){const r=make(id,x.group,x.title,x.metric,x.goal,x.extra);if(r.autoRewards&&!["scheduled","draft"].includes(r.scheduleMode744)&&r.end>=now-7*DAY)all.push(r);}}
  return all.filter(e=>!e.disabled74||s.uiRole==="admin");
 }
 export function updateEventBaselines(s,now=Date.now()){

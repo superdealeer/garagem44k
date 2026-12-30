@@ -1,7 +1,9 @@
+import {rail757} from "./presentation/rail.js";
+import {paintChance762} from "./workshop761.js";
 import {operationPanel761,restoredSale761,quotaAlternatives761} from "./operations761-ui.js";
 import {applyCommercial761} from "./negotiation.js";
 import {workshopPage761} from "./workshop761-ui.js";
-import {offerQuote761,tuningOfferChance761} from "./workshop761.js";
+import {offerQuote761,tuningOfferChance761,offerServices762} from "./workshop761.js";
 import {organizeCockpit758,cockpitHub758} from "./presentation/cockpit758.js";
 import {offlineDialog757} from "./presentation/offline-dialog.js";
 import {deviceNotify757,devicePermission757,requestDevicePermission757} from "./systems/device-notifications.js";
@@ -138,7 +140,7 @@ const requiredTraining755=new Set([5,6,7,9,10,11,12,13,15]);
 function prepareTraining755(){
  if(!training755()||s.training755)return;
  s.training755=true;s.cash=Math.max(s.cash,2500000);s.pistons=Math.max(s.pistons,3000);
- s.xp=Math.max(s.xp,500);s.level=Math.max(s.level,10);s.capacity=Math.max(s.capacity,16);
+ s.xp=Math.max(s.xp,500);s.level=Math.max(s.level,35);s.capacity=Math.max(s.capacity,16);
  s.tuningParts=Math.max(s.tuningParts||0,5);s.club=true;s.autoSales=false;
  // Existing guest saves can resume from here. No registered account receives these resources.
  s.bills=Math.max(s.bills,1200);s.trainingTasks755={};
@@ -237,6 +239,7 @@ mobileLists.addEventListener?.("change",()=>{
 const editingNewModel=()=>!!document.querySelector(".create-model-form[data-dirty],.announcement-form[data-dirty],.visual-edit-form[data-dirty],.studio-category-form[data-dirty],.admin-form[data-dirty],[data-buyer74][data-dirty]");
 function acceptServer(r){if(!r?.state||storage.user&&r.state.ownerUid&&r.state.ownerUid!==storage.user.uid)return;lastSync=Math.max(lastSync,r.now||Date.now());s=storage.state||r.state;s.uiRole=s.branchId750?null:storage.role;applyCatalog(Date.now(),storage.world?.catalog||r.world?.catalog||{},true);}
 function startWatch(){
+ if(storage.user)loadActiveRivals762();
  storage.watch((kind,data)=>{
   if(kind==="error"){console.warn("Firebase:",data);return;}
   if(kind==="role"){if(data.banned){storage.logout();s=null;stage="landing";closeModal();render();notify("Conta suspensa.",true);return;}storage.role=data.role||null;if(s)s.uiRole=s.branchId750?null:storage.role;}
@@ -248,7 +251,7 @@ function startWatch(){
    if(stage==="maintenance"){resumeAccess();return;}
   }
   if(stage==="maintenance")return;
-  if(kind==="broadcasts")showBroadcast(data);
+
   if(kind==="listings"&&s?.sharedReservations?.some(r=>data.some(l=>l.id===r.listingId&&(l.status!=="open"||r.kind==="bid"&&l.bidId!==r.id)))){
    reservationsDirty=true;clearTimeout(reservationSyncTimer);reservationSyncTimer=setTimeout(()=>{if(storage.user&&!serverBusy&&!backgroundOperation)requestSync();},120);
   }
@@ -313,7 +316,7 @@ function salvageHub(){return subTabs([["projects","Restaurações"],["explore","
 function storeHub(){return V.store(s,storeTab)+(storeTab==="staff"?empirePage(s,"empirestaff"):storeTab==="strategy"?specializations72(s)+branchPanel72(s):"");}
 function clubHub(){return subTabs([["all","Loja e benefícios"],["community","Clubes de jogadores"]],clubTab==="community"?"community":"all","club71-tab")+(clubTab==="community"?expansion70Page(s,clubs70,storage.user?.uid,"clubs")+clubExtras72(s,clubs70,storage.user?.uid,shared):V.club(s,clubTab,storage.role));}
 function profileHub(){const network=s.branchId750?'<div class="branch-profile750"><b>Você está na filial '+esc(s.name)+'</b>'+btn("Voltar à matriz","branch-switch750",'data-id=""',"primary")+'</div>':(s.branchNetwork750?.length?'<div class="branch-profile750"><b>Minha rede</b>'+s.branchNetwork750.map(b=>btn(b.name,"branch-switch750",'data-id="'+esc(b.id)+'"',"outline")).join("")+'</div>':"");const tabs=subTabs([["overview","Perfil"],["progression","Evolução"],["rewards","Missões"+(missionReady(s).length?" · "+missionReady(s).length:"")],["rank","Ranking"],["staff","Funcionários"],["collection","Colecionáveis"],["mail","Correio"]],profileTab,"profile-tab");return network+tabs+(profileTab==="mail"?mailPage(s,s.branchId750?{...storage.world,mail:[]}:storage.world,s.branchId750?null:storage.role):profileTab==="progression"?V.progressionPage(s)+careerGoals72(s):profileTab==="rewards"?V.rewards(s,rewardPage):profileTab==="rank"?V.ranking(s,others,rankDivision,storage.user):profileTab==="staff"?V.autoTeam752(s)+empirePage(s,"empirestaff")+btn("Contratar e configurar funcionários","nav",'data-page="staff"',"primary"):V.profile(s,storage.user,profileTab,collectionCategory));}
-function garageHub(listSize,stockSize){return subTabs([["vehicles","Meus Veículos"],["paint","Pinturas"],["transport","Entregas"],["displayed","Veículos na coleção"],["bills","Contas a pagar"],["favorites","Favoritos"],["showroom","Garagem 3D"]],garageTab,"garage-tab")+(garageTab==="paint"?workshopPage761(s,workshopSelected761,"paint"):garageTab==="displayed"?V.displayedVehicles(s):garageTab==="transport"?transportPage(s):garageTab==="bills"?V.store(s,"bills",true):garageTab==="favorites"?B.favoritesPage(s):garageTab==="showroom"?V.vipGarage(s):V.market(s,marketTab.startsWith("stock")?marketTab:"stock:all", marketFilter,marketQuery,marketPage,marketFavorites,{...stockFilters,black757:lastEdition756,featured757,pane758:marketPane758},listSize,stockSize));}
+function garageHub(listSize,stockSize){return subTabs([["vehicles","Meus Veículos"],["transport","Entregas"],["displayed","Veículos na coleção"],["bills","Contas a pagar"],["favorites","Favoritos"],["showroom","Garagem 3D"]],garageTab,"garage-tab")+(garageTab==="paint"?workshopPage761(s,workshopSelected761,"paint"):garageTab==="displayed"?V.displayedVehicles(s):garageTab==="transport"?transportPage(s):garageTab==="bills"?V.store(s,"bills",true):garageTab==="favorites"?B.favoritesPage(s):garageTab==="showroom"?V.vipGarage(s):V.market(s,marketTab.startsWith("stock")?marketTab:"stock:all", marketFilter,marketQuery,marketPage,marketFavorites,{...stockFilters,black757:lastEdition756,featured757,pane758:marketPane758},listSize,stockSize));}
 function missionReady(state){if(!state)return [];const claimed=new Set(state.claimed||[]),out=[];for(let n=1;n<=Math.min(E.MAX_REWARD_LEVEL,Math.floor((state.xp||0)/100));n++){if(!missionEligible(n,state))continue;if(!claimed.has("f"+n))out.push("f"+n);if(state.pass&&!claimed.has("p"+n))out.push("p"+n);}return out;}
 function checkMissionNotice(){if(!storage.user||!s?.tutorialComplete||noticeSession756()?.state.prefs.mission===false)return;const key="44k-missions-notified:"+storage.user.uid,ready=missionReady(s);let seen=[];try{seen=JSON.parse(localStorage.getItem(key)||"[]");}catch{}const fresh=ready.filter(x=>!seen.includes(x));if(!fresh.length)return;try{localStorage.setItem(key,JSON.stringify([...new Set([...seen,...fresh])].slice(-5000)));}catch{}void deviceNotify757([{id:"mission:"+fresh.join(","),title:fresh.length+" recompensas de missões disponíveis"}]);}
 function acknowledgeDeliveries(){if(!storage.user||!s.deliveryUnread?.length)return;const ids=[...s.deliveryUnread];serverCommand("seenDeliveries",{ids}).then(()=>render()).catch(e=>console.warn("Entregas:",e.message));}
@@ -384,6 +387,15 @@ function go(p,requestedTab="") {
   window.scrollTo(0, 0);
   if(p==="stock"&&garageTab==="vehicles")acknowledgeDeliveries();
 }
+// A telemetria de rivais não deve recriar a mesa de negociação nem consultar a cada tick.
+let nextRivals762=0,rankLoading762=false;
+async function loadActiveRivals762(){
+ if(rankLoading762||Date.now()<nextRivals762||!storage.user)return;
+ nextRivals762=Date.now()+180000;rankLoading762=true;const uid=storage.user.uid;
+ try{const rows=await storage.rank();if(storage.user?.uid!==uid)return;others=rows;
+ const rail=app.querySelector(".rail757");if(rail&&stage==="game"&&s){const updated=document.createElement("template");updated.innerHTML=rail757(s,page,cockpitSettings758());const current=rail.querySelector(".rail-rivals762"),next=updated.content.querySelector(".rail-rivals762");if(current&&next)current.replaceWith(next);}
+ }catch(e){console.warn("Rivais:",e);}finally{rankLoading762=false;}
+}
 async function loadRanks() {
   try {
     others = await storage.rank();
@@ -411,7 +423,7 @@ function applyGuidePage(force=false) {
     marketPage = 1;
   }
   if (page === "profile") profileTab = "overview";
-  if (page === "rank"&&storage.user) loadRanks();
+  if (page === "rank"&&storage.user) loadRanks();else if(stage==="game"&&storage.user)loadActiveRivals762();
 }
 function advance() {
   if (s.tutorialComplete) return;
@@ -459,8 +471,8 @@ let campaignEntry750="";
 function campaignOnEntry750(){if(!storage.user||!s?.tutorialComplete||stage!=="game"||s.branchId750||campaignEntry750===storage.user.uid||modalRoot.firstChild||floating)return;campaignEntry750=storage.user.uid;try{const key="44k-campaign-entry:"+campaignEntry750;if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,"1");}catch{}const body=launchBanner(s);if(body)showModal("Campanhas e próximas estreias",'<div class="entry-campaign750">'+body+'<button class="btn outline" data-action="modal-close">Continuar jogando</button></div>',"campaign750");}
 let noticeCache756=null,noticeLast756=0;
 let cockpitDeal760=null,workshopSelected761="",workshopTab761="stage";
-let lastEdition756=false,featured757="",salesPane758="deal",marketPane758="showroom",hubGroup758="management",cockpitFocus758=false,cockpitTelemetry758=null;
-function cockpitSettings758(){return {salesPane:salesPane758,marketPane:marketPane758,group:hubGroup758,focus:cockpitFocus758,telemetry:cockpitTelemetry758,featured:featured757,tab:({stock:garageTab,market:marketTab,store:storeTab,events:eventTab,salvage:salvageTab,auctions:auctionTab,club:clubTab,profile:profileTab,admin:adminTab,workshop:workshopTab761})[page]||""};}
+let lastEdition756=false,featured757="",salesPane758="deal",marketPane758="catalog",hubGroup758="management",cockpitFocus758=false,cockpitTelemetry758=null;
+function cockpitSettings758(){return {players:others,uid:storage.user?.uid,salesPane:salesPane758,marketPane:marketPane758,group:hubGroup758,focus:cockpitFocus758,telemetry:cockpitTelemetry758,featured:featured757,tab:({stock:garageTab,market:marketTab,store:storeTab,events:eventTab,salvage:salvageTab,auctions:auctionTab,club:clubTab,profile:profileTab,admin:adminTab,workshop:workshopTab761})[page]||""};}
 function cockpitSales758(){
  const active=cockpitDeal760&&s.chat.find(c=>c.id===cockpitDeal760&&c.status==="open");
  if(active&&salesPane758==="deal")return '<section class="cockpit-negotiation760"><header><div><small>NEGOCIAÇÃO EM ANDAMENTO</small><h1>'+esc(active.name)+'</h1></div>'+btn("Voltar à fila","deal-back760","","outline")+'</header>'+V.negotiationDesk(s,active,{inline:true})+'</section>';
@@ -468,7 +480,7 @@ function cockpitSales758(){
  if(salesPane758==="contracts")return '<section class="cockpit-task758">'+contractsPage(s)+'</section>';
  if(salesPane758==="orders")return '<section class="cockpit-task758">'+ordersPanel72(s).replace("<details ","<details open ")+'</section>';
  if(salesPane758==="clients")return '<section class="cockpit-task758">'+customerPanel72(s).replace("<details ","<details open ")+expansion70Page(s,[],storage.user?.uid,"clients")+'</section>';
- return V.sales(s,'<div class="broadcast-tools">'+btn("Megafone","megaphone","","outline small")+'</div>',{black757:true,showBulk:showBulk752,pane:salesPane758});
+ return V.sales(s,"",{black757:true,showBulk:showBulk752,pane:salesPane758});
 }
 function render(background=false) {
  const edition=stage==="game"&&!storage.blocked()&&telemetryEnabled760(storage.world?.theme,storage.user);
@@ -507,7 +519,7 @@ function render(background=false) {
   if(demo755)s.tutorialComplete=true;
   try { body =
     page==="workshop"?workshopPage761(s,workshopSelected761,workshopTab761):edition&&page==="hub758"?cockpitHub758(s,hubGroup758,storage.role):edition&&page==="sales"?cockpitSales758():edition&&page==="salvage"?salvageHub():page==="expansion70"?expansion70Page(s,clubs70,storage.user?.uid):page==="updates"?V.updatesPage(storage.world,s.branchId750?null:storage.role):(storage.user||demo755)&&page==="profile"?profileHub():(storage.user||demo755)&&page==="stock"?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"stock","sales-channel")+garageHub(listSize,stockSize):empirePages[page]?empirePage(s,page,others,storage.user):page === "sales"
-      ? (storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"sales","sales-channel"):"")+V.sales(s,storage.user?'<div class="broadcast-tools">'+btn("📣 Megafone","megaphone","","outline small")+'</div>':"",{immersive,black757:edition,showBulk:showBulk752,quick:storage.user?quickSales752():""})+(storage.user?contractBanner(s)+ordersPanel72(s)+customerPanel72(s)+expansion70Page(s,[],storage.user?.uid,"clients"):"")
+      ? (storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"sales","sales-channel"):"")+V.sales(s,"",{immersive,black757:edition,showBulk:showBulk752,quick:storage.user?quickSales752():""})+(storage.user?contractBanner(s)+ordersPanel72(s)+customerPanel72(s)+expansion70Page(s,[],storage.user?.uid,"clients"):"")
       : page === "chat"
         ? ((storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"chat","sales-channel"):"")+V.chats(s,selectedChat,connectTab,mobileLists.matches)+(["real","browse"].includes(connectTab)&&storage.user?B.socialReal(s,shared,storage.user,others,connectTab):""))
         : (page === "market"||page==="stock")
@@ -677,7 +689,8 @@ function syncDeal(desk,activeControl=null) {
   if(activeControl!==slider){if(Number(slider.min)!==min)slider.min=min;if(Number(slider.max)!==max)slider.max=max;slider.value=amount;}
   const fields=desk.querySelector(".finance-fields");if(fields)fields.hidden=!desk.querySelector("[data-deal-finance]")?.checked;
   const financing=!!desk.querySelector("[data-deal-finance]")?.checked,warranty=!!desk.querySelector("[data-deal-warranty]")?.checked;
-  const terms=financeTerms760({finance:financing,warranty,tuningStage:Number(desk.querySelector("[data-deal-tuning]")?.value)||0,down:Number(desk.querySelector("[data-deal-down]")?.value),installments:Number(desk.querySelector("[data-deal-installments]")?.value)});
+  const deliveryControl=desk.querySelector("[data-deal-delivery]"),hasService=Number(desk.querySelector("[data-deal-tuning]")?.value)>0||!!desk.querySelector("[data-deal-paint]")?.value;if(deliveryControl){deliveryControl.disabled=!hasService;if(!hasService)deliveryControl.checked=false;}
+  const terms=financeTerms760({finance:financing,warranty,paintModel:desk.querySelector("[data-deal-paint]")?.value||"",delivery:!!deliveryControl?.checked,tuningStage:Number(desk.querySelector("[data-deal-tuning]")?.value)||0,down:Number(desk.querySelector("[data-deal-down]")?.value),installments:Number(desk.querySelector("[data-deal-installments]")?.value)});
   const m=E.negotiationMetrics(s,c,amount,!!boost?.checked,!!trade?.checked,!!desk.querySelector("[data-deal-super]")?.checked&&!financing);
   m.probability=m.stockAvailable?dealProbability760({...applyCommercial761(s,c),tuningChance74:chanceTuning760(c,E.selectedStock(s,c))},amount,!!boost?.checked,!!trade?.checked,terms):0;
   if(financing){
@@ -685,9 +698,9 @@ function syncDeal(desk,activeControl=null) {
    const el=desk.querySelector("[data-finance-summary]");if(el)el.innerHTML="<b>Entrada "+BRL(q.entry)+"</b><br>"+q.count+" parcelas de até "+BRL(q.installment)+" · juros "+Math.round(q.rate*100)+"%<br>Recebível "+BRL(q.total)+" · "+esc(q.name)+"<br>Lucro projetado se todas as parcelas forem pagas. Caixa imediato separado.";
   }
   if(warranty){const fee=Math.round(amount*.025);m.cash+=fee;m.gross+=fee;m.margin+=fee;m.assetMargin+=fee;}
-  const quote=offerQuote761(s,E.selectedStock(s,c),terms.tuningStage);if(quote){m.cash-=quote.fee;m.margin-=quote.fee;m.assetMargin-=quote.fee;}
+  let quote=null;try{if(m.stockAvailable&&c.type==="sell")quote=offerServices762(s,E.selectedStock(s,c),terms);}catch{}if(quote){m.cash-=quote.fee;m.margin-=quote.fee;m.assetMargin-=quote.fee;}
   const put=(sel,txt)=>{for(const el of desk.querySelectorAll(sel))el.textContent=txt;};
-  put("[data-deal-tuning-cost]",quote?"Custo "+BRL(quote.fee)+" · "+quote.minutes+" min · "+(tuningOfferChance761(c,quote.stage)>=0?"+":"")+tuningOfferChance761(c,quote.stage)+" p.p. antes dos limites":"Sem serviço adicional");
+  put("[data-deal-tuning-cost]",quote?"Custo "+BRL(quote.fee)+" · "+quote.minutes+" min · "+(tuningOfferChance761(c,quote.stage)>=0?"+":"")+tuningOfferChance761(c,quote.stage)+" p.p. de tuning"+(quote.paint?" · pintura":"")+(quote.delivery?" · frete incluído":""):"Sem serviço adicional");
   put("[data-deal-profit-label]",financing?"Lucro projetado":m.label);put("[data-deal-cash-label]",financing?"Entrada em caixa agora":c.type==="sell"?"Recebimento em dinheiro":"Total a pagar");
   put("[data-deal-delta]",(m.delta>0?"+":"")+m.delta+"%");
   put("[data-deal-chance]",m.probability+"%");
@@ -733,7 +746,7 @@ function resetDeal760(id){
  for(const [key,value] of [["trade",offerTrade(c)],["boost",false],["super",false],["finance",terms.finance],["warranty",terms.warranty]]){
   const input=desk.querySelector("[data-deal-"+key+"]");if(input)input.checked=value;
  }
- const tuning=desk.querySelector("[data-deal-tuning]");if(tuning)tuning.value=String(terms.tuningStage);
+ const tuning=desk.querySelector("[data-deal-tuning]");if(tuning)tuning.value=String(terms.tuningStage);const paint=desk.querySelector("[data-deal-paint]"),delivery=desk.querySelector("[data-deal-delivery]");if(paint)paint.value=terms.paintModel;if(delivery)delivery.checked=terms.delivery;
  if(terms.finance)for(const key of ["down","installments"]){const input=desk.querySelector("[data-deal-"+key+"]");if(input)input.value=String(terms[key]);}
  syncDeal(desk);
 }
@@ -745,10 +758,10 @@ function bindDealInputs(root) {
     const probability=desk.querySelector("[data-probability-slider]");if(probability)probability.oninput=e=>{
      const c=s.chat.find(x=>x.id===desk.dataset.dealId);if(!c)return;
      const trade=!!desk.querySelector("[data-deal-trade]")?.checked,bounds=negotiationBounds(c,trade);
-     input.value=priceForChance({...applyCommercial761(s,c),tuningChance74:chanceTuning760(c,E.selectedStock(s,c))+tuningOfferChance761(c,Number(desk.querySelector("[data-deal-tuning]")?.value)||0)},Number(e.target.value),!!desk.querySelector("[data-deal-boost]")?.checked,bounds.min,Math.max(bounds.max,Number(slider.max)),trade,p=>p>0?Math.min(100,p+(desk.querySelector("[data-deal-warranty]")?.checked?6:0)+(desk.querySelector("[data-deal-finance]")?.checked?financeBonus(p,Number(desk.querySelector("[data-deal-down]")?.value),Number(desk.querySelector("[data-deal-installments]")?.value))+(c.wantsFinance?4:0):0)):p);
+     input.value=priceForChance({...applyCommercial761(s,c),tuningChance74:chanceTuning760(c,E.selectedStock(s,c))+tuningOfferChance761(c,Number(desk.querySelector("[data-deal-tuning]")?.value)||0)+paintChance762(c,{paintModel:desk.querySelector("[data-deal-paint]")?.value||""})+(desk.querySelector("[data-deal-delivery]")?.checked?5:0)},Number(e.target.value),!!desk.querySelector("[data-deal-boost]")?.checked,bounds.min,Math.max(bounds.max,Number(slider.max)),trade,p=>p>0?Math.min(100,p+(desk.querySelector("[data-deal-warranty]")?.checked?6:0)+(desk.querySelector("[data-deal-finance]")?.checked?financeBonus(p,Number(desk.querySelector("[data-deal-down]")?.value),Number(desk.querySelector("[data-deal-installments]")?.value))+(c.wantsFinance?4:0):0)):p);
      syncDeal(desk,e.target);
     };
-    for(const toggle of desk.querySelectorAll("[data-deal-boost],[data-deal-trade],[data-deal-super],[data-deal-finance],[data-deal-down],[data-deal-installments],[data-deal-warranty],[data-deal-tuning]"))toggle.onchange=()=>syncDeal(desk);
+    for(const toggle of desk.querySelectorAll("[data-deal-boost],[data-deal-trade],[data-deal-super],[data-deal-finance],[data-deal-down],[data-deal-installments],[data-deal-warranty],[data-deal-tuning],[data-deal-paint],[data-deal-delivery]"))toggle.onchange=()=>syncDeal(desk);
     syncDeal(desk);
   }
 }
@@ -858,7 +871,7 @@ function action(name,d={}){
  if(name==="club71-tab"){clubTab=d.tab;floating?renderPanel():render();if(d.tab==="community")loadClubs70();return;}
  if(name==="event-tab"){eventTab=d.tab;if(training755()||!floating)render();else renderPanel();return;}
  if(name==="sales-channel"){go(d.tab);return;}
- if(name==="garage-tab"){garageTab=d.tab;resetDisclosures=true;render();if(garageTab==="vehicles")acknowledgeDeliveries();return;}
+ if(name==="garage-tab"){if(d.tab==="paint"){workshopTab761="paint";go("workshop");return;}garageTab=d.tab;resetDisclosures=true;render();if(garageTab==="vehicles")acknowledgeDeliveries();return;}
  if(name==="mission-notice"){document.querySelector(".mission-notice")?.remove();go("rewards");return;}
  if(name==="dismiss-mission"){document.querySelector(".mission-notice")?.remove();return;}
  if(name==="market-privacy"){serverCommand("empire",{op:"marketPrivacy",mode:d.mode}).then(()=>render()).catch(e=>notify(e.message,true));return;}
@@ -983,9 +996,9 @@ if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove(
  if((storage.user||training755())&&remoteCommands[name]){
   // Capture valores na hora do toque, antes de qualquer espera ou redesenho.
   (async()=>{let actionKey=null;const initialUid=storage.user?.uid;try{
-   const args={...d};if(name==="execute-fragment-convert")args.amount=Number(document.querySelector("[data-fragment-amount]")?.value);if(name==="execute-tune")args.pay=d.pay==="true";if(name==="auto-sales")args.enabled=d.enabled==="true";if(name==="bid"){args.autoMinimum=d.autoMinimum==="true";args.amount=args.autoMinimum?0:Number($("#bid-input")?.value);}if(name==="redeem")args.amount=1000;if(name==="claim-reward"){args.level=Number(d.level);args.premium=d.premium==="true";}
+   const args={...d};if(name==="execute-buy")args.quantity=Number(modalRoot.querySelector("[data-buy-quantity762]")?.value||1);if(name==="execute-fragment-convert")args.amount=Number(document.querySelector("[data-fragment-amount]")?.value);if(name==="execute-tune")args.pay=d.pay==="true";if(name==="auto-sales")args.enabled=d.enabled==="true";if(name==="bid"){args.autoMinimum=d.autoMinimum==="true";args.amount=args.autoMinimum?0:Number($("#bid-input")?.value);}if(name==="redeem")args.amount=1000;if(name==="claim-reward"){args.level=Number(d.level);args.premium=d.premium==="true";}
    const wasModal=modalKind==="negotiation",wasInline=!!cockpitDeal760&&lastEdition756&&page==="sales";
-   if(name==="negotiate"||name==="accept-price"){const c=s.chat.find(x=>x.id===d.id),desk=activeDeal(d.id);if(!c)throw Error("Conversa indisponível.");args.acceptCurrent=name==="accept-price";args.amount=args.acceptCurrent?c.offer:parseMoney(desk?.querySelector("[data-deal-input]")?.value);args.trade=!!desk?.querySelector("[data-deal-trade]")?.checked;args.boost=!args.acceptCurrent&&!!desk?.querySelector("[data-deal-boost]")?.checked;args.superSale=!!desk?.querySelector("[data-deal-super]")?.checked;args.finance=!!desk?.querySelector("[data-deal-finance]")?.checked;args.down=Number(desk?.querySelector("[data-deal-down]")?.value||30);args.warranty=!!desk?.querySelector("[data-deal-warranty]")?.checked;args.tuningStage=Number(desk?.querySelector("[data-deal-tuning]")?.value)||0;args.installments=Number(desk?.querySelector("[data-deal-installments]")?.value||6);}
+   if(name==="negotiate"||name==="accept-price"){const c=s.chat.find(x=>x.id===d.id),desk=activeDeal(d.id);if(!c)throw Error("Conversa indisponível.");args.acceptCurrent=name==="accept-price";args.amount=args.acceptCurrent?c.offer:parseMoney(desk?.querySelector("[data-deal-input]")?.value);args.trade=!!desk?.querySelector("[data-deal-trade]")?.checked;args.boost=!args.acceptCurrent&&!!desk?.querySelector("[data-deal-boost]")?.checked;args.superSale=!!desk?.querySelector("[data-deal-super]")?.checked;args.finance=!!desk?.querySelector("[data-deal-finance]")?.checked;args.down=Number(desk?.querySelector("[data-deal-down]")?.value||30);args.warranty=!!desk?.querySelector("[data-deal-warranty]")?.checked;args.tuningStage=Number(desk?.querySelector("[data-deal-tuning]")?.value)||0;args.paintModel=desk?.querySelector("[data-deal-paint]")?.value||"";args.delivery=!!desk?.querySelector("[data-deal-delivery]")?.checked;args.installments=Number(desk?.querySelector("[data-deal-installments]")?.value||6);}
    actionKey=accountKey(remoteCommands[name][0],args);
    if(remoteInFlight.has(actionKey)){actionKey=null;return;}
    remoteInFlight.add(actionKey);

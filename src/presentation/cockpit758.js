@@ -4,7 +4,7 @@ import {submenus757} from "../telemetry756.js";
 import {transitCount} from "../transport.js";
 import {icon758} from "./icons758.js";
 export const groups758=[
- ["management","Gerenciamento",[["sales","Vendas"],["market","Fornecedores"],["store","Concessionária"],["bank","Banco Central"],["salvage","Ferro-velho"],["auctions","Leilão"],["workshop","Oficina de Tuning"]]],
+ ["management","Gerenciamento",[["sales","Vendas"],["market","Fornecedores"],["store","Concessionária"],["bank","Banco Central"],["salvage","Ferro-velho"],["auctions","Leilão"],["workshop","Oficina e Estética"]]],
  ["progression","Progressão",[["events","Eventos"],["club","Clube"],["updates","Atualizações"],["profile","Perfil"]]],
  ["admin","Administração",[["admin","Administração"],["studio","Studio 44K"]]]
 ];
@@ -40,10 +40,10 @@ export function organizeCockpit758(sidebar,page,group){
 }
 const route=(target,tab,label,active=false)=>'<button class="context-tab758 '+(active?'active':'')+'" data-action="route757" data-page="'+target+'" data-tab="'+tab+'"'+(active?' aria-current="page"':'')+'>'+esc(label)+'</button>';
 export function cockpitContext758(page,role,settings={}){
- const {salesPane="deal",marketPane="showroom",group="management",tab="",focus=false,telemetry=null}=settings;
+ const {salesPane="deal",marketPane="catalog",group="management",tab="",focus=false,telemetry=null}=settings;
  let links="";
  if(page==="sales") links=salesTabs.map(([key,label])=>'<button class="context-tab758 '+(salesPane===key?'active':'')+'" data-action="sales-pane758" data-pane="'+key+'">'+label+'</button>').join("")+route("chat","","Marketplace")+route("stock","vehicles","Pátio");
- else if(page==="market"||page==="stock"&&(!tab||tab==="vehicles"))links=[["showroom","Showroom"],["catalog","Catálogo"]].map(([key,label])=>'<button class="context-tab758 '+(marketPane===key?'active':'')+'" data-action="market-pane758" data-pane="'+key+'">'+label+'</button>').join("")+(page==="stock"?route("stock","transport","Entregas")+route("workshop","paint","Oficina"):route("stock","vehicles","Pátio"));
+ else if(page==="market"||page==="stock"&&(!tab||tab==="vehicles"))links=[["catalog","Showroom"],["showroom","Destaque individual"]].map(([key,label])=>'<button class="context-tab758 '+(marketPane===key?'active':'')+'" data-action="market-pane758" data-pane="'+key+'">'+label+'</button>').join("")+(page==="stock"?route("stock","transport","Entregas")+route("workshop","paint","Oficina"):route("stock","vehicles","Pátio"));
  else if(page==="hub758")links=groups758.filter(g=>g[0]!=="admin"||role==="admin"||role==="gm"||role==="mod").map(([key,label])=>'<button class="context-tab758 '+(key===group?'active':'')+'" data-action="hub758" data-group="'+key+'">'+label+'</button>').join("");
  else if(page==="stock")links=[["vehicles","Veículos"],["paint","Pinturas"],["transport","Entregas"],["displayed","Coleção"],["bills","Contas"],["favorites","Favoritos"],["showroom","Garagem 3D"]].map(([key,label])=>route("stock",key,label,key===tab)).join("");
  else links=(submenus757[page]||[]).filter(([_,key])=>page!=="admin"||role==="admin"||["accounts","cars","events"].includes(key)).map(([target,key,label])=>route(target,key,label,target===page&&key===tab)).join("");

@@ -26,7 +26,7 @@ const cosmetics={skin:["Vermelho Competição","Preto Fosco","Azul Oceano","Bran
 export function execute(s,command,args={},role=null){
   refreshLimits(s);updateEventBaselines(s);
   switch(command){
-   case "career72":if(args.op==="tuneCash")throw Error("Use a Oficina de Tuning para preparar o veículo.");return command72(s,args,{sell:E.sellCareer72,ensureSale:E.ensureSale72,noteQuota:E.noteQuota72,tuneCash:E.tuneCash72});
+   case "career72":if(args.op==="tuneCash")throw Error("Use a Oficina e Estética para preparar o veículo.");return command72(s,args,{sell:E.sellCareer72,ensureSale:E.ensureSale72,noteQuota:E.noteQuota72,tuneCash:E.tuneCash72});
    case "barn71":return barnCommand(s,args,Date.now(),E);
    case "brandContract":return contractCommand(s,args);
    case "expansion70":return command70(s,args,Date.now(),E);
@@ -36,7 +36,7 @@ export function execute(s,command,args={},role=null){
    case "reject":return E.discard(s,id(args.id));
    case "accept":return E.acceptProposal(s,id(args.id)).id;
    case "selectUnit":return E.selectNegotiationUnit(s,id(args.id),id(args.unit)).id;
-   case "negotiate":return E.negotiate(s,id(args.id),amount(args.amount),args.trade===true,false,{acceptCurrent:args.acceptCurrent===true,boost:args.boost===true,superSale:args.superSale===true,finance:args.finance===true,down:Number(args.down),installments:Number(args.installments),warranty:args.warranty===true,tuningStage:Number(args.tuningStage)||0});
+   case "negotiate":return E.negotiate(s,id(args.id),amount(args.amount),args.trade===true,false,{acceptCurrent:args.acceptCurrent===true,boost:args.boost===true,superSale:args.superSale===true,finance:args.finance===true,down:Number(args.down),installments:Number(args.installments),warranty:args.warranty===true,tuningStage:Number(args.tuningStage)||0,paintModel:args.paintModel?id(args.paintModel):"",delivery:args.delivery===true});
    case "closeChat":return E.closeChat(s,id(args.id));
    case "chat":return E.chatMessage(s,id(args.id),String(args.text||"").slice(0,300));
    case "contact":return E.contactListing(s,id(args.rival),id(args.id)).id;
@@ -45,10 +45,11 @@ export function execute(s,command,args={},role=null){
    case "salvageSale761":return E.sellRestored761(s,id(args.id));
    case "workshop761":return workshopCommand761(s,{...args,id:id(args.id)});
    case "paint74":return workshopCommand761(s,{op:"paint",id:id(args.id),model:id(args.model)});
-   case "buy":return E.buyCar(s,id(args.id),args.color);
+   case "buy":return Number(args.quantity||1)>1?E.buyBatch762(s,[{id:id(args.id),quantity:amount(args.quantity)}]):E.buyCar(s,id(args.id),args.color);
+   case "buyBatch762":return E.buyBatch762(s,(Array.isArray(args.items)?args.items:[]).map(x=>({id:id(x.id),quantity:amount(x.quantity)})));
    case "repair":{const result=E.repair(s,id(args.id));noteUnit70(s.inventory.find(u=>u.id===args.id),"Oficina solicitada");return result;}
    case "clean":{const result=E.cleanCar(s,id(args.id));noteUnit70(s.inventory.find(u=>u.id===args.id),"Estética solicitada");return result;}
-   case "tune":throw Error("Use a Oficina de Tuning para preparar o veículo.");
+   case "tune":throw Error("Use a Oficina e Estética para preparar o veículo.");
    case "convertFragments":return E.convertFragments(s,id(args.id),amount(args.amount));
    case "activateVIP":return E.unlockVIP(s,amount(args.level));
    case "auction":return E.listAuction(s,id(args.id));

@@ -1,3 +1,4 @@
+import {salvageTimeFactor762} from "./progression762.js";
 import {stamp72,log72} from "./identity72.js";
 import {count72} from "./career72.js";
 import {rank64Add,rank64Max} from "./rank64.js";
@@ -19,7 +20,7 @@ export function salvageOffers(s,now=Date.now(),settings={}){
  const validIds=new Set(pool.map(c=>c.id)),pinned=(settings.models||[]).map(x=>getItem(x)).filter(c=>validIds.has(c?.id));
  const band=pool.filter(c=>requiredLevel(c)>=Math.max(1,level-8));const fallback=band.length?band:pool;
  const rotated=fallback.length?Array.from({length:fallback.length},(_,i)=>fallback[(hash(slot)+i)%fallback.length]):[];
- return [...new Map([...pinned,...rotated].map(c=>[c.id,c])).values()].slice(0,4).map(c=>{const base=c.basePrice||c.price,duration=salvageDuration(c);return {id:slot+":"+c.id,modelId:c.id,base,cost:salvageBudget(base)[0],parts:10,duration};});
+ return [...new Map([...pinned,...rotated].map(c=>[c.id,c])).values()].slice(0,4).map(c=>{const base=c.basePrice||c.price,duration=Math.round(salvageDuration(c)*salvageTimeFactor762(level));return {id:slot+":"+c.id,modelId:c.id,base,cost:salvageBudget(base)[0],parts:10,duration};});
 }
 export function newSalvage(offer,id,now){return {...offer,id,offer:offer.id,phase:0,missing:10,phaseAt:now+Math.round(offer.duration*timeShares[0]),createdAt:now,restorationVersion:2};}
 export function migrateSalvage(v,now){if(v.restorationVersion===2)return v;const c=getItem(v.modelId);const base=v.base||c?.basePrice||c?.price||v.cost;const phase=v.missing?0:v.polished?3:2;return {...v,base,duration:salvageDuration(c||{price:base}),phase,phaseAt:Math.max(now,v.repairAt||0),createdAt:now,restorationVersion:2,legacy:true};}

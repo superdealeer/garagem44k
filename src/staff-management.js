@@ -1,3 +1,4 @@
+import {STAFF_FIRST762} from "./progression762.js";
 // Cargos e salários persistidos sem substituir os IDs de funcionários legados.
 export const STAFF_ROLES={
  financeSeller750:{group:"sales",level:7,wage:1400},
@@ -21,6 +22,6 @@ export function staffEfficiency(s,id){
  return Math.min(1.5,(.25+staffHappiness(s,id)*.0125)*(1+coordination));
 }
 export const salesTeam=s=>["seller","seniorSeller","financeSeller750"].filter(id=>employed(s,id));
-export function staffHireBlock(s,id,level){const role=STAFF_ROLES[id];if(!role)return "Cargo inválido.";if(level<role.level)return "Desbloqueia no nível "+role.level;const used=(s.staff||[]).filter(k=>STAFF_ROLES[k]?.group===role.group).length;return used>=staffLimit(level,role.group)?"Limite do setor atingido":"";}
+export function staffHireBlock(s,id,level){const role=STAFF_ROLES[id];if(!role)return "Cargo inválido.";const required=STAFF_FIRST762[id]??role.level;if(level<required)return "Desbloqueia no nível "+required;const used=(s.staff||[]).filter(k=>STAFF_ROLES[k]?.group===role.group).length;return used>=staffLimit(level,role.group)?"Limite do setor atingido":"";}
 export function setStaffWage(s,id,value){const base=STAFF_ROLES[id]?.wage,n=Number(value);if(!base||!(s.staff||[]).includes(id)||!Number.isSafeInteger(n)||n<Math.ceil(base*.5)||n>base*3)throw Error("Salário deve ficar entre 50% e 300% da referência.");(s.empire.staffWages??={})[id]=n;return n;}
 export function staffSalePrice(s,id,market,condition,random=.5){const h=staffHappiness(s,id)/100;return Math.round(market*(condition/100)*(1+(.005+.19*h*h)*(.65+.7*Math.max(0,Math.min(1,random)))));}
