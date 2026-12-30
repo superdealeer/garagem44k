@@ -43,8 +43,8 @@ test("7.5.5: CarPass não recebe cores ou outros lançamentos do futuro",()=>{
  E.grantPassCars(s,at+day);assert(s.passGrants.includes("launch755-002"));
  assert(!s.passGrants.includes("launch755-003"));applyCatalog(Date.now(),{});
 });
-test("7.5.5: as ações da academia exercitam o motor real em um estado isolado",()=>{
- const s=E.newGame("Treinamento"),fresh=E.newGame("Conta real");s.tutorialComplete=true;s.club=true;s.cash=2500000;s.level=10;s.xp=500;s.capacity=16;s.tuningParts=5;s.pistons=3000;
+test("7.5.5: as ações da academia exercitam o motor real em um estado isolado",(t)=>{t.mock.timers.enable({apis:["Date"],now:Date.parse("2026-12-30T09:00:00-03:00")});
+ const s=E.newGame("Treinamento"),fresh=E.newGame("Conta real");s.tutorialComplete=true;s.club=true;s.cash=2500000;s.level=35;s.xp=500;s.capacity=16;s.tuningParts=5;s.pistons=3000;
  const u=s.inventory[0];execute(s,"empire",{op:"protectUnit",id:u.id,protected:true});assert(u.staffProtected);
  execute(s,"workshop761",{id:u.id,op:"stage",stage:1,parts:true});assert.equal(u.service?.type,"tuning761");
  const shop=s.inventory[1];execute(s,"ad",{id:shop.id,plan:E.adPlans[0].id,asking:getItem(shop.modelId).price});

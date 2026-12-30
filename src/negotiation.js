@@ -1,5 +1,6 @@
+import {detranBlocked762} from "./detran762.js";
 import {commercialBonus761} from "./career72.js";
-import {tuningOfferChance761} from "./workshop761.js";
+import {tuningOfferChance761,paintChance762} from "./workshop761.js";
 import {historyValue72} from "./identity72.js";
 import {vehicleValue,financeBonus} from "./official-2026.js";
 import {criteriaMatch,segmentOf,transmissionOf,accelerationSeconds} from "./vehicle-traits.js";
@@ -53,18 +54,18 @@ export function candidateFit760(p,car=getItem(p.modelId)){
 }
 export function applyCommercial761(s,c,car=getItem(c.modelId)){if(c.specialtyReference761==null)return c;return {...c,salesBoost:Number(c.salesBoost||0)-Number(c.specialtyReference761||0)+commercialBonus761(s,car),specialtyReference761:commercialBonus761(s,car)};}
 export function dealProbability760(c,amount,boost=false,trade=offerTrade(c),options={}){
- const base=chance({...c,tuningChance74:Number(c.tuningChance74||0)+tuningOfferChance761(c,Number(options.tuningStage)||0)},amount,boost,trade);
+ const base=chance({...c,tuningChance74:Number(c.tuningChance74||0)+tuningOfferChance761(c,Number(options.tuningStage)||0)+paintChance762(c,options)+(c.type==="sell"&&options.delivery?5:0)},amount,boost,trade);
  if(base<=0)return base;
  const warranty=c.type==="sell"&&options.warranty?6:0;
  const finance=c.type==="sell"&&options.finance?financeBonus(base,options.down,options.installments)+(c.wantsFinance?4:0):0;
- return Math.min(100,base+warranty+finance);
+ return Math.min(100,base+warranty+finance+(c.type==="sell"?Math.max(0,Math.min(3,Number(options.detranCoverage)||0))*3:0));
 }
 export function financeTerms760(options={}){
- return {finance:!!options.finance,down:Math.max(1,Math.min(99,Math.round(Number(options.down)||30))),installments:Math.max(1,Math.min(14,Math.round(Number(options.installments)||6))),warranty:!!options.warranty,tuningStage:[1,2,3].includes(Number(options.tuningStage))?Number(options.tuningStage):0};
+ return {finance:!!options.finance,down:Math.max(1,Math.min(99,Math.round(Number(options.down)||30))),installments:Math.max(1,Math.min(14,Math.round(Number(options.installments)||6))),warranty:!!options.warranty,tuningStage:[1,2,3].includes(Number(options.tuningStage))?Number(options.tuningStage):0,paintModel:typeof options.paintModel==="string"?options.paintModel:"",delivery:!!options.delivery,detranCoverage:Math.max(0,Math.min(3,Math.floor(Number(options.detranCoverage)||0)))};
 }
 export function sameFinanceTerms760(c,options={}){
  const a=financeTerms760(c.counterTerms760||{}),b=financeTerms760(options);
- return a.finance===b.finance&&(!b.finance||(a.down===b.down&&a.installments===b.installments))&&a.warranty===b.warranty&&a.tuningStage===b.tuningStage;
+ return a.finance===b.finance&&(!b.finance||(a.down===b.down&&a.installments===b.installments))&&a.warranty===b.warranty&&a.tuningStage===b.tuningStage&&a.paintModel===b.paintModel&&a.delivery===b.delivery&&a.detranCoverage===b.detranCoverage;
 }
 // Curva contínua: orçamento é uma referência de tolerância, não um corte abrupto.
 // Recusar a entrada aumenta a pressão de caixa do comprador.
@@ -158,12 +159,12 @@ export function matchesRequest(p,u){
 }
 export function compatibleUnits(s,p) {
   if(p.type!=="sell")return [];
-  return s.inventory.filter(u=>!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
+  return s.inventory.filter(u=>!detranBlocked762(u)&&!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
 }
 export function selectedStock(s,p){
   if(p.type!=="sell")return null;
   const u=s.inventory.find(u=>u.id===p.unitId&&u.modelId===p.modelId);
-  return u&&!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id)?u:null;
+  return u&&!detranBlocked762(u)&&!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id)?u:null;
 }
 
 export function selectUnit(s,c,id) {

@@ -1,3 +1,5 @@
+import {careerLevel} from "./progression.js";
+import {customerFinanceLimit762} from "./progression762.js";
 import {modelRoot73} from "./color73.js";
 /* Regras da temporada final 2026. Valores apenas da economia fictícia. */
 import {cars,getItem} from "./catalog.js";
@@ -32,7 +34,7 @@ export function nextExhibition(now=Date.now()){
 export const taxValue=s=>Math.round((s.inventory||[]).reduce((n,u)=>n+Math.max(u.cost||0,getItem(u.modelId)?.editableBasePrice||getItem(u.modelId)?.basePrice||0)*.003,0));
 export const insurancePricing={insured:250000,transportInsured:90000,deteriorationInsured:125000};
 export const insurancePremium=k=>Math.round(insurancePricing[k]*.075); // 15% a day split in two bills.
-export function financeConfig(s){return s.empire?.finance||{enabled:false,maxPercent:70,installments:6};}
+export function financeConfig(s){const f=s.empire?.finance||{enabled:false,maxPercent:70,installments:6},cap=customerFinanceLimit762(careerLevel(s));return {enabled:!!f.enabled&&cap.maxPercent>0,maxPercent:Math.min(cap.maxPercent,Math.max(1,Number(f.maxPercent)||70)),installments:Math.min(cap.installments,Math.max(1,Number(f.installments)||6))};}
 export const PILOTS=["Rafael","Henrique","Kenji","Aline","Camila","Mika"];
 export function commercialPrestige761(score){const p=Number(score)||0;return p>=7500?"Holding automotiva":p>=3500?"Grupo nacional":p>=1500?"Rede regional":p>=500?"Concessionária consolidada":"Revenda local";}
 export function leagueLabel(score){const points=Math.max(0,Number(score)||0),tiers=["Bronze","Prata","Ouro","Platina"];const cuts=[0,500,1500,3500,7500];if(points>=7500)return "Diamante";let i=0;while(i<3&&points>=cuts[i+1])i++;const step=Math.min(4,Math.floor((points-cuts[i])/(cuts[i+1]-cuts[i])*5));return tiers[i]+" "+["V","IV","III","II","I"][step];}

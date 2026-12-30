@@ -1,3 +1,5 @@
+import {garageDiscount762} from "./exchange762.js";
+import {detranBlocked762} from "./detran762.js";
 import {finishWorkshop761,advanceWorkshop761} from "./workshop761.js";
 import {modelRoot73} from "./color73.js";
 import {careerLevel} from "./progression.js";
@@ -37,11 +39,11 @@ export function advanceGarage(s,now=Date.now()){
   if(days){u.condition=Math.max(60,(u.condition??100)-days);u.cleanliness=Math.max(35,u.cleanliness-days*3);u.wearAt+=days*DAY_MS;}
  }
 }
-export function requireAvailableUnit(u){if(!u)throw Error("Veículo indisponível.");if(u.branchTransfer750)throw Error("Exemplar reservado à cegonha da filial.");if(u.branch72)throw Error("Traga o exemplar da filial primeiro.");if(u.displayed||u.exhibition)throw Error("Veículo reservado para exposição.");if(u.warrantyLoan)throw Error("Veículo emprestado em garantia.");if(u.service)throw Error("Veículo em atendimento. Aguarde o serviço finalizar.");return u;}
+export function requireAvailableUnit(u){if(!u)throw Error("Veículo indisponível.");if(detranBlocked762(u))throw Error("Exemplar pendente no Detran.");if(u.branchTransfer750)throw Error("Exemplar reservado à cegonha da filial.");if(u.branch72)throw Error("Traga o exemplar da filial primeiro.");if(u.displayed||u.exhibition)throw Error("Veículo reservado para exposição.");if(u.warrantyLoan)throw Error("Veículo emprestado em garantia.");if(u.service)throw Error("Veículo em atendimento. Aguarde o serviço finalizar.");return u;}
 export function grantFragments(s,modelId,n){s.modelFragments??={};s.modelFragments[modelRoot73(modelId)]=(s.modelFragments[modelRoot73(modelId)]||0)+n;}
 export function exchangeFragments(s,modelId,n){if(!Number.isSafeInteger(n)||n<=0||n>s.fragments)throw Error("Fragmentos livres insuficientes.");s.fragments-=n;grantFragments(s,modelId,n);}
 export function consumeFragments(s,c){
- s.modelFragments??={};const needed=c.fragments||0,own=s.modelFragments[modelRoot73(c.id)]||0;
+ s.modelFragments??={};const needed=Math.ceil((c.fragments||0)*(1-garageDiscount762(s,c))),own=s.modelFragments[modelRoot73(c.id)]||0;
  if(own<needed)throw Error("Fragmentos deste veículo insuficientes. Converta fragmentos livres.");
  s.modelFragments[modelRoot73(c.id)]=own-needed;
 }

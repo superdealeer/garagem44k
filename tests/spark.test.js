@@ -1,3 +1,4 @@
+import {companyKey762,round762} from "../src/exchange762.js";
 import {auctionQuote,auctionFee,inTransit,advanceTransport,transitCount} from "../src/transport.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,7 +45,7 @@ test('inicialização, duas sessões, compra e gravação real do adaptador em t
  assert.equal(f.data.get('players/a').state.name,'Loja A');
  await b.command('init');const before=f.data.get('players/a').state;
  await a.command('buy',{id:'v1'});await b.command('sync');
- assert.equal(b.state.inventory.length,before.inventory.length+1);assert(b.state.cash<before.cash);
+ assert.equal(inTransit(b.state).length,1);assert.equal(b.state.inventory.length,before.inventory.length);const delivered=f.data.get("players/a");for(const trip of delivered.state.transportTrips)trip.arrival=Date.now()-1;f.data.set("players/a",delivered);await b.command("sync");assert.equal(b.state.inventory.length,before.inventory.length+1);assert(b.state.cash<before.cash);
  assert.equal(f.data.get('leaderboard/a').uid,'a');
 });
 test('admin ativa UID, entrega VIP/CarPass a terceiro; comum não usa pack/admin',async()=>{
@@ -80,7 +81,8 @@ test('anúncio de procura: veículo do ofertante chega e saldo é creditado uma 
  await a.exchange({operation:'acceptOffer',id:lot.id,offer});await b.command('sync');await b.command('sync');
  assert.equal(b.state.cash,cash+price);assert(f.data.get('players/a').state.inventory.some(x=>x.id===u.id));
 });
-test('leilão compartilhado supera lance, devolve valor e entrega carro ao vencedor',async()=>{
+test('leilão compartilhado supera lance, devolve valor e entrega carro ao vencedor',async(t)=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-30T09:00:00-03:00')});
  const f=fake(),a=f.client('a'),b=f.client('b'),c=f.client('c');for(const x of [a,b,c])await x.command('init');
  unlocked(f,a,b,c);
  const u=a.state.inventory[0],p=Math.round(getItem(u.modelId).price*.9),bCash=b.state.cash,cCash=c.state.cash,aCash=a.state.cash;
@@ -115,27 +117,22 @@ test('VIP que estava ativo no lançamento e voltou após expirar recebe sem dupl
  E.grantPassCars(s,at+3*DAY);assert.equal([...s.inventory,...inTransit(s).map(x=>x.unit)].filter(x=>x.modelId===c.id).length,1);
 
 });
-test('leilão de jogador não abre abaixo de 80% da avaliação',async()=>{
+test('leilão de jogador não abre abaixo de 80% da avaliação',async(t)=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-30T09:00:00-03:00')});
  const f=fake(),a=f.client('a');await a.command('init');
  unlocked(f,a);
  const u=a.state.inventory[0],c=getItem(u.modelId);
  await assert.rejects(a.exchange({operation:'auctionCar',model:u.modelId,unit:u.id,price:Math.floor(c.price*.5)}),/80%/);
  assert(a.state.inventory.some(x=>x.id===u.id));
 });
-test('megafone é publicado, responde ao veículo reconhecido e consome apenas um crédito',async()=>{
- const f=fake(),a=f.client('a');await a.command('init');
- const s=f.data.get('players/a').state,c=getItem('v1');
- s.rivals=[{name:'Auto Silva',league:0,cash:1e7,garage:[{modelId:c.id}]}];
- const before=s.megaphones;f.data.set('players/a',{state:s,updated:Date.now()});
- await a.exchange({operation:'megaphone',text:'Procuro '+c.model});
- assert.equal(f.data.get('players/a').state.megaphones,before-1);
- const msgs=[...f.data.entries()].filter(([k])=>k.startsWith('broadcasts/')).map(([k,v])=>v);
- assert(msgs.some(x=>x.uid==='a'&&x.text.includes(c.model)));
- assert(msgs.some(x=>x.virtual&&x.modelId===c.id&&x.replyTo));
- await assert.rejects(a.exchange({operation:'megaphone',text:'Vendo '+c.model}),/30 segundos/);
+test('megafone desativado sem consumo de crédito ou publicações',async()=>{
+ const f=fake(),a=f.client('a');await a.command('init');const before=a.state.megaphones;
+ await assert.rejects(a.exchange({operation:'megaphone',text:'Procuro veículo'}),/descontinuado/);
+ assert.equal(f.data.get('players/a').state.megaphones,before);assert(![...f.data.keys()].some(k=>k.startsWith('broadcasts/')));
 });
 
-test('lote com duas unidades reserva e entrega separadamente sem duplicação',async()=>{
+test('lote com duas unidades reserva e entrega separadamente sem duplicação',async(t)=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-30T09:00:00-03:00')});
  const f=fake(),a=f.client('a'),b=f.client('b');await a.command('init');await b.command('init');unlocked(f,a,b);
  const p=f.data.get('players/a'),u=p.state.inventory[0];p.state.inventory.push({...u,id:'batch-2'});f.data.set('players/a',p);
  const price=25000,lot=await a.exchange({operation:'offerCar',model:u.modelId,unit:u.id,price,quantity:2});
@@ -191,7 +188,7 @@ test('novo veículo: admin cria, clientes enxergam só na campanha, completam pe
  assert(!market(b.state,'upcoming','Todas','',1,false,{query:'Boreal'}).includes('Projeto Boreal'));
  await assert.rejects(b.command('buy',{id}),/Em breve|indisponível/);
  t.mock.timers.setTime(now+15*DAY);await b.command('sync');
- assert(launchEvents(b.state).includes('Projeto Boreal'));assert(market(b.state,'upcoming','Todas','',1,false,{query:'Boreal'}).includes('Projeto Boreal'));
+ assert(launchEvents(b.state).includes('Projeto Boreal'));assert(!market(b.state,'upcoming','Todas','',1,false,{query:'Boreal'}).includes('Projeto Boreal'));assert(market({...b.state,market762View:{garage:{qty:100,round:round762()}}},'upcoming','Todas','',1,false,{query:'Boreal'}).includes('Projeto Boreal'));
  assert.equal(b.state.launchEvents[id].parts,0);
  const player=f.data.get('players/b');const {launchPlan,recordLaunchTrade}=await import('../src/launches.js');const plan=launchPlan(c,cars,{},Date.now());for(let i=0;i<plan.tasks[0].goal;i++)recordLaunchTrade(player.state,cars,getItem('v1'),'buy');for(let i=0;i<plan.tasks[1].goal;i++)recordLaunchTrade(player.state,cars,getItem('v1'),'sale',plan.tasks[3].goal);f.data.set('players/b',player);
  await b.command('sync');assert.equal(b.state.launchEvents[id].parts,10);assert.equal(b.state.inventory.filter(u=>u.modelId===id).length,0);
@@ -279,7 +276,7 @@ test('3.8: VIP diário sem duplicação, níveis, expiração e leilão VIP até
  await a.command('activateVIP',{level:1});assert.equal(a.state.vipPoints,0);assert.equal(a.state.vipLevel,1);
  await a.command('buy',{id:'v113',color:'blue'});assert.equal(inTransit(a.state).at(-1).unit.color,getItem('v113').color||'original');
  await assert.rejects(a.command('buy',{id:'v111'}),/VIP nível 3/);
- const unit=inTransit(a.state).at(-1).unit,s=structuredClone(a.state);assert.throws(()=>E.listAuction(s,unit.id),/estoque/);advanceTransport(s,s.transportTrips.at(-1).arrival);assert.throws(()=>E.listAuction(s,unit.id),/exclusivos/i);
+ const unit=inTransit(a.state).at(-1).unit,s=structuredClone(a.state);assert.throws(()=>E.listAuction(s,unit.id),/estoque|Leilão funciona/);advanceTransport(s,s.transportTrips.at(-1).arrival);assert.throws(()=>E.listAuction(s,unit.id),/exclusivos|Leilão funciona/i);
  t.mock.timers.setTime(now+31*DAY);await a.command('sync');assert.equal(a.state.vip,false);assert(a.state.inventory.some(u=>u.id===unit.id));
 });
 test('3.8: envelhecimento, oficina com prazo, limpeza, tuning e fragmentos independentes',async()=>{
@@ -541,12 +538,12 @@ test('7.4.5: exposição vencida não é decidida sem consultar pares; sync calc
 });
 
 test("7.5: filiais no mesmo UID, entrega em custódia e perfis isolados entre sessões",async()=>{
- const f=fake(),a=f.client("owner"),other=f.client("owner");await a.command("init",{name:"Matriz"});const d=f.data.get("players/owner");d.state.level=12;d.state.cash=1e8;d.state.capacity=30;f.data.set("players/owner",d);
+ const f=fake(),a=f.client("owner"),other=f.client("owner");await a.command("init",{name:"Matriz"});const d=f.data.get("players/owner");d.state.level=15;d.state.cash=1e8;d.state.capacity=30;f.data.set("players/owner",d);
  await a.command("career72",{op:"branch",name:"Filial teste",group:"popular",location:"RS"});const id=a.state.branchNetwork750[0].id;const base=a.state.cash,unit=a.state.inventory[0].id;await a.command("branchCapital751",{branch:id,amount:100000});
  await a.command("branchTruck750",{branch:id});await a.command("branchTransfer750",{branch:id,direction:"out",ids:[unit]});assert(a.state.inventory.find(u=>u.id===unit).branchTransfer750);
  await assert.rejects(a.command("repair",{id:unit}),/cegonha/);
  await a.selectBranch750(id);assert.equal(a.user.uid,"owner");assert.equal(a.state.name,"Filial teste");assert.equal(a.state.level,1);assert.equal(a.state.inventory.length,0);const funds=a.state.cash;
- await a.command("buy",{id:"v138"});assert(a.state.cash<funds);assert.equal(a.state.inventory.length,1);
+ await a.command("buy",{id:"v138"});assert(a.state.cash<funds);const delivery=f.data.get("players/owner");for(const t of delivery.state.branchProfiles750[id].transportTrips)t.arrival=Date.now()-1;f.data.set("players/owner",delivery);await a.command("sync");assert.equal(a.state.inventory.length,1);
  await other.command("init");assert.equal(other.state.name,"Matriz");assert.equal(other.state.inventory.filter(u=>u.id===unit).length,1);assert.equal(other.state.branchNetwork750[0].inventory.length,1);
  const r=f.data.get("players/owner");r.state.branchTrips750[0].arrival=Date.now()-1;f.data.set("players/owner",r);
  await a.command("sync");assert(a.state.inventory.some(u=>u.id===unit));await a.selectBranch750("");assert.equal(a.state.name,"Matriz");assert(!a.state.inventory.some(u=>u.id===unit));
@@ -555,7 +552,7 @@ test("7.5: filiais no mesmo UID, entrega em custódia e perfis isolados entre se
 
 test('7.5.3: administrador edita filial de outro UID sem trocar sessão e conclui entregas selecionadas',async()=>{
  const f=fake(),admin=f.client('admin753'),owner=f.client('owner753');await admin.command('init',{name:'Admin'});await owner.command('init',{name:'Matriz'});
- const d=f.data.get('players/owner753');d.state.level=12;d.state.cash=1e8;d.state.capacity=30;f.data.set('players/owner753',d);
+ const d=f.data.get('players/owner753');d.state.level=15;d.state.cash=1e8;d.state.capacity=30;f.data.set('players/owner753',d);
  await owner.command('career72',{op:'branch',name:'Filial 753',group:'popular',location:'RS'});const branch=owner.state.branchNetwork750[0].id;const cash=owner.state.cash;
  await owner.command('branchTruck750',{branch});const units=owner.state.inventory.map(u=>u.id);await owner.command('branchTransfer750',{branch,direction:'out',ids:units});
  f.data.set('roles/admin753',{role:'admin'});const own=clone(admin.state);
@@ -570,4 +567,13 @@ test('7.5.3: administrador edita filial de outro UID sem trocar sessão e conclu
  await assert.rejects(admin.admin({operation:'setRole',uid:'owner753',branchId:branch,role:'admin'}),/filial/);
  await assert.rejects(owner.admin({operation:'adminCompleteDeliveries753',uid:'owner753',branchId:branch,mode:'all'}),/restrito/);
  assert([...f.data.values()].some(x=>x.op==='adminCompleteDeliveries753'&&x.branchId===branch&&x.deliveredCount===1));
+});
+test("7.6.2: duas contas disputam a última ação; nem compra nem dividendo se duplicam",async()=>{
+ const f=fake(),a=f.client("a"),b=f.client("b");await a.command("init");await b.command("init");
+ f.data.set("roles/a",{role:"admin"});for(const uid of ["a","b"]){const p=f.data.get("players/"+uid);p.state.level=100;p.state.cash=1e10;f.data.set("players/"+uid,p);}
+ await a.command("empire",{op:"marketInit762"});
+ await a.command("empire",{op:"marketBuy762",id:"log",quantity:99,requestId:"shares99"});
+ const settled=await Promise.allSettled([a.command("empire",{op:"marketBuy762",id:"log",quantity:1,requestId:"last-a"}),b.command("empire",{op:"marketBuy762",id:"log",quantity:1,requestId:"last-b"})]);
+ assert.equal(settled.filter(r=>r.status==="fulfilled").length,1);
+ const c=f.data.get("companies762/"+companyKey762("log"));assert.equal(c.available,0);assert.equal(Object.values(c.owners).reduce((n,p)=>n+p.qty,0),100);
 });

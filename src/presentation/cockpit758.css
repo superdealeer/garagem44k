@@ -347,3 +347,52 @@ html[data-edition756="telemetry"] .cockpit758 .deal758>.deal-likelihood758{width
 .cockpit758 .stage758[data-screen="workshop"]>.rail757{display:none}
 .cockpit758 .workshop-tabs761{display:none}
 @media(max-width:700px){.cockpit758 .workshop-header761>strong{display:none}}
+
+/* 7.6.2 — Vitrine navegável por modelo, com ficha individual sob demanda. */
+.cockpit758 .stage758:is([data-screen="market"],[data-screen="stock"],[data-screen="events"]) {grid-template-columns:minmax(0,1fr)}
+.cockpit758 .stage758:is([data-screen="market"],[data-screen="stock"],[data-screen="events"])>.rail757 {display:none}
+.cockpit758.telemetry-open758 .stage758:is([data-screen="market"],[data-screen="stock"],[data-screen="events"]) {grid-template-columns:minmax(0,1fr) minmax(240px,320px)}
+.cockpit758.telemetry-open758 .stage758:is([data-screen="market"],[data-screen="stock"],[data-screen="events"])>.rail757 {display:block}
+.cockpit758 .content .showroom-grid762 {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;align-items:stretch}
+.showroom-grid762 .catalog-section {grid-column:1/-1}
+.showroom-grid762 .vehicle-front-content {min-width:0}
+.price-delta762 {display:block;font-size:.78rem;line-height:1.3;font-variant-numeric:tabular-nums;font-weight:600}
+.price-delta762.positive {color:#28d7a0}
+.price-delta762.negative {color:#ff8195}
+.cockpit758 .event-card {min-width:0;background:#132036;color:#e8effb;border:1px solid #324a68;overflow:hidden;padding:14px;display:flex;flex-direction:column;gap:10px}
+.cockpit758 .event-card .event-visual {isolation:isolate;position:relative;min-height:150px;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#0d1626}
+.cockpit758 .event-card .event-art {position:absolute;inset:0;opacity:.9}
+.cockpit758 .event-card .event-art img {width:100%;height:100%;object-fit:cover}
+.cockpit758 .event-card .event-overlay {position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#060b14 65%);padding:35px 12px 12px;color:#fff}
+.cockpit758 .event-card .event-overlay h2 {font-size:clamp(1rem,1.4vw,1.35rem);line-height:1.2;overflow-wrap:anywhere;color:#fff}
+.cockpit758 .event-card p,.cockpit758 .event-card small,.cockpit758 .event-card h3 {color:#c9d7e9;overflow-wrap:anywhere}
+.cockpit758 .event-stage-progress {background:#0d1626;border:1px solid #345170;padding:10px;border-radius:8px;min-width:0}
+.cockpit758 .event-stage-progress>.split {flex-wrap:wrap}
+.cockpit758 .stage-car743 img {max-width:100%;max-height:140px;object-fit:contain}
+.overview762 {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.overview-card762 {border:1px solid #7286a755;border-radius:12px;overflow:hidden;background:#132036;color:#edf4ff}
+.overview-card762 img {display:block;width:100%;aspect-ratio:16/8;object-fit:cover}
+.overview-card762>div {padding:16px}
+.overview-card762 h2 {color:inherit;margin:0 0 6px}
+.overview-card762 p {color:#c2d2e3;margin:0;line-height:1.45}
+.hud-cotas757 .quota-count744 small {white-space:nowrap;font-size:10px}
+@media(max-width:1100px){.cockpit758.telemetry-open758 .stage758:is([data-screen="market"],[data-screen="stock"],[data-screen="events"]) {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .cockpit758 .content .showroom-grid762 {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .cockpit758 .showroom-grid762 .vehicle-front-content {padding:7px;gap:4px}
+ .cockpit758 .showroom-grid762 .vehicle-name {font-size:clamp(13px,3.9vw,17px);line-height:1.14}
+ .cockpit758 .showroom-grid762 .vehicle-front-price {flex-direction:column;align-items:flex-start;gap:1px}
+ .cockpit758 .showroom-grid762 .vehicle-front-price b {font-size:15px}
+ .cockpit758 .showroom-grid762 .vehicle-front-meta {font-size:10px}
+ .cockpit758 .showroom-grid762 .guided-chance752 {display:flex;flex-wrap:wrap;gap:3px;padding:5px;min-width:0}
+ .cockpit758 .showroom-grid762 .guided-chance752 strong {font-size:17px}
+ .cockpit758 .showroom-grid762 .btn {min-height:44px;white-space:normal;font-size:11px;padding:6px}
+ .cockpit758 .event-card {padding:10px}
+ .hud-cotas757 .quota-count744 small {font-size:8px}
+}
+
+/* Documentação: grade de alto contraste e ação por unidade. */
+.detran-grid762{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:12px}
+.detran-card762{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:start}
+.detran-card762 img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:6px}
+.detran-card762 .btn{margin:4px 0;white-space:normal;min-height:44px;width:100%}

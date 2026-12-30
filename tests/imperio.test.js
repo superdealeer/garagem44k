@@ -27,12 +27,12 @@ test("Coleção reserva veículo; personagem preserva dados",()=>{
 });
 test("Banco: crédito limitado, parcelas e recebíveis sem misturar caixa",()=>{
  const s=game(),u=s.inventory[0],now=Date.now();const q=financeQuote({defaultRisk:0},100000,30);assert.equal(q.entry,30000);const before=s.cash;const limit=loanLimit(s);assert(limit>=1000);execute(s,"empire",{op:"loan",amount:1000});assert.equal(s.cash,before+1000);assert.equal(financials(s).debt,1120);
- const entry=createReceivable(s,{name:"NPC",defaultRisk:0},u,100000,30,now);assert.equal(entry,30000);assert(financials(s).receivables>70000);assert.equal(s.cash,before+1000);
+ const entry=createReceivable(s,{name:"NPC",defaultRisk:0},u,100000,30,now);assert.equal(entry,50000);assert(financials(s).receivables>50000);assert.equal(s.cash,before+1000);
  const old=s.empire.loans[0].remaining;advanceEmpire(s,now+12*3600000+10);assert(s.empire.loans[0].remaining<old);assert(s.empire.taxDue>0);execute(s,"empire",{op:"payTax"});assert.equal(s.empire.taxDue,0);assert(s.empire.expenses.some(x=>x.kind.includes("IPVA")));
 });
 test("Bolsa: preços determinísticos, carteira, IPO e caixas distintos",()=>{
  const s=game(),price=stockPrice("popular");assert(price>0);const before=s.cash;execute(s,"empire",{op:"stock",id:"popular",quantity:5,side:"buy"});assert.equal(s.empire.stocks.popular,5);assert(s.cash<before);assert(financials(s).equity>0);
- execute(s,"empire",{op:"stock",id:"popular",quantity:5,side:"sell"});assert.equal(s.empire.stocks.popular,0);assert.throws(()=>execute(s,"empire",{op:"ipo",percent:49}),/IPO/);
+ execute(s,"empire",{op:"stock",id:"popular",quantity:5,side:"sell"});assert.equal(s.empire.stocks.popular,0);assert.throws(()=>execute(s,"empire",{op:"ipo",percent:49}),/Capital aberto/);
 });
 test("Exposições: custo, veículo indisponível, correio de resultado único",()=>{
  const s=game();const now=Math.floor(Date.now()/3600000)*3600000+60000;

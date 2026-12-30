@@ -23,6 +23,7 @@ export function recordEventTrade743(s,c,type,received=0,cost=0,loss=0){
  const counts=s.eventTrades743??={};const r=counts[c.id]??={purchases:0,sales:0,revenue:0,profit:0,safeSales:0};
  if(type==="buy")r.purchases++;else if(received>0){r.sales++;r.revenue+=Math.round(received);r.profit+=Math.round(received-cost);if(!loss)r.safeSales++;}
 }
+export function scopeModelCount762(scope,now=Date.now()){return new Set(cars.filter(c=>!variantHidden(c)&&!variantLocked(c)&&releaseAt(c)<=now&&matches(c,scope)).map(c=>root(c.id))).size;}
 function root(id){const c=getItem(id),p=c?.variantOf&&getItem(c.variantOf);return p&&c.color&&c.brand===p.brand&&c.model===p.model&&c.year===p.year?p.id:modelRoot73(id);}
 function completeCollection(s,scope,now){
  const eligible=cars.filter(c=>root(c.id)===c.id&&!variantHidden(c)&&!variantLocked(c)&&(!releaseAt(c)||releaseAt(c)<=now||c.lemans743)&&matches(c,scope));
