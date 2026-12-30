@@ -243,7 +243,10 @@ try:
                 assert cockpit.locator('.focus758').count()==1
                 cockpit.locator('[data-action=cockpit-focus758]').click()
                 cockpit.locator('[data-action=hub758][data-group=management]').click()
-                assert cockpit.locator('.hub-grid758 .hub-module758').count()==6
+                assert cockpit.locator('.hub-grid758 .hub-module758').count()==7
+                assert cockpit.locator('.hub-grid758 .hub-module758').filter(has=cockpit.locator('h2',has_text='Oficina de Tuning')).count()==1
+                cockpit.locator('.hub-grid758 [data-page=workshop][data-tab=stage]').click()
+                cockpit.locator('.workshop-page761').wait_for()
             else:
                 cockpit.locator('[data-action=cockpit-telemetry758]').click()
                 assert cockpit.locator('.telemetry-open758 .rail757').is_visible()
