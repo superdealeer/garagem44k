@@ -294,7 +294,11 @@ with sync_playwright() as p:
       assert page.locator('.sales-quick752 button').count()==3
       if os.environ.get('DECK_SCREENSHOTS'):
         page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'sales-immersive-{w}.png'))
-      print(f'25 telas e modal com preferência, largura {w}px: OK')
+      # Dedicated themed milestone board and condition builder: real responsive DOM.
+      result=page.evaluate("""async()=>{const v=await import('./src/views.js'),e=await import('./src/engine.js'),m=await import('./src/milestone-ui763.js');const s=e.newGame('Marcos 44K');s.tutorialComplete=true;s.uiRole='admin';const now=Date.now(),t={id:'fixture',year:2027,index:1,from:now-1000,until:now+7*86400000,title:'5 jogadores atingiram R$ 5.000.000 de lucro total',description:'Juntos aceleramos a comunidade.',metric:'lifetimeProfit',mode:'unique',goal:5,perPlayer:5000000,minContribution:1,audience:'all',reward:{carId:'v1',carQuantity:1}};const world={system70:{milestones763:{fixture:t}}};const html=m.milestonePage(s,world,'admin',[{uid:'fixture',profit:5000000,registeredAt763:now-10000}],'fixture',now)+'<article class="panel">'+m.milestoneEditor({...t,scope:'multi:'+JSON.stringify({company:'bank'})},now)+'</article>';document.querySelector('#app').innerHTML=v.shell(s,'events',html,'firebase',{uid:'fixture'},'','admin');document.querySelector('details:has([name=filter_company])').open=true;const form=document.querySelector('[data-admin-operation=editMilestone763]');return {overflow:document.documentElement.scrollWidth-innerWidth,formOverflow:form.scrollWidth-form.clientWidth,groups:form.querySelectorAll('select[name=metric] optgroup').length,title:document.querySelector('.milestone-card764 h3').textContent};}""")
+      assert result['overflow']<=2 and result['formOverflow']<=3 and result['groups']>=6 and '5.000.000' in result['title'],(w,result)
+      if os.environ.get('DECK_SCREENSHOTS'): page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'marcos-{w}.png'))
+      print(f'26 telas, marcos e modal com preferência, largura {w}px: OK')
       page.close()
     assert not errors,errors
     # Production default blocks even if Firebase SDK is unreachable.

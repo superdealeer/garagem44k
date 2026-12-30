@@ -1,3 +1,8 @@
+import {countOperation763} from "./event-counters763.js";
+import {localMail} from "./empire.js";
+import {updateDebtStreak765} from "./systems/events/event-facts765.js";
+import {assertSystem,assertSystems,systemForCommand,systemForExchange,setModuleMaintenance,disabledSystems} from "./systems/registry.js";
+import {globalMaintenanceDue,MAINTENANCE_MS} from "./systems/scheduler.js";
 import {advanceDetran762,detranAuctionEligible762,poundCost762,detranBlocked762} from "./detran762.js";
 import {companyIds762,newCompany762,exchangeQuote762,tradeCompany762,COMPANIES762,round762,companyKey762} from "./exchange762.js";
 import {offlineSnapshot757,settleOffline757} from "./systems/offline.js";
@@ -15,6 +20,7 @@ import {normalizeBalance73} from "./balance73.js";
 import {houseSchedule,houseStanding,restrictedAuction,activePlayerListing,requireAuctionWindow762,auctionWindow762} from "./house73.js";
 import {maintenanceDefault,maintenanceBlocked,maintenanceEnabled,maintenanceConfig,assertPlayable} from "./maintenance.js";
 import {advanceLogin,editTrack,claimTrack} from "./event-tracks.js";
+import {prepareMilestones,updateMilestones,editMilestone,claimMilestone,milestoneEntries,certifyMilestone763,awardCertifiedMilestones763} from "./milestones763.js";
 import {MARKET_NEWS,DISASTERS,MACRO_EVENTS72,vehicleGroups} from "./vehicle-groups.js";
 import {initRank64,applyRank64Cut,rank64Cuts} from "./rank64.js";
 import {deadline,OperationTimeout,receiptFor,rememberReceipt,revision} from "./operation-control.js";
@@ -57,7 +63,7 @@ const canonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==="object"&&!Array.isArr
 class BackgroundDeferred extends Error {}
 const notBanned=r=>{if(r?.banned)throw Error("Conta suspensa.");};
 function prepare(s,w,now){
-  initRank64(s);advanceLogin(s,now);setEconomy754(w.leagueCuts?._economy754);applyCatalog(now,w.catalog||{},true);s.salesGoalSettings744=w.salesGoal744||{};s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.launchCampaigns=w.launchCampaigns||{};s.missionRewards=w.missionRewards||{};s.salvageSettings=w.theme?.content?.salvage||{};E.migrate(s,now);updateEventBaselines(s,now);reservations(s);return s;
+  s.pausedSystems764=Object.entries(disabledSystems(w)).filter(([,v])=>v.paused===true).map(([id])=>id);initRank64(s);advanceLogin(s,now);setEconomy754(w.leagueCuts?._economy754);applyCatalog(now,w.catalog||{},true);s.salesGoalSettings744=w.salesGoal744||{};s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.launchCampaigns=w.launchCampaigns||{};s.missionRewards=w.missionRewards||{};s.salvageSettings=w.theme?.content?.salvage||{};E.migrate(s,now);updateDebtStreak765(s,now);updateEventBaselines(s,now);prepareMilestones(s,milestoneEntries(w),now,metricValue);reservations(s);return s;
 }
 class FirebaseStore {
  maintenanceFallback=false; publicMaintenance=null; mode="firebase-spark";user=null;role=null;world={};state=null;online=false;configured=false;
@@ -119,7 +125,7 @@ class FirebaseStore {
  }
  enqueue(fn){const uid=this.user?.uid,session=this.session;this.foreground++;this.foregroundEpoch++;const p=this.queue.catch(()=>{}).then(()=>{if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");if(typeof navigator!=="undefined"&&navigator.onLine===false)throw Error("Sem conexão. Reconecte para continuar.");return fn();}).finally(()=>{if(session===this.session)this.foreground=Math.max(0,this.foreground-1);});this.queue=p;return p;}
  background(fn){if(this.syncTask)return this.syncTask;const p=Promise.resolve().then(fn).finally(()=>{if(this.syncTask===p)this.syncTask=null;});this.syncTask=p;return p;}
- writePlayer(tx,uid,s,now,root=s){s.ownerUid=uid;advanceDetran762(s,now);E.settleAdminEvents(s,now);E.grantLaunchRewards(s,now);settleSalesGoal744(s,cars,(car,target)=>{E.deliverGrant(s,car,"Meta de vendas",now);},now);advanceDetran762(s,now);ensureBranches(root,E.newGame,now);advanceBranchTrips(root,now);root.ownerUid=uid;root.syncRevision=revision(root)+1;const safe=plain(root);delete safe.uiRole;for(const p of Object.values(safe.branchProfiles750||{})){delete p.uiRole;delete p.exhibitionPeers;for(const k of ["salesGoalSettings744","adminEvents","eventRewardOverrides","launchCampaigns","missionRewards","salvageSettings"]){if(s[k]!==undefined)safe[k]=plain(s[k]);delete p[k];}}const summary={...publicSummary(safe,uid,now),branches750:publicBranches(safe,uid,publicSummary,now)},signature=publicSignature754(summary);if(safe.publicWrite754?.signature!==signature||now-(safe.publicWrite754?.at||0)>=60000){safe.publicWrite754={signature,at:now};tx.set(this.doc("leaderboard",uid),summary);}tx.set(this.doc("players",uid),{state:safe,updated:now});return safe;}
+ writePlayer(tx,uid,s,now,root=s){s.ownerUid=uid;advanceDetran762(s,now);E.settleAdminEvents(s,now);E.grantLaunchRewards(s,now);settleSalesGoal744(s,cars,(car,target)=>{E.deliverGrant(s,car,"Meta de vendas",now);},now);advanceDetran762(s,now);ensureBranches(root,E.newGame,now);advanceBranchTrips(root,now);root.ownerUid=uid;updateDebtStreak765(s,now);updateMilestones(s,now,metricValue);if(this.user?.uid===uid){const registered=Date.parse(this.user.metadata?.creationTime||"");if(Number.isFinite(registered))root.registeredAt763=registered;root.verified763=this.user.emailVerified===true;}root.syncRevision=revision(root)+1;const safe=plain(root);delete safe.uiRole;for(const p of Object.values(safe.branchProfiles750||{})){delete p.uiRole;delete p.exhibitionPeers;for(const k of ["salesGoalSettings744","adminEvents","eventRewardOverrides","launchCampaigns","missionRewards","salvageSettings"]){if(s[k]!==undefined)safe[k]=plain(s[k]);delete p[k];}}const summary={...publicSummary(safe,uid,now),branches750:publicBranches(safe,uid,publicSummary,now)},signature=publicSignature754(summary);if(safe.publicWrite754?.signature!==signature||now-(safe.publicWrite754?.at||0)>=MAINTENANCE_MS){safe.publicWrite754={signature,at:now};tx.set(this.doc("leaderboard",uid),summary);}tx.set(this.doc("players",uid),{state:safe,updated:now});return safe;}
  async listClubs70(){this.check();if(this.blocked())throw Error("Jogo em manutenção.");const d=this.d,snap=await deadline(d.getDocs(d.query(this.col("clubs70"),d.limit(30))),5000);const rows=snap.docs.map(doc=>({id:doc.id,...doc.data()}));const own=this.state?.expansion70?.clubId;if(own&&!rows.some(x=>x.id===own)){const c=await this.get("clubs70",own);if(c.exists())rows.unshift({id:own,...c.data()});}if(own){const club=rows.find(x=>x.id===own);if(club){try{const [detail,messages,contributions]=await deadline(Promise.all([d.getDoc(d.doc(this.db,"clubs70",own,"details","profile")),d.getDocs(d.query(d.collection(this.db,"clubs70",own,"messages"),d.orderBy("at","desc"),d.limit(30))),d.getDocs(d.collection(this.db,"clubs70",own,"contributions"))]),5000);club.details=detail.data()||{};club.messages=messages.docs.map(x=>x.data()).reverse();club.contributions=contributions.docs.filter(x=>club.members?.[x.id]).map(x=>({uid:x.id,...x.data()}));}catch{club.extrasUnavailable=true;}}}return rows;}
  async profile(uid){this.check();const [owner,branch]=uid.split("~");const snap=await this.get("leaderboard",owner);if(!snap.exists())throw Error("Perfil indisponível.");const p=snap.data();if(!branch)return p;const b=p.branches750?.find(x=>x.uid===uid);if(!b)throw Error("Filial indisponível.");return b;}
  async rank(fresh=false){if(!this.user)return [];const uid=this.user.uid,session=this.session;
@@ -129,7 +135,7 @@ class FirebaseStore {
  // Relógio compartilhado: só um cliente vence a transação de cada rodada.
  // Sem jogadores conectados, a próxima abertura recupera a rodada pendente.
  async worldPulse(now,guard=()=>{}){
-  guard();if(now-this.lastClock<60000&&lotteryDay74(lotteryWindow(now))===lotteryDay74(lotteryWindow(this.lastClock)))return;const uid=this.user?.uid;
+  guard();if(!globalMaintenanceDue(this.lastClock,now))return;const uid=this.user?.uid;
   const worldRef=this.doc("world","current"),old=(await deadline(this.d.getDoc(worldRef),4000)).data()||{};
   guard();const day=leagueDayKey(now),draw=lotteryWindow(now),slot=Math.floor(now/300000);
   const needsCut=old.leagueDay!==day,needsDraw=old.lastDraw!==draw;
@@ -175,9 +181,10 @@ class FirebaseStore {
     const rankTask=preview?.empire?.exhibitions?.some(x=>!x.done&&x.start+1800000<=now)?deadline(this.rank(),1000).then(rows=>{peers=rows;peersChecked=true;}).catch(e=>console.warn("Exposições:",e.message)):Promise.resolve();
     // Claim only after pulse had the opportunity to produce the current draw.
     await pulse;guard();
-    const prizeTask=command==="init"||now-(this.lastPrizeCheck||0)>60000?deadline(this.pendingPrizes(uid),1200).then(rows=>{prizes=rows;prizesChecked=true;}).catch(e=>console.warn("Sorteio:",e.message)):Promise.resolve();
+    const prizeTask=command==="init"||now-(this.lastPrizeCheck||0)>=MAINTENANCE_MS?deadline(this.pendingPrizes(uid),1200).then(rows=>{prizes=rows;prizesChecked=true;}).catch(e=>console.warn("Sorteio:",e.message)):Promise.resolve();
     await Promise.all([prizeTask,rankTask]);guard();
    }
+   const milestoneRows=command==="milestoneClaim763"?await this.rank(true):[];guard();
    const r=await this.tx(async tx=>{
     guard();
     // Prefetch known custody references in the first read wave. Cached IDs are
@@ -189,6 +196,7 @@ class FirebaseStore {
     let root=p.data()?.state;
     const requestId=typeof args.requestId==="string"&&args.requestId.length<=100?args.requestId:null,receipt=receiptFor(root?(branch?root.branchProfiles750?.[branch]||{}:root):{},requestId,command);
     if(receipt)return {state:plain(root),result:receipt.result,role,world,now};
+    assertSystems(world,command,args,role);
     if(!root){if(command!=="init"||branch)throw Error("Crie sua concessionária primeiro.");root=E.newGame(sanitizeName(args.name||this.user?.displayName||"Minha concessionária"));root.tutorialComplete=true;root.tutorial=14;}
     ensureBranches(root,E.newGame,now);const offlineBefore=offlineSnapshot757(root,now);advanceBranchTrips(root,now);let s=prepare(activeProfile(root,branch),world,now);s.ownerUid=uid;advanceDetran762(s,now);if(branch&&command==="init"&&!s.proposals?.length)E.fillProposals(s);if(peers.length)s.exhibitionPeers=peers.flatMap(p=>(p.exhibitions||[]).map(x=>({...x,uid:p.uid}))).slice(0,800);
     // Todas as leituras precedem as gravações, inclusive custódias.
@@ -197,7 +205,7 @@ class FirebaseStore {
     // Consolidated turnover from already recorded service charges. No scan of players.
     const serviceUpdates=[];
     const marketRound=round762(now);
-    if((passive||command==="init")&&(root.servicePostedRound762!==marketRound||now-(root.lastMarketPost762||0)>=300000)){
+    if((passive||command==="init")&&(root.servicePostedRound762!==marketRound||now-(root.lastMarketPost762||0)>=MAINTENANCE_MS)){
      if(root.servicePostedRound762!==marketRound){root.servicePostedRound762=marketRound;root.servicePosted762={};}
      const totals=Object.fromEntries(companyIds762.filter(id=>id!=="garage").map(id=>[id,[root,...Object.values(root.branchProfiles750||{})].reduce((n,p)=>n+(p.serviceRound762===marketRound?(p.serviceTotals762?.[id]||0):0),0)]));
      const pending=Object.entries(totals).filter(([id,n])=>n>(root.servicePosted762?.[id]||0));
@@ -210,7 +218,7 @@ class FirebaseStore {
     for(const [id,l] of map){const f=finalListing(l,now);if(l&&f.status!==l.status){closed.push([id,f.status]);map.set(id,f);}}
     const beforeHouse=s.houseSpent||0;for(const reserve of [...reservations(s)]){const l=map.get(reserve.listingId);if(settleReservation(s,reserve,l,now)&&reserve.kind==="bid"&&l?.house73&&l.status==="sold"&&l.bidId===reserve.id)s.houseSpent=(s.houseSpent||0)+reserve.price;}
     let claimed=[];
-    for(const prize of rewards){const v=prize.data();if(v&&v.uid===uid&&!v.claimed&&Number.isSafeInteger(v.prize)&&v.prize>0){root.cash+=v.prize;claimed.push(prize.ref);}}
+    for(const prize of rewards){const v=prize.data();if(v&&v.uid===uid&&!v.claimed&&Number.isSafeInteger(v.prize)&&v.prize>0){root.cash+=v.prize;countOperation763(root,"lotteryWins765");countOperation763(root,"lotteryCash765",v.prize);claimed.push(prize.ref);}}
     if(world.leagueDay&&world.leagueDay!==s.lastLeagueCut){
       if(Number.isInteger(world.leagueCuts?.[uid]))s.league=world.leagueCuts[uid];
       s.lastLeagueCut=world.leagueDay;
@@ -231,6 +239,7 @@ class FirebaseStore {
     else if(command==="branchTruck750"){if(branch)throw Error("Gerencie a frota na matriz.");purchaseBranchTruck(root,args.branch,now);result=true;}
     else if(command==="career72"&&["branchAssign","branchReturn","branchSell","branchHire"].includes(args.op))throw Error("Use a nova gestão de filiais.");
     else if(command==="career72"&&args.op==="branch"&&branch)throw Error("Abra novas filiais pela matriz.");
+    else if(command==="milestoneClaim763"){if(branch)throw Error("Resgate pela matriz.");result=claimMilestone(root,milestoneEntries(world)?.[ID(args.id)],milestoneRows,uid,now,E.grantCampaignReward);}
     else if(command==="eventTrack"){result=claimTrack(s,ID(args.id),world.catalog?.__eventTracks||{},metricValue,E.grantCampaignReward,now);}
     else if(command==="mailAll"){result=mailAll(s,branch?{...world,mail:[]}:world,E.grantCampaignReward,now);}
     else if(command==="claimMail"||command==="readMail"){result=mailAction(s,branch?{...world,mail:[]}:world,ID(args.id),command,E.grantCampaignReward,now);}
@@ -251,6 +260,7 @@ class FirebaseStore {
     guard();for(const [id,data] of serviceUpdates)tx.set(this.doc("companies762",id),data);for(const [id,status] of closed)tx.update(this.doc("listings",id),{status});
     for(const ref of claimed)tx.update(ref,{claimed:true,claimedAt:now});
     if((s.houseSpent||0)>beforeHouse){const pot=Math.round(dailyPot74(world,now)+s.houseSpent-beforeHouse);tx.set(this.doc("world","current"),{lotteryPot:pot,...(lotteryDay74(world.lastDraw)!==lotteryDay74(lotteryWindow(now))?{lastDraw:lotteryWindow(now)}:{})},{merge:true});world.lotteryPot=pot;if(lotteryDay74(world.lastDraw)!==lotteryDay74(lotteryWindow(now)))world.lastDraw=lotteryWindow(now);}
+    const registered=Date.parse(this.user?.metadata?.creationTime||"");for(const t of awardCertifiedMilestones763(root,milestoneEntries(world),registered,now,E.grantCampaignReward))localMail(root,"Marco concluído · "+t.title,"A comunidade alcançou a meta! Seu prêmio foi creditado na matriz.",{},now,"milestone-delivery-"+t.id);
     const safeResult=plain(result);rememberReceipt(s,requestId,command,safeResult,now);const safe=this.writePlayer(tx,uid,s,now,root);guard();
     return {state:safe,result:safeResult,role,world,now};
    });
@@ -273,6 +283,7 @@ class FirebaseStore {
    const root=p.data()?.state,role=r.data()?.role||null;
    notBanned(r.data());assertPlayable(w.data()||{},role,this.maintenanceFallback);
    if(!root)throw Error("Conta indisponível.");
+   assertSystem(w.data()||{},"exchange",role);
    if(args.op==="marketInit762"&&role!=="admin")throw Error("Somente administrador.");
    const current=await Promise.all(companyIds762.map(async id=>{
     const key=companyKey762(id,round),existing=(await this.get("companies762",key)).data();
@@ -289,7 +300,8 @@ class FirebaseStore {
    notBanned(r.data());const role=r.data()?.role||null,world=w.data()||{};assertPlayable(world,role,this.maintenanceFallback);
    const root=plain(p.data()?.state);if(!root)throw Error("Conta indisponível.");
    const existing=receiptFor(root,args.requestId,"market762");if(existing)return {state:root,result:existing.result,role,world,now};
-   const tickets=root.market762Tickets??={};let result=true;
+   assertSystem(world,systemForCommand("empire",args),role);
+   root.adminEvents=world.events||[];root.eventRewardOverrides=world.eventRewardOverrides||{};root.launchCampaigns=world.launchCampaigns||{};updateEventBaselines(root,now);prepareMilestones(root,milestoneEntries(world),now,metricValue);const tickets=root.market762Tickets??={};let result=true;
    if(refresh){
     root.market762View=Object.fromEntries(companyIds762.filter(id=>docs[id]).map(id=>[id,exchangeQuote762(docs[id],uid,root)]));
     root.market762Previous=Object.values(archive).filter(c=>c?.round===round-1).map(c=>exchangeQuote762(c,uid,root));
@@ -307,7 +319,7 @@ class FirebaseStore {
     else{if(root.market762Round!==round)root.market762View={};(root.market762View??={})[id]=exchangeQuote762(company,uid,root);if(args.op==="marketBuy762")tickets[key]=true;}
     tx.set(ref,company);
    }
-   root.market762Round=round;root.syncRevision=revision(root)+1;rememberReceipt(root,args.requestId,"market762",plain(result),now);
+   updateMilestones(root,now,metricValue);root.market762Round=round;root.syncRevision=revision(root)+1;rememberReceipt(root,args.requestId,"market762",plain(result),now);
    tx.set(this.doc("players",uid),{state:root,updated:now});
    return {state:root,result,role,world,now};
   });
@@ -315,7 +327,7 @@ class FirebaseStore {
   return {...r,state:this.state};
  }
  async load(){return (await this.command("init")).state;}
- admin(args){this.check();const uid=this.user.uid,session=this.session;return this.enqueue(async()=>{const r=await this.adminOperation(args);if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");if(r.state&&r.stateUid===uid&&args.operation!=="inspect")this.adoptState(r.state,uid);if(r.catalog){let w={...this.world,catalog:r.catalog};try{w=(await deadline(this.d.getDocFromServer(this.doc("world","current")),2000)).data()||w;}catch{};// O commit já foi confirmado; mudanças de terceiros não invalidam uma gravação concluída.
+ admin(args){this.check();const uid=this.user.uid,session=this.session;return this.enqueue(async()=>{const r=await this.adminOperation(args);if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");if(r.state&&r.stateUid===uid&&args.operation!=="inspect")this.adoptState(r.state,uid);if(r.system70)this.world={...this.world,system70:r.system70};if(r.catalog){let w={...this.world,catalog:r.catalog};try{w=(await deadline(this.d.getDocFromServer(this.doc("world","current")),2000)).data()||w;}catch{};// O commit já foi confirmado; mudanças de terceiros não invalidam uma gravação concluída.
     if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");this.world=w;setEconomy754(w.leagueCuts?._economy754);applyCatalog(Date.now(),w.catalog||{},true);return {...r,catalog:w.catalog||{}};}return r;});}
  async adminOperation(a){
   const uid=this.user.uid,op=a.operation,now=Date.now(),caller=(await this.get("roles",uid)).data()||{},role=caller.role;
@@ -336,6 +348,15 @@ class FirebaseStore {
   }
   if(!staffRole(role))throw Error("Permissão insuficiente.");
   const worldRef=this.doc("world","current");
+  if(op==="systemMaintenance764"){
+   if(role!=="admin")throw Error("Somente administrador.");
+   return this.tx(async tx=>{const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(r.data()?.role!=="admin")throw Error("Permissão alterada.");const world=w.data()||{},system70=setModuleMaintenance(world,a,now,uid);tx.set(worldRef,{system70},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,system:a.system,at:now,after:system70.pausedSystems764[a.system]});return {ok:true,system70};});
+  }
+  if(op==="certifyMilestone763"){
+   if(role!=="admin")throw Error("Somente administrador.");
+   const rows=await this.rank(true),id=ID(a.id);
+   return this.tx(async tx=>{const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(r.data()?.role!=="admin")throw Error("Permissão alterada.");const world=w.data()||{},entries=milestoneEntries(world),next=certifyMilestone763(entries[id],rows,now),system70={...world.system70,milestones763:{...entries,[id]:next}};tx.set(worldRef,{system70},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,after:next.certified,id});return {ok:true,system70};});
+  }
   if(op==="maintenance"){
    if(role!=="admin")throw Error("Somente administrador.");
    const cfg=maintenanceConfig(a,now,uid);
@@ -350,7 +371,7 @@ class FirebaseStore {
    });
    this.world={...this.world,maintenance:cfg,theme:result.theme};return result;
   }
-  if(["edition756","saveUpdate751","deleteUpdate751","saveEventTemplate751","deleteEventTemplate751","salesGoal744","balance73","editTrack","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editBuiltInEvent","editMissionReward","eventToggle74","endEvent","startEvent","archiveEvent","editLaunchCampaign"].includes(op)){
+  if(["edition756","saveUpdate751","deleteUpdate751","saveEventTemplate751","deleteEventTemplate751","salesGoal744","balance73","editTrack","editMilestone763","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editBuiltInEvent","editMissionReward","eventToggle74","endEvent","startEvent","archiveEvent","editLaunchCampaign"].includes(op)){
    return this.tx(async tx=>{
     const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
     const world=w.data()||{};
@@ -372,6 +393,7 @@ class FirebaseStore {
     }
     if(op==="salesGoal744"){if(r.data()?.role!=="admin")throw Error("Somente administrador.");const cfg=normalizeSalesGoal744(a,cars,now);tx.set(worldRef,{salesGoal744:cfg},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,before:world.salesGoal744||{},after:cfg});return {ok:true,salesGoal744:cfg};}
     if(op==="balance73"){if(r.data()?.role!=="admin")throw Error("Somente administrador.");const catalog={...(world.catalog||{})},before=catalog.__balance73||{};catalog.__balance73=normalizeBalance73(a,now);tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,before,after:catalog.__balance73});return {ok:true,catalog};}
+    if(op==="editMilestone763"){if(r.data()?.role!=="admin")throw Error("Somente administrador.");const system70={...(world.system70||{})},before=milestoneEntries(world),id=Number(a.year)+"-"+Number(a.index);system70.milestones763=editMilestone(before,a,eventRewardLookup,now);if(new TextEncoder().encode(JSON.stringify({...world,system70})).length>760000)throw Error("Limite do documento compartilhado.");tx.set(worldRef,{system70},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,before:before[id]||null,after:system70.milestones763[id]||null});return {ok:true,system70};}
     if(op==="editTrack"){if(r.data()?.role!=="admin")throw Error("Somente administrador.");const catalog={...(world.catalog||{})},before=catalog.__eventTracks||{};catalog.__eventTracks=editTrack(before,a,eventRewardLookup);const track754=catalog.__eventTracks[a.kind+":"+a.index+":"+a.tier];if(track754?.reward)track754.reward.adminOverride754=true;if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do documento.");tx.set(worldRef,{catalog},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,before:before[a.kind+":"+a.index+":"+a.tier]||null,after:catalog.__eventTracks[a.kind+":"+a.index+":"+a.tier]||null});return {ok:true,catalog};}
     if(["marketControl","manualNews"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador.");
@@ -575,6 +597,7 @@ class FirebaseStore {
    const [p,r,w]=await Promise.all([tx.get(this.doc("players",uid)),tx.get(this.doc("roles",uid)),tx.get(this.doc("world","current"))]);notBanned(r.data());
    assertPlayable(w.data()||{},r.data()?.role,this.maintenanceFallback);if(!p.exists())throw Error("Crie sua conta.");const raw=p.data().state,requestId=typeof a.requestId==="string"&&a.requestId.length<=100?a.requestId:null,kind="exchange:"+op,receipt=receiptFor(branch?raw.branchProfiles750?.[branch]||{}:raw,requestId,kind);
    if(receipt)return {...receipt.result,state:plain(raw)};
+   assertSystem(w.data()||{},systemForExchange(op),r.data()?.role);
    if(branch&&op.startsWith("club"))throw Error("A associação ao clube é gerenciada pela matriz.");ensureBranches(raw,E.newGame,now);advanceBranchTrips(raw,now);const s=prepare(activeProfile(raw,branch),w.data()||{},now);
    const finish=result=>{rememberReceipt(s,requestId,kind,result,now);const safe=this.writePlayer(tx,uid,s,now,raw);return {...result,state:safe};};
    if(["clubProfile72","clubMessage72","clubResearch72","clubRole72","clubClaim72"].includes(op)){

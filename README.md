@@ -98,7 +98,7 @@ garagem44k-main/
 
 # Garagem 44K — 6.0 Final de 2026
 
-[Checklist da atualização final e instruções de configuração](ATUALIZACAO-6.0.md)
+[Checklist da atualização final e instruções de configuração](docs/releases/ATUALIZACAO-6.0.md)
 
 # Garagem 44K — Natal · Spark 4.3
 
@@ -108,16 +108,16 @@ Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebas
 
 ## Documentação do projeto
 
-- **[Notas da Spark 4.3 — Aurora legível](ATUALIZACAO-4.3.md)** — contraste, gesto estável e negociação com entrada.
-- **[Notas da Spark 4.2 — Mobile](ATUALIZACAO-4.2.md)** — filtros retráteis, navegação compacta, paginação e carregamento sob demanda.
+- **[Notas da Spark 4.3 — Aurora legível](docs/releases/ATUALIZACAO-4.3.md)** — contraste, gesto estável e negociação com entrada.
+- **[Notas da Spark 4.2 — Mobile](docs/releases/ATUALIZACAO-4.2.md)** — filtros retráteis, navegação compacta, paginação e carregamento sob demanda.
 
-- **[Notas da Spark 4.1 — Natal](ATUALIZACAO-4.1.md)** — compras rápidas, variantes, cegonha, taxas, administração e novo visual.
+- **[Notas da Spark 4.1 — Natal](docs/releases/ATUALIZACAO-4.1.md)** — compras rápidas, variantes, cegonha, taxas, administração e novo visual.
 
 - **[Studio 44K: manual do editor](STUDIO-44K.md)** — [abrir editor](https://superdealeer.github.io/garagem44k/studio.html), tema, catálogo, calendário de mercado, correio e painéis. Publique as regras atualizadas do Firestore para restringir os novos campos ao admin.
 
 - **[Histórico completo de desenvolvimento](HISTORICO-COMPLETO.md)** — diário das versões, sistemas criados e modificados, inventário do catálogo e artes, mapa dos módulos, economia e testes.
 - **[Prompts de veículos, cores e cenários](PROMPTS-VEICULOS.md)** — modelos de prompt completos, fundos originais, recortes transparentes, variantes reais e capas cinematográficas, com apenas dois campos editáveis.
-- [Notas da versão 3.9](ATUALIZACAO-3.9.md) — variantes e trilhas de missões; contém as regras atuais de exibição.
+- [Notas da versão 3.9](docs/releases/ATUALIZACAO-3.9.md) — variantes e trilhas de missões; contém as regras atuais de exibição.
 - [Configuração Firebase](CONFIGURAR-FIREBASE.md) e [homologação histórica](HOMOLOGACAO.md).
 
 
@@ -159,14 +159,14 @@ Edição de estudo para um grupo pequeno de amigos. Usa exclusivamente **Firebas
 
 ## Novidades da Spark 3.4
 
-Carreira por XP, árvore de pesquisas, temporada de março, benefícios resgatáveis por pistões, contatos de megafone e administração ampliada. Consulte [ATUALIZACAO-3.4.md](ATUALIZACAO-3.4.md).
+Carreira por XP, árvore de pesquisas, temporada de março, benefícios resgatáveis por pistões, contatos de megafone e administração ampliada. Consulte [docs/releases/ATUALIZACAO-3.4.md](docs/releases/ATUALIZACAO-3.4.md).
 
 ## Novidades da Spark 3.3
 - Preferência opcional por modelo específico, imagem do mesmo showroom e bônus de 4% a 15% aplicado ao valor negociado somente quando a unidade escolhida corresponde ao favorito.
 - A venda exige uma unidade compatível do estoque, disponível e não reservada. Sem ela, a proposta fica na fila e o jogador pode consultar o mercado ou leilão.
 - Mesa de negociação atualizada: seleção de exemplar, custo, bônus, chance, valor bruto, lucro e recebimento em dinheiro. Mantém IPVA, Super Venda, troca, contraproposta e conversa.
 - Entrega de teste do Clube visível e executável pelo fluxo normal somente por administrador. GM mantém a entrega manual no painel; demais jogadores solicitam pelo WhatsApp.
-- Nenhuma coleção, imagem nova, migração destrutiva ou serviço Firebase adicional. Consulte ATUALIZACAO-3.3.md.
+- Nenhuma coleção, imagem nova, migração destrutiva ou serviço Firebase adicional. Consulte docs/releases/ATUALIZACAO-3.3.md.
 
 ## Testes
 **Spark 4.3: 107/107 testes Node aprovados localmente**. Spark 4.2: 102/102 testes Node aprovados. Spark 4.1: 97/97 testes Node aprovados. Spark 4.0: 92/92 testes Node aprovados (88 anteriores + 4 novos). Spark 3.9: 88/88 testes Node aprovados na verificação do histórico de 25/12/2026. Na homologação histórica da Spark 3.3, 64 testes Node foram aprovados (56 anteriores + 8 sobre as melhorias). Naquela base foram executados também tests/browser-smoke.py (12 telas e o modal de negociação em 1440, 390 e 360 px, tutorial e flip), tests/firestore-emulator.mjs (SDK 12.6.0 e regras no emulador) e tests/browser-firebase.py (cadastro, compra, negociação com bônus, login móvel e reload pela interface). O projeto demo isolado foi usado nos testes de nuvem; nenhum dado de produção foi alterado. Os testes históricos com navegador e emuladores não equivalem a uma nova homologação autenticada da 3.9 no Firebase de produção. Consulte HOMOLOGACAO.md.
@@ -175,26 +175,26 @@ Confira a documentação e o roteiro de testes antes de divulgar.
 
 ## Novidades da Spark 3.5
 
-Catálogo dinâmico, lançamento programado, campanha de 10 peças, imagem otimizada no navegador, negociação contínua de 0 a 100%, variantes ocultas e loja corrigida. Veja [ATUALIZACAO-3.5.md](ATUALIZACAO-3.5.md) para regras e verificação.
+Catálogo dinâmico, lançamento programado, campanha de 10 peças, imagem otimizada no navegador, negociação contínua de 0 a 100%, variantes ocultas e loja corrigida. Veja [docs/releases/ATUALIZACAO-3.5.md](docs/releases/ATUALIZACAO-3.5.md) para regras e verificação.
 
 ## Novidades da Spark 3.6
 
-Editor de imagens principal e compacta, zoom e enquadramento, recorte transparente experimental, comunicados oficiais e artes de eventos distintas. Consulte [ATUALIZACAO-3.6.md](ATUALIZACAO-3.6.md).
+Editor de imagens principal e compacta, zoom e enquadramento, recorte transparente experimental, comunicados oficiais e artes de eventos distintas. Consulte [docs/releases/ATUALIZACAO-3.6.md](docs/releases/ATUALIZACAO-3.6.md).
 
 ## Novidades da Spark 3.7
 
-Estúdio de imagens para veículos e colecionáveis: artes originais exportáveis, recorte automático e pincel de transparência, seis cenários independentes e composição opcional. Categorias criadas pelo administrador, cadastro conjunto de variante e cenário selecionável em eventos/comunicados. Consulte [ATUALIZACAO-3.7.md](ATUALIZACAO-3.7.md).
+Estúdio de imagens para veículos e colecionáveis: artes originais exportáveis, recorte automático e pincel de transparência, seis cenários independentes e composição opcional. Categorias criadas pelo administrador, cadastro conjunto de variante e cenário selecionável em eventos/comunicados. Consulte [docs/releases/ATUALIZACAO-3.7.md](docs/releases/ATUALIZACAO-3.7.md).
 
-**Spark 3.8:** [notas da atualização](ATUALIZACAO-3.8.md).
+**Spark 3.8:** [notas da atualização](docs/releases/ATUALIZACAO-3.8.md).
 
-**Spark 3.9:** [Notas da atualização e guia de variantes](ATUALIZACAO-3.9.md).
+**Spark 3.9:** [Notas da atualização e guia de variantes](docs/releases/ATUALIZACAO-3.9.md).
 
 ## Império 44K (5.0)
-Consulte [ATUALIZACAO-5.0.md](ATUALIZACAO-5.0.md) para regras, calendário, limites e homologação.
+Consulte [docs/releases/ATUALIZACAO-5.0.md](docs/releases/ATUALIZACAO-5.0.md) para regras, calendário, limites e homologação.
 
-**6.1.0:** [Mega Patch — mobilidade, novas negociações e catálogo](ATUALIZACAO-6.1.md).
+**6.1.0:** [Mega Patch — mobilidade, novas negociações e catálogo](docs/releases/ATUALIZACAO-6.1.md).
 
-- [Expansão de carreira 7.2 — localização dos sistemas e regras Firestore](ATUALIZACAO-7.2.md)
+- [Expansão de carreira 7.2 — localização dos sistemas e regras Firestore](docs/releases/ATUALIZACAO-7.2.md)
 
 ## Manual do proprietário (7.5.7)
 
@@ -207,3 +207,9 @@ Consulte [ATUALIZACAO-5.0.md](ATUALIZACAO-5.0.md) para regras, calendário, limi
 - [7.6.0 — cockpit comercial, manutenção e fabricantes](docs/PATCH-7.6.0.md)
 
 - [7.6.2 — rascunho e plano de homologação (não publicado)](docs/PATCH-7.6.2.md)
+
+## Organização 7.6.3
+- [Guia de edição do proprietário](docs/GUIA-DO-PROPRIETARIO.md)
+- [Auditoria do patch e pendências](docs/PATCH-7.6.3.md)
+- [Histórico de releases](docs/releases/)
+- Departamentos: `src/systems/`; catálogo: `src/catalog-data/`; visual: `src/presentation/`; homologação: `tests/`.

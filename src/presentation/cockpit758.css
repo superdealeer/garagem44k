@@ -396,3 +396,23 @@ html[data-edition756="telemetry"] .cockpit758 .deal758>.deal-likelihood758{width
 .detran-card762{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:start}
 .detran-card762 img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:6px}
 .detran-card762 .btn{margin:4px 0;white-space:normal;min-height:44px;width:100%}
+
+/* 7.6.3 — Community goals and department maintenance */
+.milestone-board764 {display:grid;gap:12px;max-width:1120px;margin-inline:auto}
+.milestone-board764 .mission-board-hero {border:1px solid #487ca94d;background:linear-gradient(115deg,#132036,#0d1626);padding:clamp(16px,3vw,30px);border-radius:13px;color:#f0f5ff}
+.milestone-card764 {position:relative;display:grid;gap:8px;background:linear-gradient(130deg,#12243b,#0d1626);border:1px solid #78b4ff35;border-left:3px solid #258fff;padding:clamp(12px,2vw,22px);color:#e8f3ff;border-radius:10px}
+.milestone-card764.event-ready {border-color:#10b98199;border-left-color:#10b981}
+.milestone-card764 h3 {margin:0;font-size:clamp(17px,2vw,23px)}
+.milestone-card764 p {margin:0;line-height:1.45}
+.milestone-card764 .muted {color:#abc0d9}
+.milestone-kicker764 {color:#22d3ee;font-weight:700;letter-spacing:.05em;font-variant-numeric:tabular-nums}
+.system-maintenance-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+@media(max-width:600px){.milestone-board764 .btn{min-height:44px;width:100%}.milestone-board764 .button-row{display:grid;gap:8px}}
+
+.module-skeleton764 {min-height:160px;border-radius:10px;background:linear-gradient(110deg,#101e30,#172c43,#101e30);border:1px solid #78b4ff24}
+
+/* Price arrows must remain legible on the always-dark deck in both editions. */
+.deck-card .price-delta762.positive,.vehicle-flip-card .price-delta762.positive{color:#73edbc!important}
+.deck-card .price-delta762.negative,.vehicle-flip-card .price-delta762.negative{color:#ffa2af!important}
+.filter-fields label:has(input[type=checkbox]){flex-direction:row;align-items:center;grid-column:1/-1;line-height:1.4}
+.filter-fields input[type=checkbox]{width:19px;min-width:19px;height:19px;min-height:19px;accent-color:#287ade}

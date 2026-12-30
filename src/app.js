@@ -1,9 +1,13 @@
+import {pageSystem,systemPaused,systemMessage,SYSTEMS,loadSystem} from "./systems/registry.js";
+import {milestoneEntries} from "./milestones763.js";
+import {combinedScope764} from "./systems/event-filter-ui.js";
+import {MAINTENANCE_MS,globalMaintenanceDue,preciseDeadlineDue} from "./systems/scheduler.js";
 import {round762} from "./exchange762.js";
 import {rail757} from "./presentation/rail.js";
 import {paintChance762} from "./workshop761.js";
 import {operationPanel761,restoredSale761,quotaAlternatives761} from "./operations761-ui.js";
 import {applyCommercial761} from "./negotiation.js";
-import {workshopPage761} from "./workshop761-ui.js";
+
 import {detranOffer762} from "./detran762.js";
 import {offerQuote761,tuningOfferChance761,offerServices762} from "./workshop761.js";
 import {organizeCockpit758,cockpitHub758} from "./presentation/cockpit758.js";
@@ -27,12 +31,25 @@ import {patchDOM} from "./dom73.js";
 import {clubExtras72} from "./club72-ui.js";
 import {dossierPanel72,specializations72,branchPanel72,branchCreateForm751,ordersPanel72,customerPanel72,competitionsPanel72,careerGoals72,tuningCashButton72} from "./career72-ui.js";
 import {contractsPage,contractBanner} from "./contracts71-ui.js";
-import {barnExplorePage,barnLotsPage} from "./barn71-ui.js";
+
 import {barnDue,barnSlot,lotSlot,LOT_WINDOW,LOT_DURATION} from "./barn71.js";
 import {contractCycle} from "./contracts71.js";
 import {expansion70Page,history70UI} from "./expansion70-ui.js";
 import {MAINTENANCE_MESSAGE} from "./maintenance.js";
-import {trackPage} from "./event-tracks-ui.js";
+
+const lazyViews764=new Map();
+function lazyView764(id,loader,method,args){
+ const state=lazyViews764.get(id);if(state?.module)return state.module[method](...args);
+ if(state?.error)return '<section class="panel" role="alert">Departamento temporariamente indisponível. Reabra o módulo para tentar novamente.</section>';
+ if(!state){const pending={};lazyViews764.set(id,pending);loadSystem(id,loader).then(module=>{pending.module=module;lastFingerprint="";scheduleWatchRender();}).catch(err=>{pending.error=err;notify("Não foi possível abrir o departamento.",true);lastFingerprint="";scheduleWatchRender();});}
+ return '<section class="panel" aria-busy="true"><div class="module-skeleton764"></div></section>';
+}
+const workshopPage761=(...args)=>lazyView764("workshop-ui",()=>import("./workshop761-ui.js"),"workshopPage761",args);
+const barnExplorePage=(...args)=>lazyView764("barn-ui",()=>import("./barn71-ui.js"),"barnExplorePage",args);
+const barnLotsPage=(...args)=>lazyView764("barn-ui",()=>import("./barn71-ui.js"),"barnLotsPage",args);
+const trackPage=(...args)=>lazyView764("tracks-ui",()=>import("./event-tracks-ui.js"),"trackPage",args);
+let milestoneUI764=null;
+function loadMilestoneUI764(){return loadSystem("milestones",()=>import("./milestone-ui763.js")).then(m=>milestoneUI764=m);}
 import {financeBonus,missionEligible} from "./official-2026.js";
 import {filtersForRequest} from "./vehicle-traits.js";
 let googleBusy=false,categoryObserver=null,catalogObserver=null;
@@ -313,7 +330,7 @@ function renderPanel(background=false){
  else if(!background&&old?.contains(focus)&&!modalRoot.firstChild)panelRoot.querySelector(".floating-close")?.focus({preventScroll:true});
 }
 const subTabs=(rows,active,action)=>'<div class="tabs hub-tabs">'+rows.map(([id,label])=>btn(label,action,'data-tab="'+id+'"',active===id?"active":"ghost")).join("")+'</div>';
-function eventTabs(){return subTabs([["events","Eventos"],["contracts","Contratos"],["season","Temporada"],["daily","Login Diário"],["expo","Exposições"],["collection","Coleções"]],eventTab,"event-tab")+(["season","daily"].includes(eventTab)?trackPage(s,eventTab,storage.world,storage.role):eventTab==="contracts"?contractsPage(s):eventTab==="expo"?empirePage(s,"exhibitions",others,storage.user)+competitionsPanel72(s)+expansion70Page(s,[],storage.user?.uid,"contest"):eventTab==="collection"?empirePage(s,"collection",others,storage.user):eventTab==="luxury"?V.profile(s,storage.user,"collection",collectionCategory):contractBanner(s)+announcementBanner(storage.world,true,Date.now(),s)+marchBanner(s)+exchangeEvent762(s)+V.events(s,storage.world));}
+function eventTabs(){return subTabs([["events","Eventos"],["contracts","Contratos"],["season","Temporada"],["milestones","Marcos do Jogo"],["daily","Login Diário"],["expo","Exposições"],["collection","Coleções"]],eventTab,"event-tab")+(eventTab==="milestones"?(milestoneUI764?milestoneUI764.milestonePage(s,storage.world,storage.role,others,storage.user?.uid):'<section class="panel"><p>Marcos do Jogo</p></section>'):["season","daily"].includes(eventTab)?trackPage(s,eventTab,storage.world,storage.role):eventTab==="contracts"?contractsPage(s):eventTab==="expo"?empirePage(s,"exhibitions",others,storage.user)+competitionsPanel72(s)+expansion70Page(s,[],storage.user?.uid,"contest"):eventTab==="collection"?empirePage(s,"collection",others,storage.user):eventTab==="luxury"?V.profile(s,storage.user,"collection",collectionCategory):contractBanner(s)+announcementBanner(storage.world,true,Date.now(),s)+marchBanner(s)+exchangeEvent762(s)+V.events(s,storage.world));}
 function salvageHub(){return subTabs([["projects","Restaurações"],["explore","Achados de galpão"]],salvageTab,"salvage71-tab")+(salvageTab==="explore"?barnExplorePage(s):salvageTab==="lots"?barnLotsPage(s):'<section class="contract71-banner"><div><strong>Expedições e leilões de galpões</strong><p>Encontre veículos até 2025 e encaminhe-os à restauração.</p></div>'+btn("Explorar","salvage71-tab",'data-tab="explore"',"primary small")+'</section>'+empirePage(s,"salvage",others,storage.user));}
 function storeHub(){return V.store(s,storeTab)+(storeTab==="staff"?empirePage(s,"empirestaff"):storeTab==="strategy"?specializations72(s)+branchPanel72(s):"");}
 function clubHub(){return subTabs([["all","Loja e benefícios"],["community","Clubes de jogadores"]],clubTab==="community"?"community":"all","club71-tab")+(clubTab==="community"?expansion70Page(s,clubs70,storage.user?.uid,"clubs")+clubExtras72(s,clubs70,storage.user?.uid,shared):V.club(s,clubTab,storage.role));}
@@ -330,11 +347,13 @@ function quickSales752(){
 }
 let exchangeRefreshing762=false,exchangeRetry762=0;
 function refreshExchange762(){
- if(!storage.user||s.branchId750||exchangeRefreshing762||Date.now()<exchangeRetry762||s.market762Round===round762()&&Date.now()-(s.market762ViewedAt||0)<180000)return;
+ if(!storage.user||s.branchId750||storage.role!=="admin"&&systemPaused(storage.world,"exchange")||exchangeRefreshing762||Date.now()<exchangeRetry762||s.market762Round===round762()&&Date.now()-(s.market762ViewedAt||0)<MAINTENANCE_MS)return;
  exchangeRefreshing762=true;
  serverCommand("empire",{op:"marketRefresh762"}).then(()=>{if(["bank","events"].includes(page)||["bank","events"].includes(floating))render(true);}).catch(()=>{exchangeRetry762=Date.now()+30000;}).finally(()=>{exchangeRefreshing762=false;});
 }
 function go(p,requestedTab="") {
+ for(const [id,entry] of lazyViews764)if(entry.error)lazyViews764.delete(id);
+ const department=pageSystem(p,requestedTab);if(storage.user&&storage.role!=="admin"&&systemPaused(storage.world,department)){notify(SYSTEMS[department]+": "+systemMessage(storage.world,department),true);return;}
  cockpitDeal760=null;
  if(lastEdition756&&p==="sales"){salesPane758="deal";showBulk752=false;}
  if(storage.user&&s?.tutorialComplete){salesImmersive752=p==="sales"&&!lastEdition756;if(p==="sales")showBulk752=!lastEdition756;}
@@ -372,7 +391,7 @@ function go(p,requestedTab="") {
  }
  const key=p==="chat"?"connect":p;
  if(storage.user&&key!=="connect"&&!featureUnlocked(s,key)){showModal("Recurso bloqueado",lockedFeature(s,key));return;}
- if(p==="events")sessionStorage.setItem("44k-event-seen",eventWindow().id);
+ if(p==="events"){sessionStorage.setItem("44k-event-seen",eventWindow().id);if(eventTab==="milestones"&&storage.user)Promise.all([loadMilestoneUI764(),storage.rank()]).then(([,rows])=>{others=rows;if(eventTab==="milestones"&&(page==="events"||floating==="events")){if(floating)renderPanel();else render();}}).catch(e=>console.warn("Marcos:",e.message));}
  if(p==="stock"||p==="market")marketPage=1;
  if(p==="auctions")auctionPage=sharedAuctionPage=1;
  resetDisclosures=true;moreBalances=false;
@@ -878,6 +897,10 @@ function action(name,d={}){
  if(name==="market-more"){marketPage=Number(d.page);render();return;}
  if(name==="deal-step"){const desk=activeDeal(d.id),input=desk?.querySelector("[data-deal-input]"),c=s.chat.find(x=>x.id===d.id);if(input&&c){input.value=Math.max(1,Math.min(Number(input.max),parseMoney(input.value)+Number(d.value)*Math.max(100,Math.round(c.target*.01))));syncDeal(desk);}return;}
 
+ if(name==="milestone-certify"){if(storage.role!=="admin")return;if(!confirm("Confirmar recompensa do marco para todos os jogadores existentes?"))return;runAdmin({operation:"certifyMilestone763",id:d.id}).catch(e=>notify(e.message,true));return;}
+ if(name==="milestone-edit"){if(storage.role!=="admin")return;loadMilestoneUI764().then(m=>showModal("Configurar Marco do Jogo",m.milestoneEditor(milestoneEntries(storage.world)[d.id]))).catch(e=>notify(e.message,true));return;}
+ if(name==="milestone-refresh"){if(!storage.user)return;storage.rank(true).then(rows=>{others=rows;if(eventTab==="milestones"){if(floating)renderPanel();else render();}}).catch(e=>notify(e.message,true));return;}
+ if(name==="milestone-claim"){serverCommand("milestoneClaim763",{id:d.id}).then(()=>{render();notify("Recompensa resgatada.");}).catch(e=>notify(e.message,true));return;}
  if(name==="event-track-claim"){serverCommand("eventTrack",{id:d.id}).then(()=>{render();notify("Recompensa resgatada.");}).catch(e=>notify(e.message,true));return;}
  if(name==="contract71-action"){if(d.op==="brandExclusive760"&&!confirm("Tornar-se exclusivo de "+d.id+"? Todos os contratos e descontos das outras marcas serão cancelados. A meta será 51% das operações."))return;if(d.op==="brandExit760"&&!confirm("Encerrar a exclusividade e perder o desconto de 18%?"))return;serverCommand("brandContract",{op:d.op,id:d.id}).then(()=>{render();notify(d.op==="brandClaim"?"Desconto ativado nos Fornecedores.":d.op==="brandExclusive760"?"Exclusividade ativada.":d.op==="brandExit760"?"Exclusividade encerrada.":"Contrato aceito.");}).catch(e=>notify(e.message,true));return;}
  if(name==="salvage71-tab"){salvageTab=d.tab;floating?renderPanel():render();return;}
@@ -885,7 +908,7 @@ function action(name,d={}){
  if(name==="achievement73"){serverCommand("achievement73",{id:d.id}).then(()=>{render();notify("Troféu e recompensa conquistados!");}).catch(e=>notify(e.message,true));return;}
  if(name==="barn71-action"){serverCommand("barn71",{op:d.op,id:d.id}).then(()=>{render(true);if(d.op==="recover"){salvageTab="projects";renderPanel();notify("Projeto encaminhado para restauração.");}}).catch(e=>notify(e.message,true));return;}
  if(name==="club71-tab"){clubTab=d.tab;floating?renderPanel():render();if(d.tab==="community")loadClubs70();return;}
- if(name==="event-tab"){eventTab=d.tab;if(training755()||!floating)render();else renderPanel();return;}
+ if(name==="event-tab"){eventTab=d.tab;if(training755()||!floating)render();else renderPanel();if(eventTab==="milestones"&&storage.user)Promise.all([loadMilestoneUI764(),storage.rank(true)]).then(([,rows])=>{others=rows;if(eventTab==="milestones"){if(floating)renderPanel();else render();}}).catch(e=>notify(e.message,true));return;}
  if(name==="sales-channel"){go(d.tab);return;}
  if(name==="garage-tab"){if(d.tab==="paint"){workshopTab761="paint";go("workshop");return;}garageTab=d.tab;resetDisclosures=true;render();if(garageTab==="vehicles")acknowledgeDeliveries();return;}
  if(name==="mission-notice"){document.querySelector(".mission-notice")?.remove();go("rewards");return;}
@@ -1816,7 +1839,7 @@ document.addEventListener("submit", async (e) => {
     }
     return;
   }
-  if(form.matches(".admin-form")){const submit=e.submitter||form.querySelector("button[type=submit],button");if(submit?.disabled)return;if(submit)submit.disabled=true;try{let a=Object.fromEntries(data);a.operation=form.dataset.adminOperation;if(a.operation==="adminCompleteDeliveries753"){a.mode=e.submitter?.value||"selected";a.units=data.getAll("units");if(a.mode==="selected"&&!a.units.length){notify("Selecione pelo menos um veículo.",true);return;}if(a.mode!=="selected"&&!confirm(a.mode==="network"?"Concluir as entregas de toda a rede desta conta?":"Concluir todas as entregas desta garagem?"))return;}if(["createVehicle","vehicleMedia"].includes(a.operation)){for(const [kind,key] of [["main","image"],["compact","compactImage"]]){const file=form.querySelector('[data-image-file="'+kind+'"]')?.files?.[0];if(file)a[key]=form._images?.[kind]?.file===file?form._images[kind].data:await optimizeVehicleImage(file,{compact:kind==="compact"});}if(a.operation==="createVehicle"&&a.addVariant){
+  if(form.matches(".admin-form")){const submit=e.submitter||form.querySelector("button[type=submit],button");if(submit?.disabled)return;if(submit)submit.disabled=true;try{let a=Object.fromEntries(data);a.operation=form.dataset.adminOperation;if(a.operation==="editMilestone763")a.scope=combinedScope764(a);if(a.operation==="adminCompleteDeliveries753"){a.mode=e.submitter?.value||"selected";a.units=data.getAll("units");if(a.mode==="selected"&&!a.units.length){notify("Selecione pelo menos um veículo.",true);return;}if(a.mode!=="selected"&&!confirm(a.mode==="network"?"Concluir as entregas de toda a rede desta conta?":"Concluir todas as entregas desta garagem?"))return;}if(["createVehicle","vehicleMedia"].includes(a.operation)){for(const [kind,key] of [["main","image"],["compact","compactImage"]]){const file=form.querySelector('[data-image-file="'+kind+'"]')?.files?.[0];if(file)a[key]=form._images?.[kind]?.file===file?form._images[kind].data:await optimizeVehicleImage(file,{compact:kind==="compact"});}if(a.operation==="createVehicle"&&a.addVariant){
  for(const [name,key,compact] of [["variantFile","variant_image",false],["variantCompactFile","variant_compactImage",true]]){const file=form.elements[name]?.files?.[0];if(file)a[key]=await optimizeVehicleImage(file,{compact});}
  delete a.variantFile;delete a.variantCompactFile;
  }if(a.operation==="vehicleMedia"){a.layered=form.elements.layered.checked;if(a.clearCompact)a.layered=false;}delete a.uid;}if(a.operation==="maintenance"&&a.enabled==="false"&&!window.confirm("Liberar o Garagem 44K para todos os jogadores?"))return;if(["removeCar","adminSalvageRemove","revokeVip"].includes(a.operation)&&!window.confirm("Confirmar alteração destrutiva na conta?"))return;if(a.operation==="deleteSegment"&&!window.confirm("Excluir a categoria e reclassificar seus veículos?"))return;if(form.matches(".event-editor742")||["event","editEvent"].includes(a.operation))a=B.serializeEvent742(form,a);if(e.submitter?.dataset.saveTemplate751==="true"){a.operation="saveEventTemplate751";a.templateId751=form.dataset.templateId751||"";}if(a.operation==="setRole")a.role=a.role||null;await runAdmin(a);closeModal();}catch(err){notify(err.message,true);}finally{if(submit)submit.disabled=false;}return;}
@@ -1874,7 +1897,7 @@ setInterval(()=>{
  if(storage.user&&stage==="game"&&s){refreshQuotaPanel744(app,s,now);refreshNotices756();}
  if(watchDirty&&allowWatchRender())scheduleWatchRender();
  if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!backgroundOperation&&!swipeActive&&!pointerHeld&&!interacting()&&now>=nextSyncAttempt){
-  const due=Object.values(s?.quotaRefill743||{}).some(t=>t>lastSync&&t<=now)||Object.values(storage.world.eventRewardOverrides||{}).some(a=>a.scheduleMode744==="scheduled"&&[a.scheduledStart744,a.scheduledEnd744].some(t=>t>lastSync&&t<=now))||s?.career72?.contests?.some(x=>x.end<=now)||Object.values(s?.career72?.research||{}).some(x=>x.active&&x.active<=now)||barnDue(s,now)||reservationsDirty||s?.empire?.salvage?.some(v=>v.phase===5&&v.phaseAt<=now&&v.phaseAt>lastSync)||now-(storage.lastPassiveSync||lastSync)>60000||s?.empire?.exhibitions?.some(x=>!x.done&&x.start+1800000<=now)||s?.branchTripsView750?.some(t=>t.arrival<=now)||transportDue(s||{},now)||s?.workshopOrders761?.some(j=>!j.completedAt&&j.end<=now)||s?.inventory?.some(u=>u.service&&u.service.end<=now&&u.service.end>lastSync)||(storage.world.announcements||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||(storage.world.events||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||cars.some(c=>(c.dynamic||c.season73)&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=now))||s?.researchActive&&s.researchActive.end<=now||s?.marchGrants?.length<8&&now>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&now-lastSync>60000;
+  const due=Object.values(s?.quotaRefill743||{}).some(t=>t>lastSync&&t<=now)||Object.values(storage.world.eventRewardOverrides||{}).some(a=>a.scheduleMode744==="scheduled"&&[a.scheduledStart744,a.scheduledEnd744].some(t=>t>lastSync&&t<=now))||s?.career72?.contests?.some(x=>x.end<=now)||Object.values(s?.career72?.research||{}).some(x=>x.active&&x.active<=now)||barnDue(s,now)||reservationsDirty||s?.empire?.salvage?.some(v=>v.phase===5&&v.phaseAt<=now&&v.phaseAt>lastSync)||globalMaintenanceDue(storage.lastPassiveSync||lastSync,now)||preciseDeadlineDue(s,lastSync,now)||s?.empire?.exhibitions?.some(x=>!x.done&&x.start+1800000<=now)||s?.branchTripsView750?.some(t=>t.arrival<=now)||transportDue(s||{},now)||s?.workshopOrders761?.some(j=>!j.completedAt&&j.end<=now)||s?.inventory?.some(u=>u.service&&u.service.end<=now&&u.service.end>lastSync)||(storage.world.announcements||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||(storage.world.events||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||cars.some(c=>(c.dynamic||c.season73)&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=now))||s?.researchActive&&s.researchActive.end<=now||s?.marchGrants?.length<8&&now>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&now-lastSync>60000;
   if(due)requestSync();
  }
 

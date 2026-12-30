@@ -104,7 +104,7 @@ export function transferVehicle(seller,buyer,unitId,price){
  ensureQuota(seller,"sale");ensureQuota(buyer,"purchase");price=amount(price);if(price===0)throw Error("Preço precisa ser positivo.");
  const i=seller.inventory.findIndex(u=>u.id===unitId);if(i<0)throw Error("Veículo indisponível.");const u=seller.inventory[i];if(!availableUnit(u))throw Error("Veículo reservado.");
  if(buyer.cash<price||buyer.inventory.length+E.reservedSlots(buyer)>=buyer.capacity)throw Error("Comprador sem saldo ou vagas.");
- seller.inventory.splice(i,1);buyer.inventory.push({...u,cost:price,purchaseCost74:price,acquired:Date.now()});
+ seller.inventory.splice(i,1);buyer.inventory.push({...u,cost:price,purchaseCost74:price,detranSpent765:0,origin765:"marketplace",acquired:Date.now()});
  buyer.cash-=price;seller.cash+=price;seller.sales++;seller.dailySales++;seller.weekSales++;buyer.purchases++;buyer.xp+=20;seller.xp+=75;
- seller.revenue+=price;seller.profit+=price-u.cost;noteSale(seller,price,u.cost,0,"marketplace",getItem(u.modelId));noteBuy(buyer,"marketplace",getItem(u.modelId));E.fillProposals(seller);E.fillProposals(buyer);return u;
+ seller.revenue+=price;seller.profit+=price-u.cost;noteSale(seller,price,u.cost,0,"marketplace",getItem(u.modelId),{unit:u,price,counterparty:buyer.ownerUid});noteBuy(buyer,"marketplace",getItem(u.modelId),"marketplace",{unit:u,price,origin:"marketplace",counterparty:seller.ownerUid});E.fillProposals(seller);E.fillProposals(buyer);return u;
 }

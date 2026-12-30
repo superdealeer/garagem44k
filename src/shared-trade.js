@@ -38,20 +38,20 @@ export function lotAllocations(vehicles,price){const weights=vehicles.map(v=>Mat
 function addVehicle(s,u,price,delivery=null,transfer=false){
   if(!u||!getItem(u.modelId))throw Error("Veículo de custódia inválido.");
   if(s.inventory.some(x=>x.id===u.id)||inTransit(s).some(x=>x.unit.id===u.id))throw Error("Esta unidade já está no estoque.");
-  const unit={...clone(u),cost:price,purchaseCost74:price,acquired:Date.now()};if(transfer){delete unit.detran762;transfer72(unit,"Proprietário anterior",s.name);noteUnit70(unit,"Transferência entre jogadores");}
+  const unit={...clone(u),cost:price,purchaseCost74:price,acquired:Date.now()};if(transfer){delete unit.detranSpent765;unit.origin765=delivery?.source?.includes("Leilão")?"auction":"marketplace";delete unit.detran762;transfer72(unit,"Proprietário anterior",s.name);noteUnit70(unit,"Transferência entre jogadores");}
   if(delivery)enqueueDelivery(s,unit,getItem(u.modelId),{...delivery,grant:true});else s.inventory.push(unit);
   s.capacity=Math.max(s.capacity,garageCount(s));
 }
-function sale(s,u,price,channel="marketplace"){
+function sale(s,u,price,channel="marketplace",meta={}){
   s.cash+=price;s.sales++;s.dailySales++;s.weekSales++;s.revenue+=price;s.profit+=price-(u.cost||0);s.score+=75;s.xp+=Math.round(75*xpMultiplier(s));
   if(getItem(u.modelId)?.category==="Populares")s.popularSales++;
-  noteSale(s,price,u.cost||0,0,channel,getItem(u.modelId));
+  noteSale(s,price,u.cost||0,0,channel,getItem(u.modelId),{unit:u,price,...meta});
 }
-function purchase(s,vehicle,price,delivery=null){addVehicle(s,vehicle,price,delivery|| (requiresDelivery(getItem(vehicle.modelId))?{source:"Marketplace",price}:null),true);s.purchases++;noteBuy(s,delivery?.source?.includes("Leilão")?"auction":"marketplace",getItem(vehicle.modelId));s.score+=20;s.xp+=Math.round(20*xpMultiplier(s));}
+function purchase(s,vehicle,price,delivery=null,meta={}){addVehicle(s,vehicle,price,delivery|| (requiresDelivery(getItem(vehicle.modelId))?{source:"Marketplace",price}:null),true);s.purchases++;const channel=delivery?.source?.includes("Leilão")?"auction":"marketplace";noteBuy(s,channel,getItem(vehicle.modelId),channel,{unit:vehicle,price:delivery?.price??price,origin:channel,...meta});s.score+=20;s.xp+=Math.round(20*xpMultiplier(s));}
 export function acceptWant(s,vehicle,price){
   const c=getItem(vehicle.modelId),fee=requiresDelivery(c)?deliveryQuote(c,price).fee:0;ensureQuota(s,"purchase","marketplace");if(s.cash<price+fee)throw Error("Saldo insuficiente.");
   if(garageCount(s)+E.reservedSlots(s)>=s.capacity)throw Error("Estoque lotado.");
-  s.cash-=price+fee;purchase(s,vehicle,price+fee,fee?{source:"Marketplace",price,fee}:null);E.fillProposals(s);
+  s.cash-=price+fee;purchase(s,vehicle,price+fee,fee?{source:"Marketplace",price,fee}:null,{price});E.fillProposals(s);
 }
 export function finalListing(l,now=Date.now()){
   if(!l||l.status!=="open"||l.end>now)return l;
@@ -64,17 +64,17 @@ export function settleReservation(s,r,l,now=Date.now()){
   refreshLimits(s,now);l=finalListing(l,now);
   let done=false;
   if(r.kind==="listing"){
-    if(l.status==="sold"){const price=r.lot73?lotAllocations(l.vehicles,l.price).find(x=>x.vehicle.id===r.vehicle.id)?.price||0:l.price;if(l.kind==="auction"&&!r.detran762)noteService762(s,"auction",auctionFee(price));if(!r.detran762)sale(s,r.vehicle,l.kind==="auction"?price-auctionFee(price):price,l.kind==="auction"?"auction":"marketplace");done=true;}
+    if(l.status==="sold"){const price=r.lot73?lotAllocations(l.vehicles,l.price).find(x=>x.vehicle.id===r.vehicle.id)?.price||0:l.price;if(l.kind==="auction"&&!r.detran762)noteService762(s,"auction",auctionFee(price));if(!r.detran762)sale(s,r.vehicle,l.kind==="auction"?price-auctionFee(price):price,l.kind==="auction"?"auction":"marketplace",{price,counterparty:l.kind==="auction"?l.leader:undefined});done=true;}
     else if(l.status==="closed"){addVehicle(s,r.vehicle,r.vehicle.cost);done=true;}
   }else if(r.kind==="offerVehicle"){
-    if(l.status==="sold"&&l.acceptedOffer===r.id){sale(s,r.vehicle,r.price);done=true;}
+    if(l.status==="sold"&&l.acceptedOffer===r.id){sale(s,r.vehicle,r.price,"marketplace",{counterparty:l.uid});done=true;}
     else if(l.status!=="open"){addVehicle(s,r.vehicle,r.vehicle.cost);done=true;}
   }else if(r.kind==="offerCash"){
-    if(l.status==="sold"&&l.acceptedOffer===r.id){noteService762(s,"log",r.freight||0);purchase(s,l.vehicle,r.total||r.price,r.freight?{source:"Marketplace",price:r.price,fee:r.freight}:null);done=true;}
+    if(l.status==="sold"&&l.acceptedOffer===r.id){noteService762(s,"log",r.freight||0);purchase(s,l.vehicle,r.total||r.price,r.freight?{source:"Marketplace",price:r.price,fee:r.freight}:null,{price:r.price,counterparty:l.uid});done=true;}
     else if(l.status!=="open"){s.cash+=(r.total||r.price);done=true;}
   }else if(r.kind==="bid"){
     if(l.bidId!==r.id||l.status==="closed"){s.cash+=(r.total||r.price);done=true;}
-    else if(l.status==="sold"){noteService762(s,"auction",auctionFee(r.price));noteService762(s,"log",r.freight||0);noteService762(s,"detran",r.detranDebt762||0);if(r.lot73){for(const x of r.allocations)purchase(s,x.vehicle,x.total,{source:"Leilão · lote",price:x.price,fee:x.fee,now:l.end});}else purchase(s,l.vehicle,r.total||r.price,{source:l.house73?"Leilão oficial":"Leilão de jogadores",price:r.price,fee:r.freight||0,now:l.end});advanceTransport(s,now);done=true;}
+    else if(l.status==="sold"){noteService762(s,"auction",auctionFee(r.price));noteService762(s,"log",r.freight||0);noteService762(s,"detran",r.detranDebt762||0);if(r.lot73){for(const x of r.allocations)purchase(s,x.vehicle,x.total,{source:"Leilão · lote",price:x.price,fee:x.fee,now:l.end},{counterparty:l.uid});}else purchase(s,l.vehicle,r.total||r.price,{source:l.house73?"Leilão oficial":"Leilão de jogadores",price:r.price,fee:r.freight||0,now:l.end},{counterparty:l.uid});advanceTransport(s,now);done=true;}
   }
   if(done){if(l.kind==="auction"&&(r.kind==="bid"||r.kind==="listing")){s.auctionHistory73??=[];if(!s.auctionHistory73.some(h=>h.id===r.listingId&&h.kind===r.kind&&h.price===r.price))s.auctionHistory73.unshift({id:r.listingId,kind:r.kind,modelId:r.modelId,price:r.price,count:r.count||l.vehicles?.length||1,at:now,status:r.kind==="bid"?(l.status==="sold"&&l.bidId===r.id?"Arrematado":l.status==="open"?"Superado":"Encerrado"):(l.status==="sold"?"Vendido":"Devolvido")});s.auctionHistory73=s.auctionHistory73.slice(0,100);}s.sharedReservations=s.sharedReservations.filter(x=>x!==r);E.fillProposals(s);}
   return done;

@@ -108,7 +108,7 @@ test('cancelamento devolve veículo e oferta não vencedora sem duplicar',async(
 test('relógio compartilhado sorteia uma vez e permite recuperar o crédito no login',async()=>{
  const f=fake(),a=f.client('a');await a.command('init');const cash=a.state.cash;
  const w=f.data.get('world/current');f.data.set('world/current',{...w,lastDraw:lotteryWindow()-1,lotteryPot:100000});a.lastClock=0;a.lastPrizeCheck=0;
- await a.command('sync');const row=[...f.data.entries()].find(([k])=>k.startsWith('lotteryDraws/'));if(lotteryWindow()%2===0){assert.equal(f.data.get('world/current').lotteryPot,0);assert(!row);assert.equal(a.state.cash,cash);}else{const prize=row[1];assert(prize.claimed);assert(prize.prize>0);assert.equal(a.state.cash,cash+prize.prize);}
+ await a.command('sync');const row=[...f.data.entries()].find(([k])=>k.startsWith('lotteryDraws/'));if(lotteryWindow()%3===0){assert.equal(f.data.get('world/current').lotteryPot,0);assert(!row);assert.equal(a.state.cash,cash);}else{const prize=row[1];assert(prize.claimed);assert(prize.prize>0);assert.equal(a.state.cash,cash+prize.prize);}
  a.lastClock=0;a.lastPrizeCheck=0;await a.command('sync');assert.equal(a.state.cash,cash+(row?.[1]?.prize||0));
 });
 test('VIP que estava ativo no lançamento e voltou após expirar recebe sem duplicar',()=>{
@@ -576,4 +576,10 @@ test("7.6.2: duas contas disputam a última ação; nem compra nem dividendo se 
  const settled=await Promise.allSettled([a.command("empire",{op:"marketBuy762",id:"log",quantity:1,requestId:"last-a"}),b.command("empire",{op:"marketBuy762",id:"log",quantity:1,requestId:"last-b"})]);
  assert.equal(settled.filter(r=>r.status==="fulfilled").length,1);
  const c=f.data.get("companies762/"+companyKey762("log"));assert.equal(c.available,0);assert.equal(Object.values(c.owners).reduce((n,p)=>n+p.qty,0),100);
+});
+test("manutenção individual exige admin, bloqueia compras mas não sincronização ou saldo",async()=>{
+ const f=fake(),a=f.client("a"),b=f.client("b");await a.command("init");await b.command("init");f.data.set("roles/a",{role:"admin",banned:false});
+ await assert.rejects(b.admin({operation:"systemMaintenance764",system:"suppliers",paused:"true"}),/restrito/);
+ const before=b.state.cash;await a.admin({operation:"systemMaintenance764",system:"suppliers",paused:"true"});await assert.rejects(b.command("buy",{id:"v1"}),/manutenção/);await b.command("sync");assert.equal(b.state.cash,before);
+ await a.admin({operation:"systemMaintenance764",system:"suppliers",paused:"false"});await b.command("buy",{id:"v1"});assert(b.state.cash<before);
 });

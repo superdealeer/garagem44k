@@ -183,8 +183,25 @@ try{
  await assert.rejects(b.command('empire',{op:'marketClose762',id:'bank',round:previousRound}),/resgatado/);
  assert.equal((await db.getDoc(db.doc(b.db,'companies762',previousKey))).data().owners[b.user.uid].settled,true);
  assert.equal((await db.getDoc(db.doc(b.db,'companies762',companyKey762('bank')))).data().available,100);
+ // 7.6.3: protected department and certified server-wide prize, two devices.
+ await a.admin({operation:'systemMaintenance764',system:'workshop',paused:true,message:'Teste isolado'});
+ await assert.rejects(b.command('workshop761',{op:'stage',id:'fixture',stage:1}),/manutenção|Teste isolado/);
+ await assertFails(db.updateDoc(db.doc(b.db,'world','current'),{'system70.pausedSystems764.workshop.paused':false}));
+ await a.admin({operation:'systemMaintenance764',system:'workshop',paused:false});
+ const today=new Date(Date.now()-10800000),year=today.getUTCFullYear(),index=today.getUTCMonth()*2+(today.getUTCDate()<16?1:2),mid=year+'-'+index;
+ await a.admin({operation:'editMilestone763',year,index,title:'Marco homologado',metric:'lifetimeSales',mode:'unique',goal:1,perPlayer:1,minContribution:1,audience:'all',pistons:777});
+ await assert.rejects(b.admin({operation:'certifyMilestone763',id:mid}),/restrito/);
+ await a.admin({operation:'certifyMilestone763',id:mid});
+ const beforeMilestone=(await db.getDoc(db.doc(b.db,'players',b.user.uid))).data().state.pistons;
+ const awards=await Promise.allSettled([b.command('sync'),c.command('sync')]);
+ assert(awards.some(x=>x.status==='fulfilled'));
+ await c.command('sync');
+ assert.equal(c.state.milestoneClaims763.filter(x=>x===mid).length,1);
+ assert.equal(c.state.pistons,beforeMilestone+777);
+ await b.command('sync');assert.equal(b.state.pistons,c.state.pistons);
+ console.log('Marcos: entrega automática única em duas sessões; manutenção individual protegida.');
  // Maintenance: authenticated players, direct SDK writes and anonymous status.
- const closed=await a.admin({operation:'maintenance',enabled:true,message:'Homologação',appearance:'traditional'});assert.equal(closed.theme.edition757,'traditional');assert.equal(closed.maintenance.release,'7.6.2');
+ const closed=await a.admin({operation:'maintenance',enabled:true,message:'Homologação',appearance:'traditional'});assert.equal(closed.theme.edition757,'traditional');assert.equal(closed.maintenance.release,JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);
  assert.equal(closed.publicStatus,true);
  const held=await b.enter();assert.equal(held.maintenance,true);
  await assert.rejects(b.command('sync'),/manutenção/i);

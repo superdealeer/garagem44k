@@ -219,7 +219,7 @@ try:
         a.locator('.sidebar .nav-item[data-page=admin]').wait_for(timeout=60000)
         a.wait_for_function("async()=>{const {storage}=await import('./src/storage.js');return storage.role==='admin'}",timeout=60000)
         # The original maintenance command publishes both access and appearance atomically.
-        publication=a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');return storage.admin({operation:'maintenance',enabled:false,appearance:'cockpit',message:'7.6.2'});}""")
+        publication=a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');return storage.admin({operation:'maintenance',enabled:false,appearance:'cockpit',message:'7.6.3'});}""")
         assert publication['publicStatus'] and publication['theme']['edition757']=='public'
         for cockpit in [a,b]:
             cockpit.reload(wait_until='domcontentloaded')
