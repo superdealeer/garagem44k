@@ -64,7 +64,7 @@ function addProjects(s,items,api,now,source){
  const projects=validateProjects(s,items,{...api,now});
  // Quota por exemplar; todos os itens são debitados numa transação Firestore.
  const channel=source.startsWith("Leilão")?"auction":"salvage";
- for(const o of items){ensureQuota(s,"purchase",channel);noteBuy(s,channel,getItem(o.modelId));s.purchases++;rank64Add(s,"salvageSpent",o.cost);projects.push({...newSalvage(o,api.uid?.()||o.id+"-"+now,now),barnSource:source});}
+ for(const o of items){ensureQuota(s,"purchase",channel);noteBuy(s,channel,getItem(o.modelId),channel,{price:o.cost,origin:"salvage"});s.purchases++;rank64Add(s,"salvageSpent",o.cost);projects.push({...newSalvage(o,api.uid?.()||o.id+"-"+now,now),barnSource:source});}
 }
 function distribute(items,total){
  const base=items.reduce((n,x)=>n+x.base,0);let used=0;

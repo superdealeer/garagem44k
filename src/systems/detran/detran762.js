@@ -24,7 +24,7 @@ export function advanceDetran762(s,now=Date.now()){
  for(const u of s.inventory||[]){
   registerDetran762(s,u,now,first);
   const d=u.detran762;if(!d)continue;
-  if(d.finish&&now>=d.finish){d.step=Math.min(d.steps,d.step+1);d.finish=0;countOperation763(s,"detranProcess764");}
+  if(d.finish&&now>=d.finish){d.step=Math.min(d.steps,d.step+1);d.finish=0;countOperation763(s,"detranProcess764",1,{unit:u,procedure:["inspection","documentation","transfer","plate"][d.step-1]});}
   const slot=Math.floor(now/CYCLE),count=Math.max(0,Math.min(720,slot-d.lastSlot));if(count){
    d.tax+=count*detranTax762(u);d.taxCount+=count;const imp=importTax762(u);if(imp){d.import+=imp*count;d.importCount+=count;}
    if(!d.noticeAt&&(d.taxCount>=3||d.importCount>=3))d.noticeAt=(d.lastSlot+Math.max(1,Math.min(count,3-(Math.max(d.taxCount,d.importCount)-count))))*CYCLE;
@@ -46,7 +46,7 @@ export function detranCommand762(s,args,now=Date.now()){
  else if(args.op==="detranRedeem762"){if(!d.poundAt)throw Error("Exemplar não está apreendido.");cost=poundCost762(s,u,now);}
  else throw Error("Operação inválida.");
  if(s.cash<cost)throw Error("Saldo insuficiente.");s.cash-=cost;noteService762(s,"detran",cost);
- if(args.op==="detranRedeem762")countOperation763(s,"detranRescue763");
+ if(args.op==="detranRedeem762")countOperation763(s,"detranRescue763",1,{unit:u});
  if(args.op==="detranStep762")d.finish=now+docMinutes762(u)*60000;
  else {d.tax=0;d.import=0;d.taxCount=0;d.importCount=0;d.noticeAt=0;d.poundAt=0;}
  return cost;

@@ -23,3 +23,6 @@ Este protótipo reaproveita resumos públicos do Firestore. No Spark e com as re
 
 ## Revisão 7.6.3
 A implementação foi movida para src/systems/events/. O estado administrativo de marcos e certificações foi movido para world/current.system70 (protegido exclusivamente para administradores pelas regras existentes). Há condições de carreira e premiação para todo o servidor com confirmação administrativa, além dos filtros combinados e contadores descritos em PATCH-7.6.3.md.
+
+### Continuação
+A administração pode definir um prazo em dias dentro da quinzena e uma descrição. Após certificar uma meta para todo o servidor, o jogo concede o prêmio automaticamente na próxima transação normal autenticada de cada conta já existente à data de certificação, incluindo jogadores que estiverem offline. Um recibo na matriz impede duplicação; a caixa postal informa a entrega. Não se escreve em massa nos saves. Metas com contribuição individual continuam a usar resgate individual. O filtro por empresa/serviço/procedimento e os novos contadores exatos começam a ser observados na primeira sincronização da condição.

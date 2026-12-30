@@ -38,16 +38,16 @@ export function lotAllocations(vehicles,price){const weights=vehicles.map(v=>Mat
 function addVehicle(s,u,price,delivery=null,transfer=false){
   if(!u||!getItem(u.modelId))throw Error("Veículo de custódia inválido.");
   if(s.inventory.some(x=>x.id===u.id)||inTransit(s).some(x=>x.unit.id===u.id))throw Error("Esta unidade já está no estoque.");
-  const unit={...clone(u),cost:price,purchaseCost74:price,acquired:Date.now()};if(transfer){delete unit.detran762;transfer72(unit,"Proprietário anterior",s.name);noteUnit70(unit,"Transferência entre jogadores");}
+  const unit={...clone(u),cost:price,purchaseCost74:price,acquired:Date.now()};if(transfer){unit.origin765=delivery?.source?.includes("Leilão")?"auction":"marketplace";delete unit.detran762;transfer72(unit,"Proprietário anterior",s.name);noteUnit70(unit,"Transferência entre jogadores");}
   if(delivery)enqueueDelivery(s,unit,getItem(u.modelId),{...delivery,grant:true});else s.inventory.push(unit);
   s.capacity=Math.max(s.capacity,garageCount(s));
 }
 function sale(s,u,price,channel="marketplace"){
   s.cash+=price;s.sales++;s.dailySales++;s.weekSales++;s.revenue+=price;s.profit+=price-(u.cost||0);s.score+=75;s.xp+=Math.round(75*xpMultiplier(s));
   if(getItem(u.modelId)?.category==="Populares")s.popularSales++;
-  noteSale(s,price,u.cost||0,0,channel,getItem(u.modelId));
+  noteSale(s,price,u.cost||0,0,channel,getItem(u.modelId),{unit:u,price});
 }
-function purchase(s,vehicle,price,delivery=null){addVehicle(s,vehicle,price,delivery|| (requiresDelivery(getItem(vehicle.modelId))?{source:"Marketplace",price}:null),true);s.purchases++;noteBuy(s,delivery?.source?.includes("Leilão")?"auction":"marketplace",getItem(vehicle.modelId));s.score+=20;s.xp+=Math.round(20*xpMultiplier(s));}
+function purchase(s,vehicle,price,delivery=null){addVehicle(s,vehicle,price,delivery|| (requiresDelivery(getItem(vehicle.modelId))?{source:"Marketplace",price}:null),true);s.purchases++;const channel=delivery?.source?.includes("Leilão")?"auction":"marketplace";noteBuy(s,channel,getItem(vehicle.modelId),channel,{unit:vehicle,price,origin:channel});s.score+=20;s.xp+=Math.round(20*xpMultiplier(s));}
 export function acceptWant(s,vehicle,price){
   const c=getItem(vehicle.modelId),fee=requiresDelivery(c)?deliveryQuote(c,price).fee:0;ensureQuota(s,"purchase","marketplace");if(s.cash<price+fee)throw Error("Saldo insuficiente.");
   if(garageCount(s)+E.reservedSlots(s)>=s.capacity)throw Error("Estoque lotado.");

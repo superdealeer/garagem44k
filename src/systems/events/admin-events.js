@@ -1,6 +1,6 @@
 /* Event-only models and staged administrative challenges. All values are virtual.
  * Milestones are measured from first synchronization inside the event window. */
-import {OPERATION_METRICS763} from "../../event-counters763.js";
+import {OPERATION_METRICS763} from "./event-schema765.js";
 import {goalKey,normalizeScope,snapshotGoal} from "../../event-target743.js";
 import {normalizeCampaignReward,hasCampaignReward} from "../../campaign-rewards.js";
 export const EVENT_CHANNEL="Exclusivo de eventos";

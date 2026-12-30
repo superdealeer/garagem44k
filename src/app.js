@@ -347,7 +347,7 @@ function quickSales752(){
 }
 let exchangeRefreshing762=false,exchangeRetry762=0;
 function refreshExchange762(){
- if(!storage.user||s.branchId750||exchangeRefreshing762||Date.now()<exchangeRetry762||s.market762Round===round762()&&Date.now()-(s.market762ViewedAt||0)<MAINTENANCE_MS)return;
+ if(!storage.user||s.branchId750||storage.role!=="admin"&&systemPaused(storage.world,"exchange")||exchangeRefreshing762||Date.now()<exchangeRetry762||s.market762Round===round762()&&Date.now()-(s.market762ViewedAt||0)<MAINTENANCE_MS)return;
  exchangeRefreshing762=true;
  serverCommand("empire",{op:"marketRefresh762"}).then(()=>{if(["bank","events"].includes(page)||["bank","events"].includes(floating))render(true);}).catch(()=>{exchangeRetry762=Date.now()+30000;}).finally(()=>{exchangeRefreshing762=false;});
 }

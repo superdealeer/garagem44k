@@ -7,8 +7,8 @@ export function dealerFinanceQuote762(s,total,parts){
  if((s.empire?.loans||[]).length>=8)throw Error("Limite de financiamentos ativos.");
  const entry=Math.ceil(total*t.down),principal=total-entry,remaining=Math.ceil(principal*(1+t.rate));return {entry,principal,remaining,installment:Math.ceil(remaining/n),count:n,rate:t.rate};
 }
-export function dealerLoan762(s,q,now=Date.now()){
+export function dealerLoan762(s,q,now=Date.now(),meta={}){
  if(!q||!q.principal)return;
  if(q.remaining<q.principal||s.empire?.debt||(s.empire?.loans||[]).length>=8)throw Error("Crédito indisponível.");
- (s.empire??={}).loans??=[];s.empire.loans.push({id:globalThis.crypto?.randomUUID?.()||String(Math.random()),initial:q.principal,remaining:q.remaining,installment:q.installment,count:q.count,next:now+CYCLE,vehicleCredit762:true});countOperation763(s,"dealerFinanceCount763");countOperation763(s,"dealerFinanceVolume763",q.principal);
+ (s.empire??={}).loans??=[];s.empire.loans.push({id:globalThis.crypto?.randomUUID?.()||String(Math.random()),initial:q.principal,remaining:q.remaining,installment:q.installment,count:q.count,next:now+CYCLE,vehicleCredit762:true});countOperation763(s,"dealerFinanceCount763",1,meta);countOperation763(s,"dealerFinanceVolume763",q.principal,meta);
 }

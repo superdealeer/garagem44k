@@ -1,7 +1,7 @@
 // Annual community milestones. Snapshots are scoped to the scheduled window;
 // a UID (including all of its branches) contributes at most once to unique goals.
-import {OPERATION_METRICS763} from "../../event-counters763.js";
-import {normalizeScope,goalKey} from "../../event-goals743.js";
+import {OPERATION_METRICS763} from "./event-schema765.js";
+import {normalizeScope,goalKey,snapshotGoal} from "../../event-goals743.js";
 import {hasCampaignReward,normalizeCampaignReward} from "../../campaign-rewards.js";
 export const MILESTONE_METRICS={registered:"Novos jogadores registrados",lifetimeProfit:"Lucro total da carreira",lifetimeRevenue:"Faturamento total da carreira",lifetimeSales:"Vendas totais da carreira",purchases:"Compras de veículos",sales:"Vendas de veículos",revenue:"Faturamento realizado",profit:"Lucro registrado",finance:"Vendas financiadas",auctionBuy:"Arremates no leilão",auctionSell:"Vendas no leilão",marketBuy:"Compras Marketplace",marketSell:"Vendas Marketplace",salvage:"Restaurações concluídas",...OPERATION_METRICS763};
 export function milestoneWindow(year,index){
@@ -19,13 +19,14 @@ export function editMilestone(previous,a,lookup,now){
  const metric=String(a.metric),mode=String(a.mode);if(!Object.hasOwn(MILESTONE_METRICS,metric)||!["individual","unique","sum"].includes(mode))throw Error("Condição inválida.");
  if(metric==="registered"&&mode!=="unique")throw Error("Cadastros exigem contagem de jogadores únicos.");
  const reward=normalizeCampaignReward(a,lookup);if(!hasCampaignReward(reward))throw Error("Informe a recompensa.");
- next[id]={id,year,index,...window,from:Math.max(window.from,now),metric,mode,scope:normalizeScope(metric,a.scope),goal:positive(a.goal),perPlayer:mode==="unique"&&metric!=="registered"?positive(a.perPlayer||1):1,minContribution:mode==="individual"?1:positive(a.minContribution||1),verified:a.verified==="true"||a.verified===true,audience:mode!=="individual"&&a.audience==="all"?"all":"contributors",title:String(a.title||"Marco "+index).trim().slice(0,100),reward:{...reward,adminOverride754:true}};
+ const from=Math.max(window.from,now),days=Number(a.durationDays||0);if(!Number.isInteger(days)||days<0||days>16)throw Error("Duração de 1 a 16 dias ou quinzena inteira.");const until=days?Math.min(window.until,from+days*86400000):window.until;
+ next[id]={id,year,index,...window,from,until,durationDays:days,description:String(a.description||"").trim().slice(0,400),metric,mode,scope:normalizeScope(metric,a.scope),goal:positive(a.goal),perPlayer:mode==="unique"&&metric!=="registered"?positive(a.perPlayer||1):1,minContribution:mode==="individual"?1:positive(a.minContribution||1),verified:a.verified==="true"||a.verified===true,audience:mode!=="individual"&&a.audience==="all"?"all":"contributors",title:String(a.title||"Marco "+index).trim().slice(0,100),reward:{...reward,adminOverride754:true}};
  return next;
 }
 export function prepareMilestones(s,entries,now,read){
  for(const t of Object.values(entries||{})){
   if(now<t.from||now>=t.until||t.metric.startsWith("lifetime"))continue;
-  const p=s.milestoneProgress763??={};if(!p[t.id])p[t.id]={key:t.metric==="registered"?"sales":goalKey(t),base:Number(read(s,t.metric==="registered"?"sales":goalKey(t),now))||0,until:t.until,value:0};
+  const p=s.milestoneProgress763??={};if(!p[t.id])p[t.id]={key:t.metric==="registered"?"sales":goalKey(t),base:snapshotGoal(goalKey(t))?0:Number(read(s,t.metric==="registered"?"sales":goalKey(t),now))||0,until:t.until,value:0};
  }
 }
 export function updateMilestones(s,now,read){
@@ -62,4 +63,16 @@ export function certifyMilestone763(t,rows,now){
  const {total}=milestoneStatus(t,rows,"",now);
  if(total<t.goal)throw Error("A comunidade ainda não atingiu a meta.");
  return {...t,certified:{total,at:Math.min(now,t.until)}};
+}
+
+// A certified all-server prize is delivered exactly once on the next
+// authenticated save; no global scan, bulk write, or online presence required.
+export function awardCertifiedMilestones763(root,entries,registeredAt,now,grant){
+ if(!Number.isFinite(registeredAt)||registeredAt<=0)return [];
+ const delivered=[];
+ for(const t of Object.values(entries||{})){
+  if(t.audience!=="all"||t.mode==="individual"||!t.certified||t.certified.total<t.goal||now<t.certified.at||registeredAt>t.certified.at||(root.milestoneClaims763||[]).includes(t.id))continue;
+  grant(root,t.reward,true);(root.milestoneClaims763??=[]).push(t.id);delivered.push(t);
+ }
+ return delivered;
 }

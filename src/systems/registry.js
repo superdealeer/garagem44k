@@ -14,14 +14,27 @@ export function setModuleMaintenance(world,args,now,actor){
  const id=String(args.system);if(!Object.hasOwn(SYSTEMS,id))throw Error("Departamento inexistente.");
  return {...world.system70,pausedSystems764:{...disabledSystems(world),[id]:{paused:args.paused===true||args.paused==="true",message:String(args.message||"").trim().slice(0,240),updated:now,actor}}};
 }
-const commandMap={refresh:"sales",reject:"sales",accept:"sales",selectUnit:"sales",negotiate:"sales",chat:"sales",contact:"marketplace",ad:"marketplace",buyerConfig74:"suppliers",buy:"suppliers",buyBatch762:"suppliers",convertFragments:"suppliers",auction:"auctions",bid:"auctions",workshop761:"workshop",paint74:"workshop",repair:"workshop",clean:"workshop",salvageSale761:"salvage",barn71:"salvage",brandContract:"suppliers",branchTransfer750:"branches",branchCapital751:"branches",branchTruck750:"branches",staff:"staff",autoSales:"staff",event:"events",eventTrack:"events",milestoneClaim763:"events",research:"research"};
+const commandMap={refresh:"sales",reject:"sales",accept:"sales",selectUnit:"sales",negotiate:"sales",chat:"sales",contact:"marketplace",ad:"marketplace",buyerConfig74:"suppliers",buy:"suppliers",buyBatch762:"suppliers",convertFragments:"suppliers",auction:"auctions",bid:"auctions",workshop761:"workshop",paint74:"workshop",repair:"workshop",clean:"workshop",salvageSale761:"salvage",barn71:"salvage",brandContract:"suppliers",branchTransfer750:"branches",branchCapital751:"branches",branchTruck750:"branches",staff:"staff",autoSales:"staff",event:"events",eventTrack:"events",milestoneClaim763:"events",research:"research",collectible:"collections",sellCollectible:"collections",undo:"sales"};
 const empireMap={marketBuy762:"exchange",marketInit762:"exchange",loan:"bank",financeConfig:"bank",insurance:"bank",detranStep762:"detran",staffHire762:"staff",staffConfig762:"staff",staffToggle:"staff",staffRule:"staff",staffWage:"staff",salvage:"salvage",salvageStep:"salvage",part:"salvage",polish:"salvage",restore:"salvage",branch:"branches",display:"collections",collection:"collections",exhibit:"collections",expoInvite:"collections",bulk:"sales"};
 export function systemForCommand(command,args={}){
  if(command==="empire")return empireMap[args.op];
- if(command==="career72")return args.op?.startsWith("branch")?"branches":args.op?.startsWith("research")?"research":undefined;
+ if(command==="career72")return args.op?.startsWith("branch")?"branches":args.op?.startsWith("research")?"research":["certificate","rarityCertificate754","compete"].includes(args.op)?"collections":args.op?.startsWith("order")?"sales":undefined;
  if(command==="expansion70")return args.op?.startsWith("barn")?"salvage":"clubs";
  return commandMap[command];
 }
+export function systemsForCommand(command,args={}){
+ const ids=new Set([systemForCommand(command,args)]);
+ const active=v=>v===true||v==="true";
+ if(command==="negotiate"){
+  if(active(args.finance)||Number(args.dealerFinanceParts)>0)ids.add("bank");
+  if(Number(args.tuningStage)>0||args.paintModel||active(args.delivery))ids.add("workshop");
+  if(active(args.delivery))ids.add("branches");
+  if(Number(args.detranCoverage)>0)ids.add("detran");
+ }
+ if(command==="buy"&&Number(args.financeParts)>0||command==="buyBatch762"&&args.items?.some(x=>Number(x.financeParts)>0))ids.add("bank");
+ return [...ids].filter(Boolean);
+}
+export function assertSystems(world,command,args,role){for(const id of systemsForCommand(command,args))assertSystem(world,id,role);}
 export function systemForExchange(op){
  if(["cancel","acceptOffer","claim","settle"].includes(op))return undefined;
  if(String(op).startsWith("club"))return "clubs";
@@ -29,7 +42,7 @@ export function systemForExchange(op){
  return "marketplace";
 }
 export function assertSystem(world,id,role){if(role!=="admin"&&systemPaused(world,id))throw Error(SYSTEMS[id]+": "+systemMessage(world,id));}
-export const pageSystem=(page,tab)=>page==="sales"?"sales":page==="market"?"suppliers":page==="auctions"?"auctions":page==="salvage"?"salvage":page==="workshop"?"workshop":page==="detran"?"detran":page==="chat"?"marketplace":page==="club"?"clubs":page==="events"&&tab!=="contracts"?"events":page==="bank"&&tab==="stocks"?"exchange":null;
+export const pageSystem=(page,tab)=>page==="sales"?"sales":page==="market"?"suppliers":page==="auctions"?"auctions":page==="salvage"?"salvage":page==="workshop"?"workshop":page==="detran"?"detran":page==="chat"?"marketplace":(page==="club"||page==="expansion70")?"clubs":page==="events"&&tab!=="contracts"?"events":page==="bank"&&tab==="stocks"?"exchange":null;
 // Pages can opt into lazy modules without the loader knowing their domain.
 const loaders=new Map();
 export function loadSystem(id,loader){if(!loaders.has(id)){const work=Promise.resolve().then(loader).catch(err=>{loaders.delete(id);throw err;});loaders.set(id,work);}return loaders.get(id);}
