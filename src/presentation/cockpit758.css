@@ -220,3 +220,81 @@ html[data-edition756="telemetry"] .app-shell.cockpit758.focus758{grid-template-c
  .cockpit758 .stage758[data-screen="stock"] .showroom758 .deck-stage{height:clamp(260px,calc(100dvh - 495px),455px)}
 }
 .cockpit758 .showroom-select757 button>.car-render>span{height:auto!important;aspect-ratio:1}
+
+/* 7.6 — bancada comercial no próprio palco; sem modal ou troca de página. */
+.cockpit758 .cockpit-negotiation760{min-width:0;display:grid;gap:10px}
+.cockpit758 .cockpit-negotiation760>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border:1px solid #365675;border-radius:8px;background:linear-gradient(110deg,#18324b,#0e1c2b)}
+.cockpit758 .cockpit-negotiation760>header h1{font-size:clamp(18px,2vw,28px);margin:2px 0;color:#f1f7ff}
+.cockpit758 .cockpit-negotiation760>header small{color:#a6c6e4;letter-spacing:.12em;font-size:10px}
+.cockpit758 .cockpit-negotiation760 .deal-desk{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;align-items:start}
+.cockpit758 .cockpit-negotiation760 :is(.deal-form,.deal-outcome){min-width:0;background:linear-gradient(160deg,#14283c,#0d1c2b)!important;border:1px solid #385673!important;border-radius:8px;padding:12px;color:#e9f3ff}
+.cockpit758 .cockpit-negotiation760 .deal-stock-list{max-height:230px;overflow:auto;overscroll-behavior:contain}
+.cockpit758 .cockpit-negotiation760 .deal-stock-item{min-height:64px;background:#13273c!important;border:1px solid #34516d!important;color:#eaf3ff}
+.cockpit758 .cockpit-negotiation760 .deal-stock-item.selected{background:#173d59!important;border-color:#42a5ff!important;color:#fff!important}
+.cockpit758 .cockpit-negotiation760 :is(.deal-amount-row,.deal-presets,.deal-metrics){min-width:0}
+.cockpit758 .cockpit-negotiation760 .deal-metrics>div{gap:5px}
+.cockpit758 .cockpit-negotiation760 .deal-metrics b{white-space:normal;overflow-wrap:anywhere}
+.cockpit758 .cockpit-negotiation760 .deal-outcome .btn{min-height:44px}
+.cockpit758 .cockpit-negotiation760 .deal-outcome .deal-probability strong{color:#5fe0f0;text-shadow:0 0 20px #22d3ee46}
+.cockpit758 .cockpit-negotiation760 .deal-outcome[data-deal-tone="low"] .deal-probability strong{color:#ff8296}
+.cockpit758 .cockpit-negotiation760 .deal-outcome[data-deal-tone="medium"] .deal-probability strong{color:#f5b731}
+.cockpit758 .manufacturer760{padding:16px!important;background:linear-gradient(130deg,#17283a,#101921)!important;border:1px solid #b38a42!important}
+.cockpit758 .manufacturer760>header{display:flex;align-items:center;gap:14px}
+.cockpit758 .manufacturer760>header h1{margin:2px 0;color:#f6f0e7;font-size:25px}
+.cockpit758 .manufacturer760 .contract71-discount{margin-left:auto;color:#f5b731;font-size:26px}
+.cockpit758 .manufacturer-perks760{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:15px 0}
+.cockpit758 .manufacturer-perks760>div{display:grid;gap:5px;background:#1a2b3e;border:1px solid #53647a;border-radius:6px;padding:10px;min-width:0}
+.cockpit758 .manufacturer-perks760 strong{color:#f5b731;font-size:clamp(15px,2vw,24px)}
+.cockpit758 .manufacturer-perks760 small{color:#c4d5e7;font-size:11px;line-height:1.3}
+@media(max-width:1050px){.cockpit758 .cockpit-negotiation760 .deal-desk{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){
+ .cockpit758 .cockpit-negotiation760>header{padding:8px 10px}
+ .cockpit758 .cockpit-negotiation760 .deal-desk{gap:7px}
+ .cockpit758 .cockpit-negotiation760 :is(.deal-form,.deal-outcome){padding:9px}
+ .cockpit758 .cockpit-negotiation760 .deal-stock-list{max-height:150px}
+ .cockpit758 .cockpit-negotiation760 .deal-mobile-preview{display:grid;grid-template-columns:1fr 1fr;padding:10px;border:1px solid #3881ae;background:#19334a;border-radius:6px}
+ .cockpit758 .cockpit-negotiation760 .deal-mobile-preview strong{color:#65dbed;font-size:20px}
+ .cockpit758 .cockpit-negotiation760 .deal-presets{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cockpit758 .cockpit-negotiation760 .deal-outcome .deal-secondary{display:flex;flex-wrap:wrap}
+ .cockpit758 .manufacturer-perks760>div{padding:7px}
+}
+
+/* Correções geométricas verificadas sobre as capturas reais de 1440 e 390 px.
+   O grid herdava justify-content:space-between do card tradicional: a única
+   coluna era dimensionada pelo conteúdo, deixando uma faixa vazia à direita. */
+html[data-edition756="telemetry"] .cockpit758 .deal758{grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:stretch;min-height:0}
+.cockpit758 .deal758>:not(.swipe-stamp){min-width:0;width:100%}
+html[data-edition756="telemetry"] .cockpit758 .cockpit-actions758{display:grid!important;width:100%;grid-template-columns:minmax(100px,.7fr) auto minmax(130px,1.5fr)}
+html[data-edition756="telemetry"] .cockpit758 :is(.tabs,.category-tabs,.hub-tabs){display:flex;flex-wrap:nowrap;background:#101e2d!important;border:1px solid #365574!important;border-radius:7px;gap:4px;padding:4px!important;overflow-x:auto}
+html[data-edition756="telemetry"] .cockpit758 :is(.tabs,.category-tabs,.hub-tabs) .btn{flex:0 0 auto;min-height:36px;background:#15273b!important;color:#c2dbf3!important;border:1px solid transparent!important;box-shadow:none}
+html[data-edition756="telemetry"] .cockpit758 :is(.tabs,.category-tabs,.hub-tabs) .btn.active{background:#1c5b91!important;color:#fff!important;border-color:#4eafff!important}
+.cockpit758 .deal-queue758 .sales-queue{border:1px solid #29415a;border-radius:6px;padding:6px 8px;gap:8px!important}
+.cockpit758 .deal-stage758{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
+.cockpit758 .deal-criteria758{padding:12px 14px}
+.cockpit758 .deal-art758 .deal-art-label758{max-width:90%}
+.cockpit758 .showroom758 .deck-price{min-width:0;gap:4px}
+.cockpit758 .showroom758 .deck-price span{color:#b4d4ee;font-size:10px}
+.cockpit758 .showroom758 .deck-price strong{white-space:normal;overflow-wrap:anywhere;text-align:right}
+.cockpit758 .showroom758 .deck-front-body .margin756{grid-column:1;grid-row:auto}
+@media(min-width:1024px){
+ .cockpit758 .showroom758 .deck-stage{height:clamp(300px,calc(100dvh - 435px),465px)}
+ .cockpit758 .deal-art758{max-height:335px}
+}
+@media(max-width:700px){
+ html[data-edition756="telemetry"] .cockpit758 .cockpit-actions758{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
+ .cockpit758 .deal758 .request-head{grid-template-columns:38px minmax(0,1fr);padding:7px 9px}
+ .cockpit758 .deal758 .request-profile-actions{grid-column:2;gap:4px}
+ .cockpit758 .deal758 .request-profile-actions .deal-profile-tag{font-size:10px;min-height:20px;padding:3px 6px}
+ .cockpit758 .deal758 .request-head{grid-row:1}
+ .cockpit758 .deal758 .deal-stage758{grid-row:3}
+ .cockpit758 .deal758 .deal-money758{grid-row:4}
+ .cockpit758 .deal758 .deal-likelihood758{grid-row:2;padding:6px 9px;min-height:38px;gap:6px}
+ .cockpit758 .deal758 .deal-likelihood758 .chance-track758{min-width:25px}
+ .cockpit758 .deal-stage758{grid-template-columns:minmax(0,1fr)}
+ .cockpit758 .deal-art758{aspect-ratio:16/9;max-height:195px;min-height:125px}
+ .cockpit758 .deal-criteria758{padding:7px 9px}
+ .cockpit758 .showroom758 .deck-stage{height:clamp(310px,calc(100dvh - 465px),390px)}
+ .cockpit758 .showroom758 .deck-price{display:grid;justify-content:start;align-items:start}
+ .cockpit758 .showroom758 .deck-price strong{text-align:left;font-size:clamp(17px,5vw,22px)!important}
+ .cockpit758 .showroom758 .deck-front-body>.btn{white-space:normal;padding-inline:5px}
+}

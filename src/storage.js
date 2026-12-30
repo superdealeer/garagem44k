@@ -265,10 +265,16 @@ class FirebaseStore {
   if(op==="maintenance"){
    if(role!=="admin")throw Error("Somente administrador.");
    const cfg=maintenanceConfig(a,now,uid);
-   await this.tx(async tx=>{const [w,c]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(c.data());if(c.data()?.role!=="admin")throw Error("Permissão alterada.");tx.set(worldRef,{maintenance:cfg},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,before:w.data()?.maintenance||null,after:cfg});});
-   this.world={...this.world,maintenance:cfg};let publicStatus=true;
-   try{await this.d.setDoc(this.doc("publicStats","maintenance"),{enabled:cfg.enabled,message:cfg.message,updated:now});}catch{publicStatus=false;}
-   return {ok:true,maintenance:cfg,publicStatus};
+   const result=await this.tx(async tx=>{
+    const [w,c]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(c.data());if(c.data()?.role!=="admin")throw Error("Permissão alterada.");
+    const previous=w.data()||{},mode=a.appearance==="traditional"?"traditional":a.appearance==="cockpit"?"public":previous.theme?.edition757==="traditional"?"traditional":"public";
+    const theme=normalizeTheme({...previous.theme,edition756:mode,edition757:mode});
+    tx.set(worldRef,{maintenance:cfg,theme},{merge:true});
+    tx.set(this.doc("publicStats","maintenance"),{enabled:cfg.enabled,message:cfg.message,updated:now});
+    tx.set(this.auto("audit"),{actor:uid,op,at:now,before:previous.maintenance||null,after:cfg,appearance:mode});
+    return {ok:true,maintenance:cfg,theme,publicStatus:true};
+   });
+   this.world={...this.world,maintenance:cfg,theme:result.theme};return result;
   }
   if(["edition756","saveUpdate751","deleteUpdate751","saveEventTemplate751","deleteEventTemplate751","salesGoal744","balance73","editTrack","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editBuiltInEvent","editMissionReward","eventToggle74","endEvent","startEvent","archiveEvent","editLaunchCampaign"].includes(op)){
    return this.tx(async tx=>{

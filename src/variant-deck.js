@@ -27,6 +27,10 @@ export function mountVariantDeck(root) {
       // A two-card deck never renders duplicate copies of the other colour.
       const pos=i===active?"active":count===2?(active===0?"next":"prev"):delta===1?"next":delta===count-1?"prev":"far";
       card.dataset.deckPosition=pos;
+      // Priorize somente a foto do veículo ativo; os demais continuam lazy.
+      const art=card.querySelector(".deck-art .vehicle-front-art img.car-photo");
+      if(art&&pos==="active"){art.loading="eager";art.fetchPriority="high";}
+      else if(art)art.fetchPriority="low";
       card.setAttribute("aria-hidden",String(i!==active));
       card.querySelector(".deck-card-content").inert=i!==active;
       dots[i]?.setAttribute("aria-current",String(i===active));
