@@ -36,7 +36,7 @@ service cloud.firestore {
    function pos(d) { return d.owners.get(request.auth.uid,{'qty':0,'index':0,'lastRevenue':0}); }
    function dividend() { return id == 'garage' ? 0 : (int(old().revenue / 500) - pos(old()).index) * pos(old()).qty; }
    function base() { return {'log':250000,'bank':400000,'salvage':150000,'auction':350000,'workshop':180000,'detran':230000,'garage':250000000}[id]; }
-   function price() { return id == 'garage' ? int(player().get('revenue',0)*8/10) : base()+(100-old().available)*1000+int(old().revenue/100000); }
+   function price() { return id == 'garage' ? int(player().get('revenue',0)* 8 / 10) : base()+(100-old().available)*1000+int(old().revenue / 100000); }
    function delta() { return pos(next()).qty-pos(old()).qty; }
    function invariant() {
     return next().keys().hasOnly(['id','available','owners','revenue','operations','minimum'])
@@ -47,7 +47,7 @@ service cloud.firestore {
    function ownerEdit() {
     return next().owners.diff(old().owners).affectedKeys().hasOnly([request.auth.uid])
      && pos(next()).keys().hasOnly(['qty','index','lastRevenue']) && pos(next()).qty is int
-     && pos(next()).qty > 0 && pos(next()).qty <= 100 && pos(next()).index == int(old().revenue/500)
+     && pos(next()).qty > 0 && pos(next()).qty <= 100 && pos(next()).index == int(old().revenue / 500)
      && next().revenue == old().revenue && next().operations == old().operations;
    }
    function buy() {
@@ -55,7 +55,7 @@ service cloud.firestore {
      && player().cash >= price()*delta() && paid().cash == player().cash-price()*delta()+dividend()
      && (id != 'garage' ? (next().minimum == old().minimum && pos(next()).lastRevenue == 0) :
        (delta() == 1 && price() >= old().minimum && player().get('revenue',0)*10 >= pos(old()).lastRevenue*11
-        && pos(next()).lastRevenue == player().get('revenue',0) && next().minimum == int((old().minimum*13+9)/10)));
+        && pos(next()).lastRevenue == player().get('revenue',0) && next().minimum == int((old().minimum * 13 + 9) / 10)));
    }
    function claim() {
     return ownerEdit() && delta() == 0 && dividend() > 0 && next().available == old().available
