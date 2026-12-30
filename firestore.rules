@@ -29,56 +29,63 @@ service cloud.firestore {
   // 100 global shares per company; purchases and cash movement must be atomic.
   match /companies762/{id} {
    function known() { return id.matches('[0-9]+-(log|bank|salvage|auction|workshop|detran|garage)'); }
-   function old() { return resource.data; }
-   function next() { return request.resource.data; }
    function currentRound() { return int((request.time.toMillis() - 10800000) / 172800000); }
    function player() { return get(/databases/$(database)/documents/players/$(request.auth.uid)).data.state; }
    function paid() { return getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data.state; }
-   function pos(d) { return d.owners.get(request.auth.uid,{'qty':0,'index':0,'lastRevenue':0,'name':'','settled':false}); }
-   function dividend() { return old().id == 'garage' ? 0 : (int(old().revenue / 500) - pos(old()).index) * pos(old()).qty; }
-   function base() { return {'log':250000,'bank':400000,'salvage':150000,'auction':350000,'workshop':180000,'detran':230000,'garage':250000000}[old().id]; }
-   function price() { return old().id == 'garage' ? int(player().get('revenue',0)* 8 / 10) : base()+(100-old().available)*1000+int(old().revenue / 100000); }
-   function delta() { return pos(next()).qty-pos(old()).qty; }
-   function invariant() {
-    return next().keys().hasOnly(['id','round','available','owners','revenue','operations','minimum'])
-      && next().id in ['log','bank','salvage','auction','workshop','detran','garage']
-      && next().round is int && id == string(next().round)+'-'+next().id
-      && next().available is int && next().available >= 0 && next().available <= 100
-      && next().owners is map && next().owners.size() <= 100 && next().revenue is int && next().revenue >= 0
-      && next().operations is int && next().operations >= 0 && next().minimum is int && next().minimum >= 250000000;
+   function price(a,st) {
+    return a.id == 'garage' ? int(st.get('revenue',0)* 8 / 10) :
+      {'log':250000,'bank':400000,'salvage':150000,'auction':350000,'workshop':180000,'detran':230000}[a.id]+(100-a.available)*1000+int(a.revenue / 100000);
    }
-   function ownerEdit() {
-    return next().owners.diff(old().owners).affectedKeys().hasOnly([request.auth.uid])
-     && pos(next()).keys().hasOnly(['qty','index','lastRevenue','name','settled']) && pos(next()).qty is int
-     && pos(next()).qty > 0 && pos(next()).qty <= 100 && pos(next()).index == int(old().revenue / 500)
-     && !pos(old()).settled && next().revenue == old().revenue && next().operations == old().operations;
+   function initialize() {
+    let d=request.resource.data;
+    return d.keys().hasOnly(['id','round','available','owners','revenue','operations','minimum'])
+      && d.id in ['log','bank','salvage','auction','workshop','detran','garage']
+      && d.round is int && d.round==currentRound() && id==string(d.round)+'-'+d.id
+      && d.available==100 && d.owners is map && d.owners.size()==0
+      && d.revenue==0 && d.operations==0 && d.minimum==250000000;
    }
-   function buy() {
-    return ownerEdit() && delta() > 0 && next().available == old().available-delta()
-     && !pos(next()).settled && pos(next()).name == player().name
-     && player().cash >= price()*delta() && paid().cash == player().cash-price()*delta()+dividend()
-     && (old().id != 'garage' ? (next().minimum == old().minimum && pos(next()).lastRevenue == 0) :
-       (delta() == 1 && price() >= old().minimum && player().get('revenue',0)*10 >= pos(old()).lastRevenue*11
-        && pos(next()).lastRevenue == player().get('revenue',0) && next().minimum == int((old().minimum * 13 + 9) / 10)));
-   }
-   function claim(close) {
-    return ownerEdit() && delta() == 0 && (close || dividend() > 0) && next().available == old().available
-      && next().minimum == old().minimum && pos(next()).lastRevenue == pos(old()).lastRevenue
-      && pos(next()).name == pos(old()).name && pos(next()).settled == close
-      && paid().cash == player().cash+dividend();
+   // Local variables avoid repeating rule expression trees on each field access.
+   function trade() {
+    let a=resource.data;
+    let b=request.resource.data;
+    let p=a.owners.get(request.auth.uid,{'qty':0,'index':0,'lastRevenue':0,'name':'','settled':false});
+    let q=b.owners[request.auth.uid];
+    let st=player();
+    let after=paid();
+    let n=q.qty-p.qty;
+    let div=a.id=='garage'?0:(int(a.revenue / 500)-p.index)*p.qty;
+    let live=a.round==currentRound();
+    return b.diff(a).affectedKeys().hasOnly(['available','owners','minimum'])
+     && b.owners.diff(a.owners).affectedKeys().hasOnly([request.auth.uid])
+     && q.keys().hasOnly(['qty','index','lastRevenue','name','settled'])
+     && q.qty is int && q.qty>0 && q.qty<=100 && q.index==int(a.revenue / 500) && !p.settled
+     && (n>0?
+       (live && q.settled==false && q.name==st.name && b.available==a.available-n && b.available>=0
+        && st.cash>=price(a,st)*n && after.cash==st.cash-price(a,st)*n+div
+        && (a.id=='garage'?
+          (n==1 && price(a,st)>=a.minimum && st.get('revenue',0)*10>=p.lastRevenue*11
+           && q.lastRevenue==st.get('revenue',0) && b.minimum==int((a.minimum*13+9) / 10)):
+          (b.minimum==a.minimum && q.lastRevenue==0))):
+       (n==0 && b.available==a.available && b.minimum==a.minimum
+        && q.diff(p).affectedKeys().hasOnly(['index','settled'])
+        && after.cash==st.cash+div
+        && (live?(div>0 && q.settled==false):(a.round<currentRound() && q.settled==true))));
    }
    function turnover() {
-    let n=next().revenue-old().revenue;
-    let previous=player().get('servicePostedRound762',-1)==old().round?player().get('servicePosted762',{}).get(old().id,0):0;
-    return old().id != 'garage' && n > 0 && n <= 1000000000000
-      && next().diff(old()).affectedKeys().hasOnly(['revenue','operations'])
-      && next().operations == old().operations+1 && paid().get('servicePostedRound762',-1)==old().round
-      && paid().get('servicePosted762',{}).get(old().id,0)-previous==n;
+    let a=resource.data;
+    let b=request.resource.data;
+    let st=player();
+    let after=paid();
+    let n=b.revenue-a.revenue;
+    let prev=st.get('servicePostedRound762',-1)==a.round?st.get('servicePosted762',{}).get(a.id,0):0;
+    return a.round==currentRound() && a.id!='garage' && n is int && n>0 && n<=1000000000000
+      && b.diff(a).affectedKeys().hasOnly(['revenue','operations'])
+      && b.operations==a.operations+1 && after.get('servicePostedRound762',-1)==a.round
+      && after.get('servicePosted762',{}).get(a.id,0)-prev==n;
    }
    allow read: if playing() && known();
-   allow create: if playing() && known() && invariant() && next().round==currentRound() && next().available==100 && next().owners.size()==0 && next().revenue==0 && next().operations==0 && next().minimum==250000000;
-   allow update: if playing() && known() && invariant() && next().round==old().round && next().id==old().id
-    && ((old().round==currentRound() && (buy() || claim(false) || turnover())) || (old().round<currentRound() && claim(true)));
+   allow create: if playing() && known() && initialize();
+   allow update: if playing() && known() && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revenue','operations'])?turnover():trade());
    allow delete: if false;
   }
   match /players/{uid} {

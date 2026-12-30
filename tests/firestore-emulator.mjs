@@ -156,10 +156,13 @@ try{
  await a.admin({operation:'resources',uid:a.user.uid,level:100,cash:1000000000});
  await a.admin({operation:'resources',uid:b.user.uid,level:100,cash:1000000000});
  await assert.rejects(b.command('empire',{op:'marketInit762'}),/administrador/);
+ console.log('Bolsa: inicializando rodada');
  await a.command('empire',{op:'marketInit762'});
  const companyRef=db.doc(b.db,'companies762',companyKey762('log'));
  await assertFails(db.updateDoc(companyRef,{available:0}));
+ console.log('Bolsa: compra de 99%');
  await a.command('empire',{op:'marketBuy762',id:'log',quantity:99,requestId:'emulator-99'});
+ console.log('Bolsa: disputa da última ação');
  const globalRace762=await Promise.allSettled([a.command('empire',{op:'marketBuy762',id:'log',quantity:1,requestId:'emulator-a'}),b.command('empire',{op:'marketBuy762',id:'log',quantity:1,requestId:'emulator-b'})]);
  assert.equal(globalRace762.filter(x=>x.status==='fulfilled').length,1);
  const issued=(await db.getDoc(companyRef)).data();assert.equal(issued.available,0);assert.equal(Object.values(issued.owners).reduce((n,x)=>n+x.qty,0),100);
@@ -169,6 +172,7 @@ try{
    const ref=db.doc(ctx.firestore(),'companies762',previousKey);
    await db.setDoc(ref,{id:"bank",round:previousRound,available:0,owners:{[b.user.uid]:{qty:100,index:0,lastRevenue:0,name:"Garagem B",settled:false}},revenue:500000,operations:1,minimum:250000000});
  });
+ console.log('Bolsa: rodada encerrada');
  await b.command('empire',{op:'marketRefresh762'});
  assert(b.state.market762Previous.some(q=>q.id==="bank"&&q.winner==="Garagem B"));
  const beforeClose=b.state.cash;
