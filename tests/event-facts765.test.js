@@ -94,3 +94,12 @@ test("marco de sete dias e premiação global automática sem duplicação",asyn
  assert.equal(awardCertifiedMilestones763(s,{[id]:t},now-1,now+2000,grant).length,0);
  assert.equal(s.cash,500);
 });
+
+test("taxas quitadas no Detran integram o custo real da unidade sem capitalizar nova taxa sobre a antiga",async()=>{
+ const {detranCommand762,detranTax762,advanceDetran762,docCost762}=await import("../src/detran762.js");
+ const t=Date.UTC(2027,0,1,3),u={id:"tax",modelId:car.id,cost:base,dossier72:{origin:"Fornecedor"}};
+ const s={ownerUid:"fixture",tutorialComplete:true,cash:base*10,inventory:[u],detranEpoch762:t};
+ advanceDetran762(s,t);const tax=detranTax762(u),fee=docCost762(s,u);
+ detranCommand762(s,{op:"detranStep762",id:u.id},t);
+ assert.equal(u.cost,base+fee);assert.equal(u.detranSpent765,fee);assert.equal(detranTax762(u),tax);
+});

@@ -410,3 +410,9 @@ html[data-edition756="telemetry"] .cockpit758 .deal758>.deal-likelihood758{width
 @media(max-width:600px){.milestone-board764 .btn{min-height:44px;width:100%}.milestone-board764 .button-row{display:grid;gap:8px}}
 
 .module-skeleton764 {min-height:160px;border-radius:10px;background:linear-gradient(110deg,#101e30,#172c43,#101e30);border:1px solid #78b4ff24}
+
+/* Price arrows must remain legible on the always-dark deck in both editions. */
+.deck-card .price-delta762.positive,.vehicle-flip-card .price-delta762.positive{color:#73edbc!important}
+.deck-card .price-delta762.negative,.vehicle-flip-card .price-delta762.negative{color:#ffa2af!important}
+.filter-fields label:has(input[type=checkbox]){flex-direction:row;align-items:center;grid-column:1/-1;line-height:1.4}
+.filter-fields input[type=checkbox]{width:19px;min-width:19px;height:19px;min-height:19px;accent-color:#287ade}

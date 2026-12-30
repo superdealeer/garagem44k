@@ -8,7 +8,7 @@ const H=3600000,CYCLE=12*H;
 export const DOCUMENT_STEPS762=["Vistoria","Documentação","Transferência","Emplacamento"];
 const base=u=>Math.max(1,getItem(u.modelId)?.editableBasePrice||getItem(u.modelId)?.basePrice||getItem(u.modelId)?.price||u.cost||1);
 export const detranBlocked762=u=>!!u?.detran762&&(u.detran762.step<u.detran762.steps||!!u.detran762.poundAt);
-export const detranTax762=u=>Math.round(Math.max(base(u),u.cost||0)*.003);
+export const detranTax762=u=>Math.round(Math.max(base(u),(u.cost||0)-(u.detranSpent765||0))*.003);
 export const importTax762=u=>["VIP","CarPass","Fragmentos"].includes(getItem(u.modelId)?.category)||eventOnly(getItem(u.modelId))?Math.max(1,Math.round(base(u)*.001)):0;
 export function docMinutes762(u){const c=getItem(u.modelId);return eventOnly(c)?1440:/evento|campanha/i.test(u.dossier72?.origin||"")?60:({VIP:4,CarPass:3,Fragmentos:2}[c?.category]||1);}
 export function docCost762(s,u){const step=u.detran762?.step||0;return Math.max(1,Math.round(Math.max(100,base(u)*([.001,.0015,.002,.001][step]||.001))*(1-discount762(s,"detran"))));}
@@ -45,7 +45,7 @@ export function detranCommand762(s,args,now=Date.now()){
  else if(args.op==="detranPay762"){if(d.poundAt)throw Error("Retire o veículo pelo Detran.");cost=d.tax+d.import;}
  else if(args.op==="detranRedeem762"){if(!d.poundAt)throw Error("Exemplar não está apreendido.");cost=poundCost762(s,u,now);}
  else throw Error("Operação inválida.");
- if(s.cash<cost)throw Error("Saldo insuficiente.");s.cash-=cost;noteService762(s,"detran",cost);
+ if(s.cash<cost)throw Error("Saldo insuficiente.");s.cash-=cost;if(cost>0){u.purchaseCost74??=u.cost;u.cost=(u.cost||0)+cost;u.detranSpent765=(u.detranSpent765||0)+cost;}noteService762(s,"detran",cost);
  if(args.op==="detranRedeem762")countOperation763(s,"detranRescue763",1,{unit:u});
  if(args.op==="detranStep762")d.finish=now+docMinutes762(u)*60000;
  else {d.tax=0;d.import=0;d.taxCount=0;d.importCount=0;d.noticeAt=0;d.poundAt=0;}
