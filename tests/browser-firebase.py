@@ -180,21 +180,19 @@ try:
         b.locator('#panel-root [data-action=nav][data-page=stock]').tap()
         b.locator(f'[data-vehicle-key="stock:{tune_id}"] [data-flip-control=open]').tap()
         b.locator(f'#modal-root [data-action=tune-menu][data-id="{tune_id}"]').tap()
-        workshop=b.locator('#modal-root [data-tune-list]')
+        workshop=b.locator('.workshop-page761')
         workshop.wait_for()
-        b.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);window.__workshop=document.querySelector('#modal-root .modal');storage.command=(cmd,args)=>cmd==='tune'?new Promise(resolve=>{window.__releaseTune=()=>resolve(original(cmd,args));}):original(cmd,args);}""")
-        part=workshop.locator('[data-action=execute-tune][data-kit=wheels][data-pay=false]')
+        b.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);window.__workshop=document.querySelector('.workshop-page761');storage.command=(cmd,args)=>cmd==='workshop761'?new Promise(resolve=>{window.__releaseTune=()=>resolve(original(cmd,args));}):original(cmd,args);}""")
+        part=workshop.locator('[data-action=workshop-start761][data-stage="1"]:not([data-parts])')
         part.tap()
         b.wait_for_function("typeof window.__releaseTune==='function'")
         assert part.is_disabled() and part.get_attribute('aria-busy')=='true'
-        b.wait_for_function("document.querySelector('#modal-root [data-action=execute-tune][data-kit=wheels][data-pay=false]')?.dataset.loading751!==undefined")
+        b.wait_for_function("document.querySelector('[data-action=workshop-start761][data-stage=\"1\"]:not([data-parts])')?.dataset.loading751!==undefined")
         assert part.get_attribute('data-loading-label751')==part.inner_text().strip()
         b.evaluate('window.__releaseTune()')
-        b.wait_for_function("""async id=>{const {storage}=await import('./src/storage.js');return storage.state?.inventory.find(u=>u.id===id)?.tuning.includes('wheels')}""",arg=tune_id,timeout=60000)
-        workshop.locator('[data-tune-kit=wheels]').get_by_text('Instalada',exact=True).wait_for(timeout=20000)
-        assert b.evaluate("document.querySelector('#modal-root .modal')===window.__workshop")
-        assert workshop.locator('[data-action=execute-tune][data-kit=engine][data-pay=false]').is_enabled()
-        b.locator('#modal-root [data-action=modal-close]').tap()
+        b.wait_for_function("""async id=>{const {storage}=await import('./src/storage.js');return storage.state?.inventory.find(u=>u.id===id)?.service?.type==='tuning761'}""",arg=tune_id,timeout=60000)
+        workshop.get_by_text('Veículos em serviço',exact=True).wait_for(timeout=20000)
+        assert b.evaluate("document.querySelector('.workshop-page761')===window.__workshop")
         # Painéis não substituem a tela que estava aberta.
         if a.locator('.sales-close752').is_visible():a.locator('.sales-close752').click()
         a.locator('.sidebar .nav-item[data-page=profile]').click()
@@ -221,7 +219,7 @@ try:
         a.locator('.sidebar .nav-item[data-page=admin]').wait_for(timeout=60000)
         a.wait_for_function("async()=>{const {storage}=await import('./src/storage.js');return storage.role==='admin'}",timeout=60000)
         # The original maintenance command publishes both access and appearance atomically.
-        publication=a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');return storage.admin({operation:'maintenance',enabled:false,appearance:'cockpit',message:'7.6.0'});}""")
+        publication=a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');return storage.admin({operation:'maintenance',enabled:false,appearance:'cockpit',message:'7.6.1'});}""")
         assert publication['publicStatus'] and publication['theme']['edition757']=='public'
         for cockpit in [a,b]:
             cockpit.reload(wait_until='domcontentloaded')
@@ -245,7 +243,10 @@ try:
                 assert cockpit.locator('.focus758').count()==1
                 cockpit.locator('[data-action=cockpit-focus758]').click()
                 cockpit.locator('[data-action=hub758][data-group=management]').click()
-                assert cockpit.locator('.hub-grid758 .hub-module758').count()==6
+                assert cockpit.locator('.hub-grid758 .hub-module758').count()==7
+                assert cockpit.locator('.hub-grid758 .hub-module758').filter(has=cockpit.locator('h2',has_text='Oficina de Tuning')).count()==1
+                cockpit.locator('.hub-grid758 [data-page=workshop][data-tab=stage]').click()
+                cockpit.locator('.workshop-page761').wait_for()
             else:
                 cockpit.locator('[data-action=cockpit-telemetry758]').click()
                 assert cockpit.locator('.telemetry-open758 .rail757').is_visible()

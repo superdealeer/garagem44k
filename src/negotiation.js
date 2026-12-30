@@ -1,3 +1,5 @@
+import {commercialBonus761} from "./career72.js";
+import {tuningOfferChance761} from "./workshop761.js";
 import {historyValue72} from "./identity72.js";
 import {vehicleValue,financeBonus} from "./official-2026.js";
 import {criteriaMatch,segmentOf,transmissionOf,accelerationSeconds} from "./vehicle-traits.js";
@@ -19,7 +21,7 @@ export const profiles = Object.freeze({
   "agressivo": { base:83, slope:3.25, title:"Agressivo", detail:"Busca a melhor margem para si." },
   "premium": { base:92, slope:2.05, title:"Premium", detail:"Valoriza exclusividade e conveniência." },
 });
-export function tuningPreference74(p,u){if(p.type!=="sell"||!p.tuningPreference74)return 0;const n=new Set(u?.tuning||[]).size;return p.tuningPreference74==="original"?(n?-Math.min(22,6+n*3):8):p.tuningPreference74==="tuned"?(n?Math.min(22,5+n*4):-9):0;}
+export function tuningPreference74(p,u){if(p.type!=="sell"||!p.tuningPreference74)return 0;const n=new Set(u?.tuning||[]).size;return p.tuningPreference74==="original"?(n?-Math.min(22,6+n*3):8):p.tuningPreference74==="tuned"?(n?Math.min(22,5+n*4):-9):(["colecionador","prudente","agressivo","econômico"].includes(p.style)||/colecionador|revendedor|restaurador/i.test(p.persona72||""))&&n?-Math.min(16,n*2):0;}
 export const profileFor = c=>profiles[c.style] || profiles["flexível"];
 
 // A condição de pagamento faz parte da oferta, inclusive em partidas antigas.
@@ -49,19 +51,20 @@ export function candidateFit760(p,car=getItem(p.modelId)){
  if(p.manufacturer760===car.brand)add(8,"Cliente da fabricante");
  return {points:Math.round(points*10)/10,reasons};
 }
+export function applyCommercial761(s,c,car=getItem(c.modelId)){if(c.specialtyReference761==null)return c;return {...c,salesBoost:Number(c.salesBoost||0)-Number(c.specialtyReference761||0)+commercialBonus761(s,car),specialtyReference761:commercialBonus761(s,car)};}
 export function dealProbability760(c,amount,boost=false,trade=offerTrade(c),options={}){
- const base=chance(c,amount,boost,trade);
+ const base=chance({...c,tuningChance74:Number(c.tuningChance74||0)+tuningOfferChance761(c,Number(options.tuningStage)||0)},amount,boost,trade);
  if(base<=0)return base;
  const warranty=c.type==="sell"&&options.warranty?6:0;
  const finance=c.type==="sell"&&options.finance?financeBonus(base,options.down,options.installments)+(c.wantsFinance?4:0):0;
  return Math.min(100,base+warranty+finance);
 }
 export function financeTerms760(options={}){
- return {finance:!!options.finance,down:Math.max(1,Math.min(99,Math.round(Number(options.down)||30))),installments:Math.max(1,Math.min(14,Math.round(Number(options.installments)||6))),warranty:!!options.warranty};
+ return {finance:!!options.finance,down:Math.max(1,Math.min(99,Math.round(Number(options.down)||30))),installments:Math.max(1,Math.min(14,Math.round(Number(options.installments)||6))),warranty:!!options.warranty,tuningStage:[1,2,3].includes(Number(options.tuningStage))?Number(options.tuningStage):0};
 }
 export function sameFinanceTerms760(c,options={}){
  const a=financeTerms760(c.counterTerms760||{}),b=financeTerms760(options);
- return a.finance===b.finance&&(!b.finance||(a.down===b.down&&a.installments===b.installments))&&a.warranty===b.warranty;
+ return a.finance===b.finance&&(!b.finance||(a.down===b.down&&a.installments===b.installments))&&a.warranty===b.warranty&&a.tuningStage===b.tuningStage;
 }
 // Curva contínua: orçamento é uma referência de tolerância, não um corte abrupto.
 // Recusar a entrada aumenta a pressão de caixa do comprador.
@@ -198,6 +201,6 @@ export function negotiationMetrics(s,c,amount,boost=false,trade=offerTrade(c),su
   const stockAvailable=!sell||!!u;
   const settlement=sell&&u?saleSettlement(s,c,u,amount,trade,superSale):{exchange:0,bonus:0,customerDue:0,gameBonus:0,gross:0,cash:sell?0:amount,margin:sell?0:reference-amount,assetMargin:0};
   const delta=c.target>0?round((amount/c.target-1)*100):0;
-  return {...settlement,probability:stockAvailable?chance({...c,tuningChance74:tuningPreference74(c,u)},amount,boost,trade):0,delta,reference,cost,stockAvailable,
+  return {...settlement,probability:stockAvailable?chance({...applyCommercial761(s,c),tuningChance74:tuningPreference74(c,u)},amount,boost,trade):0,delta,reference,cost,stockAvailable,
     bonusPercent:u?modelBonusPercent(c,u.modelId):0,label:sell?"Lucro em dinheiro":"Diferença para referência"};
 }

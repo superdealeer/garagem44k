@@ -56,15 +56,15 @@ with sync_playwright() as p:
     # disparava o listener de responsividade do tutorial, que pode reconstruir
     # a tela de cadastro depois da montagem do HTML de teste (corrida de eventos).
     page.close()
-    for w in [1440,390,360,320]:
-      page=browser.new_page(viewport={'width':w,'height':900 if w==1440 else 844},has_touch=True)
+    for w in [1920,1440,390,360,320]:
+      page=browser.new_page(viewport={'width':w,'height':900 if w>=1024 else 844},has_touch=True)
       page.on('pageerror',lambda err:errors.append(str(err)))
       page.route('**/src/firebase-config.js*',lambda r:r.fulfill(status=200,content_type='application/javascript',body='export const firebaseConfig={enabled:false,emulator:false};'))
       page.route('**/src/vendor/firebase/**',lambda route:route.abort())
       page.goto(os.environ.get('GAME_URL','http://127.0.0.1:8080/'),wait_until='networkidle')
       page.get_by_role('button',name='Começar minha garagem',exact=False).wait_for()
       layout757=page.evaluate("""async()=>{const v=await import('./src/views.js'),e=await import('./src/engine.js'),t=await import('./src/presentation/cockpit758.js'),m=await import('./src/variant-deck.js'),d=await import('./src/dom73.js');const s=e.newGame('Black Edition');s.tutorialComplete=true;s.uiRole='admin';const app=document.querySelector('#app');document.documentElement.dataset.edition756='telemetry';const body=v.market(s,'all','Todas','',1,false,{black757:true},6,8);app.innerHTML=v.shell(s,'market',body,'firebase',{uid:'fixture'},'','admin',0,true);t.organizeCockpit758(app.querySelector('.sidebar'),'market','management');m.mountVariantDeck(app);const deck=app.querySelector('[data-variant-deck]'),node=deck.querySelector('[data-deck-position=active]');const fresh=document.createElement('template');fresh.innerHTML=v.market(s,'all','Todas','',1,false,{black757:true},6,8);d.patchDOM(app.querySelector('.content'),Object.assign(document.createElement('main'),{className:'content',innerHTML:fresh.innerHTML}));const hud=app.querySelector('.black-hud757').getBoundingClientRect(),rail=app.querySelector('.rail757').getBoundingClientRect(),content=app.querySelector('.content').getBoundingClientRect();return {stable:node.isConnected&&deck===app.querySelector('[data-variant-deck]'),hud:Math.round(hud.width),rail:Math.round(rail.width),center:Math.round(content.width),overflow:document.documentElement.scrollWidth-innerWidth,menus:app.querySelectorAll('.nav-group758 .nav-item').length,stage:Math.round(app.querySelector('.stage758').getBoundingClientRect().height),dock:Math.round(app.querySelector('.dock757').getBoundingClientRect().bottom),duplicate:app.querySelectorAll('.content .car-grid').length};}""")
-      assert layout757['stable'] and layout757['overflow']<=2 and layout757['menus']==12 and layout757['duplicate']==0 and layout757['stage']>0 and layout757['dock']<= (900 if w==1440 else 844),(w,layout757)
+      assert layout757['stable'] and layout757['overflow']<=2 and layout757['menus']==13 and layout757['duplicate']==0 and layout757['stage']>0 and layout757['dock']<= (900 if w>=1024 else 844),(w,layout757)
       assert layout757['hud']>=w-2 and layout757['center']>0,(w,layout757)
       if w>=1024: assert 250<=layout757['rail']<=360,(w,layout757)
       if os.environ.get('DECK_SCREENSHOTS'):
@@ -78,7 +78,7 @@ with sync_playwright() as p:
       if os.environ.get('DECK_SCREENSHOTS'):
         page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'cockpit-sales-{w}.png'))
       page.evaluate("document.documentElement.dataset.edition756='traditional';document.querySelector('#app').replaceChildren()")
-      for screen in ['sales','chat','market','stock','auctions','store','rank','events','club','rewards','profile','favorites','admin','progression','garage','bank','collection','pilot','salvage','investigation','exhibitions','empirestaff','magnate','updates','expansion70','contracts71','barn71','barnlots71']:
+      for screen in ['sales','chat','market','stock','auctions','store','rank','events','club','rewards','profile','favorites','admin','progression','garage','bank','collection','pilot','salvage','investigation','exhibitions','empirestaff','magnate','updates','expansion70','contracts71','barn71','barnlots71','workshop']:
         result=page.evaluate('''async page => {
           const v=await import('./src/views.js'), b=await import('./src/beta-ui.js'), e=await import('./src/engine.js'), em=await import('./src/empire-ui.js');
           const s=e.newGame('Concessionária teste');s.tutorialComplete=true;const q=await import('./src/quota743.js');q.setQuotaUsed743(s,'physical:sale',14,Date.now());q.setQuotaUsed743(s,'physical:purchase',13,Date.now());
@@ -86,7 +86,7 @@ with sync_playwright() as p:
           s.uiRole='admin';s.vipUntil=Date.now()+86400000;s.vip=true;const u={uid:'fixture',email:'fixture@example.test'};
           const expansion=await import('./src/expansion70-ui.js');
           const co=await import('./src/contracts71-ui.js'), barn=await import('./src/barn71-ui.js');
-          const screens={contracts71:()=>co.contractsPage(s),barn71:()=>barn.barnExplorePage(s),barnlots71:()=>barn.barnLotsPage(s),expansion70:()=>expansion.expansion70Page(s,[],u.uid),updates:()=>v.updatesPage(),sales:()=>v.sales(s)+b.broadcastPanel({},s),chat:()=>v.chats(s,null,'real')+b.socialReal(s,{},u),market:()=>v.market(s,'all','Todas','',1,false,{},innerWidth<=720?8:12),stock:()=>v.market(s,'stock','Todas','',1,false,{},8,innerWidth<=720?8:24),auctions:()=>v.auctions(s,'active',false,{},1,innerWidth<=720?8:12)+b.sharedAuctions(s,{},u),store:()=>v.store(s,'overview'),rank:()=>v.ranking(s,[],'all',u),events:()=>v.events(s,{}),club:()=>v.club(s,'all','admin'),rewards:()=>v.rewards(s,1),profile:()=>v.profile(s,u,'overview','Todas'),favorites:()=>b.favoritesPage(s),admin:()=>b.adminPage(s,'admin',{players:[],state:s,target:'fixture'},{}),progression:()=>v.progressionPage(s),garage:()=>v.vipGarage(s)};
+          const workshop=await import('./src/workshop761-ui.js');const screens={workshop:()=>workshop.workshopPage761(s,s.inventory[0].id),contracts71:()=>co.contractsPage(s),barn71:()=>barn.barnExplorePage(s),barnlots71:()=>barn.barnLotsPage(s),expansion70:()=>expansion.expansion70Page(s,[],u.uid),updates:()=>v.updatesPage(),sales:()=>v.sales(s)+b.broadcastPanel({},s),chat:()=>v.chats(s,null,'real')+b.socialReal(s,{},u),market:()=>v.market(s,'all','Todas','',1,false,{},innerWidth<=720?8:12),stock:()=>v.market(s,'stock','Todas','',1,false,{},8,innerWidth<=720?8:24),auctions:()=>v.auctions(s,'active',false,{},1,innerWidth<=720?8:12)+b.sharedAuctions(s,{},u),store:()=>v.store(s,'overview'),rank:()=>v.ranking(s,[],'all',u),events:()=>v.events(s,{}),club:()=>v.club(s,'all','admin'),rewards:()=>v.rewards(s,1),profile:()=>v.profile(s,u,'overview','Todas'),favorites:()=>b.favoritesPage(s),admin:()=>b.adminPage(s,'admin',{players:[],state:s,target:'fixture'},{}),progression:()=>v.progressionPage(s),garage:()=>v.vipGarage(s)};
           document.querySelector('#app').innerHTML=v.shell(s,page,screens[page]?screens[page]():em.empirePage(s,page,[],u),'firebase',u,'','admin');
           return {width:document.documentElement.scrollWidth-innerWidth,heading:!!document.querySelector('main.content h1')};
         }''',screen)

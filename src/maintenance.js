@@ -1,6 +1,6 @@
 // Launch gate: default closed in production, explicit administrator decision reopens it.
 export const maintenanceDefault=true;
-export const CURRENT_RELEASE="7.6.0";
+export const CURRENT_RELEASE="7.6.1";
 export const isAdminRole=role=>role==="admin";
 export const maintenanceEnabled=(world={},fallback=maintenanceDefault)=>typeof world?.maintenance?.enabled==="boolean"?world.maintenance.enabled:!!fallback;
 export const maintenanceBlocked=(world,role,fallback=maintenanceDefault)=>!isAdminRole(role)&&maintenanceEnabled(world,fallback);

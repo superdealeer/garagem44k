@@ -1,3 +1,4 @@
+import {applyCommercial761} from "./negotiation.js";
 // Pure sales helpers shared by the market, the VIP order card and settlement.
 import {cars,getItem} from "./catalog.js";
 import {eventOnly} from "./admin-events.js";
@@ -62,7 +63,7 @@ export function customerEstimate752(s,p,c){
  const unit={id:"estimate:"+c.id,modelId:c.id,condition:100,tuning:[...(c.initialTuning||[])]};
  if(!matchesRequest(p,unit))return null;
  const q=quoteFor(p,unit),cost=acquisition752(s,c),trade=offerTrade(p),offer=Math.max(1,Math.round(cost*1.1)+(trade?tradeCredit(p):0));
- const prob=chance({...p,...q,modelId:c.id,condition:100,tuningChance74:tuningPreference74(p,unit)},offer,false,trade);
+ const prob=chance({...applyCommercial761(s,p,c),...q,modelId:c.id,condition:100,tuningChance74:tuningPreference74(p,unit)},offer,false,trade);
  return {offer,cost,prob,fit:candidateFit760({...p,modelId:c.id,condition:100}).reasons};
 }
 export function bulkEstimate752(s,c){

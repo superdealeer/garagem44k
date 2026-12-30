@@ -3,6 +3,7 @@ const icons={
  market:'<path d="M3 9l2-6h14l2 6v2a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM5 14v7h14v-7M9 21v-5h6v5"/>',
  store:'<path d="M3 21V8l9-5 9 5v13M3 21h18M7 15h10v6M7 11h10"/>',
  bank:'<path d="M2 9l10-6 10 6H2zM5 12v7m7-7v7m7-7v7M2 21h20"/>',
+ workshop:'<path d="M14 6a5 5 0 006 6l-9 9-3-3 9-9a5 5 0 01-6-6l3 3zM3 3l6 6M3 6l3-3"/>',
  salvage:'<path d="M14 6a5 5 0 006 6l-9 9-3-3 9-9a5 5 0 01-6-6l3 3zM3 3l6 6M3 6l3-3"/>',
  auctions:'<path d="m7 3 9 9m-7-7 4-4 8 8-4 4M5 16l9-9M3 21h16m-14-3h12v3"/>',
  events:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-9 3 1 2 2 .3-1.5 1.5.4 2-1.9-1-1.9 1 .4-2L9 15l2-.3z"/>',

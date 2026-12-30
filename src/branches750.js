@@ -36,7 +36,7 @@ export function ensureBranches(root,newGame,now=Date.now()){
    p.capacity=Math.max(p.capacity,p.inventory.length);
   }
  }
- const count=(root.career72?.branches||[]).length;for(const p of [root,...Object.values(profiles)])if(p.networkBranches751!==count){refreshQuota743(p,now);const old=quotaInterval751(p,"physical:sale");p.networkBranches751=count;const next=quotaInterval751(p,"physical:sale");for(const k of ["physical:sale","physical:purchase"])if(p.quotaRefill743?.[k]>now)p.quotaRefill743[k]=now+Math.max(1,Math.round((p.quotaRefill743[k]-now)*next/old));}
+ const count=(root.career72?.branches||[]).length;for(const p of [root,...Object.values(profiles)])if(p.networkBranches751!==count){refreshQuota743(p,now);const old=quotaInterval751(p,"physical:sale",now);p.networkBranches751=count;const next=quotaInterval751(p,"physical:sale",now);for(const k of ["physical:sale","physical:purchase"])if(p.quotaRefill743?.[k]>now)p.quotaRefill743[k]=now+Math.max(1,Math.round((p.quotaRefill743[k]-now)*next/old));}
  return profiles;
 }
 export function activeProfile(root,id=""){if(!id)return root;const p=root.branchProfiles750?.[id];if(!p)throw Error("Filial indisponível.");return p;}

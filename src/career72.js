@@ -1,3 +1,4 @@
+import {modelRoot73} from "./color73.js";
 import {claimSeason754} from "./economy754.js";
 // Progressão complementar: integra a carreira, nunca exige dinheiro real.
 import {cars,getItem} from "./catalog.js";
@@ -35,9 +36,11 @@ export const COMPETITIONS72=[
 export const PERSONAS72=["Fiel à concessionária","Entusiasta de marca","Colecionador","Empresário de frota","Influenciador","Piloto","Restaurador","Cliente exigente"];
 export function career72(s){const e=s.career72??={focus:"popular",research:{},branches:[],orders:{},contests:[],results:[],stats:{},customers:{}};e.research??={};e.branches??=[];e.orders??={};e.contests??=[];e.results??=[];e.stats??={};e.customers??={};return e;}
 export function count72(s,k,n=1){if(s.tutorialComplete){const e=career72(s);e.stats[k]=(e.stats[k]||0)+n;}}
-export function specialty72(s,c){if(!c)return 0;const e=s.career72;if(!e)return 0;let value=0;for(const [id,x] of Object.entries(SPECIALTIES72))if(x.match(c))value=Math.max(value,Number(e.research?.[id]?.level||0)*2+(e.focus===id?(s.branchId750?4:1):0));return value;}
+export function specialty72(s,c){if(!c)return 0;const e=s.career72;if(!e)return 0;let value=0;for(const [id,x] of Object.entries(SPECIALTIES72))if(x.match(c))value=Math.max(value,Number(e.research?.[id]?.level||0)*2+(e.focus===id?(s.branchId750?6:4):0));return value;}
+export function modelSpecialty761(s,c){const n=Number(s.career72?.modelSales761?.[modelRoot73(c?.variantOf||c?.id)]||0);return n>=25?6:n>=10?4:n>=3?2:0;}
+export function commercialBonus761(s,c){return specialty72(s,c)+modelSpecialty761(s,c);}
 export function sale72(s,c,received,cost,client=null,now=Date.now()){
- if(!s.tutorialComplete||!c)return;count72(s,"sold");for(const [id,x] of Object.entries(SPECIALTIES72))if(x.match(c))count72(s,id);
+ if(!s.tutorialComplete||!c)return;count72(s,"sold");const models=career72(s).modelSales761??={};const root=modelRoot73(c.variantOf||c.id);models[root]=(models[root]||0)+1;for(const [id,x] of Object.entries(SPECIALTIES72))if(x.match(c))count72(s,id);
  noteClient72(s,c,received,cost,client,now);
 }
 export function noteClient72(s,c,received,cost,client,now=Date.now()){
@@ -45,7 +48,7 @@ export function noteClient72(s,c,received,cost,client,now=Date.now()){
  if(client?.name&&!client.connect&&!client.rivalId){const e=career72(s),k=client.name.slice(0,70),old=e.customers[k]||{deals:0,loyalty:55};const good=received>=cost&&!(client.defaultLoss>0)&&received<=Math.max(1,c.price)*1.4;e.customers[k]={deals:old.deals+1,loyalty:bounded(old.loyalty+(good?8:-9),0,100),model:c.id,brand:c.brand,totalSpent:(old.totalSpent||0)+Math.max(0,received),preferences:{...(old.preferences||{}),[c.brand]:((old.preferences||{})[c.brand]||0)+1},at:now,persona:old.persona||PERSONAS72[hash(k)%PERSONAS72.length],referrals:(old.referrals||0)+(good&&old.deals%3===2?1:0)};e.customers=Object.fromEntries(Object.entries(e.customers).sort((a,b)=>b[1].at-a[1].at).slice(0,45));}
 }
 export function customer72(s,p,n,now=Date.now()){
- if(!s.tutorialComplete||p.type!=="sell")return;const c=getItem(p.modelId);p.salesBoost=(p.salesBoost||0)+specialty72(s,c)+Math.min(3,Math.floor(brandDiscount(s,c)/5));
+ if(!s.tutorialComplete||p.type!=="sell")return;const c=getItem(p.modelId);p.specialtyReference761=commercialBonus761(s,c);p.salesBoost=(p.salesBoost||0)+p.specialtyReference761+Math.min(3,Math.floor(brandDiscount(s,c)/5));
  if(brandDiscount(s,c)&&n%5===0&&!p.desiredModelId){p.desiredBrand=c.brand;p.brandBonus=Math.max(p.brandBonus||0,brandDiscount(s,c));}
  const pool=Object.entries(s.career72?.customers||{}).filter(([,x])=>now-x.at>5*60000);
  if(n%5===0&&pool.length){const [name,r]=pool[n%pool.length];p.name=name;p.persona72=r.persona;p.loyalty72=r.loyalty;p.previousModel72=r.model;p.previousDeals72=r.deals;p.customerVolume754=r.totalSpent||0;if(r.loyalty>=70&&r.deals>=3){p.preferredBrand754=r.brand;if(c.brand===r.brand)p.salesBoost+=4;}p.relationshipBonus72=bounded(Math.floor(r.loyalty/12),0,8);p.salesBoost+=p.relationshipBonus72;const f=1+p.relationshipBonus72/100;p.target=money(p.target*f);p.ceiling=money(p.ceiling*f);p.floor=money(p.floor*f);p.defaultRisk=Math.max(0,p.defaultRisk-Math.floor(r.loyalty/30));if(r.loyalty<45)p.salesBoost-=3;}

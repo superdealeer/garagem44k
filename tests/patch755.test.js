@@ -46,7 +46,7 @@ test("7.5.5: CarPass não recebe cores ou outros lançamentos do futuro",()=>{
 test("7.5.5: as ações da academia exercitam o motor real em um estado isolado",()=>{
  const s=E.newGame("Treinamento"),fresh=E.newGame("Conta real");s.tutorialComplete=true;s.club=true;s.cash=2500000;s.level=10;s.xp=500;s.capacity=16;s.tuningParts=5;s.pistons=3000;
  const u=s.inventory[0];execute(s,"empire",{op:"protectUnit",id:u.id,protected:true});assert(u.staffProtected);
- execute(s,"tune",{id:u.id,kit:"wheels",pay:false});assert(u.tuning.includes("wheels"));
+ execute(s,"workshop761",{id:u.id,op:"stage",stage:1,parts:true});assert.equal(u.service?.type,"tuning761");
  const shop=s.inventory[1];execute(s,"ad",{id:shop.id,plan:E.adPlans[0].id,asking:getItem(shop.modelId).price});
  assert(s.ads.some(a=>a.unitId===shop.id));
  execute(s,"staff",{id:"analyst"});assert(s.staff.includes("analyst"));

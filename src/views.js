@@ -11,7 +11,7 @@ import {RELEASE_LOG,vehicleValue,missionObjective,missionEligible,careerAchievem
 import {brandArt,trophyArt,trophyTier} from "./brand-art.js";
 import {staffRole,staffLimit,staffWage,staffHappiness,staffHireBlock,STAFF_GROUPS,staffEfficiency} from "./staff-management.js";
 import {empirePage,empirePages} from "./empire-ui.js";
-import {PILOTS,leagueLabel,hash32} from "./final-2026.js";
+import {PILOTS,commercialPrestige761,hash32} from "./final-2026.js";
 import {playerAvatar,groupCategory} from "./final-ui.js";
 import {eventOnly} from "./admin-events.js";
 import {quotaPanel,bulkPanel,marketTicker,empireLaunch} from "./empire-ui.js";
@@ -84,7 +84,7 @@ export const nav = [
   ["market", "🚘", "Fornecedores"],
   ["store", "🏎️", "Gestão da loja"],
   ["bank","▣","Banco Central"],["salvage","⚒","Ferro-velho"],
-  ["auctions", "⚒", "Leilão"],
+  ["auctions", "⚒", "Leilão"],["workshop","⚙","Oficina de Tuning"],
   ["events", "◈", "Eventos"],
   ["club", "✦", "Clube"],
   ["updates","↻","Atualizações"],
@@ -135,10 +135,10 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0,e
       )
       .join("") +
     '</nav><div class="side-bottom">'+(user?'<button class="nav-item notice-button756" data-action="notices756"><span class="nav-icon">♧</span><span class="nav-label">Notificações</span><span data-notice-count756 hidden></span></button>':"")+'<button class="nav-item install-game" data-action="install-app"><span class="nav-icon">↓</span><span class="nav-label">Instalar aplicativo</span></button><div class="side-division">' +
-    careerBadge(s)+tag(leagueLabel(s.score),"rank") +
+    careerBadge(s)+tag(commercialPrestige761(s.score),"rank") +
     "<b>" +
     num(s.score) +
-    " pts</b>" +
+    " prestígio</b>" +
     progress(s.score, divisions.find((d) => d.min > s.score)?.min || 15000) +
     '</div>'+(role==='admin'?'<a class="studio-side-link" href="studio.html" target="_blank" rel="noopener">✦ Studio 44K ↗</a>':"")+'</div></aside><button type="button" class="menu-scrim" data-action="toggle-menu" aria-label="Fechar menu"></button><section class="workspace" data-screen="' + esc(page) + '">'+(edition?blackHud757(s,notices):'<header class="topbar"><button class="mobile-menu" data-action="toggle-menu" aria-label="Abrir menu" aria-expanded="false"><span aria-hidden="true">☰</span>'+(notices?'<span class="mobile-menu-badge" aria-label="'+notices+' notificações">'+(notices>99?"99+":notices)+'</span>':"")+'</button><div class="top-brand"><span class="logo">44K</span> <b>GARAGEM 44K</b></div><div class="breadcrumb" hidden>Minha garagem <span>/</span> ' +
     '<span class="breadcrumb-label">'+esc(nav.find((n) => n[0] === page)?.[2]||({favorites:"Favoritos",admin:"Administração"}[page])||"")+'</span>' +
@@ -375,7 +375,7 @@ export function store(s, tab, garage=false) {
     ...(s.tutorialComplete?[["vehicles","Meus Veículos"]]:[]),
     ["staff", "Funcionários"],
     ...(s.tutorialComplete?[["paint","Pinturas"]]:[]),
-    ...(s.tutorialComplete&&!garage?[["strategy","Estratégia e franquias"]]:[]),
+    ...(s.tutorialComplete&&!garage?[["strategy","Especializações e filiais"]]:[]),
     ...(!s.tutorialComplete||garage?[["bills","Contas a pagar"]]:[]),
     ["ledger", "Extrato"],
   ];
@@ -760,7 +760,7 @@ export function profile(s, user, tab, category) {
     "<h1>" +
     esc(s.name) +
     "</h1><p>" +
-    tag(leagueLabel(s.score),"rank") +
+    tag(commercialPrestige761(s.score),"rank") +
     " " +
     num(s.score) +
     " pontos • nível " +
