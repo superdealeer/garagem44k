@@ -2,7 +2,7 @@
 
 # Garagem 44K
 
-> Simulador de gestão e economia de concessionária automotiva em formato **PWA / Web Estático**, construído em JavaScript modular com integração **Firebase (Authentication + Firestore — plano Spark)**, estúdio visual próprio (`Studio 44K`) e suíte de homologação automatizada[cite: 1, 4, 6, 47, 50].
+> Simulador de gestão e economia de concessionária automotiva em formato **PWA / Web Estático**, construído em JavaScript modular com integração **Firebase (Authentication + Firestore — plano Spark)**, estúdio visual próprio (`Studio 44K`) e suíte de homologação automatizada.
 
 [![Status](https://img.shields.io/badge/linha-7.5.x%20%2F%207.6.x-gold?style=for-the-badge)](#evolução-e-histórico)
 [![Arquitetura](https://img.shields.io/badge/arquitetura-PWA%20%2B%20Firestore%20Spark-1e293b?style=for-the-badge)](#arquitetura-e-funcionamento-no-servidor)
@@ -25,24 +25,24 @@
 
 ## Visão Geral
 
-O **Garagem 44K** é um projeto autoral de simulação automotiva voltado à operação completa de uma concessionária: compra, garimpo, avaliação, preparação, negociação, logística, expansão de rede, eventos, clubes e administração ao vivo[cite: 1, 4, 6, 40, 47].
+O **Garagem 44K** é um projeto autoral de simulação automotiva voltado à operação completa de uma concessionária: compra, garimpo, avaliação, preparação, negociação, logística, expansão de rede, eventos, clubes e administração ao vivo.
 
 O projeto foi desenhado para operar sem backend proprietário ou plano Blaze, priorizando:
-- **Execução estática e instalável (PWA)** com *service worker*, manifesto e cache segmentado[cite: 1, 4, 5, 6].
-- **Persistência em nuvem via Firebase Spark** (Auth + Firestore) com recibos idempotentes e reconciliação de estado[cite: 4, 5, 6, 47].
-- **Gestão editorial sem deploy**, por meio do `Studio 44K` e do painel administrativo (papéis, catálogo, variantes, temas, eventos e comunicados)[cite: 6, 8, 13, 47].
-- **Qualidade verificável** por testes Node, emuladores Firebase e testes de navegador em múltiplas larguras[cite: 1, 6, 49].
+- **Execução estática e instalável (PWA)** com *service worker*, manifesto e cache segmentado.
+- **Persistência em nuvem via Firebase Spark** (Auth + Firestore) com recibos idempotentes e reconciliação de estado.
+- **Gestão editorial sem deploy**, por meio do `Studio 44K` e do painel administrativo (papéis, catálogo, variantes, temas, eventos e comunicados).
+- **Qualidade verificável** por testes Node, emuladores Firebase e testes de navegador em múltiplas larguras.
 
 ---
 
 ## Evolução e Histórico
 
-O repositório amadureceu por ciclos incrementais, preservando IDs de veículos e continuidade de contas entre releases[cite: 1, 6, 8, 47]:
+O repositório amadureceu por ciclos incrementais, preservando IDs de veículos e continuidade de contas entre release:
 
-1. **Fundação & Black Edition (v1.x → 2.x):** protótipo em módulos ES, tutorial jogável, catálogo inicial de 46 veículos expandido para 142, pranchas WebP, cards giratórios e mesa de negociação[cite: 46, 47, 48].
-2. **Transição Beta 3.0 & Spark 3.x:** obrigatoriedade de conta, ranking com rivais NPC, custódia/anúncios, carreira de 50 níveis, campanhas de estreia, variantes com artes reais, trilhas de missões e `Studio 44K`[cite: 15, 16, 17, 21, 47].
-3. **Expansão 4.x – 6.x (Natal, Império & Mobilidade):** mobile-first com filtros recolhíveis, logística por cegonha, Banco Central, seguros, ferro-velho em 6 fases, exposições, correio, Garagem 3D e tema azul/dourado[cite: 6, 7, 8, 9, 22, 23, 25, 47].
-4. **Carreira, Rede e Catálogo Vivo (7.0 → 7.5.6):** teto de carreira até o nível 100, filiais com estoque/equipe/cegonha próprios, cotas progressivas, catálogo particionado em JSONs (407 → 498 registros), academia de 19 etapas e prévia do tema *Automotive Telemetry Dark* (`edition756`)[cite: 1, 10, 34, 40, 44, 45, 50].
+1. **Fundação & Black Edition (v1.x → 2.x):** protótipo em módulos ES, tutorial jogável, catálogo inicial de 46 veículos expandido para 142, pranchas WebP, cards giratórios e mesa de negociação.
+2. **Transição Beta 3.0 & Spark 3.x:** obrigatoriedade de conta, ranking com rivais NPC, custódia/anúncios, carreira de 50 níveis, campanhas de estreia, variantes com artes reais, trilhas de missões e `Studio 44K`.
+3. **Expansão 4.x – 6.x (Natal, Império & Mobilidade):** mobile-first com filtros recolhíveis, logística por cegonha, Banco Central, seguros, ferro-velho em 6 fases, exposições, correio, Garagem 3D e tema azul/dourado.
+4. **Carreira, Rede e Catálogo Vivo (7.0 → 7.5.6):** teto de carreira até o nível 100, filiais com estoque/equipe/cegonha próprios, cotas progressivas, catálogo particionado em JSONs (407 → 498 registros), academia de 19 etapas e prévia do tema.
 
 ---
 
@@ -50,23 +50,23 @@ O repositório amadureceu por ciclos incrementais, preservando IDs de veículos 
 
 | Domínio | O que o jogo entrega |
 | :--- | :--- |
-| **Comércio & Negociação** | Fila de clientes NPC, preferências e bônus de modelo, trocas, financiamento, contrapropostas, **Encontrar modelo** e **Marketplace**[cite: 6, 7, 8, 9, 46, 47]. |
-| **Catálogo & Variantes** | Centenas de registros em lotes JSON (`vehicles-01` a `08`), variantes, calendário de estreias (BRT), coleções, fragmentos e itens de luxo[cite: 1, 6, 10, 44, 47]. |
-| **Oficina, Logística & Restauro** | Preparação, tuning, pintura, registro individual de unidade, cegonha com fila/prazos, transferências matriz-filial e ferro-velho/lotes[cite: 6, 8, 10, 39, 40, 43, 47]. |
-| **Economia & Rede** | Níveis até 100, pesquisas, funcionários, salários/felicidade, IPVA/contas, seguros, notícias econômicas, filiais e economia programável[cite: 6, 8, 9, 11, 40, 45]. |
-| **Eventos, Clube & Ranking** | Etapas cumulativas, campanhas, 7 Dias de Le Mans, exposições, contratos por fabricante, clubes, missões em trilhas e ligas com NPCs/contas[cite: 4, 6, 8, 10, 36, 47, 51]. |
-| **Administração & Studio 44K** | Papéis (`admin`, `GM`, `moderador`), inspeção isolada por `targetUid`, auditoria, edição de veículos/recompensas, temas e publicação de banners[cite: 13, 45, 47, 49]. |
+| **Comércio & Negociação** | Fila de clientes NPC, preferências e bônus de modelo, trocas, financiamento, contrapropostas, **Encontrar modelo** e **Marketplace**. |
+| **Catálogo & Variantes** | Centenas de registros em lotes JSON (`vehicles-01` a `08`), variantes, calendário de estreias (BRT), coleções, fragmentos e itens de luxo. |
+| **Oficina, Logística & Restauro** | Preparação, tuning, pintura, registro individual de unidade, cegonha com fila/prazos, transferências matriz-filial e ferro-velho/lotes. |
+| **Economia & Rede** | Níveis até 100, pesquisas, funcionários, salários/felicidade, IPVA/contas, seguros, notícias econômicas, filiais e economia programável. |
+| **Eventos, Clube & Ranking** | Etapas cumulativas, campanhas, 7 Dias de Le Mans, exposições, contratos por fabricante, clubes, missões em trilhas e ligas com NPCs/contas. |
+| **Administração & Studio 44K** | Papéis (`admin`, `GM`, `moderador`), inspeção isolada por `targetUid`, auditoria, edição de veículos/recompensas, temas e publicação de banners. |
 
 ---
 
 ## Arquitetura e Funcionamento no Servidor
 
-Um ponto central de transparência técnica: o **Garagem 44K** adota uma arquitetura **estática cliente-reconciliada sobre Firebase Spark**, sem Cloud Functions, Scheduler ou backend Node em produção[cite: 6, 10, 11, 47, 50].
+Um ponto central de transparência técnica: o **Garagem 44K** adota uma arquitetura **estática cliente-reconciliada sobre Firebase Spark**, sem Cloud Functions, Scheduler ou backend Node em produção.
 
-- **Autenticação e identidade:** Firebase Authentication gerencia sessões e papéis (ex.: `roles/{uid}`), isolando o acesso por UID[cite: 13, 47, 49].
-- **Persistência e concorrência:** o Firestore armazena o estado da conta, mundo/catálogo compartilhado (`world/current`), agregados públicos (como `publicStats/players`) e salas/subcoleções de comunidade (como clubes), usando transações, recibos idempotentes e revisões monotônicas para reduzir colisões entre abas e sincronizações[cite: 5, 6, 10, 47].
-- **Relógio e reconciliação:** cronômetros, entregas, leilões, parcelas e eventos são reconciliados quando um cliente autenticado sincroniza — não há execução autônoma em segundo plano quando todos estão offline[cite: 4, 10, 11, 47, 50].
-- **Segurança prática:** `firestore.rules` protege fronteiras de conta, papéis e campos administrativos; ainda assim, como a lógica econômica executa no navegador, o modelo é adequado para comunidades, testes e portfólio — não para economia financeira real ou antifraude criptográfico de servidor[cite: 4, 6, 10, 11, 13, 47, 49].
+- **Autenticação e identidade:** Firebase Authentication gerencia sessões e papéis (ex.: `roles/{uid}`), isolando o acesso por UID.
+- **Persistência e concorrência:** o Firestore armazena o estado da conta, mundo/catálogo compartilhado (`world/current`), agregados públicos (como `publicStats/players`) e salas/subcoleções de comunidade (como clubes), usando transações, recibos idempotentes e revisões monotônicas para reduzir colisões entre abas e sincronizações.
+- **Relógio e reconciliação:** cronômetros, entregas, leilões, parcelas e eventos são reconciliados quando um cliente autenticado sincroniza — não há execução autônoma em segundo plano quando todos estão offline.
+- **Segurança prática:** `firestore.rules` protege fronteiras de conta, papéis e campos administrativos; ainda assim, como a lógica econômica executa no navegador, o modelo é adequado para comunidades, testes e portfólio — não para economia financeira real ou antifraude criptográfico de servidor.
 
 ---
 
