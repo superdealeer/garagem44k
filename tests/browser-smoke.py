@@ -70,6 +70,30 @@ with sync_playwright() as p:
       # Cards com dois botões não podem ocultar preço/ficha. O carrinho acompanha Favoritos.
       nav770=page.evaluate("""async()=>{const v=await import('./src/views.js'),e=await import('./src/engine.js');const s=e.newGame('HUD 770');Object.assign(s,{tutorialComplete:true,ownerUid:'fixture',uiRole:'admin',cash:1e9});const app=document.querySelector('#app');app.innerHTML=v.shell(s,'market',v.market(s,'regular','Todas','',1,false,{black757:true,unified770:true,pane758:'catalog'},6,8),'firebase',{uid:'fixture'},'','admin',0,true,{tab:'regular'});const fav=app.querySelector('[data-tab=favorites]').getBoundingClientRect(),cart=app.querySelector('.hud-cart770').getBoundingClientRect();return {sameRow:Math.abs(fav.top-cart.top)<2,overlap:[...app.querySelectorAll('.vehicle-flip-card:has(.vehicle-quick-action)')].some(c=>c.querySelector('.vehicle-front-hint').getBoundingClientRect().bottom>c.querySelector('.vehicle-quick-action').getBoundingClientRect().top),count:app.querySelectorAll('.vehicle-quick-action .btn').length,overflow:document.documentElement.scrollWidth-innerWidth};}""")
       assert nav770['sameRow'] and not nav770['overlap'] and nav770['count']>=2 and nav770['overflow']<=2,(w,nav770)
+      strip=page.locator('.hud-navigation770 nav')
+      menu=strip.evaluate("""el=>({rows:[...el.children].map(b=>Math.round(b.getBoundingClientRect().top)),overflow:el.scrollWidth-el.clientWidth,nowrap:[...el.querySelectorAll('button')].every(b=>getComputedStyle(b).whiteSpace==='nowrap')})""")
+      assert max(menu['rows'])-min(menu['rows'])<=1 and menu['nowrap'],(w,menu)
+      if menu['overflow']>5:
+        strip.evaluate("e=>e.scrollLeft=0")
+        box=strip.bounding_box()
+        x=box['x']+box['width']*.8;y=box['y']+box['height']*.4
+        page.mouse.move(x,y);page.mouse.down();page.mouse.move(x-min(160,box['width']*.5),y,steps=8);page.mouse.up()
+        assert strip.evaluate("e=>e.scrollLeft")>5,(w,'mouse drag')
+        page.mouse.move(x,y);page.mouse.wheel(0,1000)
+        page.wait_for_timeout(120)
+        assert strip.evaluate("e=>e.scrollLeft>=e.scrollWidth-e.clientWidth-3"),(w,'wheel reaches final tab')
+        if w<=430:
+          strip.evaluate("e=>e.scrollLeft=0")
+          # Real horizontal touch input; avoid tapping actionable tab.
+          cdp=page.context.new_cdp_session(page)
+          tx,ty=round(x),round(y)
+          cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':tx,'y':ty}]})
+          for dx in range(20,141,20):
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':tx-dx,'y':ty}]})
+          cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+          page.wait_for_timeout(300)
+          assert strip.evaluate("e=>e.scrollLeft")>5,(w,'touch swipe')
+
       if os.environ.get('DECK_SCREENSHOTS'):
         page.evaluate("async()=>{const e=document.querySelector('.showroom758 [data-deck-position=active] .deck-art img.car-photo');try{await e?.decode()}catch{}}")
         page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'cockpit-market-{w}.png'))
@@ -78,8 +102,12 @@ with sync_playwright() as p:
       assert page.locator('.deal758 .deal-stage758').evaluate("(e)=>e.getBoundingClientRect().width >= e.closest('.deal758').clientWidth-3")
       assert page.locator('.deal758 .deal-money758').evaluate("(e)=>e.getBoundingClientRect().width >= e.closest('.deal758').clientWidth-3")
       assert deal758['stable'] and deal758['art'] and deal758['cta'] and deal758['goals'] and deal758['context']==4 and deal758['overflow']<=2,(w,deal758)
+      assert page.locator('.hud-navigation770 nav').evaluate("el=>new Set([...el.children].map(b=>Math.round(b.getBoundingClientRect().top))).size===1"),(w,'Vendas')
       if os.environ.get('DECK_SCREENSHOTS'):
         page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'cockpit-sales-{w}.png'))
+      eventNav=page.evaluate("""async()=>{const v=await import('./src/views.js'),e=await import('./src/engine.js');const s=e.newGame('HUD Eventos');s.tutorialComplete=true;s.ownerUid='fixture';document.querySelector('#app').innerHTML=v.shell(s,'events','<div>Eventos</div>','firebase',{uid:'fixture'},'','admin',0,true,{tab:'contracts'});const el=document.querySelector('.hud-navigation770 nav');return {count:el.children.length,rows:new Set([...el.children].map(b=>Math.round(b.getBoundingClientRect().top))).size,overflow:document.documentElement.scrollWidth-innerWidth};}""")
+      assert eventNav['count']==4 and eventNav['rows']==1 and eventNav['overflow']<=2,(w,eventNav)
+
       page.evaluate("document.documentElement.dataset.edition756='traditional';document.querySelector('#app').replaceChildren()")
       features=page.evaluate("""async()=>{
         const E=await import('./src/engine.js'),tr=await import('./src/transport.js'),tu=await import('./src/transport-ui.js'),D=await import('./src/detran762.js'),du=await import('./src/detran762-ui.js'),X=await import('./src/exchange762.js'),xu=await import('./src/systems/bank/exchange-ui.js'),C=await import('./src/systems/collections/collection-ui.js'),Em=await import('./src/empire.js');

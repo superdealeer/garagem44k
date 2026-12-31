@@ -29,10 +29,55 @@ export function observeCardArt(...roots){
  }
 }
 
-export function revealActiveTabs(root){
- for(const strip of root.querySelectorAll(".tabs,.hud-navigation770 nav")){
-  const active=strip.querySelector(".btn.active,.hud-tab770.active");if(!active||strip.scrollWidth<=strip.clientWidth)continue;
+const revealedTabs771=new WeakMap();
+const activeTabKey771=active=>active?JSON.stringify([active.dataset.page,active.dataset.tab,active.dataset.action,active.dataset.tab||active.textContent]):null;
+const TAB_STRIPS771=".tabs,.hud-navigation770 nav,.stock-tabs770,.view-mode770";
+export function activeTabsSnapshot771(root){
+ return [...root.querySelectorAll(TAB_STRIPS771)].map(strip=>activeTabKey771(strip.querySelector(".btn.active,.hud-tab770.active")));
+}
+export function revealActiveTabs(root,previous=null){
+ for(const [index,strip] of [...root.querySelectorAll(TAB_STRIPS771)].entries()){
+  const active=strip.querySelector(".btn.active,.hud-tab770.active");if(!active)continue;
+  const key=activeTabKey771(active);
+  if(revealedTabs771.get(strip)===key||previous?.[index]===key&&strip.matches(".hud-navigation770 nav,.stock-tabs770,.view-mode770")){revealedTabs771.set(strip,key);continue;}revealedTabs771.set(strip,key);
+  if(strip.scrollWidth<=strip.clientWidth)continue;
   const a=active.getBoundingClientRect(),b=strip.getBoundingClientRect();
   if(a.left<b.left)strip.scrollLeft-=b.left-a.left+5;else if(a.right>b.right)strip.scrollLeft+=a.right-b.right+5;
  }
+}
+
+const MENU_SCROLL771=".hud-navigation770 nav,.stock-tabs770,.view-mode770";
+export function installMenuScrolling771(doc=document){
+ let drag=null, suppress=null;
+ const stripFor=target=>target?.closest?.(MENU_SCROLL771);
+ doc.addEventListener("pointerdown",e=>{
+  suppress=null;
+  const strip=stripFor(e.target);
+  if(e.pointerType!=="mouse"||e.button!==0||!strip||strip.scrollWidth<=strip.clientWidth+1)return;
+  drag={strip,id:e.pointerId,x:e.clientX,left:strip.scrollLeft,moved:false};
+ },true);
+ doc.addEventListener("pointermove",e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  if(!(e.buttons&1)){finish(e);return;}
+  const dx=e.clientX-drag.x;
+  if(!drag.moved&&Math.abs(dx)<6)return;
+  drag.moved=true;drag.strip.classList.add("menu-dragging771");
+  drag.strip.scrollLeft=drag.left-dx;e.preventDefault();
+ },{capture:true,passive:false});
+ function finish(e){
+  if(!drag||e&&e.pointerId!==drag.id)return;
+  if(drag.moved)suppress={strip:drag.strip,until:Date.now()+400};
+  drag.strip.classList.remove("menu-dragging771");drag=null;
+ }
+ doc.addEventListener("pointerup",finish,true);doc.addEventListener("pointercancel",finish,true);
+ doc.defaultView?.addEventListener("blur",()=>finish());
+ doc.addEventListener("click",e=>{
+  if(suppress&&Date.now()<suppress.until&&suppress.strip.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();suppress=null;}
+ },true);
+ doc.addEventListener("wheel",e=>{
+  const strip=stripFor(e.target);if(!strip||e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||!e.deltaY)return;
+  const max=strip.scrollWidth-strip.clientWidth;
+  if(max<=1||e.deltaY>0&&strip.scrollLeft>=max-1||e.deltaY<0&&strip.scrollLeft<=0)return;
+  strip.scrollLeft+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?strip.clientWidth:1);e.preventDefault();
+ },{passive:false});
 }

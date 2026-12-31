@@ -2,8 +2,8 @@
    No images, effects loop or extra loading requests are needed for navigation. */
 .hud-navigation770{display:flex;align-items:center;gap:12px;padding:9px 14px;background:linear-gradient(110deg,#102638,#101929);border-bottom:1px solid #39647f;min-width:0}
 .hud-navigation770 .context-title758{display:flex;align-items:center;gap:7px;font-size:13px;color:#dceeff;white-space:nowrap}
-.hud-navigation770 nav{display:flex;align-items:stretch;flex:1;min-width:0;gap:7px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#6a9fc6 #142538}
-.hud-navigation770 .context-tab758{isolation:isolate;position:relative;display:flex;flex:1 1 100px;min-width:88px;max-width:170px;min-height:62px;align-items:center;justify-content:center;flex-direction:column;gap:5px;padding:7px 8px!important;text-align:center;white-space:normal!important;line-height:1.15;font-size:12px!important;font-weight:400!important;color:#115c9d!important;background:linear-gradient(160deg,#fff,#e0edf5)!important;border:1px solid #b5cfe2!important;border-radius:8px 3px 8px 3px;box-shadow:inset 0 0 0 1px #fff8,0 3px 7px #0003;cursor:pointer}
+.hud-navigation770 nav{display:flex;flex-wrap:nowrap;align-items:stretch;flex:1;min-width:0;gap:7px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#6a9fc6 #142538}
+.hud-navigation770 .context-tab758{isolation:isolate;position:relative;display:flex;flex:1 0 auto;min-width:100px;max-width:none;min-height:62px;align-items:center;justify-content:center;flex-direction:column;gap:5px;padding:7px 8px!important;text-align:center;white-space:nowrap!important;line-height:1.15;font-size:12px!important;font-weight:400!important;color:#115c9d!important;background:linear-gradient(160deg,#fff,#e0edf5)!important;border:1px solid #b5cfe2!important;border-radius:8px 3px 8px 3px;box-shadow:inset 0 0 0 1px #fff8,0 3px 7px #0003;cursor:pointer}
 .hud-navigation770 .context-tab758 .icon758{width:24px;height:24px;flex:none}
 .hud-navigation770 .context-tab758.active{color:#fff!important;font-weight:700!important;background:linear-gradient(145deg,#247acb,#164f83 75%)!important;border-color:#79cff5!important;box-shadow:inset 0 0 0 1px #b5ebfd68,0 2px 9px #2687d24d}
 .hud-navigation770 .context-tab758.active::after{position:absolute;content:"";inset:auto 18% 0;height:3px;border-radius:4px 4px 0 0;background:#b1f2ff;box-shadow:0 0 8px #6be3ff}
@@ -17,8 +17,8 @@ html[data-edition756="telemetry"] .app-shell.cockpit758{grid-template-rows:62px 
 .cockpit758 .sidebar nav .nav-item,.cockpit758 .dock757 button:not(.dock-menu757){color:#135e9a!important;background:#eff7fc!important;border:1px solid #c3deed!important;font-weight:400!important;box-shadow:none}
 .cockpit758 .sidebar nav .nav-item .nav-icon,.cockpit758 .dock757 button:not(.dock-menu757) .icon758{color:inherit!important}
 .cockpit758 .sidebar nav .nav-item.active,.cockpit758 .dock757 button.active{font-weight:700!important;color:#fff!important;background:linear-gradient(145deg,#2177bf,#164f83)!important;border-color:#79cff5!important;box-shadow:inset 3px 0 #8ce8ff}
-.stock-tabs770,.view-mode770{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;align-items:stretch}
-.stock-tabs770 .btn,.view-mode770 .btn{background:#f1f7fc!important;color:#155994!important;border:1px solid #b4cfe2!important;font-weight:400!important;flex:1 1 auto;min-height:42px}
+.stock-tabs770,.view-mode770{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;min-width:0;margin:0 0 10px;align-items:stretch}
+.stock-tabs770 .btn,.view-mode770 .btn{background:#f1f7fc!important;color:#155994!important;border:1px solid #b4cfe2!important;font-weight:400!important;flex:1 0 auto;white-space:nowrap;min-height:42px}
 .stock-tabs770 .btn.active,.view-mode770 .btn.active{background:#1d69ae!important;color:white!important;font-weight:700!important;border-color:#7bd1fa!important}
 .view-select770{display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:8px 12px;border:1px solid #34536c;border-radius:7px;background:#142538;color:#dae8f6;font-size:13px}
 .view-select770 select{min-width:0;max-width:100%;flex:1;width:auto}
@@ -38,10 +38,10 @@ html[data-edition756="telemetry"] .app-shell.cockpit758{grid-template-rows:62px 
  .cockpit758 .hud-navigation770 .context-actions758{grid-area:actions}
  .cockpit758 .hud-navigation770 .context-actions758 button{width:32px;height:32px;min-width:32px;min-height:32px}
  .cockpit758 .hud-navigation770 .context-actions758 .icon758{width:16px;height:16px}
- .cockpit758 .hud-navigation770 nav{grid-area:tabs;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px;overflow:visible;align-items:stretch}
- .cockpit758 .hud-navigation770 .context-tab758{min-width:0;max-width:none;min-height:49px;padding:5px!important;font-size:11px!important;gap:3px;flex-direction:row}
+ .cockpit758 .hud-navigation770 nav{grid-area:tabs;display:flex;gap:5px;overflow-x:auto;align-items:stretch}
+ .cockpit758 .hud-navigation770 .context-tab758{flex:0 0 auto;min-width:104px;max-width:none;min-height:46px;padding:5px!important;font-size:11px!important;gap:3px;flex-direction:row}
  .cockpit758 .hud-navigation770 .context-tab758 .icon758{width:19px;height:19px}
- .cockpit758 .hud-navigation770 .hud-cart770{min-width:0;max-width:none}
+ .cockpit758 .hud-navigation770 .hud-cart770{flex:0 0 44px;min-width:44px;max-width:44px}
  .cockpit758 .hud-brand757{flex:1 1 auto}
  .cockpit758 .hud-balances757{display:grid!important;grid-template-columns:1.35fr 1.05fr 1.05fr minmax(58px,.8fr) 32px;gap:4px!important;flex:1 1 100%;align-items:stretch}
  .cockpit758 .hud-balances757>.hud-pill757{max-width:none!important;min-width:0;height:34px}
@@ -71,7 +71,6 @@ html[data-edition756="telemetry"] .app-shell.cockpit758{grid-template-rows:62px 
  .view-select770 select{width:100%;flex:1 1 100%}
  .stock-tabs770 .btn,.view-mode770 .btn{font-size:12px;padding:6px}
 }
-@media(max-width:380px){.cockpit758 .hud-navigation770 nav{grid-template-columns:repeat(3,minmax(0,1fr))}.cockpit758 .hud-navigation770 .context-tab758{flex-direction:column;min-height:51px;font-size:10px!important}.cockpit758 .hud-navigation770 .context-tab758 .icon758{width:17px;height:17px}}
 @media(max-height:540px) and (orientation:landscape){.cockpit758 .hud-navigation770 nav{display:flex;overflow:auto}.cockpit758 .hud-navigation770 .context-tab758{min-width:95px;min-height:38px}.cockpit758 .hud-navigation770 .context-title758{display:none}}
 
 /* Traditional view remains a functional rollback; it uses the same route table. */
@@ -81,15 +80,10 @@ html[data-edition756="telemetry"] .app-shell.cockpit758{grid-template-rows:62px 
 @media(max-width:1023px){
  .app-shell .hud-navigation770{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title actions" "tabs tabs";gap:5px;padding:6px 7px}
  .app-shell .hud-navigation770 .context-title758{grid-area:title;white-space:normal;font-size:11px}
- .app-shell .hud-navigation770 nav{grid-area:tabs;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px;overflow:visible}
- .app-shell .hud-navigation770 .context-tab758{min-width:0;max-width:none;min-height:49px;padding:5px!important;font-size:11px!important;flex-direction:row}
+ .app-shell .hud-navigation770 nav{grid-area:tabs;display:flex;gap:5px;overflow-x:auto}
+ .app-shell .hud-navigation770 .context-tab758{flex:0 0 auto;min-width:104px;max-width:none;min-height:46px;padding:5px!important;font-size:11px!important;flex-direction:row}
  .app-shell .hud-navigation770 .context-tab758 .icon758{width:19px;height:19px}
- .app-shell .hud-navigation770 nav:has(.hud-cart770){grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
- .app-shell .hud-navigation770 nav:has(.hud-cart770) .hud-tab770:nth-child(-n+5){grid-column:span 3}
- .app-shell .hud-navigation770 nav:has(.hud-cart770) .hud-tab770:nth-child(6){grid-column:span 2;flex-direction:column;font-size:10px!important;gap:2px}
- .app-shell .hud-navigation770 nav:has(.hud-cart770) .hud-cart770{grid-column:span 1;min-width:0;max-width:none}
 }
-@media(max-width:380px){.app-shell .hud-navigation770 nav:not(:has(.hud-cart770)){grid-template-columns:repeat(3,minmax(0,1fr))}.app-shell .hud-navigation770 .context-tab758{font-size:10px!important;flex-direction:column}}
 
 /* The front face determines the card height; reserve both purchase buttons.
    The reverse face and card animation remain intact, without covering the price. */
@@ -100,3 +94,10 @@ html[data-edition756="telemetry"] .cockpit758 .content .vehicle-front-content{fl
 html[data-edition756="telemetry"] .cockpit758 .content .vehicle-flip-card:has(.vehicle-quick-action) .vehicle-front{padding-bottom:64px}
 html[data-edition756="telemetry"] .cockpit758 .content .vehicle-flip-card:has(.vehicle-quick-action .btn:nth-child(2)) .vehicle-front{padding-bottom:112px}
 html[data-edition756="telemetry"] .cockpit758 .content .vehicle-flip-card:has(.vehicle-quick-action) .vehicle-front-content{padding-bottom:0}
+
+/* 7.7.1 — uma única faixa de navegação, sem microbotões nem quebra de linha.
+   O scroll é nativo no toque; mouse e roda complementam no desktop. */
+.hud-navigation770 nav,.stock-tabs770,.view-mode770{max-width:100%;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:#6a9fc6 #142538;user-select:none;padding-bottom:4px}
+.hud-navigation770 nav .context-tab758,.stock-tabs770 .btn,.view-mode770 .btn{white-space:nowrap!important;flex-shrink:0}
+.hud-navigation770 nav .hud-cart770{flex:0 0 44px;min-width:44px;max-width:44px}
+.hud-navigation770 nav.menu-dragging771,.stock-tabs770.menu-dragging771,.view-mode770.menu-dragging771,.menu-dragging771 button{cursor:grabbing!important}

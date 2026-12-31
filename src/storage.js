@@ -36,7 +36,7 @@ import {variantConfig,colorConfig} from "./variants.js";
 import {normalizeCampaignReward,hasCampaignReward} from "./campaign-rewards.js";
 import {makeSegment,changeSegment,customSegments,sceneId,segmentNames,registerClassifications} from "./studio.js";
 import {visualPatch} from "./visual-assets.js";
-import {makeAnnouncement} from "./announcements.js";
+import {makeAnnouncement,retiredTestAnnouncement771} from "./announcements.js";
 import { createVehiclePair,CHANNELS,normalizeLaunchCampaign } from "./launches.js";
 /* Edição Spark: Authentication + Firestore diretamente, sem Cloud Functions.
    Cliente é responsável pelo motor; Firestore protege UID, papéis e custódia,
@@ -257,7 +257,7 @@ class FirebaseStore {
     else if(command==="claimMail"||command==="readMail"){result=mailAction(s,branch?{...world,mail:[]}:world,ID(args.id),command,E.grantCampaignReward,now);}
     else if(command==="googleLink"){if(!this.user?.providerData?.some(p=>p.providerId==="google.com"))throw Error("Vincule sua conta Google.");if(!s.googleLinkedReward){s.googleLinkedReward=true;s.pistons+=250;result=true;}}
     else if(command==="claimNotice"){
-     const notice=(world.announcements||[]).find(a=>a.id===ID(args.id));if(!hasCampaignReward(notice?.reward))throw Error("Nenhuma recompensa disponível.");
+     const notice=(world.announcements||[]).find(a=>a.id===ID(args.id));if(retiredTestAnnouncement771(notice)||!hasCampaignReward(notice?.reward))throw Error("Nenhuma recompensa disponível.");
      E.claimNotice(s,notice,now);result=true;
     }else if(command!=="init"&&command!=="sync")result=execute(s,command,args,role);
     // Publish at most one impounded eligible vehicle in an open session; auction
@@ -408,7 +408,7 @@ class FirebaseStore {
    });
    this.world={...this.world,maintenance:cfg,theme:result.theme};return result;
   }
-  if(["edition756","saveUpdate751","deleteUpdate751","saveEventTemplate751","deleteEventTemplate751","salesGoal744","balance73","editTrack","editMilestone763","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","event","editEvent","editEventReward","editBuiltInReward","editBuiltInEvent","editMissionReward","eventToggle74","endEvent","startEvent","archiveEvent","editLaunchCampaign"].includes(op)){
+  if(["edition756","saveUpdate751","deleteUpdate751","saveEventTemplate751","deleteEventTemplate751","salesGoal744","balance73","editTrack","editMilestone763","marketControl","manualNews","theme","sendMail","editMail","archiveMail","vehicleFull","createVehicle","vehicleConfig","createSegment","editSegment","deleteSegment","catalog","vehicleMedia","announcement","editAnnouncement","endAnnouncement","purgeTestAnnouncement771","event","editEvent","editEventReward","editBuiltInReward","editBuiltInEvent","editMissionReward","eventToggle74","endEvent","startEvent","archiveEvent","editLaunchCampaign"].includes(op)){
    return this.tx(async tx=>{
     const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);notBanned(r.data());if(!staffRole(r.data()?.role))throw Error("Permissão alterada.");
     const world=w.data()||{};
@@ -551,15 +551,23 @@ class FirebaseStore {
      if(new TextEncoder().encode(JSON.stringify({...world,catalog})).length>760000)throw Error("Limite do catálogo compartilhado. Use URL HTTPS para as imagens.");
      if(w.exists())tx.update(worldRef,{catalog});else tx.set(worldRef,{catalog});tx.set(this.auto("audit"),{actor:uid,op,model:c.id,at:now});return {ok:true,catalog};
     }
+    if(op==="purgeTestAnnouncement771"){
+     if(r.data()?.role!=="admin")throw Error("Somente administrador pode remover o comunicado de teste.");
+     const previous=world.announcements||[],removed=previous.filter(retiredTestAnnouncement771);
+     const announcements=previous.filter(a=>!retiredTestAnnouncement771(a));
+     if(removed.length){tx.set(worldRef,{announcements},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now,removed:removed.map(({id,title})=>({id,title}))});}
+     return {ok:true,announcements,removedCount:removed.length};
+    }
     if(["announcement","editAnnouncement","endAnnouncement"].includes(op)){
      if(r.data()?.role!=="admin")throw Error("Somente administrador pode publicar comunicados.");
-     let announcements=(world.announcements||[]).filter(x=>x.end>now);
+     let announcements=[...(world.announcements||[])];
      if(op!=="endAnnouncement"){
-      if(op==="announcement"&&announcements.length>=20)throw Error("Até 20 comunicados simultâneos ou programados. Encerre um antes de publicar.");
+      if(op==="announcement"&&announcements.filter(x=>x.end>now).length>=20)throw Error("Até 20 comunicados simultâneos ou programados. Encerre um antes de publicar.");
       const reward=privilegedReward754(a,r.data()?.role),eventId=String(a.eventId||"");
       if(eventId&&!(world.events||[]).some(e=>e.id===eventId&&e.end>now))throw Error("Evento vinculado indisponível.");
       const item=makeAnnouncement(a,now,op==="editAnnouncement"?a.id:"notice-"+E.uid(),id=>!!getItem(id),{...(hasCampaignReward(reward)?{reward}:{}),...(eventId?{eventId}:{}),image:themeImage(a.image)});
-      if(op==="editAnnouncement"){const i=announcements.findIndex(x=>x.id===a.id);if(i<0)throw Error("Comunicado indisponível.");announcements[i]={...item,createdAt:announcements[i].createdAt};}else announcements.push(item);
+      if(retiredTestAnnouncement771(item))throw Error("O comunicado de teste Fim de Ano Milionário foi retirado.");
+      if(op==="editAnnouncement"){const i=announcements.findIndex(x=>x.id===a.id);if(i<0)throw Error("Comunicado indisponível.");announcements[i]={...item,createdAt:announcements[i].createdAt,updatedAt:now};}else announcements.push(item);
      }else {if(!announcements.some(x=>x.id===a.id))throw Error("Comunicado indisponível.");announcements=announcements.filter(x=>x.id!==a.id);}
      if(new TextEncoder().encode(JSON.stringify({...world,announcements})).length>760000)throw Error("Limite do documento compartilhado.");
      tx.set(worldRef,{announcements},{merge:true});tx.set(this.auto("audit"),{actor:uid,op,at:now});return {ok:true,announcements};

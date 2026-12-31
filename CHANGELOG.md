@@ -2176,3 +2176,10 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - Navegação central e responsiva, submenus por função, carrinho por ícone e reorganização de Vendas, Fornecedores, Minha Loja, Banco, Casa de Leilões, Perfil e Eventos.
 - Pagamentos de IPVA no Banco; taxas de importação e procedimentos no Detran; consertos e garantia na oficina; criação de leilões na Casa de Leilões.
 - Mantidos os mecanismos de salvamento, timers, permissões, serviços contratados e histórico.
+
+## 7.7.1 — Navegação contínua e comunicados de eventos
+
+- Faixa de submenus sem quebra de linha, com scroll nativo por toque, roda e arraste por mouse; preservação durante atualizações de estado.
+- Comunicados de eventos aparecem somente em Campanhas; avisos gerais na área Sistema e comunicação geral.
+- Administração de comunicados na central de eventos: edição, reagendamento e remoção por ID mesmo após encerramento.
+- Retirada pontual do comunicado de teste Fim de Ano Milionário (título, tipo e data de criação anteriores a 01/01/2027); limpeza autenticada e auditada na próxima sessão admin, sem alteração de outros registros ou recompensas já resgatadas.

@@ -584,3 +584,33 @@ test("manutenção individual exige admin, bloqueia compras mas não sincroniza�
  const before=b.state.cash;await a.admin({operation:"systemMaintenance764",system:"suppliers",paused:"true"});await assert.rejects(b.command("buy",{id:"v1"}),/manutenção/);await b.command("sync");assert.equal(b.state.cash,before);
  await a.admin({operation:"systemMaintenance764",system:"suppliers",paused:"false"});await b.command("buy",{id:"v1"});assert(b.state.cash<before);
 });
+
+test('771: comunicado de teste retirado; limpeza admin específica, auditada e idempotente',async()=>{
+ const f=fake(),a=f.client('a'),b=f.client('b'),gm=f.client('gm');
+ await a.command('init');await b.command('init');await gm.command('init');
+ f.data.set('roles/a',{role:'admin',banned:false});f.data.set('roles/gm',{role:'gm',banned:false});
+ const now=Date.now(),base={title:'Fim de Ano Milionário',type:'Evento',message:'Teste',modelId:'v1',start:now-1000,end:now+3600000,createdAt:Date.parse('2026-12-28T00:00:00-03:00'),reward:{cash:100}};
+ const testNotice={...base,id:'test-771'},other={...base,id:'other',title:'Campanha legítima'},expired={...base,id:'expired',title:'Comunicado antigo',type:'Comunicado',end:now-1};
+ f.data.set('world/current',{...f.data.get('world/current'),announcements:[testNotice,other,expired]});
+ const {announcementBanner,announcementAdmin}=await import('../src/announcement-ui.js');
+ const {announcementsForView771}=await import('../src/announcements.js');
+ const world=f.data.get('world/current');
+ assert.doesNotMatch(announcementBanner(world,true),/Fim de Ano Milionário/);
+ assert.deepEqual(announcementsForView771(world,'events','campaigns').map(a=>a.id),['other']);
+ for(const tab of ['events','launches','season','milestones','contracts','expo','collection'])assert(!announcementsForView771(world,'events',tab).some(a=>a.id==='other'));
+ assert(!announcementsForView771(world,'bank','overview').some(a=>a.id==='other'));
+ assert.match(announcementAdmin(world,'events'),/Fim de Ano Milionário/);
+ assert.match(announcementAdmin(world,'general'),/Comunicado antigo/);
+ await assert.rejects(b.command('claimNotice',{id:testNotice.id}),/Nenhuma recompensa disponível/);
+ await assert.rejects(b.admin({operation:'purgeTestAnnouncement771'}),/restrito/);
+ await assert.rejects(gm.admin({operation:'purgeTestAnnouncement771'}),/Somente administrador/);
+ assert.equal((await a.admin({operation:'purgeTestAnnouncement771'})).removedCount,1);
+ assert.deepEqual(f.data.get('world/current').announcements,[other,expired]);
+ assert.equal((await a.admin({operation:'purgeTestAnnouncement771'})).removedCount,0);
+ const audits=[...f.data.entries()].filter(([k,v])=>k.startsWith('audit/')&&v.op==='purgeTestAnnouncement771');
+ assert.equal(audits.length,1);assert.deepEqual(audits[0][1].removed,[{id:testNotice.id,title:testNotice.title}]);
+ await a.admin({operation:'editAnnouncement',id:expired.id,title:'Reagendado',message:'Aviso novo',type:'Comunicado',modelId:'v1'});
+ assert.equal(f.data.get('world/current').announcements.find(a=>a.id===expired.id).title,'Reagendado');
+ await a.admin({operation:'endAnnouncement',id:expired.id});
+ assert.deepEqual(f.data.get('world/current').announcements,[other]);
+});

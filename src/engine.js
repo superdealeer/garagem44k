@@ -1,3 +1,4 @@
+import {retiredTestAnnouncement771} from "./announcements.js";
 import {localSystemPaused} from "./systems/registry.js";
 import {MAINTENANCE_MS} from "./systems/scheduler.js";
 import {dealerFinanceQuote762,dealerLoan762} from "./dealer-credit762.js";
@@ -718,7 +719,7 @@ export function grantCampaignReward(s,r,eventReward=false){
 }
 export function claimNotice(s,notice,now=Date.now()){
  s.noticeClaims??=[];
- if(!notice||!notice.reward||notice.start>now||notice.end<=now||s.noticeClaims.includes(notice.id))throw Error("Comunicado indisponível ou recompensa já resgatada.");
+ if(!notice||retiredTestAnnouncement771(notice)||!notice.reward||notice.start>now||notice.end<=now||s.noticeClaims.includes(notice.id))throw Error("Comunicado indisponível ou recompensa já resgatada.");
  s.noticeClaims.push(notice.id);grantCampaignReward(s,notice.reward);record(s,"Comunicado",notice.reward.cash||0,notice.title);
 }
 export function settleAdminEvents(s,now=Date.now()){

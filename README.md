@@ -243,3 +243,7 @@ Consulte [docs/releases/ATUALIZACAO-5.0.md](CHANGELOG.md#registro-atualizacao-5-
 - Banco: IPVA por exemplar separado da importação e regularização do Detran; resgate de apreensão exige o IPVA quitado no Banco.
 - Oficina & Pintura: consertos, limpeza, tuning, pintura e serviços pendentes. Casa de Leilões: criação individual, coleções, galpões e histórico.
 - Sem mudanças no formato de conta ou novas regras obrigatórias do Firestore para este patch.
+
+### Atualização 7.7.1 — Navegação contínua
+
+Submenus em uma linha, com toque, roda e arraste no mouse. Comunicados de eventos são exibidos em Campanhas, e podem ser gerenciados em Administração → Eventos. O comunicado de teste Fim de Ano Milionário fica oculto e é removido por transação administrativa na próxima sessão de administrador.

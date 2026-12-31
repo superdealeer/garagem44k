@@ -37,6 +37,18 @@ try{
  await env.withSecurityRulesDisabled(async ctx=>db.setDoc(db.doc(ctx.firestore(),'roles',a.user.uid),{role:'admin',banned:false}));
  await a.command('sync');
  assert.equal(a.role,'admin');
+ // 7.7.1: only an authenticated administrator can retire the exact test notice.
+ const stamp=Date.now(),noticeBase={type:'Evento',message:'Teste',modelId:'v1',start:stamp-1000,end:stamp+60000,createdAt:Date.parse('2026-12-28T00:00:00-03:00'),reward:{cash:100}};
+ const retired={...noticeBase,id:'test-771',title:'Fim de Ano Milionário'},kept={...noticeBase,id:'keep-771',title:'Evento legítimo'};
+ await db.updateDoc(db.doc(a.db,'world','current'),{announcements:[retired,kept]});
+ await assertFails(db.updateDoc(db.doc(b.db,'world','current'),{announcements:[]}));
+ await assert.rejects(b.admin({operation:'purgeTestAnnouncement771'}),/restrito/);
+ await assert.rejects(b.command('claimNotice',{id:retired.id}),/Nenhuma recompensa disponível/);
+ assert.equal((await a.admin({operation:'purgeTestAnnouncement771'})).removedCount,1);
+ assert.deepEqual((await db.getDoc(db.doc(b.db,'world','current'))).data().announcements,[kept]);
+ assert.equal((await a.admin({operation:'purgeTestAnnouncement771'})).removedCount,0);
+ await a.admin({operation:'endAnnouncement',id:kept.id});
+
  // Regressão de segurança: consulta do documento estrangeiro não é estado de jogo.
  const actor=a.user.uid,other=b.user.uid,adminBefore=a.state.name,ownPistons=a.state.pistons;
  const inspected=await a.admin({operation:'inspect',uid:other});assert.equal(inspected.inspectedState.name,'Garagem B');assert.equal(inspected.targetUid,other);assert.equal(inspected.state,undefined);
