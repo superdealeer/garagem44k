@@ -1,6 +1,6 @@
 # Garagem 44K — histórico único de mudanças
 
-Registros preservados em ordem de versão, do protótipo ao patch 7.6.5. Os textos antigos são registros históricos, não instruções atuais. A versão de cada afirmação continua identificada. A configuração atual fica em README.md; arquivos originais continuam recuperáveis no Git.
+Registros preservados em ordem de versão, do protótipo ao patch 7.6.7. Os textos antigos são registros históricos, não instruções atuais. A versão de cada afirmação continua identificada. A configuração atual fica em README.md; arquivos originais continuam recuperáveis no Git.
 
 ## Índice
 - [HISTORICO-V2](#registro-historico-v2)
@@ -50,6 +50,8 @@ Registros preservados em ordem de versão, do protótipo ao patch 7.6.5. Os text
 - [PATCH-7.6.3](#registro-patch-7-6-3)
 - [7.6.4 — Operação integrada](#patch-764)
 - [7.6.5 — Banco Central, Bolsa e Sorteios](#patch-765)
+- [7.6.6 — Estabilidade do Banco Central e Sorteios](#patch-766)
+- [7.6.7 — Identidade da Bolsa e 44K News](#patch-767)
 
 
 ---
@@ -2136,3 +2138,25 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - Loteria: moeda exclusivamente virtual; caixa 00/08/16h BRT, R$ 5 milhões de base mais 70% das vendas de bilhetes de R$ 50 mil; 5 por conta. Quatro dezenas de 1 a 30, NPCs simulados sem receita fictícia, acúmulo quando sem acerto. Leilões às 12h, 10 bilhetes de R$ 20 mil, fundo real das comissões mais parcela dos bilhetes. Veículo às 20h, 5 bilhetes de R$ 50 mil, exige venda no dia; prêmio do catálogo entregue via cegonha. Para sorteio de veículo, os 70% não distribuídos em caixa são drenados. 10% das vendas de bilhetes entram na receita do banco e 20% são queimados. Controlador adimplente do banco tem um bilhete grátis por sorteio, dentro do teto. Notícias e lembretes de resultados, horários e jackpot no jogo.
 - Spark: fechamento do sorteio exige sessão administrativa autorizada conectada; se não houver, a rodada fica pendente e é reconciliada na próxima sessão. Não há cron ou sorteio verificável por servidor; sem promessa de funcionamento autônomo. Prêmio base pode emitir moeda e não garante deflação. Receitas de serviços são contabilizadas quando consolidadas, não retroativamente.
 - Regras Firestore atualizadas, com transações/recibos de operações, compatibilidade das rodadas anteriores e proteção de limites. Publicar as regras no console Firebase antes de promover a versão web. Sem alteração dos saves de produção.
+
+
+---
+
+<a id="patch-766"></a>
+## 7.6.6 — Estabilidade do Banco Central e Sorteios
+
+- Corrigida a condição de corrida na restauração da sessão autenticada: relógios de governança e atualizações da Bolsa/loteria não leem a conta enquanto o save ainda não foi carregado. Benefícios são neutros sem conta.
+- 44K News e lembretes distinguem o sorteio acumulado do próximo horário, exibem estimativas de prêmio, fundo de leilões e resultado. Mensagens não interrompem gestos de venda.
+- Regressão no teste autenticado: Banco Central em nove abas, estatísticas, ausência de contas duplicadas na Concessionária e compra de bilhete usando a interface real. Cache da aplicação incrementado.
+- Regras Firestore sem alteração em relação à 7.6.5; continuam exigidas em produção. Demais limitações da 7.6.5 preservadas.
+
+
+---
+
+<a id="patch-767"></a>
+## 7.6.7 — Identidade da Bolsa de Valores e notificações da loteria
+
+- Bolsa: terminal responsivo no Banco Central, emblemas e acentos por empresa, saldo e participações ativas, barras de distribuição, indicadores reais de cotação/arrecadação, detalhes de avaliação/dividendos, controles de compra e tomada preservados, benefícios por marcos com realce das faixas alcançadas. Todas as sete empresas mantidas, incluindo a Garagem 44K.
+- Avisos da loteria: cartão flutuante não modal com arte do veículo do catálogo, valor de referência, prêmio de caixa/fundo estimado, título de jackpot/resultado/abertura, horário e contagem de Brasília, bilhete e requisito, botão real para abrir loteria e fechar. O aviso só é mostrado em páginas seguras, sem modal, venda, chat, administração, gesto ou edição; não toma foco e expira. Respeita preferência de movimento reduzido. Intervalo normal de 30 min e eventos de rodada/resultado com intervalo mínimo, recordados localmente por conta.
+- Visual escopado em `src/presentation/bank-identity768.css`, montagem pura em `src/systems/bank/exchange-ui.js` e `lottery-notice.js`. Reutiliza imagens e ícones do catálogo; nenhuma imagem de referência foi incorporada ao jogo. Sem novas consultas Firestore, alterações de economia ou regras de segurança.
+- Homologação: testes de identidade, regras temporais e segurança de apresentação, responsividade de cards/popup e ações pelo navegador autenticado. Mantidas as limitações de Spark e dependência das regras de 7.6.5 em produção.

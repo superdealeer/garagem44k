@@ -1,6 +1,6 @@
 import {ownership762 as ownershipForBenefit767,bankPayment762 as bankPaymentForUI767} from "./exchange762.js";
-import {lotteryHeadline767} from "./systems/bank/lottery-ui.js";
-import {drawWindow767,LOTTERIES767} from "./systems/bank/lottery767.js";
+import {lotteryNoticeAllowed768,lotteryNoticeDecision768,lotteryNoticeData768,lotteryNoticeMarkup768} from "./systems/bank/lottery-notice.js";
+import {LOTTERIES767} from "./systems/bank/lottery767.js";
 let bankTab767="overview";
 import {bindSalesSwipe} from "./systems/sales/swipe-controller.js";
 import {syncShareOrder766} from "./systems/bank/exchange-ui.js";
@@ -111,7 +111,8 @@ import { esc, BRL, compact, btn, clock, tag, img, compactImg, sceneArt, num } fr
 const app = document.querySelector("#app"),
   modalRoot = document.querySelector("#modal-root"),
   panelRoot = document.querySelector("#panel-root"),
-  toastEl = document.querySelector("#toast");
+  toastEl = document.querySelector("#toast"),
+  lotteryNoticeRoot768=document.querySelector("#lottery-notice-root");
 let floating=null,panelReturn=null,adminTab="accounts",
   s = null,
   stage = "landing",
@@ -354,32 +355,46 @@ function quickSales752(){
 }
 let exchangeRefreshing762=false,exchangeRetry762=0;
 function refreshExchange762(){
- if(!storage.user||s.branchId750||storage.role!=="admin"&&systemPaused(storage.world,"exchange")||exchangeRefreshing762||Date.now()<exchangeRetry762||s.market762Round===round762()&&Date.now()-(s.market762ViewedAt||0)<MAINTENANCE_MS)return;
+ if(!storage.user||!s||stage!=="game"||s.branchId750||storage.role!=="admin"&&systemPaused(storage.world,"exchange")||exchangeRefreshing762||Date.now()<exchangeRetry762||s.market762Round===round762()&&Date.now()-(s.market762ViewedAt||0)<MAINTENANCE_MS)return;
  exchangeRefreshing762=true;
  serverCommand("empire",{op:"marketRefresh762"}).then(()=>{if(["bank","events"].includes(page)||["bank","events"].includes(floating))render(true);}).catch(()=>{exchangeRetry762=Date.now()+30000;}).finally(()=>{exchangeRefreshing762=false;});
 }
-let lotteryBusy767=false,nextLotteryRefresh767=0,lastLotteryToast767=0,lastLotteryResult767="";
+let lotteryBusy767=false,nextLotteryRefresh767=0,lotteryNoticeUid768="",lotteryNoticeState768={},lotteryNoticeTimer768=0;
+function dismissLotteryNotice768(){clearTimeout(lotteryNoticeTimer768);if(lotteryNoticeRoot768?.firstChild)lotteryNoticeRoot768.replaceChildren();}
+function loadLotteryNotice768(uid){if(lotteryNoticeUid768===uid)return;dismissLotteryNotice768();lotteryNoticeUid768=uid;lotteryNoticeState768={};try{lotteryNoticeState768=JSON.parse(localStorage.getItem("44k-lottery-notice768:"+uid)||"{}")||{};}catch{}}
+function openLotteryNotice768(decision,now){
+ if(!lotteryNoticeRoot768)return;
+ const data=lotteryNoticeData768(s,storage.world,now,decision.kind);
+ lotteryNoticeRoot768.innerHTML=lotteryNoticeMarkup768(data,now);
+ lotteryNoticeState768={round:decision.round,result:decision.result,at:now};
+ try{localStorage.setItem("44k-lottery-notice768:"+lotteryNoticeUid768,JSON.stringify(lotteryNoticeState768));}catch{}
+ // Non-modal and no forced focus. Pause expiration while the player reads/uses it.
+ const expire=()=>{clearTimeout(lotteryNoticeTimer768);lotteryNoticeTimer768=setTimeout(()=>{if(lotteryNoticeRoot768.matches(":hover")||lotteryNoticeRoot768.contains(document.activeElement)){expire();return;}dismissLotteryNotice768();},24000);};
+ expire();
+}
 function refreshLottery767(force=false){
- if(!storage.user||s?.branchId750||lotteryBusy767||!force&&Date.now()<nextLotteryRefresh767)return;
+ if(!storage.user||!s||stage!=="game"||s.branchId750||lotteryBusy767||!force&&Date.now()<nextLotteryRefresh767)return;
  lotteryBusy767=true;nextLotteryRefresh767=Date.now()+60000;
  serverCommand("empire",{op:"lotteryRefresh767"}).then(()=>{if(page==="bank"&&bankTab767==="lottery")render(true);}).catch(e=>{if(page==="bank"&&bankTab767==="lottery")notify(e.message,true);}).finally(()=>{lotteryBusy767=false;});
 }
 let governanceBusy767=false,governanceRetry767=0;
 function governanceTick767(now){
- if(!storage.user||s?.branchId750||serverBusy||swipeActive||governanceBusy767||now<governanceRetry767)return;
+ if(!storage.user||!s||stage!=="game"||s.branchId750||serverBusy||swipeActive||governanceBusy767||now<governanceRetry767)return;
  const slot=Math.floor((now-10800000)/28800000),due=Object.values(s.market762View||{}).find(q=>q.version===2&&q.round===round762(now)&&q.qty===100&&q.gov<slot);
  if(!due)return;governanceBusy767=true;governanceRetry767=now+60000;
  serverCommand("empire",{op:"marketGovernance767",id:due.id}).then(()=>{if(page==="bank")render(true);}).catch(()=>{}).finally(()=>{governanceBusy767=false;});
 }
 function lotteryTick767(now){
- if(!storage.user||stage!=="game"||!s?.tutorialComplete)return;
- const latest=storage.world?.lastLottery767,changed=latest?.id&&latest.id!==lastLotteryResult767;
- if(changed)lastLotteryResult767=latest.id;
- if((changed&&latest.rollover>0||now-lastLotteryToast767>=30*60000)&&!serverBusy&&!swipeActive){lastLotteryToast767=now;const h=lotteryHeadline767(storage.world,now);notify(h.title+" — "+h.description);}
+ if(!storage.user||stage!=="game"||!s?.tutorialComplete){dismissLotteryNotice768();return;}
+ loadLotteryNotice768(storage.user.uid);
+ const context={uid:storage.user.uid,stage,complete:s.tutorialComplete,branch:!!s.branchId750,hidden:document.hidden,blocked:storage.blocked(),page,lotteryPage:page==="bank"&&bankTab767==="lottery",floating:!!floating,modal:!!modalRoot.firstChild,negotiating:!!cockpitDeal760,swipe:swipeActive,busy:serverBusy,pointer:pointerHeld,interacting:interacting(),editing:/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||!!document.activeElement?.isContentEditable,menu:!!document.querySelector(".menu-open")};
+ if(!lotteryNoticeAllowed768({...context,swipe:false,busy:false,pointer:false,interacting:false,editing:false}))dismissLotteryNotice768();
+ if(lotteryNoticeAllowed768(context)&&!lotteryNoticeRoot768?.firstChild){const decision=lotteryNoticeDecision768(lotteryNoticeState768,storage.world,now);if(decision)openLotteryNotice768(decision,now);}
  if(page==="bank"&&bankTab767==="lottery"||storage.role==="admin"&&Object.keys(LOTTERIES767).some(type=>{const id=s.lottery767Heads?.[type],draw=s.lottery767View?.[id];return !id||draw?.status==="open"&&draw.end<=now;}))refreshLottery767();
 }
 function watchDetranTab766(){storage.stopDetran();if(storage.user&&page==="auctions"&&auctionTab==="detran")storage.watchDetran(rows=>{shared.detranListings=rows;scheduleWatchRender();});}
 function go(p,requestedTab="") {
+ dismissLotteryNotice768();
  for(const [id,entry] of lazyViews764)if(entry.error)lazyViews764.delete(id);
  const department=pageSystem(p,requestedTab);if(storage.user&&storage.role!=="admin"&&systemPaused(storage.world,department)){notify(SYSTEMS[department]+": "+systemMessage(storage.world,department),true);return;}
  cockpitDeal760=null;
@@ -609,7 +624,7 @@ function render(background=false) {
    const notices=announcementBanner(storage.world,page==="events",Date.now(),s);
    if(notices)body=(page==="events"?notices:disclosure("notices","Comunicados e presentes",notices,"Ver avisos"))+body;
   }
-  s.lotteryNews767=storage.world?.lastLottery767||null;const markup=V.shell(s,page,body,storage.mode,storage.user,guide(),s.branchId750?null:storage.role,unreadMail(storage.world,s),edition,cockpitSettings758());
+  s.lotteryNews767=storage.world?.lastLottery767||null;s.lotteryNewsResults767=storage.world?.lottery767Results||{};s.lotteryNewsFund767=storage.world?.lotteryAuctionFund767||0;const markup=V.shell(s,page,body,storage.mode,storage.user,guide(),s.branchId750?null:storage.role,unreadMail(storage.world,s),edition,cockpitSettings758());
   const tmp=document.createElement("template");tmp.innerHTML=markup;
   // Reaproveita o menu real, sem redefinir sua rolagem nem reiniciar animações.
   const newSidebar=tmp.content.querySelector(".sidebar");
@@ -663,6 +678,7 @@ function updateFavoriteMarkers(root){
   });
 }
 function showModal(title, body, kind = "", data = null) {
+  dismissLotteryNotice768();
   modalKind = kind;
   modalData = data;
   const customer=kind==="negotiation"?s?.chat?.find(c=>c.id===data):null;
@@ -892,6 +908,9 @@ const batchCarts762=new Map();
 function batchCart762(){const key=(storage.user?.uid||"guest")+":"+(s.branchId750||"");if(!batchCarts762.has(key))batchCarts762.set(key,new Map());return batchCarts762.get(key);}
 function openCart762(){const cart=batchCart762();showModal("Compras em lote",cart.size?'<form data-cart762><p>O motor confere estoque, cotas, caixa, benefícios e vagas. A compra é indivisível.</p>'+[...cart].map(([id,qty])=>{const c=getItem(id);return c?'<label>'+esc(c.brand+" "+c.model+" · "+(c.color||""))+'<input type="number" min="0" max="15" name="'+esc(id)+'" value="'+qty+'" required><small>'+BRL(c.price)+' por unidade · 0 remove</small></label>':"";}).join("")+'<button class="btn primary" type="submit">Confirmar lote</button></form>':'<p>Adicione modelos no showroom usando Adicionar ao lote.</p>',"cart762");}
 function action(name,d={}){
+ if(name==="lottery-notice-dismiss"){dismissLotteryNotice768();return;}
+ if(name==="lottery-notice-open"){dismissLotteryNotice768();go("bank","lottery");return;}
+
  if(name==="cart762-open"){if(!storage.user)return authModal("register");openCart762();return;}
  if(name==="cart762-add"){if(!storage.user)return authModal("register");const cart=batchCart762(),n=[...cart.values()].reduce((a,b)=>a+b,0);if(n>=15)return notify("Limite de 15 unidades por lote.",true);cart.set(d.id,(cart.get(d.id)||0)+1);notify("Adicionado ao lote · "+(n+1)+" unidade(s).");return;}
  if(name==="deal-back760"){cockpitDeal760=null;render(true);return;}
@@ -940,7 +959,7 @@ function action(name,d={}){
  if(name==="club71-tab"){clubTab=d.tab;floating?renderPanel():render();if(d.tab==="community")loadClubs70();return;}
  if(name==="event-tab"){eventTab=d.tab;if(training755()||!floating)render();else renderPanel();if(eventTab==="milestones"&&storage.user)Promise.all([loadMilestoneUI764(),storage.rank(true)]).then(([,rows])=>{others=rows;if(eventTab==="milestones"){if(floating)renderPanel();else render();}}).catch(e=>notify(e.message,true));return;}
  if(name==="sales-channel"){go(d.tab);return;}
- if(name==="bank-tab767"){bankTab767=d.tab;render(true);if(d.tab==="exchange")refreshExchange762();if(d.tab==="lottery")refreshLottery767(true);return;}
+ if(name==="bank-tab767"){dismissLotteryNotice768();bankTab767=d.tab;render(true);if(d.tab==="exchange")refreshExchange762();if(d.tab==="lottery")refreshLottery767(true);return;}
  if(name==="garage-tab"){if(d.tab==="paint"){workshopTab761="paint";go("workshop");return;}garageTab=d.tab;resetDisclosures=true;render();if(garageTab==="vehicles")acknowledgeDeliveries();return;}
  if(name==="mission-notice"){document.querySelector(".mission-notice")?.remove();go("rewards");return;}
  if(name==="dismiss-mission"){document.querySelector(".mission-notice")?.remove();return;}
@@ -1709,6 +1728,7 @@ document.addEventListener("keydown", (e) => {
    if(focusable.length){const first=focusable[0],last=focusable.at(-1);if(!focusable.includes(document.activeElement)||e.shiftKey&&document.activeElement===first||!e.shiftKey&&document.activeElement===last){e.preventDefault();(e.shiftKey?last:first).focus();}}
   }
   if (e.key !== "Escape") return;
+  if(lotteryNoticeRoot768?.firstChild&&!modalRoot.firstChild){dismissLotteryNotice768();return;}
   if (modalRoot.firstChild) closeModal();
   else if(floating)closePanel();
   else if(app.querySelector(".sales-sheet752"))action("sales-close752");

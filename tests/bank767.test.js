@@ -1,3 +1,4 @@
+import {lotteryHeadline767} from "../src/systems/bank/lottery-ui.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newCompany762,round762,roundStart762,tradeCompany762,exchangeQuote762,discount762,bankRate767,bankExtraParts767,ownership762,logSeats767,logDuration767} from "../src/exchange762.js";
@@ -53,4 +54,15 @@ test("jackpot acumula sem vencedor, resgate único e crédito da taxa",()=>{
 test("Banco renderiza abas independentes e lista contas só em visão geral/contas",()=>{
  const s=newGame("Garagem");s.tutorialComplete=true;s.ownerUid="a";s.level=50;s.uiRole="admin";
  for(const tab of ["overview","bills","exchange","clients","loans","emergency","expansion","lottery","insurance"]){const html=empirePage(s,"bank",[],{uid:"a"},tab,{});assert(html.includes('data-tab="'+tab+'"'));assert.equal(html.includes('Total lançado'),["overview","bills"].includes(tab));assert.equal(html.includes("Sorteio de Caixa / Pistões"),tab==="lottery");}
+});
+
+test("benefícios são neutros antes do carregamento de uma conta",()=>{
+ assert.equal(ownership762(null,"bank"),0);assert.equal(discount762(null,"bank"),0);assert.equal(logSeats767(null),0);assert.equal(bankExtraParts767(null),0);
+});
+
+test("notícia do jackpot informa horário do próprio sorteio e fundo real dos leilões",()=>{
+ const now=Date.parse("2027-01-05T11:30:00-03:00");
+ const world={lastLottery767:{id:"cash-previous",type:"cash",rollover:6000000},lotteryAuctionFund767:1234567};
+ const result=lotteryHeadline767(world,now,{},true);assert.match(result.title,/ACUMULOU/);assert.match(result.description,/16:00/);assert.match(result.description,/11\.000\.000/);
+ const next=lotteryHeadline767(world,now);assert.match(next.description,/12:00/);assert.match(next.description,/1\.234\.567/);
 });

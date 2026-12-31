@@ -222,6 +222,8 @@ try:
         publication=a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');return storage.admin({operation:'maintenance',enabled:false,appearance:'cockpit',message:'7.6.3'});}""")
         assert publication['publicStatus'] and publication['theme']['edition757']=='public'
         for cockpit in [a,b]:
+            # Force a fresh notice for this test account without altering world data.
+            cockpit.evaluate("""async()=>{const {storage}=await import('./src/storage.js');localStorage.removeItem('44k-lottery-notice768:'+storage.user.uid)}""")
             cockpit.reload(wait_until='domcontentloaded')
             cockpit.locator('.cockpit758').wait_for(timeout=60000)
             assert cockpit.locator('.cockpit758 .stage758').is_visible()
@@ -231,7 +233,19 @@ try:
             cockpit.locator('[data-action=sales-pane758][data-pane=deal]').click()
             assert cockpit.locator('.cockpit-sales758').is_visible()
             if cockpit is b: cockpit.locator('.black-hud757 .mobile-menu').click()
+            assert cockpit.locator('#lottery-notice-root [data-lottery-notice768]').count()==0
             cockpit.locator('.sidebar [data-page=market]').click()
+            notice=cockpit.locator('#lottery-notice-root [data-lottery-notice768]')
+            notice.wait_for(timeout=15000)
+            assert cockpit.locator('#modal-root').evaluate('(el)=>el.childElementCount')==0
+            if cockpit is a:
+                notice.get_by_role('button',name='Ir para Loteria').click()
+                cockpit.locator('.lottery-card767').first.wait_for(timeout=30000)
+                assert notice.count()==0
+                cockpit.locator('.sidebar [data-page=market]').click()
+            else:
+                notice.get_by_role('button',name='Fechar notificação').click()
+                assert notice.count()==0
             cockpit.locator('.content .car-grid').wait_for()
             assert cockpit.locator('.content .car-grid').count()==1
             cockpit.locator('[data-action=market-pane758][data-pane=catalog]').click()
@@ -247,6 +261,28 @@ try:
                 assert cockpit.locator('.hub-grid758 .hub-module758').filter(has=cockpit.locator('h2',has_text='Oficina e Estética')).count()==1
                 cockpit.locator('.hub-grid758 [data-page=workshop][data-tab=stage]').click()
                 cockpit.locator('.workshop-page761').wait_for()
+                # Real bank navigation (authenticated admin), not injected HTML.
+                cockpit.locator('.sidebar [data-page=bank]').click()
+                cockpit.locator('.bank-header767').wait_for()
+                assert cockpit.locator('.bank-tabs767 [data-action=bank-tab767]').count()==9
+                assert cockpit.locator('.bank-stats767 .panel').count()==12
+                assert cockpit.locator('.bank-content767 h2',has_text='Contas a pagar').is_visible()
+                for tab in ['bills','clients','loans','emergency','expansion','insurance','exchange','lottery']:
+                    cockpit.locator(f'.bank-tabs767 [data-tab={tab}]').click()
+                    assert cockpit.locator('.bank-content767').is_visible()
+                    assert cockpit.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
+                assert cockpit.locator('.lottery-card767').count()==3
+                cockpit.wait_for_function("""async()=>{const {storage}=await import('./src/storage.js');return Object.keys(storage.state?.lottery767Heads||{}).length===3}""",timeout=30000)
+                # A purchase from the bank must charge exactly the advertised amount.
+                cash_before=cockpit.evaluate("""async()=>{const {storage}=await import('./src/storage.js');await storage.queue;return (await storage.d.getDoc(storage.doc('players',storage.user.uid))).data().state.cash}""")
+                assert cash_before>=50000
+                cockpit.locator('.lottery-card767').first.get_by_role('button',name='Comprar bilhete').click()
+                cockpit.wait_for_function("""async()=>{const {storage}=await import('./src/storage.js');const d=storage.state?.lottery767View?.[storage.state?.lottery767Heads?.cash];return d?.entries?.[storage.user.uid]?.tickets.length===1}""",timeout=30000)
+                purchase=cockpit.evaluate("""async()=>{const {storage}=await import('./src/storage.js');await storage.queue;const s=(await storage.d.getDoc(storage.doc('players',storage.user.uid))).data().state;return {cash:s.cash,paid:s.lottery767View[s.lottery767Heads.cash].paid,receipt:s.operationReceipts.filter(r=>r.kind==='lottery767'&&r.result?.price).at(-1)?.result}}""")
+                assert purchase['receipt']['price']==50000 and purchase['paid']==50000,purchase
+                assert purchase['cash']==cash_before-50000,(cash_before,purchase)
+                cockpit.locator('.sidebar [data-page=store]').click()
+                assert not cockpit.locator('main.content [data-tab=bills]').count()
             else:
                 cockpit.locator('[data-action=cockpit-telemetry758]').click()
                 assert cockpit.locator('.telemetry-open758 .rail757').is_visible()
