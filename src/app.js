@@ -1,3 +1,5 @@
+import {stockTabs770,viewSelect770,eventGroup770} from "./presentation/navigation770.js";
+import {auctionListingPicker770} from "./house73-ui.js";
 import {ownership762 as ownershipForBenefit767,bankPayment762 as bankPaymentForUI767} from "./exchange762.js";
 import {lotteryNoticeAllowed768,lotteryNoticeDecision768,lotteryNoticeData768,lotteryNoticeMarkup768} from "./systems/bank/lottery-notice.js";
 import {LOTTERIES767} from "./systems/bank/lottery767.js";
@@ -33,7 +35,7 @@ import {buyerShared74,buyerActive762} from "./buyer74.js";
 import {family74,paintOptions74,paintFee74,variantReason74} from "./variants74.js";
 import {houseAuctions,playerLots73,lotCreate73,lotDetails73,myLots73} from "./house73-ui.js";
 import {missionRows73,rewardSummaryDetails} from "./reward-summary73.js";
-import {organizeSubmenus757,setSubmenu757} from "./telemetry756.js";
+import {setSubmenu757} from "./telemetry756.js";
 import {patchDOM} from "./dom73.js";
 import {clubExtras72} from "./club72-ui.js";
 import {dossierPanel72,specializations72,branchPanel72,branchCreateForm751,ordersPanel72,customerPanel72,competitionsPanel72,careerGoals72,tuningCashButton72} from "./career72-ui.js";
@@ -338,12 +340,43 @@ function renderPanel(background=false){
  else if(!background&&old?.contains(focus)&&!modalRoot.firstChild)panelRoot.querySelector(".floating-close")?.focus({preventScroll:true});
 }
 const subTabs=(rows,active,action)=>'<div class="tabs hub-tabs">'+rows.map(([id,label])=>btn(label,action,'data-tab="'+id+'"',active===id?"active":"ghost")).join("")+'</div>';
-function eventTabs(){return subTabs([["events","Eventos"],["contracts","Contratos"],["season","Temporada"],["milestones","Marcos do Jogo"],["daily","Login Diário"],["expo","Exposições"],["collection","Coleções"]],eventTab,"event-tab")+(eventTab==="milestones"?(milestoneUI764?milestoneUI764.milestonePage(s,storage.world,storage.role,others,storage.user?.uid):'<section class="panel"><p>Marcos do Jogo</p></section>'):["season","daily"].includes(eventTab)?trackPage(s,eventTab,storage.world,storage.role):eventTab==="contracts"?contractsPage(s):eventTab==="expo"?empirePage(s,"exhibitions",others,storage.user)+competitionsPanel72(s)+expansion70Page(s,[],storage.user?.uid,"contest"):eventTab==="collection"?empirePage(s,"collection",others,storage.user):eventTab==="luxury"?V.profile(s,storage.user,"collection",collectionCategory):contractBanner(s)+announcementBanner(storage.world,true,Date.now(),s)+marchBanner(s)+exchangeEvent762(s)+V.events(s,storage.world));}
-function salvageHub(){return subTabs([["projects","Restaurações"],["explore","Achados de galpão"]],salvageTab,"salvage71-tab")+(salvageTab==="explore"?barnExplorePage(s):salvageTab==="lots"?barnLotsPage(s):'<section class="contract71-banner"><div><strong>Expedições e leilões de galpões</strong><p>Encontre veículos até 2025 e encaminhe-os à restauração.</p></div>'+btn("Explorar","salvage71-tab",'data-tab="explore"',"primary small")+'</section>'+empirePage(s,"salvage",others,storage.user));}
-function storeHub(){return V.store(s,storeTab)+(storeTab==="staff"?empirePage(s,"empirestaff"):storeTab==="strategy"?specializations72(s)+branchPanel72(s):"");}
-function clubHub(){return subTabs([["all","Loja e benefícios"],["community","Clubes de jogadores"]],clubTab==="community"?"community":"all","club71-tab")+(clubTab==="community"?expansion70Page(s,clubs70,storage.user?.uid,"clubs")+clubExtras72(s,clubs70,storage.user?.uid,shared):V.club(s,clubTab,storage.role));}
-function profileHub(){const network=s.branchId750?'<div class="branch-profile750"><b>Você está na filial '+esc(s.name)+'</b>'+btn("Voltar à matriz","branch-switch750",'data-id=""',"primary")+'</div>':(s.branchNetwork750?.length?'<div class="branch-profile750"><b>Minha rede</b>'+s.branchNetwork750.map(b=>btn(b.name,"branch-switch750",'data-id="'+esc(b.id)+'"',"outline")).join("")+'</div>':"");const tabs=subTabs([["overview","Perfil"],["progression","Evolução"],["rewards","Missões"+(missionReady(s).length?" · "+missionReady(s).length:"")],["rank","Ranking"],["staff","Funcionários"],["collection","Colecionáveis"],["mail","Correio"]],profileTab,"profile-tab");return network+tabs+(profileTab==="mail"?mailPage(s,s.branchId750?{...storage.world,mail:[]}:storage.world,s.branchId750?null:storage.role):profileTab==="progression"?V.progressionPage(s)+careerGoals72(s):profileTab==="rewards"?V.rewards(s,rewardPage):profileTab==="rank"?V.ranking(s,others,rankDivision,storage.user):profileTab==="staff"?V.autoTeam752(s)+empirePage(s,"empirestaff")+btn("Contratar e configurar funcionários","nav",'data-page="staff"',"primary"):V.profile(s,storage.user,profileTab,collectionCategory));}
-function garageHub(listSize,stockSize){return subTabs([["vehicles","Meus Veículos"],["transport","Entregas"],["displayed","Veículos na coleção"],["favorites","Favoritos"],["showroom","Garagem 3D"]],garageTab,"garage-tab")+(garageTab==="paint"?workshopPage761(s,workshopSelected761,"paint"):garageTab==="displayed"?V.displayedVehicles(s):garageTab==="transport"?transportPage(s):garageTab==="bills"?V.store(s,"bills",true):garageTab==="favorites"?B.favoritesPage(s):garageTab==="showroom"?V.vipGarage(s):V.market(s,marketTab.startsWith("stock")?marketTab:"stock:all", marketFilter,marketQuery,marketPage,marketFavorites,{...stockFilters,black757:lastEdition756,featured757,pane758:marketPane758},listSize,stockSize));}
+function eventTabs(){
+ if(!storage.user)return subTabs([["events","Eventos"],["contracts","Contratos"],["season","Temporada"],["milestones","Marcos do Jogo"],["daily","Login Diário"],["expo","Exposições"],["collection","Coleções"]],eventTab,"event-tab")+eventContent770();
+ const group=eventGroup770(eventTab),views={events:[["events","Eventos agendados e Le Mans"],["daily","Login Diário"],["missions","Missões"]],season:[["season","Temporada"],["campaigns","Campanhas"],["milestones","Marcos do Jogo"]],contracts:[["contracts","Contratos de fabricantes"],["expo","Exposições"],["collection","Coleções"]]};
+ return (views[group]?viewSelect770("Exibir","event",views[group],eventTab):"")+eventContent770();
+}
+function eventContent770(){
+ if(eventTab==="milestones")return milestoneUI764?milestoneUI764.milestonePage(s,storage.world,storage.role,others,storage.user?.uid):'<section class="panel" aria-busy="true">Carregando marcos do jogo…</section>';
+ if(eventTab==="season"||eventTab==="daily")return trackPage(s,eventTab,storage.world,storage.role)+(eventTab==="season"?B.seasonPanel754(s):"");
+ if(eventTab==="missions")return V.rewards(s,rewardPage);
+ if(eventTab==="contracts")return contractsPage(s);
+ if(eventTab==="expo")return empirePage(s,"exhibitions",others,storage.user)+competitionsPanel72(s)+expansion70Page(s,[],storage.user?.uid,"contest");
+ if(eventTab==="collection")return empirePage(s,"collection",others,storage.user);
+ if(eventTab==="launches")return marchBanner(s)+V.events(s,storage.world,"launches");
+ if(eventTab==="campaigns")return V.events(s,storage.world,"campaigns");
+ return V.events(s,storage.world,storage.user?"system":"all");
+}
+function salvageHub(){return (storage.user?"":subTabs([["projects","Restaurações"],["explore","Achados de galpão"]],salvageTab,"salvage71-tab"))+(salvageTab==="explore"?barnExplorePage(s):empirePage(s,"salvage",others,storage.user));}
+function storeHub(){return V.store(s,storeTab,false,!!storage.user)+(storeTab==="staff"?empirePage(s,"empirestaff"):storeTab==="strategy"?specializations72(s)+branchPanel72(s):"");}
+function clubHub(){return (storage.user?"":subTabs([["all","Loja e benefícios"],["community","Clubes de jogadores"]],clubTab==="community"?"community":"all","club71-tab"))+(clubTab==="community"?expansion70Page(s,clubs70,storage.user?.uid,"clubs")+clubExtras72(s,clubs70,storage.user?.uid,shared):V.club(s,clubTab,storage.role));}
+function profileHub(){const network=s.branchId750?'<div class="branch-profile750"><b>Você está na filial '+esc(s.name)+'</b>'+btn("Voltar à matriz","branch-switch750",'data-id=""',"primary")+'</div>':(s.branchNetwork750?.length?'<div class="branch-profile750"><b>Minha rede</b>'+s.branchNetwork750.map(b=>btn(b.name,"branch-switch750",'data-id="'+esc(b.id)+'"',"outline")).join("")+'</div>':"");
+ return network+(profileTab==="mail"?mailPage(s,s.branchId750?{...storage.world,mail:[]}:storage.world,s.branchId750?null:storage.role):profileTab==="showroom"?V.vipGarage(s):profileTab==="rank"?V.ranking(s,others,rankDivision,storage.user):profileTab==="collection"?V.profile(s,storage.user,"collection",collectionCategory):V.profile(s,storage.user,"overview",collectionCategory)+'<section id="profile-evolution770">'+V.progressionPage(s)+careerGoals72(s)+'</section>');
+}
+function garageHub(listSize,stockSize){if(garageTab==="transport")return transportPage(s);
+ const tab=garageTab==="displayed"?"displayed":garageTab==="favorites"?"favorites":"vehicles";
+ return (storage.user?stockTabs770(tab):subTabs([["vehicles","Meus Veículos"],["transport","Entregas"],["displayed","Veículos na coleção"],["favorites","Favoritos"]],garageTab,"garage-tab"))+(tab==="displayed"?V.displayedVehicles(s):V.market(s,tab==="favorites"?"stock:favorites":marketTab.startsWith("stock")&&marketTab!=="stock:favorites"?marketTab:"stock:all",marketFilter,marketQuery,marketPage,marketFavorites,{...stockFilters,black757:lastEdition756,unified770:!!storage.user,featured757,pane758:marketPane758},listSize,stockSize));
+}
+function auctionsHub770(listSize){
+ const rows=[["active","Ativos"],["ended","Encerrados"],["detran","Apreensões do Detran"],["shareholder","Exclusivos de acionistas"],["lots","Coleções e galpões"]];
+ const picker=auctionTab==="mine"?"":viewSelect770("Filtrar lotes","auction",rows,auctionTab);
+ const base=V.auctions(s,auctionTab,auctionFavorites,auctionFilters,auctionPage,listSize,true);
+ if(auctionTab==="mine")return auctionListingPicker770(s)+base+myLots73(s,shared,storage.user);
+ if(auctionTab==="detran")return picker+B.sharedAuctions(s,{...shared,listings:[...new Map([...(shared.listings||[]),...(shared.detranListings||[])].map(l=>[l.id,l])).values()]},storage.user,{},sharedAuctionPage,listSize,true);
+ if(auctionTab==="lots")return picker+playerLots73(s,shared,storage.user)+barnLotsPage(s);
+ if(auctionTab==="shareholder")return picker+houseAuctions(s,shared,storage.user,"shareholder");
+ if(auctionTab==="ended")return picker+base+B.endedSharedAuctions770(s,shared,storage.user);
+ return picker+houseAuctions(s,shared,storage.user,"active")+base+B.sharedAuctions(s,shared,storage.user,auctionFilters,sharedAuctionPage,listSize)+playerLots73(s,shared,storage.user);
+}
 function missionReady(state){if(!state)return [];const claimed=new Set(state.claimed||[]),out=[];for(let n=1;n<=Math.min(E.MAX_REWARD_LEVEL,Math.floor((state.xp||0)/100));n++){if(!missionEligible(n,state))continue;if(!claimed.has("f"+n))out.push("f"+n);if(state.pass&&!claimed.has("p"+n))out.push("p"+n);}return out;}
 function checkMissionNotice(){if(!storage.user||!s?.tutorialComplete||noticeSession756()?.state.prefs.mission===false)return;const key="44k-missions-notified:"+storage.user.uid,ready=missionReady(s);let seen=[];try{seen=JSON.parse(localStorage.getItem(key)||"[]");}catch{}const fresh=ready.filter(x=>!seen.includes(x));if(!fresh.length)return;try{localStorage.setItem(key,JSON.stringify([...new Set([...seen,...fresh])].slice(-5000)));}catch{}void deviceNotify757([{id:"mission:"+fresh.join(","),title:fresh.length+" recompensas de missões disponíveis"}]);}
 function acknowledgeDeliveries(){if(!storage.user||!s.deliveryUnread?.length)return;const ids=[...s.deliveryUnread];serverCommand("seenDeliveries",{ids}).then(()=>render()).catch(e=>console.warn("Entregas:",e.message));}
@@ -394,6 +427,19 @@ function lotteryTick767(now){
 }
 function watchDetranTab766(){storage.stopDetran();if(storage.user&&page==="auctions"&&auctionTab==="detran")storage.watchDetran(rows=>{shared.detranListings=rows;scheduleWatchRender();});}
 function go(p,requestedTab="") {
+ if(storage.user){
+  if(p==="store"&&(!requestedTab||["summary","vehicles","transport","ledger"].includes(requestedTab))){p="stock";requestedTab=requestedTab==="transport"?"transport":"vehicles";}
+  if(p==="favorites"){p="market";requestedTab="favorites";}
+  if(p==="garage"||p==="stock"&&requestedTab==="showroom"){p="profile";requestedTab="showroom";}
+  if(p==="progression"||p==="profile"&&requestedTab==="progression"){p="profile";requestedTab="overview";}
+  if(p==="rewards"||p==="profile"&&requestedTab==="rewards"){p="events";requestedTab="missions";}
+  if(p==="profile"&&requestedTab==="staff"){p="store";requestedTab="staff";}
+  if(p==="market"&&!requestedTab&&!marketFilters.requestMode&&(marketTab==="all"||marketTab.startsWith("stock")||marketTab==="auction"))requestedTab="regular";
+  if(p==="auctions"&&(!requestedTab||requestedTab==="super"))requestedTab="active";
+  if(p==="workshop"&&!requestedTab)requestedTab="repair";
+  if(p==="bank"&&["clients","loans","emergency","expansion"].includes(requestedTab))requestedTab="credit";
+  if(p==="sales"){requestedTab=["orders","vip"].includes(requestedTab)?"vip":["clients","goals","operations"].includes(requestedTab)?"clients":"deal";}
+ }
  dismissLotteryNotice768();
  for(const [id,entry] of lazyViews764)if(entry.error)lazyViews764.delete(id);
  const department=pageSystem(p,requestedTab);if(storage.user&&storage.role!=="admin"&&systemPaused(storage.world,department)){notify(SYSTEMS[department]+": "+systemMessage(storage.world,department),true);return;}
@@ -422,7 +468,9 @@ function go(p,requestedTab="") {
  if(p==="bank"&&requested!=="bills")bankTab767=requestedTab||"overview";
  if(p==="club")clubTab="all";
  if(p==="events"&&requested==="events")eventTab="events";
- if(requestedTab&&lastEdition756){
+ if(requestedTab&&(lastEdition756||storage.user)){
+  if(p==="sales"){salesPane758=requestedTab;showBulk752=requestedTab==="vip";}
+
   if(p==="workshop")workshopTab761=requestedTab;
   else if(p==="market"){marketTab=requestedTab;marketFavorites=false;}
   else if(p==="stock")garageTab=requestedTab;
@@ -436,13 +484,13 @@ function go(p,requestedTab="") {
  }
  const key=p==="chat"?"connect":p;
  if(storage.user&&key!=="connect"&&!featureUnlocked(s,key)){showModal("Recurso bloqueado",lockedFeature(s,key));return;}
- if(p==="events"){sessionStorage.setItem("44k-event-seen",eventWindow().id);if(eventTab==="milestones"&&storage.user)Promise.all([loadMilestoneUI764(),storage.rank()]).then(([,rows])=>{others=rows;if(eventTab==="milestones"&&(page==="events"||floating==="events")){if(floating)renderPanel();else render();}}).catch(e=>console.warn("Marcos:",e.message));}
+ if(p==="events"){if(eventTab==="missions"&&requested==="rewards")rewardPage=1;sessionStorage.setItem("44k-event-seen",eventWindow().id);if(eventTab==="milestones"&&storage.user)Promise.all([loadMilestoneUI764(),storage.rank()]).then(([,rows])=>{others=rows;if(eventTab==="milestones"&&(page==="events"||floating==="events")){if(floating)renderPanel();else render();}}).catch(e=>console.warn("Marcos:",e.message));}
  if(p==="stock"||p==="market")marketPage=1;
  if(p==="auctions"){auctionPage=sharedAuctionPage=1;if(requestedTab)auctionTab=requestedTab;}
  resetDisclosures=true;moreBalances=false;
  if(requested==="rewards"){rewardPage=1;while(rewardPage<E.REWARD_PAGES&&Array.from({length:5},(_,i)=>(rewardPage-1)*5+i+1).every(l=>s.claimed.includes("f"+l)&&(!s.pass||s.claimed.includes("p"+l))))rewardPage++;}
  closeModal();
- if(storage.user&&floatingPage(p)&&!(lastEdition756&&["store","events","club","salvage","bank"].includes(p))){
+ if(storage.user&&floatingPage(p)&&!["store","events","club","salvage","bank","profile","stock"].includes(p)){
   if(p!=="store"&&app.querySelector(".sales-overlay752"))render(true);
   if(p==="store"){closePanel();page="store";stage="game";render();}
   if(!floating)panelReturn=document.activeElement;
@@ -458,7 +506,7 @@ function go(p,requestedTab="") {
   if(p!=="sales")app.querySelector(".content")?.classList.add("screen-enter");
   window.scrollTo(0, 0);
   if(p==="stock"&&garageTab==="vehicles")acknowledgeDeliveries();
- if(p==="events"||p==="bank"&&bankTab767==="exchange")refreshExchange762();if(p==="bank"&&bankTab767==="lottery")refreshLottery767();
+ if(p==="bank"&&bankTab767==="exchange")refreshExchange762();if(p==="bank"&&bankTab767==="lottery")refreshLottery767();
 }
 // A telemetria de rivais não deve recriar a mesa de negociação nem consultar a cada tick.
 let nextRivals762=0,rankLoading762=false;
@@ -545,15 +593,15 @@ function campaignOnEntry750(){if(!storage.user||!s?.tutorialComplete||stage!=="g
 let noticeCache756=null,noticeLast756=0;
 let cockpitDeal760=null,workshopSelected761="",workshopTab761="stage";
 let lastEdition756=false,featured757="",salesPane758="deal",marketPane758="catalog",hubGroup758="management",cockpitFocus758=false,cockpitTelemetry758=null;
-function cockpitSettings758(){return {players:others,uid:storage.user?.uid,salesPane:salesPane758,marketPane:marketPane758,group:hubGroup758,focus:cockpitFocus758,telemetry:cockpitTelemetry758,featured:featured757,tab:({bank:bankTab767,stock:garageTab,market:marketTab,store:storeTab,events:eventTab,salvage:salvageTab,auctions:auctionTab,club:clubTab,profile:profileTab,admin:adminTab,workshop:workshopTab761})[page]||""};}
+function cockpitSettings758(){return {players:others,uid:storage.user?.uid,salesPane:salesPane758,marketPane:marketPane758,group:hubGroup758,focus:cockpitFocus758,telemetry:cockpitTelemetry758,featured:featured757,bulkReady:activeBulk752(s)?bulkRows752(s).filter(r=>r.unit).length:0,tab:({bank:bankTab767,stock:garageTab,market:marketTab,store:storeTab,events:eventTab,salvage:salvageTab,auctions:auctionTab,club:clubTab,profile:profileTab,admin:adminTab,workshop:workshopTab761})[page]||""};}
 function cockpitSales758(){
  const active=cockpitDeal760&&s.chat.find(c=>c.id===cockpitDeal760&&c.status==="open");
  if(active&&salesPane758==="deal")return '<section class="cockpit-negotiation760"><header><div><small>NEGOCIAÇÃO EM ANDAMENTO</small><h1>'+esc(active.name)+'</h1></div>'+btn("Voltar à fila","deal-back760","","outline")+'</header>'+V.negotiationDesk(s,active,{inline:true})+'</section>';
 
- if(salesPane758==="contracts")return '<section class="cockpit-task758">'+contractsPage(s)+'</section>';
- if(salesPane758==="orders")return '<section class="cockpit-task758">'+ordersPanel72(s).replace("<details ","<details open ")+'</section>';
- if(salesPane758==="clients")return '<section class="cockpit-task758">'+customerPanel72(s).replace("<details ","<details open ")+expansion70Page(s,[],storage.user?.uid,"clients")+'</section>';
- return V.sales(s,"",{black757:true,showBulk:showBulk752,pane:salesPane758});
+ if(salesPane758==="vip")return V.sales(s,"",{black757:true,showBulk:true,pane:"vip",orders:ordersPanel72(s).replace("<details ","<details open ")});
+ if(["clients","goals","operations"].includes(salesPane758))return '<section class="cockpit-task758">'+customerPanel72(s).replace("<details ","<details open ")+expansion70Page(s,[],storage.user?.uid,"clients")+V.sales(s,"",{black757:true,showBulk:false,pane:"clients"})+'</section>';
+ return V.sales(s,"",{black757:true,showBulk:false,pane:"deal"});
+
 }
 function render(background=false) {
  const edition=stage==="game"&&!storage.blocked()&&telemetryEnabled760(storage.world?.theme,storage.user);
@@ -591,22 +639,22 @@ function render(background=false) {
   const demo755=training755();let body;
   if(demo755)s.tutorialComplete=true;
   try { body =
-    page==="workshop"?workshopPage761(s,workshopSelected761,workshopTab761):edition&&page==="hub758"?cockpitHub758(s,hubGroup758,storage.role):edition&&page==="sales"?cockpitSales758():edition&&page==="salvage"?salvageHub():page==="expansion70"?expansion70Page(s,clubs70,storage.user?.uid):page==="updates"?V.updatesPage(storage.world,s.branchId750?null:storage.role):(storage.user||demo755)&&page==="profile"?profileHub():(storage.user||demo755)&&page==="stock"?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"stock","sales-channel")+garageHub(listSize,stockSize):empirePages[page]?empirePage(s,page,others,storage.user,bankTab767,storage.world):page === "sales"
-      ? (storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"sales","sales-channel"):"")+V.sales(s,"",{immersive,black757:edition,showBulk:showBulk752,quick:storage.user?quickSales752():""})+(storage.user?contractBanner(s)+ordersPanel72(s)+customerPanel72(s)+expansion70Page(s,[],storage.user?.uid,"clients"):"")
+    page==="workshop"?workshopPage761(s,workshopSelected761,workshopTab761):edition&&page==="hub758"?cockpitHub758(s,hubGroup758,storage.role):(edition||storage.user&&salesPane758!=="deal")&&page==="sales"?cockpitSales758():(edition||storage.user)&&page==="salvage"?salvageHub():page==="expansion70"?expansion70Page(s,clubs70,storage.user?.uid):page==="updates"?V.updatesPage(storage.world,s.branchId750?null:storage.role):(storage.user||demo755)&&page==="profile"?profileHub():(storage.user||demo755)&&page==="stock"?garageHub(listSize,stockSize):empirePages[page]?empirePage(s,page,others,storage.user,bankTab767,storage.world):page === "sales"
+      ? V.sales(s,"",{immersive,black757:edition,showBulk:!storage.user&&showBulk752,quick:""})
       : page === "chat"
-        ? ((storage.user?subTabs([["sales","Vendas presenciais"],["chat","Marketplace"],["stock","Pátio"]],"chat","sales-channel"):"")+V.chats(s,selectedChat,connectTab,mobileLists.matches)+(["real","browse"].includes(connectTab)&&storage.user?B.socialReal(s,shared,storage.user,others,connectTab):""))
+        ? (""+V.chats(s,selectedChat,connectTab,mobileLists.matches)+(["real","browse"].includes(connectTab)&&storage.user?B.socialReal(s,shared,storage.user,others,connectTab):""))
         : (page === "market"||page==="stock")
-          ? V.market(s, page==="stock"?(marketTab.startsWith("stock")?marketTab:"stock:all"):marketTab, marketFilter, marketQuery, marketPage, marketFavorites,{...(stockScope()?stockFilters:marketFilters),black757:edition,featured757,pane758:marketPane758},listSize,stockSize)
+          ? V.market(s, page==="stock"?(marketTab.startsWith("stock")?marketTab:"stock:all"):marketTab, marketFilter, marketQuery, marketPage, marketFavorites,{...(stockScope()?stockFilters:marketFilters),black757:edition,unified770:!!storage.user,featured757,pane758:marketPane758},listSize,stockSize)
           : page === "auctions"
-            ? V.auctions(s, auctionTab, auctionFavorites,auctionFilters,auctionPage,listSize)+(storage.user?(auctionTab==="detran"?B.sharedAuctions(s,{...shared,listings:[...new Map([...(shared.listings||[]),...(shared.detranListings||[])].map(l=>[l.id,l])).values()]},storage.user,{},sharedAuctionPage,listSize,true):auctionTab==="lots"?playerLots73(s,shared,storage.user)+barnLotsPage(s):auctionTab==="mine"?myLots73(s,shared,storage.user)+barnLotsPage(s):["active","super","shareholder"].includes(auctionTab)?houseAuctions(s,shared,storage.user,auctionTab)+(auctionTab==="active"?B.sharedAuctions(s,shared,storage.user,auctionFilters,sharedAuctionPage,listSize):""):""):"")
+            ? storage.user?auctionsHub770(listSize):V.auctions(s,auctionTab,auctionFavorites,auctionFilters,auctionPage,listSize)
             : page === "store"
               ? (floating==="store"?V.store(s,"summary"):storeHub())
               : page === "rank"
                 ? V.ranking(s, others, rankDivision, storage.user)
                 : page === "events"
-                  ? (demo755||edition?eventTabs():marchBanner(s)+exchangeEvent762(s)+V.events(s,storage.world))
+                  ? (demo755||edition||storage.user?eventTabs():marchBanner(s)+exchangeEvent762(s)+V.events(s,storage.world))
                   : page === "club"
-                    ? (edition?clubHub():V.club(s, clubTab,storage.role))
+                    ? (edition||storage.user?clubHub():V.club(s, clubTab,storage.role))
                     : page === "rewards"
                       ? V.rewards(s, rewardPage)
                       : page==="staff"?V.store(s,"staff")+empirePage(s,"empirestaff"):page==="bills"?V.store(s,"bills"):page==="progression"?V.progressionPage(s):page==="garage"?V.vipGarage(s):page==="admin"?B.adminPage(s,storage.role,admin,storage.world,adminTab):page==="favorites"?B.favoritesPage(s):V.profile(
@@ -914,7 +962,7 @@ function action(name,d={}){
  if(name==="cart762-open"){if(!storage.user)return authModal("register");openCart762();return;}
  if(name==="cart762-add"){if(!storage.user)return authModal("register");const cart=batchCart762(),n=[...cart.values()].reduce((a,b)=>a+b,0);if(n>=15)return notify("Limite de 15 unidades por lote.",true);cart.set(d.id,(cart.get(d.id)||0)+1);notify("Adicionado ao lote · "+(n+1)+" unidade(s).");return;}
  if(name==="deal-back760"){cockpitDeal760=null;render(true);return;}
- if(name==="sales-pane758"){cockpitDeal760=null;if(!lastEdition756||!["deal","contracts","orders","clients","goals","operations"].includes(d.pane))return;salesPane758=d.pane;render();app.querySelector(".content")?.scrollTo(0,0);return;}
+ if(name==="sales-pane758"){if(storage.user){go("sales",d.pane);return;}cockpitDeal760=null;if(!lastEdition756||!["deal","contracts","orders","clients","goals","operations"].includes(d.pane))return;salesPane758=d.pane;render();app.querySelector(".content")?.scrollTo(0,0);return;}
  if(name==="market-pane758"){if(!lastEdition756||!["showroom","catalog"].includes(d.pane))return;marketPane758=d.pane;render();app.querySelector(".content")?.scrollTo(0,0);return;}
  if(name==="hub758"){if(!lastEdition756||!["management","progression","admin"].includes(d.group)||d.group==="admin"&&!B.privileged(storage.role))return;hubGroup758=d.group;go("hub758");return;}
  if(name==="cockpit-focus758"||name==="cockpit-telemetry758"){const shell=app.querySelector(".cockpit758");if(!shell)return;if(name==="cockpit-focus758"){cockpitFocus758=!cockpitFocus758;cockpitTelemetry758=null;shell.classList.toggle("focus758",cockpitFocus758);shell.classList.remove("telemetry-open758","telemetry-closed758");}else{const currently=cockpitTelemetry758??(!cockpitFocus758&&innerWidth>=1024&&!["admin","hub758","updates","market","stock","events"].includes(page));cockpitTelemetry758=!currently;shell.classList.toggle("telemetry-open758",cockpitTelemetry758===true);shell.classList.toggle("telemetry-closed758",cockpitTelemetry758===false);}shell.querySelector('[data-action="'+name+'"]')?.setAttribute("aria-pressed",String(name==="cockpit-focus758"?cockpitFocus758:cockpitTelemetry758));return;}
@@ -929,11 +977,11 @@ function action(name,d={}){
  if(name==="showroom-select757"){featured757=d.id;marketPane758="showroom";render(true);return;}
  if(name==="device-enable757"){requestDevicePermission757().then(permission=>{if(permission==="granted")void deviceNotify757([{id:"permission757",title:"Notificações do dispositivo ativadas."}]);}).catch(console.warn).finally(()=>{if(modalKind==="notices756")openNotices756();});return;}
  if(name==="submenu757"){setSubmenu757(app.querySelector(".sidebar"),d.id);return;}
- if(name==="route757"){if(!d.page)return;go(d.page,d.tab||"");if(d.page==="club"&&d.tab==="community")loadClubs70();return;}
+ if(name==="route757"){if(!d.page)return;if(d.page==="market"){marketFilters={};marketFavorites=false;marketPage=1;}go(d.page,d.tab||"");if(d.page==="club"&&d.tab==="community")loadClubs70();return;}
  if(name==="sales-open752"){salesImmersive752=true;render();return;}
- if(name==="sales-bulk-toggle752"){showBulk752=!showBulk752;render(true);return;}
- if(name==="sales-orders752"){showModal("Encomendas especiais",ordersPanel72(s).replace("<details ","<details open "));return;}
- if(name==="sales-customers752"){showModal("Clientes recorrentes",customerPanel72(s).replace("<details ","<details open "));return;}
+ if(name==="sales-bulk-toggle752"){if(storage.user){go("sales",salesPane758==="vip"?"deal":"vip");return;}showBulk752=!showBulk752;render(true);return;}
+ if(name==="sales-orders752"){if(storage.user){go("sales","vip");return;}showModal("Encomendas especiais",ordersPanel72(s).replace("<details ","<details open "));return;}
+ if(name==="sales-customers752"){if(storage.user){go("sales","clients");return;}showModal("Clientes recorrentes",customerPanel72(s).replace("<details ","<details open "));return;}
  if(name==="find-bulk752"){const b=activeBulk752(s);if(!b||b.id!==d.id||!missingBulk752(s).length)return;marketFilters={requestMode:true,bulkId752:b.id};marketTab="all";marketFavorites=false;marketFilter="Todas";marketQuery="";closeModal();go("market");return;}
 
  if(name==="branch-switch750"){if(serverBusy||backgroundOperation||storage.foreground){notify("Aguarde a operação atual.",true);return;}closeModal();closePanel();storage.selectBranch750(d.id||"").then(r=>{acceptServer(r);page="sales";storeTab="summary";profileTab="overview";selectedChat=null;resetDisclosures=true;others=[];render();notify(d.id?"Filial carregada.":"Você voltou à matriz.");}).catch(e=>notify(e.message,true));return;}
@@ -959,8 +1007,8 @@ function action(name,d={}){
  if(name==="club71-tab"){clubTab=d.tab;floating?renderPanel():render();if(d.tab==="community")loadClubs70();return;}
  if(name==="event-tab"){eventTab=d.tab;if(training755()||!floating)render();else renderPanel();if(eventTab==="milestones"&&storage.user)Promise.all([loadMilestoneUI764(),storage.rank(true)]).then(([,rows])=>{others=rows;if(eventTab==="milestones"){if(floating)renderPanel();else render();}}).catch(e=>notify(e.message,true));return;}
  if(name==="sales-channel"){go(d.tab);return;}
- if(name==="bank-tab767"){dismissLotteryNotice768();bankTab767=d.tab;render(true);if(d.tab==="exchange")refreshExchange762();if(d.tab==="lottery")refreshLottery767(true);return;}
- if(name==="garage-tab"){if(d.tab==="paint"){workshopTab761="paint";go("workshop");return;}garageTab=d.tab;resetDisclosures=true;render();if(garageTab==="vehicles")acknowledgeDeliveries();return;}
+ if(name==="bank-tab767"){if(storage.user){go("bank",d.tab);return;}dismissLotteryNotice768();bankTab767=d.tab;render(true);if(d.tab==="exchange")refreshExchange762();if(d.tab==="lottery")refreshLottery767(true);return;}
+ if(name==="garage-tab"){if(storage.user){go("stock",d.tab);return;}if(d.tab==="paint"){workshopTab761="paint";go("workshop");return;}garageTab=d.tab;resetDisclosures=true;render();if(garageTab==="vehicles")acknowledgeDeliveries();return;}
  if(name==="mission-notice"){document.querySelector(".mission-notice")?.remove();go("rewards");return;}
  if(name==="dismiss-mission"){document.querySelector(".mission-notice")?.remove();return;}
  if(name==="market-privacy"){serverCommand("empire",{op:"marketPrivacy",mode:d.mode}).then(()=>render()).catch(e=>notify(e.message,true));return;}
@@ -999,7 +1047,7 @@ function action(name,d={}){
  if(name==="clear-filters"){updateFilters(d.scope,{});closeListFilters(d.scope);render();listStart(d.scope);return;}
  if(name==="toggle-balances"){moreBalances=!moreBalances;app.querySelector(".topbar")?.classList.toggle("balances-expanded",moreBalances);app.querySelector(".balance-more")?.setAttribute("aria-expanded",String(moreBalances));return;}
  if(name==="auction-page"||name==="shared-auction-page"){if(name==="auction-page")auctionPage=Number(d.page);else sharedAuctionPage=Number(d.page);render();listStart(name==="auction-page"?"auction":"shared");return;}
- if(name==="find-car"){const c=getItem(d.id);if(!c)return;if(variantHidden(c)&&storage.role!=="admin")return;if(c.variantOf&&!variantListed(c)){const parent=getItem(c.variantOf);if(parent)showModal("Versão alternativa · "+parent.model,variantInfo(parent,s));return;}marketTab=eventOnly(c)?"all":availableAt(c,s)&&c.category!=="Em breve"?(c.category==="CarPass"?"pass":c.category==="VIP"?"vip":c.category==="Fragmentos"?"fragments":c.category==="Leilão"||c.category==="Supercoleção"?"favorites":"all"):"upcoming";if(c.category==="Leilão"||c.category==="Supercoleção"){auctionFilters={query:c.model};closeModal();go("auctions");return;}marketFilters={query:c.model};marketQuery="";marketFilter="Todas";marketFavorites=false;marketPage=1;closeModal();go("market");return;}
+ if(name==="find-car"){const c=getItem(d.id);if(!c)return;if(variantHidden(c)&&storage.role!=="admin")return;if(c.variantOf&&!variantListed(c)){const parent=getItem(c.variantOf);if(parent)showModal("Versão alternativa · "+parent.model,variantInfo(parent,s));return;}marketTab=eventOnly(c)?"all":availableAt(c,s)&&c.category!=="Em breve"?(c.category==="CarPass"?"pass":c.category==="VIP"?"vip":c.category==="Fragmentos"?"fragments":c.category==="Leilão"||c.category==="Supercoleção"?"favorites":"all"):"upcoming";if(c.category==="Leilão"||c.category==="Supercoleção"){showModal(c.brand+" "+c.model,'<p>Modelo ofertado exclusivamente na Casa de Leilões.</p>');return;}marketFilters={query:c.model};marketQuery="";marketFilter="Todas";marketFavorites=false;marketPage=1;closeModal();go("market");return;}
  if(name==="pack"||name==="purchase-pack"){
  const p=packs.find(x=>x.id===d.id);if(!p)throw Error("Pacote indisponível.");
  if(p.pistonCost){if(!storage.user){authGate();return;}confirm("Resgatar "+p.name,"<p>Valor: "+num(p.pistonCost)+" pistões. Saldo atual: "+num(s.pistons)+".</p>","execute-purchase-pack",'data-id="'+esc(p.id)+'"');return;}
@@ -1034,6 +1082,7 @@ if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove(
   if(["admin-end-event","admin-archive-event"].includes(name)&&!window.confirm("Encerrar este evento? Os prêmios já recebidos permanecem entregues."))return;if(map[name])runAdmin(map[name]).catch(e=>notify(e.message,true));return;
  }
  if(["want-car","real-sell","real-auction","offer-listing","megaphone"].includes(name)){
+  if(storage.user&&name==="real-auction"&&page!=="auctions"){go("auctions","mine");return;}
   if(storage.user&&name==="real-sell"&&!s.club){showModal("Super Concessionária",'<p>A publicação de classificados está incluída na Super Concessionária.</p>'+btn("Ver benefícios","nav",'data-page="club"',"primary"));return;}
 
   if(!storage.user){authModal("register");return;}
@@ -1076,12 +1125,17 @@ if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove(
  if(name==="clean"){confirm("Estética automotiva","<p>O veículo ficará indisponível até terminar a limpeza.</p>","clean",'data-id="'+esc(d.id)+'"');return;}
  if(name==="salvage-sale761"){const u=s.inventory.find(x=>x.id===d.id);if(!u)return;confirm("Revender restaurado", "<p>Venda direta do "+esc(getItem(u.modelId).model)+" por 92% da avaliação. Usa uma cota do ferro-velho.</p>","salvage-sale-confirm761",'data-id="'+esc(d.id)+'"');return;}
  if(name==="execute-salvage-sale-confirm761"){serverCommand("salvageSale761",{id:d.id}).then(()=>{closeModal();render();notify("Restaurado vendido.");}).catch(e=>notify(e.message,true));return;}
- if(name==="workshop-tab761"){workshopTab761=d.tab;render();return;}
+ if(name==="workshop-tab761"){if(storage.user){go("workshop",d.tab);return;}workshopTab761=d.tab;render();return;}
+ if(name==="workshop-open770"){workshopSelected761=d.id;go("workshop",d.tab||"repair");return;}
+ if(name==="workshop-repair770"){if(page!=="workshop")return;confirm("Consertar veículo?", "<p>O exemplar ficará indisponível até a conclusão do serviço.</p>","repair770",'data-id="'+esc(d.id)+'"');return;}
+ if(name==="execute-repair770"){if(page!=="workshop")return;serverCommand("repair",{id:d.id}).then(()=>{closeModal();workshopTab761="jobs";render();notify("Veículo encaminhado para conserto.");}).catch(e=>notify(e.message,true));return;}
+ if(name==="auction-pick770"){const select=document.querySelector("[data-auction-unit770]");if(page==="auctions"&&select?.value)action("real-auction",{id:select.value});return;}
  if(name==="workshop-start761"){serverCommand("workshop761",{op:d.op,id:d.id,stage:Number(d.stage)||0,model:d.model||"",parts:d.parts==="true"}).then(()=>{workshopTab761="jobs";render(true);notify("Serviço agendado na oficina.");}).catch(e=>notify(e.message,true));return;}
- if(name==="paint-menu"||name==="tune-menu"){if(s.tutorialComplete||training755()){workshopSelected761=d.id;workshopTab761=name==="paint-menu"?"paint":"stage";go("workshop");return;}}
+ if(name==="paint-menu"||name==="tune-menu"){if(s.tutorialComplete||training755()){workshopSelected761=d.id;workshopTab761=name==="paint-menu"?"paint":"stage";go("workshop",workshopTab761);return;}}
  if(name==="paint-menu"){const u=s.inventory.find(x=>x.id===d.id);if(!u)return;const c=getItem(u.modelId),options=paintOptions74(c,s);showModal("Estúdio de pintura · "+c.model,'<p>Escolha uma pintura real. Custo fixo de 5% do valor pago pelo exemplar: <b>'+BRL(paintFee74(u))+'</b>.</p><div class="version-track74">'+options.map(v=>'<article class="version-card74"><div class="version-art74">'+img(v)+'</div><div class="version-body74"><h3>'+esc(v.color)+'</h3>'+btn("Pintar · "+BRL(paintFee74(u)),"execute-paint",'data-id="'+esc(u.id)+'" data-model="'+esc(v.id)+'"',"primary")+'</div></article>').join("")+'</div>'+(options.length?"":'<p>Não há outra pintura liberada para esta configuração.</p>'),"versions74");return;}
  if(name==="tune-menu"){const u=s.inventory.find(x=>x.id===d.id);if(!u)return;
   showModal("Oficina de tuning · "+getItem(u.modelId).model,'<div class="modal-car">'+img(getItem(u.modelId))+'</div><p data-tune-balance>Peças universais disponíveis: '+num(s.tuningParts||0)+'</p>'+ '<div data-tune-list>'+tuningRows745(u)+'</div>',"tuning74",u.id);return;}
+ if(storage.user&&name==="repair"&&page!=="workshop"){workshopSelected761=d.id;go("workshop","repair");return;}
  if((storage.user||training755())&&remoteCommands[name]){
   // Capture valores na hora do toque, antes de qualquer espera ou redesenho.
   (async()=>{let actionKey=null;const initialUid=storage.user?.uid;try{
@@ -1362,7 +1416,7 @@ function actionLocal(name,d) {
     case "execute-auction":
       doMutation(() => E.listAuction(s, d.id), "Anúncio publicado.");
       auctionTab = "mine";
-      go("auctions");
+      go("auctions","mine");
       break;
     case "auction-tab":
       auctionTab = d.tab;watchDetranTab766();
@@ -1388,6 +1442,7 @@ function actionLocal(name,d) {
       break;
     }
     case "store-tab":
+      if(storage.user){go("store",d.tab);return;}
       storeTab = d.tab;
       render();
       break;
@@ -1517,6 +1572,7 @@ function actionLocal(name,d) {
       break;
     case "profile-tab":
       
+      if(storage.user){go("profile",d.tab);return;}
       if(storage.user&&floating==="events"&&d.tab==="overview"){eventTab="events";renderPanel();return;}
       profileTab = d.tab;
       if(profileTab==="rank"){rankDivision="all";loadRanks();}
@@ -1904,7 +1960,7 @@ async function boot(){
    s=storage.user?null:localGuest();stage=s?"game":"landing";if(s&&!s.tutorialComplete)applyGuidePage();render();notify("Falha na conexão: "+e.message,true);
  }
 }
-document.addEventListener("change",e=>{if(e.target.matches("[data-workshop-unit761]")){workshopSelected761=e.target.value;render();}});
+document.addEventListener("change",e=>{if(e.target.matches("[data-view770]")){const key=e.target.dataset.view770,tab=e.target.value;if(key==="event")go("events",tab);else if(key==="auction"){go("auctions",tab);}return;}if(e.target.matches("[data-workshop-unit761]")){workshopSelected761=e.target.value;render();}});
 boot();
 let visibilitySignature="",lastVisibilityCheck=0;
 let lastMarketBucket=-1;

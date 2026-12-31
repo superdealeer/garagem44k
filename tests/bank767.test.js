@@ -53,7 +53,7 @@ test("jackpot acumula sem vencedor, resgate único e crédito da taxa",()=>{
 });
 test("Banco renderiza abas independentes e lista contas só em visão geral/contas",()=>{
  const s=newGame("Garagem");s.tutorialComplete=true;s.ownerUid="a";s.level=50;s.uiRole="admin";
- for(const tab of ["overview","bills","exchange","clients","loans","emergency","expansion","lottery","insurance"]){const html=empirePage(s,"bank",[],{uid:"a"},tab,{});assert(html.includes('data-tab="'+tab+'"'));assert.equal(html.includes('Total lançado'),["overview","bills"].includes(tab));assert.equal(html.includes("Sorteio de Caixa / Pistões"),tab==="lottery");}
+ for(const tab of ["overview","bills","exchange","credit","lottery","insurance"]){const html=empirePage(s,"bank",[],{uid:"a"},tab,{});assert(!html.includes("bank-tabs767"));if(tab==="credit"){assert(html.includes("Crédito de emergência"));assert(html.includes("Financiar ampliação da garagem"));assert(html.includes("Financiamentos de clientes"));}assert.equal(html.includes('Total lançado'),["overview","bills"].includes(tab));assert.equal(html.includes("Sorteio de Caixa / Pistões"),tab==="lottery");}
 });
 
 test("benefícios são neutros antes do carregamento de uma conta",()=>{

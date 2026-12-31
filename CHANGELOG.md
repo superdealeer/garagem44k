@@ -1,6 +1,6 @@
 # Garagem 44K — histórico único de mudanças
 
-Registros preservados em ordem de versão, do protótipo ao patch 7.6.8. Os textos antigos são registros históricos, não instruções atuais. A versão de cada afirmação continua identificada. A configuração atual fica em README.md; arquivos originais continuam recuperáveis no Git.
+Registros preservados em ordem de versão, do protótipo ao patch 7.7.0. Os textos antigos são registros históricos, não instruções atuais. A versão de cada afirmação continua identificada. A configuração atual fica em README.md; arquivos originais continuam recuperáveis no Git.
 
 ## Índice
 - [HISTORICO-V2](#registro-historico-v2)
@@ -2170,3 +2170,9 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - Horários globais da Casa de Leilões; lotes já registrados mantêm o prazo original.
 - Avanço da Bolsa somente se todas as empresas estiverem sem posições, em transação atômica. **Requer Firestore rules 7.6.8** para ativar; regras antigas rejeitam a transação inteira e não afetam login nem o calendário padrão.
 - Os temporizadores de sorteios do banco permanecem fixos; serviços antecipados não dispensam taxas futuras, etapas não pagas ou custódia de lances.
+
+<a id="patch-770"></a>
+## 7.7.0 — HUD e departamentos
+- Navegação central e responsiva, submenus por função, carrinho por ícone e reorganização de Vendas, Fornecedores, Minha Loja, Banco, Casa de Leilões, Perfil e Eventos.
+- Pagamentos de IPVA no Banco; taxas de importação e procedimentos no Detran; consertos e garantia na oficina; criação de leilões na Casa de Leilões.
+- Mantidos os mecanismos de salvamento, timers, permissões, serviços contratados e histórico.

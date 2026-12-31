@@ -24,8 +24,8 @@ test("metas por etapas: 50 + 100 + 200 vendas novas, sem repetição e sem exigi
 test("cotas têm duas colunas, relógio curto; showroom protege exemplar e mantém ações",()=>{
  const s=E.newGame(),u=s.inventory[0],c=getItem(u.modelId);s.tutorialComplete=true;empireCommand(s,{op:"protectUnit",id:u.id,protected:true},E);
  assert(!staffCanHandle(s,u));const markup=variantInfo(c,s,"stock",u);
- for(const x of ["Anunciar no Marketplace","Leiloar veículo","Liberar para equipe","Expor veículo","Oficina e Estética","🔒 Protegido"])assert(markup.includes(x),x);
- assert(markup.indexOf("data-showroom-unit")>markup.indexOf("deck-navigation"));empireCommand(s,{op:"protectUnit",id:u.id,protected:false},E);assert(staffCanHandle(s,u));
+ for(const x of ["Anunciar no Marketplace","Liberar para equipe","Expor veículo","Consertar Veículo","🔒 Protegido"])assert(markup.includes(x),x);
+ assert(!markup.includes("real-auction"));assert(markup.indexOf("data-showroom-unit")>markup.indexOf("deck-navigation"));empireCommand(s,{op:"protectUnit",id:u.id,protected:false},E);assert(staffCanHandle(s,u));
  setQuotaUsed743(s,"physical:sale",14,Date.now());setQuotaUsed743(s,"physical:purchase",13,Date.now());
  const q=quotaPanel(s);assert.equal((q.match(/class="quota-item744"/g)||[]).length,2);assert.equal((q.match(/data-countdown-format="short"/g)||[]).length,2);assert.equal(shortQuota744(295000),"04:55");
 });

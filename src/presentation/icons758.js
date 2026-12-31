@@ -1,4 +1,7 @@
 const icons={
+ cart:'<path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="18" cy="21" r="1"/>',
+ heart:'<path d="M12 21 3 12C-3 3 8 0 12 7c4-7 15-4 9 5z"/>',
+ paint:'<path d="M4 4h15v8H4zM19 8h3v6l-10 2v5M10 17h4v5h-4z"/>',
  log:'<path d="M2 5h12v12H2zM14 9h4l3 4v4h-7M5 2h6M2 10H0"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
  ticket:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v3m0 3v1m0 3v2"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',

@@ -1,7 +1,7 @@
 import {localSystemPaused} from "./systems/registry.js";
 import {MAINTENANCE_MS} from "./systems/scheduler.js";
 import {dealerFinanceQuote762,dealerLoan762} from "./dealer-credit762.js";
-import {noteService762,discount762,bankPayment762,ownership762} from "./exchange762.js";
+import {noteService762,discount762,bankPayment762,ownership762,workshopTime767} from "./exchange762.js";
 import {staffCanRole762} from "./staff-management.js";
 import {paintOptions74} from "./variants74.js";
 import {tradeCompatible762,customerCompatible762} from "./customer762.js";
@@ -592,17 +592,18 @@ export function financeExpansion(s,principal){
 export function repairCost757(s,u,missing=100-u.condition){
   return money(
     ((getItem(u.modelId).price * Math.max(0,missing)) / 100) *
-      (.18-.08*Math.min(1.5,staffEfficiency(s,"mechanic")))*(1-Math.min(.65,(techBonus(s,"repair")+10*staffEfficiency(s,"detailer"))/100)),
+      (.18-.08*Math.min(1.5,staffEfficiency(s,"mechanic")))*(1-Math.min(.65,(techBonus(s,"repair")+10*staffEfficiency(s,"detailer"))/100))*(1-discount762(s,"workshop")),
   );
 }
+export const repairDuration770=(s,u)=>Math.max(60000,(100-u.condition)*30000*(1+Math.log10(1+getItem(u.modelId).price/100000))*workshopTime767(s));
 export function repair(s, id) {
   const u = s.inventory.find((x) => x.id === id);
   requireAvailableUnit(u);
   if (u.condition >= 100) throw Error("Veículo em perfeitas condições.");
   const fee = repairCost757(s,u);
   requireFunds(s, fee);
-  s.cash -= fee;
-  u.service={type:"mechanic",end:Date.now()+Math.max(60000,(100-u.condition)*30000*(1+Math.log10(1+getItem(u.modelId).price/100000)))};
+  s.cash -= fee;noteService762(s,"workshop",fee);
+  u.service={type:"mechanic",end:Date.now()+repairDuration770(s,u)};
   u.purchaseCost74??=u.cost;u.cost += fee;
   record(s, "Manutenção", -fee, getItem(u.modelId).model);
 }
@@ -696,9 +697,10 @@ export function claimReward(s, level, premium) {
   record(s, "Prêmio", r.cash, "Trilha " + level);
 }
 export const eventList=(s,now=Date.now())=>betaEvents(s,now);
+export const cleanCost770=(s,u)=>Math.round(Math.max(50,Math.round(getItem(u.modelId).price*.001))*(1-discount762(s,"workshop")));
 export function cleanCar(s,id){
  const u=requireAvailableUnit(s.inventory.find(x=>x.id===id));if((u.cleanliness??100)>=100)throw Error("Veículo já está limpo.");
- const fee=Math.max(50,Math.round(getItem(u.modelId).price*.001));requireFunds(s,fee);s.cash-=fee;u.purchaseCost74??=u.cost;u.cost+=fee;u.service={type:"detail",end:Date.now()+Math.max(60000,(100-u.cleanliness)*10000*(1+Math.log10(1+getItem(u.modelId).price/100000)))};record(s,"Estética", -fee,getItem(u.modelId).model);
+ const fee=cleanCost770(s,u);requireFunds(s,fee);s.cash-=fee;noteService762(s,"workshop",fee);u.purchaseCost74??=u.cost;u.cost+=fee;u.service={type:"detail",end:Date.now()+Math.max(60000,(100-u.cleanliness)*10000*(1+Math.log10(1+getItem(u.modelId).price/100000))*workshopTime767(s))};record(s,"Estética", -fee,getItem(u.modelId).model);
 }
 export function tuneCar(s,id,kit,pay){const u=s.inventory.find(x=>x.id===id);installTuning(s,u,kit,pay,getItem(u?.modelId)?.price||0);log72(u,"Tuning instalado",Date.now(),kit);count72(s,"tuning");}
 export function tuneCash72(s,u,kit){installTuning(s,u,kit,"cash",getItem(u?.modelId)?.price||0);}
