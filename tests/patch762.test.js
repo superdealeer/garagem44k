@@ -49,5 +49,5 @@ test("762: bulk purchases are atomic; regular market uses its own carrier",()=>{
  const s=fixture(100);s.ownerUid="player";const before=JSON.stringify(s);
  assert.throws(()=>E.buyBatch762(s,[{id:"v1",quantity:1},{id:"not-a-car",quantity:1}]),/indisponível/);assert.equal(JSON.stringify(s),before);
  const purchases=s.purchases;E.buyBatch762(s,[{id:"v1",quantity:2}]);assert.equal(s.purchases,purchases+2);assert.equal(queueCount(s),2);assert(s.transportTrips.every(t=>t.market));
- advanceTransport(s,Date.now()+5*60000);assert.equal(queueCount(s),0);
+ advanceTransport(s,Math.max(...s.transportTrips.map(t=>t.arrival)));assert.equal(queueCount(s),0);assert.equal(s.inventory.filter(u=>u.detranYard766).length,2);
 });

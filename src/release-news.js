@@ -1,5 +1,5 @@
 export const RELEASE_NEWS = {
- id:"patch-763",
- title:"Garagem 44K • 7.6.3 — A comunidade acelera",
- body:"Sua concessionária, suas escolhas. Explore o showroom, administre o pátio, negocie clientes e acompanhe os departamentos de Oficina e Estética, Detran, Fornecedores, Banco Central, Bolsa, Leilão e Ferro-velho.\n\nMarcos do Jogo: acompanhe objetivos individuais e da comunidade, veja o progresso e resgate os prêmios definidos pela administração.\n\nO mundo evolui em ciclos de manutenção de oito horas, sem alterar os prazos anunciados de propostas, entregas e serviços. A Bolsa tem rodadas de 48 horas e o avanço da carreira amplia as oportunidades da sua concessionária."
+ id:"patch-764",
+ title:"Garagem 44K • 7.6.4 — Operação integrada",
+ body:"Acompanhe cada etapa das compras em fornecedores: 44K Log até o Detran, documentação e retirada com sua cegonha própria. O novo pátio separa veículos aguardando retirada, pendências e apreensões. Consulte os lotes do Detran na Casa de Leilões.\n\nA Bolsa mostra seus benefícios ativos e dividendos, com o desconto bancário aplicado no pagamento das contas. As coleções mostram os exemplares, condição, progresso e recompensas.\n\nMelhorias de desempenho e resposta dos cartões de vendas; manutenção em ciclos de oito horas, sem mudar os prazos de operações já contratadas."
 };

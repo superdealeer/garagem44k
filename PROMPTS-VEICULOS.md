@@ -414,7 +414,7 @@ Fundo de galeria privada em mármore preto com discretos veios dourados, luz âm
 - [Mapeamento das pranchas de carros](src/render-atlas.js)
 - [Modelo de variantes e estados](src/variants.js)
 - [Catálogo e cadastro de lançamento](src/launches.js)
-- [Histórico completo da criação do jogo](HISTORICO-COMPLETO.md)
+- [Histórico completo da criação do jogo](CHANGELOG.md#registro-historico-completo)
 
 Todos os prompts podem ser reutilizados substituindo os mesmos dois campos. Se preferir consistência absoluta de fundo, use diretamente os arquivos da biblioteca local; se preferir consistência de um veículo já gerado, use sua própria arte como imagem de referência na edição de cor, mantendo composição e geometria. Sempre confira a fidelidade do resultado antes de publicar.
 

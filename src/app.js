@@ -1,3 +1,5 @@
+import {bindSalesSwipe} from "./systems/sales/swipe-controller.js";
+import {syncShareOrder766} from "./systems/bank/exchange-ui.js";
 import {pageSystem,systemPaused,systemMessage,SYSTEMS,loadSystem} from "./systems/registry.js";
 import {milestoneEntries} from "./milestones763.js";
 import {combinedScope764} from "./systems/event-filter-ui.js";
@@ -8,7 +10,8 @@ import {paintChance762} from "./workshop761.js";
 import {operationPanel761,restoredSale761,quotaAlternatives761} from "./operations761-ui.js";
 import {applyCommercial761} from "./negotiation.js";
 
-import {detranOffer762} from "./detran762.js";
+import {detranOffer762,detranAuctionEligible762} from "./detran762.js";
+import {auctionWindow762} from "./house73.js";
 import {offerQuote761,tuningOfferChance761,offerServices762} from "./workshop761.js";
 import {organizeCockpit758,cockpitHub758} from "./presentation/cockpit758.js";
 import {offlineDialog757} from "./presentation/offline-dialog.js";
@@ -66,7 +69,7 @@ import {exchangeEvent762,empirePage,empirePages,marketTicker,bulkPanel,shortQuot
 import {financeQuote} from "./empire.js";
 import {mobileListSize,readFilters,disclosure} from "./list-ui.js";
 import {captureDisclosures,restoreDisclosures,observeCardArt,revealActiveTabs} from "./mobile-ui.js";
-import {transportPage} from "./transport-ui.js";
+const transportPage=(...args)=>lazyView764("transport-ui",()=>import("./transport-ui.js"),"transportPage",args);
 import {versionChooser,colorChooser,purchaseSummary} from "./purchase-ui.js";
 import {requiresDelivery,auctionQuote,transportDue} from "./transport.js";
 import {applyTheme,SCREENS} from "./theme.js";
@@ -274,7 +277,7 @@ function startWatch(){
   if(kind==="listings"&&s?.sharedReservations?.some(r=>data.some(l=>l.id===r.listingId&&(l.status!=="open"||r.kind==="bid"&&l.bidId!==r.id)))){
    reservationsDirty=true;clearTimeout(reservationSyncTimer);reservationSyncTimer=setTimeout(()=>{if(storage.user&&!serverBusy&&!backgroundOperation)requestSync();},120);
   }
-  const relevant=["state","role","world"].includes(kind)||kind==="broadcasts"&&page==="sales"||kind==="listings"&&["chat","auctions"].includes(page)||kind==="offers"&&page==="chat";
+  const relevant=["state","role","world"].includes(kind)||kind==="broadcasts"&&page==="sales"||["listings","detranListings"].includes(kind)&&["chat","auctions"].includes(page)||kind==="offers"&&page==="chat";
   if(relevant)scheduleWatchRender();
  });
 }
@@ -351,6 +354,7 @@ function refreshExchange762(){
  exchangeRefreshing762=true;
  serverCommand("empire",{op:"marketRefresh762"}).then(()=>{if(["bank","events"].includes(page)||["bank","events"].includes(floating))render(true);}).catch(()=>{exchangeRetry762=Date.now()+30000;}).finally(()=>{exchangeRefreshing762=false;});
 }
+function watchDetranTab766(){storage.stopDetran();if(storage.user&&page==="auctions"&&auctionTab==="detran")storage.watchDetran(rows=>{shared.detranListings=rows;scheduleWatchRender();});}
 function go(p,requestedTab="") {
  for(const [id,entry] of lazyViews764)if(entry.error)lazyViews764.delete(id);
  const department=pageSystem(p,requestedTab);if(storage.user&&storage.role!=="admin"&&systemPaused(storage.world,department)){notify(SYSTEMS[department]+": "+systemMessage(storage.world,department),true);return;}
@@ -393,7 +397,7 @@ function go(p,requestedTab="") {
  if(storage.user&&key!=="connect"&&!featureUnlocked(s,key)){showModal("Recurso bloqueado",lockedFeature(s,key));return;}
  if(p==="events"){sessionStorage.setItem("44k-event-seen",eventWindow().id);if(eventTab==="milestones"&&storage.user)Promise.all([loadMilestoneUI764(),storage.rank()]).then(([,rows])=>{others=rows;if(eventTab==="milestones"&&(page==="events"||floating==="events")){if(floating)renderPanel();else render();}}).catch(e=>console.warn("Marcos:",e.message));}
  if(p==="stock"||p==="market")marketPage=1;
- if(p==="auctions")auctionPage=sharedAuctionPage=1;
+ if(p==="auctions"){auctionPage=sharedAuctionPage=1;if(requestedTab)auctionTab=requestedTab;}
  resetDisclosures=true;moreBalances=false;
  if(requested==="rewards"){rewardPage=1;while(rewardPage<E.REWARD_PAGES&&Array.from({length:5},(_,i)=>(rewardPage-1)*5+i+1).every(l=>s.claimed.includes("f"+l)&&(!s.pass||s.claimed.includes("p"+l))))rewardPage++;}
  closeModal();
@@ -405,7 +409,7 @@ function go(p,requestedTab="") {
   floating=p;if(p==="rank")rankDivision="all";renderPanel();if(p==="rank"||p==="magnate"){loadRanks();}return;
  }
  closePanel();
- page = p;
+ page = p;watchDetranTab766();
   stage = "game";
   if (p === "rank"||p==="profile"&&profileTab==="rank"){rankDivision="all";loadRanks();}
   if(p==="admin"&&B.privileged(storage.role))runAdmin({operation:"list"}).catch(e=>notify(e.message,true));
@@ -553,7 +557,7 @@ function render(background=false) {
         : (page === "market"||page==="stock")
           ? V.market(s, page==="stock"?(marketTab.startsWith("stock")?marketTab:"stock:all"):marketTab, marketFilter, marketQuery, marketPage, marketFavorites,{...(stockScope()?stockFilters:marketFilters),black757:edition,featured757,pane758:marketPane758},listSize,stockSize)
           : page === "auctions"
-            ? V.auctions(s, auctionTab, auctionFavorites,auctionFilters,auctionPage,listSize)+(storage.user?(auctionTab==="lots"?playerLots73(s,shared,storage.user)+barnLotsPage(s):auctionTab==="mine"?myLots73(s,shared,storage.user)+barnLotsPage(s):["active","super"].includes(auctionTab)?houseAuctions(s,shared,storage.user,auctionTab)+(auctionTab==="active"?B.sharedAuctions(s,shared,storage.user,auctionFilters,sharedAuctionPage,listSize):""):""):"")
+            ? V.auctions(s, auctionTab, auctionFavorites,auctionFilters,auctionPage,listSize)+(storage.user?(auctionTab==="detran"?B.sharedAuctions(s,{...shared,listings:[...new Map([...(shared.listings||[]),...(shared.detranListings||[])].map(l=>[l.id,l])).values()]},storage.user,{},sharedAuctionPage,listSize,true):auctionTab==="lots"?playerLots73(s,shared,storage.user)+barnLotsPage(s):auctionTab==="mine"?myLots73(s,shared,storage.user)+barnLotsPage(s):["active","super"].includes(auctionTab)?houseAuctions(s,shared,storage.user,auctionTab)+(auctionTab==="active"?B.sharedAuctions(s,shared,storage.user,auctionFilters,sharedAuctionPage,listSize):""):""):"")
             : page === "store"
               ? (floating==="store"?V.store(s,"summary"):storeHub())
               : page === "rank"
@@ -936,7 +940,7 @@ function action(name,d={}){
  if(name==="house-bid73"){runExchange({operation:"houseBid73",id:d.id}).catch(e=>notify(e.message,true));return;}
  if(name==="lot73-create"){showModal("Leiloar uma coleção",lotCreate73(s));return;}
  if(name==="lot73-detail"){showModal("Leilão em lote",lotDetails73((shared.listings||[]).find(l=>l.id===d.id),storage.user));return;}
- if(name==="shared-bid72"){if(shared.listings.find(l=>l.id===d.id)?.detran762)return action("offer-listing",d);runExchange({operation:"makeOffer",id:d.id,autoMinimum:"true"}).catch(e=>notify(e.message,true));return;}
+ if(name==="shared-bid72"){if([...(shared.detranListings||[]),...shared.listings].find(l=>l.id===d.id)?.detran762)return action("offer-listing",d);runExchange({operation:"makeOffer",id:d.id,autoMinimum:"true"}).catch(e=>notify(e.message,true));return;}
  if(name==="history70"){const u=s.inventory.find(x=>x.id===d.id);if(u)showModal("Histórico do exemplar",dossierPanel72(u,getItem(u.modelId),s));return;}
  if(name==="empire-action"){if(!storage.user&&!training755())return authModal("register");const oldClaims=new Set(s.claimed||[]);if(d.op==="collectAll"){if(collectingAll)return;collectingAll=true;}serverCommand("empire",d).then(result=>{if(d.op==="investigate"){showModal("Investigação",B.investigationCard(s,d.rival,d.id));}if(d.op==="collectAll"){while(rewardPage<E.REWARD_PAGES&&Array.from({length:5},(_,i)=>(rewardPage-1)*5+i+1).every(l=>s.claimed.includes("f"+l)&&(!s.pass||s.claimed.includes("p"+l))))rewardPage++;if(result)rewardReceipt(s.claimed.filter(x=>!oldClaims.has(x)));else notify("Nenhuma recompensa disponível.");}if(floating==="salvage"&&["salvage","salvageStep","part","polish","restore"].includes(d.op)){refreshSalvage745();if(d.op==="salvage")notify("Carcaça comprada. Restauração iniciada!");}else render(true);}).catch(e=>notify(e.message,true)).finally(()=>{if(d.op==="collectAll")collectingAll=false;});return;}
  if(name==="delivery-select753"){const f=app.querySelector(".admin-deliveries753");if(!f)return;const inputs=[...f.querySelectorAll("[data-delivery-row753]:not([hidden]) input[type=checkbox]")],select=inputs.some(x=>!x.checked);inputs.forEach(x=>x.checked=select);updateDeliverySelection753(f);return;}
@@ -988,7 +992,7 @@ if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove(
 
   if(!storage.user){authModal("register");return;}
   if(name==="megaphone"){showModal("Enviar megafone",'<form class="exchange-form" data-operation="megaphone"><label>Mensagem pública<textarea name="text" maxlength="160" required></textarea></label><button class="btn primary">Enviar · 1 megafone</button></form>');return;}
-  const l=shared.listings.find(x=>x.id===d.id);const u=s.inventory.find(x=>x.id===d.id);const c=getItem(name==="want-car"?d.id:l?.modelId||u?.modelId);
+  const l=[...(shared.detranListings||[]),...shared.listings].find(x=>x.id===d.id);const u=s.inventory.find(x=>x.id===d.id);const c=getItem(name==="want-car"?d.id:l?.modelId||u?.modelId);
   if(!c){notify("Veículo indisponível.",true);return;}
   const op=name==="want-car"?"want":name==="real-sell"?"offerCar":name==="real-auction"?"auctionCar":"makeOffer";
   const quantity=op==="offerCar"?'<label>Quantidade do mesmo modelo<input name="quantity" type="number" min="1" max="'+Math.min(10,s.inventory.filter(x=>x.modelId===c.id).length)+'" value="1" required></label>':"";
@@ -1109,7 +1113,7 @@ function actionLocal(name,d) {
         marketFavorites = false;
       }
       if(!storage.user&&!s.tutorialComplete&&s.tutorial===3&&d.page==="market"){s.tutorial=4;save();}if(training755()&&s.tutorial===7&&d.page==="chat")connectTab="ads";
-      go(d.page);
+      go(d.page,d.tab||"");
       break;
     case "toggle-menu": {
       const shell=document.querySelector(".app-shell");
@@ -1315,7 +1319,7 @@ function actionLocal(name,d) {
       go("auctions");
       break;
     case "auction-tab":
-      auctionTab = d.tab;
+      auctionTab = d.tab;watchDetranTab766();
       auctionFavorites=false;auctionPage=sharedAuctionPage=1;resetDisclosures=true;
       render();
       break;
@@ -1570,42 +1574,9 @@ function actionLocal(name,d) {
       break;
   }
 }
-let swipeBinding;
-function bindSwipe() {
- swipeBinding?.abort();swipeBinding=new AbortController();const listen=(el,event,fn)=>el.addEventListener(event,fn,{signal:swipeBinding.signal});
- const card=$("#swipe-card"),stamp=$("#swipe-stamp"),stage=card?.closest(".swipe-stage");if(!card||!stamp||!stage)return;
- let pointer=null,x=0,y=0,dx=0,axis=null,frame=0,start=0;
- const canAccept=()=>!card.closest(".sales-swipe-wrap")?.querySelector('[data-action="accept"]')?.disabled;
- const draw=()=>{frame=0;if(axis!=="x")return;const move=Math.max(-card.clientWidth,Math.min(card.clientWidth,dx));
-   card.style.transform="translate3d("+move+"px,0,0) rotate("+Math.max(-8,Math.min(8,move/26))+"deg)";
-   const label=dx>0?(canAccept()?"ATENDER":"SEM ESTOQUE"):"DISPENSAR",cls="swipe-stamp "+(dx>0?"stamp-accept":"stamp-reject");
-   if(stamp.textContent!==label)stamp.textContent=label;if(stamp.className!==cls)stamp.className=cls;
-   stamp.style.opacity=Math.min(1,Math.abs(dx)/65);
- };
- const reset=()=>{const id=pointer;pointer=null;axis=null;if(frame)cancelAnimationFrame(frame);frame=0;swipeActive=false;
-   card.classList.remove("dragging");card.style.transform="";stamp.style.opacity=0;
-   if(id!==null&&stage.hasPointerCapture(id))stage.releasePointerCapture(id);if(pendingCardRefresh)requestAnimationFrame(()=>{if(!swipeActive&&pendingCardRefresh)render(true);});
- };
- listen(stage,"pointerdown",e=>{if(pointer!==null||e.button!==0||!e.isPrimary||!card.contains(e.target)||e.target.closest("button,a,input,select,textarea,summary"))return;
-   pointer=e.pointerId;x=e.clientX;y=e.clientY;dx=0;axis=null;start=performance.now();swipeActive=true;
-   try{stage.setPointerCapture(pointer);}catch{}
- });
- listen(stage,"pointermove",e=>{if(e.pointerId!==pointer)return;dx=e.clientX-x;const dy=e.clientY-y;
-   if(!axis&&Math.max(Math.abs(dx),Math.abs(dy))>7){
-     if(Math.abs(dx)>Math.abs(dy)*1.07){axis="x";card.classList.add("dragging");}
-     else if(Math.abs(dy)>Math.abs(dx)*1.15){reset();return;}
-   }
-   if(axis==="x"&&!frame)frame=requestAnimationFrame(draw);
- });
- listen(stage,"pointerup",e=>{if(pointer!==e.pointerId)return;dx=e.clientX-x;
-   const velocity=Math.abs(dx)/Math.max(1,performance.now()-start),threshold=Math.min(65,Math.max(32,card.clientWidth*.14));
-   const complete=axis==="x"&&(Math.abs(dx)>=threshold||Math.abs(dx)>26&&velocity>.38),right=dx>0;
-   reset();if(!complete)return;if(right&&!canAccept()){notify(card.dataset.id==="bulk"?"Aguarde a entrega dos cinco modelos antes de atender.":"Compre um veículo compatível antes de atender.",true);return;}
-   try{action(right?"accept":"reject",{id:card.dataset.id});}catch(err){notify(err.message,true);}
- });
- listen(stage,"pointercancel",e=>{if(e.pointerId===pointer)reset();});
- listen(stage,"lostpointercapture",e=>{if(e.pointerId===pointer)reset();});
- listen(card,"keydown",e=>{if(!["ArrowLeft","ArrowRight"].includes(e.key)||e.target!==card)return;e.preventDefault();if(e.key==="ArrowRight"&&!canAccept())return;try{action(e.key==="ArrowRight"?"accept":"reject",{id:card.dataset.id});}catch(err){notify(err.message,true);}});
+function bindSwipe(){
+ const card=$("#swipe-card"),stamp=$("#swipe-stamp"),stage=card?.closest(".swipe-stage");
+ bindSalesSwipe({card,stamp,stage,onDrag:v=>{swipeActive=v;},onRefresh:()=>{if(pendingCardRefresh)requestAnimationFrame(()=>{if(!swipeActive&&pendingCardRefresh)render(true);});},onAction:action,onError:message=>notify(message,true)});
 }
 function bindInputs() {
   // Filtros são aplicados de uma só vez pelo evento submit; não reconstruímos a tela a cada escolha.
@@ -1891,13 +1862,24 @@ boot();
 let visibilitySignature="",lastVisibilityCheck=0;
 let lastMarketBucket=-1;
 setInterval(()=>{
- if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&!modalRoot.firstChild&&Date.now()-lastVisibilityCheck>=5000){lastVisibilityCheck=Date.now();if(Math.floor(Date.now()/(page==="auctions"?10000:60000))!==lastMarketBucket){lastMarketBucket=Math.floor(Date.now()/(page==="auctions"?10000:60000));applyCatalog(Date.now(),storage.world.catalog||{},true);}const sign=(s?.empire?.salvage||[]).map(v=>v.id+":"+(v.phaseAt<=Date.now())).join("|")+":"+Math.floor(Date.now()/(page==="auctions"?10000:60000))+":"+contractCycle(Date.now())+":"+barnSlot(Date.now())+":"+lotSlot(Date.now())+":"+(Date.now()%LOT_WINDOW>=LOT_WINDOW-LOT_DURATION)+":"+Object.values(s?.barn71?.searches||{}).map(x=>[x.ready<=Date.now(),x.expires<=Date.now()]).join("|")+":"+cars.filter(c=>marketListed(c)).map(c=>c.id).join("|")+":"+unreadMail(storage.world,s)+":"+(storage.world.mail||[]).filter(m=>m.start<=Date.now()&&Date.now()<m.end).map(m=>m.id).join("|");if(visibilitySignature&&sign!==visibilitySignature)scheduleWatchRender();visibilitySignature=sign;}
+ if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!swipeActive&&!pointerHeld&&!interacting()&&!modalRoot.firstChild&&Date.now()-lastVisibilityCheck>=5000){
+  const now=Date.now(),screen=floating||page;lastVisibilityCheck=now;
+  if(["market","auctions"].includes(screen)){
+   const bucket=Math.floor(now/(screen==="auctions"?10000:60000));
+   const sig=screen+":"+bucket;
+   if(sig!==visibilitySignature){visibilitySignature=sig;if(screen==="market")applyCatalog(now,storage.world.catalog||{},true);scheduleWatchRender();}
+  }else if(["salvage","events","mail","profile"].includes(screen)){
+   const sig=screen+":"+Math.floor(now/60000)+":"+contractCycle(now)+":"+barnSlot(now)+":"+lotSlot(now);
+   if(sig!==visibilitySignature){visibilitySignature=sig;scheduleWatchRender();}
+  }else visibilitySignature=screen;
+ }
  if(document.hidden){if(storage.user&&stage==="game"&&s&&devicePermission757()==="granted")refreshNotices756();return;}
- const now=Date.now();if(["bank","events"].includes(page)||["bank","events"].includes(floating))refreshExchange762();document.querySelectorAll("[data-countdown]").forEach(x=>{const closed=x.closest("details:not([open])");if(closed&&!x.closest("summary")||x.closest("[inert]"))return;const value=x.dataset.countdownFormat==="short"?shortQuota744(Number(x.dataset.countdown)-now):clock(Number(x.dataset.countdown)-now);if(x.textContent!==value)x.textContent=value;});
- if(storage.user&&stage==="game"&&s){refreshQuotaPanel744(app,s,now);refreshNotices756();}
+ const now=Date.now();if(["bank","events"].includes(page)||["bank","events"].includes(floating))refreshExchange762();if(!swipeActive)document.querySelectorAll("[data-countdown]").forEach(x=>{const closed=x.closest("details:not([open])");if(closed&&!x.closest("summary")||x.closest("[inert]"))return;const value=x.dataset.countdownFormat==="short"?shortQuota744(Number(x.dataset.countdown)-now):clock(Number(x.dataset.countdown)-now);if(x.textContent!==value)x.textContent=value;});
+ if(storage.user&&stage==="game"&&s&&!swipeActive&&!pointerHeld){refreshQuotaPanel744(app,s,now);refreshNotices756();}
  if(watchDirty&&allowWatchRender())scheduleWatchRender();
  if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!backgroundOperation&&!swipeActive&&!pointerHeld&&!interacting()&&now>=nextSyncAttempt){
-  const due=Object.values(s?.quotaRefill743||{}).some(t=>t>lastSync&&t<=now)||Object.values(storage.world.eventRewardOverrides||{}).some(a=>a.scheduleMode744==="scheduled"&&[a.scheduledStart744,a.scheduledEnd744].some(t=>t>lastSync&&t<=now))||s?.career72?.contests?.some(x=>x.end<=now)||Object.values(s?.career72?.research||{}).some(x=>x.active&&x.active<=now)||barnDue(s,now)||reservationsDirty||s?.empire?.salvage?.some(v=>v.phase===5&&v.phaseAt<=now&&v.phaseAt>lastSync)||globalMaintenanceDue(storage.lastPassiveSync||lastSync,now)||preciseDeadlineDue(s,lastSync,now)||s?.empire?.exhibitions?.some(x=>!x.done&&x.start+1800000<=now)||s?.branchTripsView750?.some(t=>t.arrival<=now)||transportDue(s||{},now)||s?.workshopOrders761?.some(j=>!j.completedAt&&j.end<=now)||s?.inventory?.some(u=>u.service&&u.service.end<=now&&u.service.end>lastSync)||(storage.world.announcements||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||(storage.world.events||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||cars.some(c=>(c.dynamic||c.season73)&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=now))||s?.researchActive&&s.researchActive.end<=now||s?.marchGrants?.length<8&&now>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&now-lastSync>60000;
+  const auctionWindow=auctionWindow762(now),poundDue=auctionWindow.open&&now+600000<=auctionWindow.next&&now-lastSync>=60000&&(s.inventory||[]).some(u=>detranAuctionEligible762(s,u,now));
+  const due=poundDue||Object.values(s?.quotaRefill743||{}).some(t=>t>lastSync&&t<=now)||Object.values(storage.world.eventRewardOverrides||{}).some(a=>a.scheduleMode744==="scheduled"&&[a.scheduledStart744,a.scheduledEnd744].some(t=>t>lastSync&&t<=now))||s?.career72?.contests?.some(x=>x.end<=now)||Object.values(s?.career72?.research||{}).some(x=>x.active&&x.active<=now)||barnDue(s,now)||reservationsDirty||s?.empire?.salvage?.some(v=>v.phase===5&&v.phaseAt<=now&&v.phaseAt>lastSync)||globalMaintenanceDue(storage.lastPassiveSync||lastSync,now)||preciseDeadlineDue(s,lastSync,now)||s?.empire?.exhibitions?.some(x=>!x.done&&x.start+1800000<=now)||s?.branchTripsView750?.some(t=>t.arrival<=now)||transportDue(s||{},now)||s?.workshopOrders761?.some(j=>!j.completedAt&&j.end<=now)||s?.inventory?.some(u=>u.service&&u.service.end<=now&&u.service.end>lastSync)||(storage.world.announcements||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||(storage.world.events||[]).some(a=>[a.start,a.end].some(t=>t>lastSync&&t<=now))||cars.some(c=>(c.dynamic||c.season73)&&[c.announceAt,c.releaseAt,c.releaseAt+15*86400000].some(t=>t>lastSync&&t<=now))||s?.researchActive&&s.researchActive.end<=now||s?.marchGrants?.length<8&&now>=Date.parse("2027-03-01T00:00:00-03:00")&&(s.pass||s.vip)&&now-lastSync>60000;
   if(due)requestSync();
  }
 
@@ -2000,7 +1982,7 @@ function refreshNotices756(force=false){
  const n=noticeSession756();if(!n)return;
  const now=Date.now();
  const quota={sales:quotaNotice756(s,"physical:sale",now).used,buys:quotaNotice756(s,"physical:purchase",now).used};
- const dueCargo=document.hidden?(s.transportTrips||[]).filter(t=>!t.delivered&&t.arrival<=now).flatMap(t=>t.cargo||[]):[];
+ const dueCargo=document.hidden?(s.transportTrips||[]).filter(t=>!t.delivered&&t.arrival<=now).flatMap(t=>(t.cargo||[]).filter(x=>!x.toDetran)):[];
  const deliverySet=new Set([...(s.deliveryUnread||[]),...dueCargo.map(x=>x.unit.id)]),seen=new Set(n.state.data.seen||[]);
  const changedQuota=Object.keys(quota).some(k=>quota[k]!==n.state.data.quota?.[k]);
  if(force||now-noticeLast756>=15000||changedQuota||[...deliverySet].some(id=>!seen.has("delivery:"+id))){
@@ -2024,3 +2006,5 @@ function openNotices756(){
  const permission=devicePermission757(),device='<div class="device-settings757"><b>Alertas no dispositivo</b><p>'+({granted:"Permissão concedida. Os alertas são enviados enquanto o jogo estiver em execução.",denied:"Permissão bloqueada. Altere nas configurações do navegador.",default:"Autorize para receber notificações reais do sistema.",unsupported:"Este navegador não permite alertas deste tipo. No iPhone, instale o aplicativo na tela inicial."}[permission]||"")+"</p>"+(permission==="default"?btn("Permitir notificações do dispositivo","device-enable757","","primary"):"")+"</div>";
  showModal("Notificações",'<div class="notice-center756">'+device+'<details'+(expanded?" open":"")+'><summary>Preferências de alertas</summary>'+prefs+'</details>'+btn("Marcar todas como lidas","notice-read756","","outline")+'<div class="notice-list756">'+(list||'<p>Nenhuma notificação por enquanto.</p>')+'</div></div>',"notices756");
 }
+
+document.addEventListener("input",e=>{if(e.target.matches("[data-share-quantity766],[data-share-range766]"))syncShareOrder766(e.target);});

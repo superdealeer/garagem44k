@@ -2,7 +2,7 @@
 
 **Spark 4.0 · 25/12/2026**
 
-[Abrir o Studio no GitHub Pages](https://superdealeer.github.io/garagem44k/studio.html) | [Abrir o jogo](https://superdealeer.github.io/garagem44k/) | [Histórico](HISTORICO-COMPLETO.md) | [Prompts e imagens](PROMPTS-VEICULOS.md)
+[Abrir o Studio no GitHub Pages](https://superdealeer.github.io/garagem44k/studio.html) | [Abrir o jogo](https://superdealeer.github.io/garagem44k/) | [Histórico](CHANGELOG.md#registro-historico-completo) | [Prompts e imagens](PROMPTS-VEICULOS.md)
 
 ## 1. Entrar e publicar
 
@@ -89,7 +89,7 @@ A edição Spark permanece uma simulação de confiança: sem Cloud Functions, o
 
 ## Spark 4.1
 
-O editor aceita o campo Cor no veículo. Registre a arte de cada pintura como veículo real da mesma marca, modelo e ano, sem usar filtros. Para versões mecânicas diferentes, dê nomes distintos e associe ao modelo principal. A administração do jogo tem Categorias, com edição de capa, descrição e cenário, e exclusão com reclassificação segura. No correio, mensagens programadas e vigentes são editáveis. O tema padrão é branco e azul; temas publicados anteriormente são mantidos. Veja [Notas 4.1](ATUALIZACAO-4.1.md).
+O editor aceita o campo Cor no veículo. Registre a arte de cada pintura como veículo real da mesma marca, modelo e ano, sem usar filtros. Para versões mecânicas diferentes, dê nomes distintos e associe ao modelo principal. A administração do jogo tem Categorias, com edição de capa, descrição e cenário, e exclusão com reclassificação segura. No correio, mensagens programadas e vigentes são editáveis. O tema padrão é branco e azul; temas publicados anteriormente são mantidos. Veja [Notas 4.1](CHANGELOG.md#registro-atualizacao-4-1).
 
 ### Novidade 6.2: conteúdo e banners
 No menu Tema, use **Conteúdo de páginas → Ofertas do ferro-velho** para escolher até quatro carros e personalizar seus títulos. O motor completa a vitrine automaticamente, sempre respeitando nível do jogador e elegibilidade. Em **Banners de eventos**, selecione o evento ou a estreia e edite seu título, descrição e imagem. Para os demais menus, o formulário de tela aceita um bloco editorial, exceto Mercado, Garagem e Administração. Clique em Publicar tema para salvar no Firestore. Metas, prêmios, ficha e preços continuam sendo editados pelos formulários de domínio.

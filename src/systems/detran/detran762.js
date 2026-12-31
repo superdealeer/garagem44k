@@ -7,7 +7,7 @@ import {discount762,ownership762,noteService762} from "../../exchange762.js";
 const H=3600000,CYCLE=12*H;
 export const DOCUMENT_STEPS762=["Vistoria","Documentação","Transferência","Emplacamento"];
 const base=u=>Math.max(1,getItem(u.modelId)?.editableBasePrice||getItem(u.modelId)?.basePrice||getItem(u.modelId)?.price||u.cost||1);
-export const detranBlocked762=u=>!!u?.detran762&&(u.detran762.step<u.detran762.steps||!!u.detran762.poundAt);
+export const detranBlocked762=u=>!!u?.detranYard766||!!u?.detran762&&(u.detran762.step<u.detran762.steps||!!u.detran762.poundAt);
 export const detranTax762=u=>Math.round(Math.max(base(u),(u.cost||0)-(u.detranSpent765||0))*.003);
 export const importTax762=u=>["VIP","CarPass","Fragmentos"].includes(getItem(u.modelId)?.category)||eventOnly(getItem(u.modelId))?Math.max(1,Math.round(base(u)*.001)):0;
 export function docMinutes762(u){const c=getItem(u.modelId);return eventOnly(c)?1440:/evento|campanha/i.test(u.dossier72?.origin||"")?60:({VIP:4,CarPass:3,Fragmentos:2}[c?.category]||1);}
@@ -16,7 +16,7 @@ export function detranOffer762(s,u,coverage){const n=Math.max(0,Math.min(3,Math.
 export function registerDetran762(s,u,now=Date.now(),legacy=false){
  if(!s.ownerUid||!s.tutorialComplete||u.detran762)return;
  const steps=/fornecedor/i.test(u.dossier72?.origin||"")?4:3;
- u.detran762={step:legacy?steps:0,steps,finish:0,lastSlot:Math.floor(now/CYCLE),tax:0,import:0,taxCount:0,importCount:0,noticeAt:0,poundAt:0};
+ u.detran762={step:legacy&&!u.detranYard766?steps:0,steps,finish:0,lastSlot:Math.floor((u.detranYard766?.arrivedAt||now)/CYCLE),tax:0,import:0,taxCount:0,importCount:0,noticeAt:0,poundAt:0};
 }
 export function advanceDetran762(s,now=Date.now()){
  if(!s.ownerUid||!s.tutorialComplete)return;

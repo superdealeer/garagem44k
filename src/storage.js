@@ -667,7 +667,7 @@ class FirebaseStore {
    }
    const listing=this.doc("listings",ID(a.id)),snap=await tx.get(listing),l=snap.data();
    if(!l||l.status!=="open"||l.end<=now)throw Error("Anúncio encerrado.");
-   if(op==="cancel"){if(l.uid!==uid||(l.branch750||"")!==branch||l.leader)throw Error("Não é possível cancelar este lote.");tx.update(listing,{status:"closed"});for(const reserve of [...reservations(s)])if(reserve.listingId===listing.id)settleReservation(s,reserve,{...l,status:"closed"},now);return finish({ok:true});}
+   if(op==="cancel"){if(l.detran762)throw Error("Lote em custódia do Detran.");if(l.uid!==uid||(l.branch750||"")!==branch||l.leader)throw Error("Não é possível cancelar este lote.");tx.update(listing,{status:"closed"});for(const reserve of [...reservations(s)])if(reserve.listingId===listing.id)settleReservation(s,reserve,{...l,status:"closed"},now);return finish({ok:true});}
    if(eventOnly(getItem(l.modelId)))throw Error("Exclusivo de eventos: não negociável.");
    if(op==="makeOffer"){
     if(l.house73)throw Error("Use o lance da Casa 44K.");if(l.kind==="auction")requireAuctionWindow762(now);if(l.kind==="auction"&&(restrictedAuction(getItem(l.modelId),now)||(l.vehicles||[]).some(v=>restrictedAuction(getItem(v.modelId),now))))throw Error("Categoria exclusiva.");
@@ -710,7 +710,13 @@ class FirebaseStore {
   subscribe(query("listings",[d.orderBy("at","desc"),d.limit(100)]),"listings",rows);
   subscribe(query("offers",[d.where("to","==",uid),d.limit(100)]),"offers",rows);
  }
- stopWatch(){for(const f of this.unsubs)f();this.unsubs=[];}
+ watchDetran(handler){
+  this.stopDetran();if(!this.user||this.blocked())return;
+  const d=this.d,uid=this.user.uid,session=this.session,q=d.query(this.col("listings"),d.where("detran762","==",true),d.where("status","==","open"),d.limit(50));
+  this.detranUnsub=d.onSnapshot(q,s=>{if(this.user?.uid===uid&&this.session===session)handler(s.docs.map(x=>({id:x.id,...x.data()})));},e=>console.warn("Detran:",e.message));
+ }
+ stopDetran(){this.detranUnsub?.();this.detranUnsub=null;}
+ stopWatch(){this.stopDetran();for(const f of this.unsubs)f();this.unsubs=[];}
  async logout(){this.session++;this.stopWatch();if(this.configured)await this.a.signOut(this.auth);this.user=null;this.role=null;this.state=null;this.rootState750=null;this.activeBranch750="";this.lastClock=0;this.lastPrizeCheck=0;this.lastPassiveSync=0;this.foregroundEpoch++;this.syncTask=null;this.queue=Promise.resolve();this.foreground=0;this.rankCache=null;this.rankTask=null;this.world={};await this.refreshAccess().catch(()=>{});}
 }
 export { FirebaseStore };

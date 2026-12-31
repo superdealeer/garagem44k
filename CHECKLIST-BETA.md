@@ -32,4 +32,4 @@
 | Filtros mercado e leilão, ano/preço | season, beta-ui, views |
 | GitHub Pages | workflow e guia |
  
-56/56 testes Node passaram. Consulte HOMOLOGACAO.md para resultados e limitações dos testes de integração e navegador. Não houve implantação nas contas do usuário.
+56/56 testes Node passaram. Consulte CHANGELOG.md para resultados e limitações dos testes de integração e navegador. Não houve implantação nas contas do usuário.

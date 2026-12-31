@@ -20,7 +20,7 @@ import {quotaPanel,bulkPanel,marketTicker,empireLaunch} from "./empire-ui.js";
 import {listPage,listPager,disclosure} from "./list-ui.js";
 import {updates751} from "./updates751.js";
 import {collapseColorCards,requestCards751} from "./variants.js";
-import {transportSummary} from "./transport-ui.js";
+import {transportSummary} from "./systems/transport/summary.js";
 import {transitCount,auctionQuote,auctionFee} from "./transport.js";
 import {customSegments,getBackground} from "./studio.js";
 import {marketListed} from "./market-schedule.js";
@@ -259,7 +259,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
   let top=(f.black757?"":head(stock?"Meus Veículos":"Mercado de veículos",stock?"Organize os seus veículos, manutenção e transporte.":"Explore todos os canais e descubra seu próximo carro."))+
     '<div class="tabs category-tabs">'+(stock?stockGroups.filter(([id])=>id!=="favorites"):groups.filter(([id])=>s.uiRole==="admin"||id!=="eventOnly"&&id!=="upcoming"||id==="eventOnly"&&ownership762(s,"garage")>=75||id==="upcoming"&&ownership762(s,"garage")===100)).map(([id,label])=>btn(stock&&id==="regular"?"Convencionais":label,"market-tab",'data-tab="'+(stock?"stock:"+id:id)+'"',active===id?"active":"ghost")).join("")+'</div>';
   if (stock) {
-    const inventory = sortVehicles(s.inventory.filter(u=>!u.displayed&&(!favoritesOnly&&active!=="favorites" || isFavorite(s,u.modelId))&& (["all","favorites"].includes(active)||groupOf(getItem(u.modelId))===active)&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId)).sort(active==="all"?(a,b)=>groups.findIndex(x=>x[0]===groupOf(getItem(a.modelId)))-groups.findIndex(x=>x[0]===groupOf(getItem(b.modelId))):()=>0);
+    const inventory = sortVehicles(s.inventory.filter(u=>!u.displayed&&!u.detranYard766&&!u.detran762?.poundAt&&(!favoritesOnly&&active!=="favorites" || isFavorite(s,u.modelId))&& (["all","favorites"].includes(active)||groupOf(getItem(u.modelId))===active)&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId)).sort(active==="all"?(a,b)=>groups.findIndex(x=>x[0]===groupOf(getItem(a.modelId)))-groups.findIndex(x=>x[0]===groupOf(getItem(b.modelId))):()=>0);
     const result=active==="all"?listPage(inventory,1,stockSize*page):listPage(inventory,page,stockSize),reserved=reservedSlots(s);
     const capacity='<div class="summary-strip stock-capacity"><div><small>Capacidade</small><h2>'+(s.inventory.length+reserved)+' / '+s.capacity+'</h2><small>'+reserved+' em leilão / reserva / transporte</small></div>'+progress(s.inventory.length+reserved,s.capacity)+btn("Expandir loja","upgrade","","outline")+'</div>';
     if(f.black757&&f.pane758!=="catalog"&&result.rows.length&&!f.requestMode)return top+disclosure("stock-overview","Garagem e entregas",capacity+(s.tutorialComplete?transportSummary(s):""),(s.inventory.length+reserved)+" / "+s.capacity+" vagas","stock-overview")+filtersPanel("stock",f)+showroom757(s,result.rows,true,f)+'<div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span>'+result.count+' veículos</span></div>'+(active==="all"&&result.rows.length<inventory.length?btn("Carregar mais veículos","market-more",'data-page="'+(page+1)+'"',"outline load-more-catalog"):listPager(result,"market-page"));
@@ -325,7 +325,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
 }
 export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
   let list = s.auctions.filter((a) =>
-    tab === "lots" ? false : tab === "ended"
+    ["lots","detran"].includes(tab) ? false : tab === "ended"
       ? a.settled
       : tab === "mine"
         ? a.seller === "player" || a.leader === "player"
@@ -350,6 +350,7 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
       ["active", "Ativos"],
       ["super", "Supercoleção"],
       ["lots", "Leilões em lote"],
+      ["detran", "Lotes do Detran"],
       ["mine", "Meus lotes e lances"],
       ["ended", "Encerrados"],
     ]
@@ -362,7 +363,7 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
         ),
       )
       .join("") +
-    '</div>'+filtersPanel("auction",f)+'<div class="vehicle-list-tools" data-list-start="auction">'+favoriteFilter(favoritesOnly,"auction-favorites")+'<span class="muted">'+result.count+' lotes</span></div><div class="car-grid auction-grid vehicle-flip-grid">' +
+    '</div>'+(tab==="detran"?"":filtersPanel("auction",f)+'<div class="vehicle-list-tools" data-list-start="auction">'+favoriteFilter(favoritesOnly,"auction-favorites")+'<span class="muted">'+result.count+' lotes</span></div><div class="car-grid auction-grid vehicle-flip-grid">' +
     result.rows.map(a=>auctionVehicleCard(getItem(a.modelId),s,a)).join("") +
     "</div>" +
     (list.length
@@ -371,7 +372,7 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
           "Nenhum lote nesta categoria",
           "Confira as próximas rodadas da Casa 44K abaixo.",
         ))
-  );
+)  );
 }
 export function store(s, tab, garage=false) {
   const tabs = [

@@ -1,5 +1,5 @@
-const VERSION="763", STATIC="garagem44k-static-"+VERSION, ART="garagem44k-art-"+VERSION;
-const ROOT=new URL("./",self.location.href),CORE=["./","./index.html","./styles.css?v=7.6.3","./deck-741.css?v=7.6.3","./src/presentation/cockpit758.css?v=7.6.3","./manifest.webmanifest","./assets/app-icon-192.png","./assets/app-icon-512.png"];
+const VERSION="764", STATIC="garagem44k-static-"+VERSION, ART="garagem44k-art-"+VERSION;
+const ROOT=new URL("./",self.location.href),CORE=["./","./index.html","./styles.css?v=7.6.4","./deck-741.css?v=7.6.4","./src/presentation/departments766.css?v=7.6.4","./src/presentation/cockpit758.css?v=7.6.4","./manifest.webmanifest","./assets/app-icon-192.png","./assets/app-icon-512.png"];
 const pending=new Map();let assetWrites=0;
 self.addEventListener("install",e=>e.waitUntil(caches.open(STATIC).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("garagem44k-")&&![STATIC,ART].includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
@@ -27,6 +27,7 @@ self.addEventListener("fetch",e=>{
  // Nunca armazenamos respostas de autenticação, Firestore, páginas privadas ou dados de conta.
  if(r.method!=="GET"||u.origin!==ROOT.origin||!u.pathname.startsWith(ROOT.pathname)||u.pathname.endsWith("/firebase-config.js"))return;
  if(r.mode==="navigate"){e.respondWith(navigate(r));return;}
+ if(/\/assets\/(classics|custom|legends|luxury|mainstream|premium|prestige|vip)-showroom\.png$/.test(u.pathname)){u.pathname=u.pathname.replace(/\.png$/,".webp");e.respondWith(staticRequest(new Request(u.href),true,e));return;}
  const isArt=/\.(png|webp|jpg|jpeg|svg|avif|woff2?)$/i.test(u.pathname);
  if(isArt||/\.(js|css|webmanifest|json)$/i.test(u.pathname))e.respondWith(staticRequest(r,isArt,e));
 });

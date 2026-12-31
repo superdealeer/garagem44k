@@ -38,7 +38,7 @@ export function lotAllocations(vehicles,price){const weights=vehicles.map(v=>Mat
 function addVehicle(s,u,price,delivery=null,transfer=false){
   if(!u||!getItem(u.modelId))throw Error("Veículo de custódia inválido.");
   if(s.inventory.some(x=>x.id===u.id)||inTransit(s).some(x=>x.unit.id===u.id))throw Error("Esta unidade já está no estoque.");
-  const unit={...clone(u),cost:price,purchaseCost74:price,acquired:Date.now()};if(transfer){delete unit.detranSpent765;unit.origin765=delivery?.source?.includes("Leilão")?"auction":"marketplace";delete unit.detran762;transfer72(unit,"Proprietário anterior",s.name);noteUnit70(unit,"Transferência entre jogadores");}
+  const unit={...clone(u),cost:price,purchaseCost74:price,acquired:Date.now()};if(transfer){delete unit.detranSpent765;unit.origin765=delivery?.source?.includes("Leilão")?"auction":"marketplace";delete unit.detran762;delete unit.detranYard766;transfer72(unit,"Proprietário anterior",s.name);noteUnit70(unit,"Transferência entre jogadores");}
   if(delivery)enqueueDelivery(s,unit,getItem(u.modelId),{...delivery,grant:true});else s.inventory.push(unit);
   s.capacity=Math.max(s.capacity,garageCount(s));
 }

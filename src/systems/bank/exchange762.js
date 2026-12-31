@@ -36,5 +36,8 @@ export function tradeCompany762(c,uid,s,args,now=Date.now()){
 }
 export function noteService762(s,id,amount,now=Date.now()){if(!COMPANIES762[id]||id==="garage"||!Number.isSafeInteger(amount)||amount<=0)return;const round=round762(now);if(s.serviceRound762!==round){s.serviceRound762=round;s.serviceTotals762={};}const a=s.serviceTotals762??={};a[id]=Math.min(1e12,(a[id]||0)+amount);}
 export const ownership762=(s,id,now=Date.now())=>s.market762View?.[id]?.round===round762(now)?Math.max(0,Math.min(100,Number(s.market762View[id].qty)||0)):0;
-export const discount762=(s,id)=>{const n=ownership762(s,id);if(id==="detran")return n===100?.8:n>=75?.75:n>=25?.5:0;return n===100?.5:Math.floor(n/10)*.025;};
+export const discount762=(s,id,now=Date.now())=>{const n=ownership762(s,id,now);if(id==="bank")return n===100?.30:n>=67?.20:n>=34?.10:0;if(id==="detran")return n===100?.8:n>=75?.75:n>=25?.5:0;return n===100?.5:Math.floor(n/10)*.025;};
 export const garageDiscount762=(s,car)=>{const n=ownership762(s,"garage");return ["VIP","CarPass","Fragmentos"].includes(car.category)?(n>=50?.025:0):Math.floor(Math.min(n,50)/5)*.025;};
+
+// A discount reduces the amount actually paid without leaving an outstanding balance.
+export const bankPayment762=(s,amount,now=Date.now())=>Math.max(0,Math.round(amount*(1-discount762(s,"bank",now))));
