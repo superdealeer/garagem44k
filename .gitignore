@@ -7,3 +7,5 @@ node_modules/
 service-account*.json
 test-artifacts/
 __pycache__/
+
+public/

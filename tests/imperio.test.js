@@ -21,7 +21,8 @@ test("Império: IDs estáveis, 42 novos renders e calendário exato",()=>{
 test("Império: cota gradual, VIP 30 e recuperação parcial em pistões",()=>{
  const s=game();s.quotaSales=25;assert.throws(()=>ensureQuota(s,"sale"),/8 minutos/);const p=s.pistons;execute(s,"empire",{op:"quota",kind:"sale",quantity:3});assert.equal(s.quotaSales,22);assert.equal(s.pistons,p-45);refreshLimits(s,Date.now()+8*3600000);assert.equal(s.quotaSales,0);
 });
-test("Coleção reserva veículo; personagem preserva dados",()=>{
+test("Coleção reserva veículo; personagem preserva dados",t=>{
+ t.mock.timers.enable({apis:["Date"],now:new Date("2026-12-30T14:00:00Z")});
  const s=game(),u=s.inventory[0];execute(s,"empire",{op:"display",id:u.id});assert(u.displayed);assert.throws(()=>E.listAuction(s,u.id),/exposição/);execute(s,"empire",{op:"display",id:u.id});assert(!u.displayed);
  execute(s,"empire",{op:"avatar",character:3,city:"Pelotas",state:"RS",country:"Brasil"});assert.equal(s.empire.avatar.character,3);assert.equal(s.empire.location.city,"Pelotas");
 });

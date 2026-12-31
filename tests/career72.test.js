@@ -10,7 +10,7 @@ import {specializations72,branchPanel72,careerGoals72} from "../src/career72-ui.
 import {macroEvent72} from "../src/vehicle-groups.js";
 import {setMarketControl} from "../src/market-control.js";
 const api={sell:E.sellCareer72,ensureSale:E.ensureSale72,noteQuota:E.noteQuota72,tuneCash:E.tuneCash72};
-const now=Date.now(),game=()=>{const s=E.newGame("Homologação 7.2");s.tutorialComplete=true;s.level=50;s.cash=100000000;s.capacity=100;return s;};
+const now=Date.parse("2026-12-30T14:00:00Z"),game=()=>{const s=E.newGame("Homologação 7.2");s.tutorialComplete=true;s.level=50;s.cash=100000000;s.capacity=100;return s;};
 test("7.2: ficha individual mostra km, série, originalidade, procedência; transferência mantém identidade",()=>{
  const s=game(),u=s.inventory[0],c=getItem(u.modelId);stamp72(u);const d=dossier72(u,c);
  assert.match(stockVehicleCard(c,s,u),/Número de série/);assert.match(stockVehicleCard(c,s,u),/ km/);assert.match(stockVehicleCard(c,s,u),/Proprietários anteriores/);

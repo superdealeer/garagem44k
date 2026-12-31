@@ -1,7 +1,7 @@
 import {localSystemPaused} from "./systems/registry.js";
 import {MAINTENANCE_MS} from "./systems/scheduler.js";
 import {dealerFinanceQuote762,dealerLoan762} from "./dealer-credit762.js";
-import {noteService762,discount762} from "./exchange762.js";
+import {noteService762,discount762,bankPayment762} from "./exchange762.js";
 import {staffCanRole762} from "./staff-management.js";
 import {paintOptions74} from "./variants74.js";
 import {tradeCompatible762,customerCompatible762} from "./customer762.js";
@@ -203,16 +203,15 @@ export function buyCar(s, id, color="original",financeParts=0) {
   requireSpace(s);
   if (car.category === "CarPass" && !s.pass)
     throw Error("Ative o CarPass para comprar este veículo.");
-  const delivery=supplierDelivery760(s,car);
+  const price=supplierPrice(s,car),delivery=supplierDelivery760(s,car,price);
   if(delivery){advanceTransport(s);if(queueCount(s)>=queueLimit762(s))throw Error("Fila da cegonha cheia. Aguarde a próxima entrega.");}
   const freight=Math.round((delivery?.fee||0)*(1-discount762(s,"log")));
-  const price=supplierPrice(s,car);
   const cost=price+freight+licensing(car,price);
   const credit=financeParts?dealerFinanceQuote762(s,cost,financeParts):null;requireFunds(s,credit?.entry??cost);
   if(car.category==="Fragmentos")consumeFragments(s,car);
-  s.cash-=credit?.entry??cost;if(credit)dealerLoan762(s,credit,Date.now(),{car,channel:"supplier",origin:"supplier"});noteService762(s,"log",delivery?(freight||deliveryQuote(car,price).fee):0);
+  s.cash-=credit?.entry??cost;if(credit)dealerLoan762(s,credit,Date.now(),{car,channel:"supplier",origin:"supplier"});noteService762(s,"log",freight);
   const u=unit(id,cost,100,color);if(u.dossier72)u.dossier72.origin="Fornecedor";
-  if(delivery)enqueueDelivery(s,u,car,{source:delivery.manufacturer?"Cegonha "+delivery.manufacturer:delivery.market?"Cegonha do mercado":"Mercado especial",fee:freight,manufacturer:delivery.manufacturer||"",market:!!delivery.market});
+  if(delivery)enqueueDelivery(s,u,car,{source:delivery.manufacturer?"Cegonha "+delivery.manufacturer:delivery.market?"Cegonha do mercado":"Mercado especial",price:price||car.price,fee:freight,manufacturer:delivery.manufacturer||"",market:!!delivery.market,toDetran:!!delivery.toDetran});
   else s.inventory.push(u);
   s.purchases++; noteBuy(s,"physical",price>0?car:null,"supplier",{unit:u,origin:"supplier",price});
   gain(s, 15);
@@ -570,9 +569,9 @@ export function fire(s, id) {
 }
 export function payBills(s) {
   if (s.bills <= 0) throw Error("Não há contas pendentes.");
-  requireFunds(s, s.bills);
-  s.cash -= s.bills;noteService762(s,"bank",s.bills);
-  record(s, "Despesas", -s.bills, "Contas da concessionária");
+  const paid=bankPayment762(s,s.bills);requireFunds(s,paid);
+  s.cash -= paid;noteService762(s,"bank",paid);
+  record(s, "Despesas", -paid, "Contas da concessionária"+(paid<s.bills?" · desconto acionista":""));
   s.bills = 0;
 }
 export function upgrade(s) {

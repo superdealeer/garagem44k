@@ -5,7 +5,7 @@ import {staffContract762,accrueStaff762,settleStaff762,employed,staffCanRole762}
 import {staffCatalog} from "./catalog.js";
 import {advanceDetran762,detranCommand762,detranPayAll762,detranBlocked762} from "./detran762.js";
 import {restrictedAuction} from "./house73.js";
-import {noteService762,ownership762,discount762,round762} from "./exchange762.js";
+import {noteService762,ownership762,discount762,round762,bankPayment762} from "./exchange762.js";
 import {customerFinanceLimit762,salvageLimit762} from "./progression762.js";
 import {collectionName754} from "./final-2026.js";
 import {noteClient72} from "./career72.js";
@@ -26,7 +26,7 @@ import {eventOnly} from "./admin-events.js";
 import {cars,getItem,regularCars} from "./catalog.js";
 import {careerLevel,reputation} from "./progression.js";
 import {vehicleGroups,marketNews} from "./vehicle-groups.js";
-import {deliveryQuote} from "./transport.js";
+import {deliveryQuote,pickupDetran766} from "./transport.js";
 import {auctionNPCAllowed} from "./season.js";
 const H=3600000, CYCLE=12*H;
 const round=Math.round, clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -87,8 +87,8 @@ export function advanceEmpire(s,now=Date.now(),{deferExhibitions=false}={}){
  completeSalvage(s,now);
  if(!localSystemPaused(s,"staff")&&!localSystemPaused(s,"detran")&&staffActive(s,"taxClerk762")&&ownership762(s,"detran")>=50&&now-(e.lastDetran762||0)>=60000){e.lastDetran762=now;for(const u of s.inventory){const d=u.detran762;if(!d)continue;try{if(d.poundAt)detranCommand762(s,{op:"detranRedeem762",id:u.id},now);else if(d.tax+d.import)detranCommand762(s,{op:"detranPay762",id:u.id},now);else if(d.step<d.steps&&!d.finish)detranCommand762(s,{op:"detranStep762",id:u.id},now);else continue;break;}catch{}}}
  if(!localSystemPaused(s,"staff")&&!localSystemPaused(s,"workshop")&&now-(e.lastCare||0)>=MAINTENANCE_MS){e.lastCare=now;const work=staffEfficiency(s,"mechanic")+staffEfficiency(s,"detailer")+staffEfficiency(s,"painter");if(work)for(const u of s.inventory.filter(availableUnit)){u.cleanliness=Math.min(100,(u.cleanliness??100)+Math.floor(work*3));u.condition=Math.min(100,u.condition+Math.floor(work));}}
- if(!localSystemPaused(s,"staff")&&(staffEfficiency(s,"manager")>=.85||staffEfficiency(s,"director")>=.85)&&s.bills>0&&s.cash>=s.bills){const paid=s.bills;s.cash-=paid;s.bills=0;addExpense(s,"Contas pagas pela gerência",paid,now);noteService762(s,"bank",paid);}
- if(!localSystemPaused(s,"staff")&&(staffEfficiency(s,"manager")>=.85||staffEfficiency(s,"director")>=.85)){for(const key of ["taxDue","collectionTaxDue","marketingDue","salaryDue","debt"]){const due=e[key]||0;if(due>0&&s.cash>=due){s.cash-=due;e[key]=0;noteService762(s,"bank",due);if(key==="salaryDue")settleStaff762(s,now);addExpense(s,"Conta paga pela gerência",due,now);}}try{detranPayAll762(s,now);}catch{}}
+ if(!localSystemPaused(s,"staff")&&(staffEfficiency(s,"manager")>=.85||staffEfficiency(s,"director")>=.85)&&s.bills>0&&s.cash>=bankPayment762(s,s.bills,now)){const paid=bankPayment762(s,s.bills,now);s.cash-=paid;s.bills=0;addExpense(s,"Contas pagas pela gerência",paid,now);noteService762(s,"bank",paid);}
+ if(!localSystemPaused(s,"staff")&&(staffEfficiency(s,"manager")>=.85||staffEfficiency(s,"director")>=.85)){for(const key of ["taxDue","collectionTaxDue","marketingDue","salaryDue","debt"]){const due=e[key]||0;const paid=key==="debt"?due:bankPayment762(s,due,now);if(due>0&&s.cash>=paid){s.cash-=paid;e[key]=0;noteService762(s,"bank",paid,now);if(key==="salaryDue")settleStaff762(s,now);addExpense(s,"Conta paga pela gerência",paid,now);}}try{detranPayAll762(s,now);}catch{}}
  e.taxDue??=0;e.finance??={enabled:false,maxPercent:70,installments:6};e.collectionVersions??={};e.collectionDaily??={};e.insuranceEventSlot??=Math.floor(now/CYCLE);
  const slot=Math.floor(now/CYCLE);if(slot>e.cycle){const cycles=Math.min(60,slot-e.cycle);e.cycle=slot;
   const collectionTax=s.detranEpoch762?0:taxValue({...s,inventory:s.inventory.filter(u=>u.displayed)})*cycles,tax=s.detranEpoch762?0:taxValue({...s,inventory:s.inventory.filter(u=>!u.displayed)})*cycles;e.taxDue+=tax;e.collectionTaxDue=(e.collectionTaxDue||0)+collectionTax;e.taxNext=(slot+1)*CYCLE;
@@ -139,15 +139,16 @@ export function empireCommand(s,args,api,now=Date.now()){
  switch(op){
  case "staffHire762":case "staffFire762":case "staffConfig762":{if(args.role==="taxClerk762"&&ownership762(s,"detran")<50)throw Error("Requer 50% do Detran.");const fee=staffCatalog.find(x=>x.id===args.role)?.fee;return staffContract762(s,{...args,fee},careerLevel(s),now);}
  case "detranStep762":case "detranPay762":case "detranRedeem762":return detranCommand762(s,args,now);
- case "detranPayAll762":return detranPayAll762(s);
- case "display":if(!unit||unit.service||unit.exhibition||unit.warrantyLoan||unit.branch72)throw Error("Modelo indisponível.");if(!unit.displayed&&s.inventory.some(u=>u.displayed&&u.modelId===unit.modelId))throw Error("Já existe um exemplar exposto.");if(unit.displayed&&garageCount(s)+api.reservedSlots(s)>=s.capacity)throw Error("Libere uma vaga para retirar da coleção.");unit.displayed=!unit.displayed;rank64Add(s,"displayed",unit.displayed?1:-1);return;
+ case "detranPayAll762":return detranPayAll762(s,now);
+ case "detranPickup766":return pickupDetran766(s,args.id,now);
+ case "display":if(!unit||detranBlocked762(unit)||unit.service||unit.exhibition||unit.warrantyLoan||unit.branch72)throw Error("Modelo indisponível.");if(!unit.displayed&&s.inventory.some(u=>u.displayed&&u.modelId===unit.modelId))throw Error("Já existe um exemplar exposto.");if(unit.displayed&&garageCount(s)+api.reservedSlots(s)>=s.capacity)throw Error("Libere uma vaga para retirar da coleção.");unit.displayed=!unit.displayed;rank64Add(s,"displayed",unit.displayed?1:-1);return;
  case "collection":{const brand=String(args.id),models=collectionModels(brand,now),stamp=collectionStamp(models);e.collectionVersions??={};e.collectionMedals??=[];if(!models.length||e.collectionVersions[brand]===stamp||!models.every(c=>s.inventory.some(u=>u.displayed&&modelRoot73(u.modelId)===c.id)))throw Error("Coleção incompleta ou já resgatada.");e.collectionVersions[brand]=stamp;rank64Add(s,"completedCollections");rank64Max(s,"rareCollection",models.reduce((n,c)=>n+c.price,0));if(!e.collectionClaims.includes(brand))e.collectionClaims.push(brand);const reward=collectionReward(models);localMail(s,"Colecionador - "+collectionName754(brand),"Coleção concluída! Reivindique sua medalha, créditos, fragmentos e veículos. Medalha rende R$ 100 mil e 500 XP/dia.",reward,now,"collection-"+hash32(brand+":"+stamp));const m=e.mail.find(x=>x.id==="collection-"+hash32(brand+":"+stamp));if(m)m.medal=brand;return;}
  case "avatar":{const n=integer(args.character,0,PILOTS.length-1);e.avatar={...e.avatar,character:n,name:PILOTS[n]};e.location={city:publicLocation(args.city),state:publicLocation(args.state),country:publicLocation(args.country)||"Brasil"};return;}
  case "loan":{const n=integer(args.amount,1000,1e12),parts=integer(args.installments??6,1,14);if(e.debt||n>loanLimit(s)||e.loans.length>=8)throw Error("Crédito indisponível.");const total=round(n*1.12);s.cash+=n;e.loans.push({id:id(),initial:n,remaining:total,installment:Math.ceil(total/parts),count:parts,next:now+CYCLE});return;}
  case "financeConfig":{const cap=customerFinanceLimit762(careerLevel(s));if(!cap.maxPercent)throw Error("Financiamento a clientes liberado no nível 15.");e.finance={enabled:args.enabled==="true"||args.enabled===true,maxPercent:integer(args.maxPercent,1,cap.maxPercent),installments:integer(args.installments,1,cap.installments)};return;}
- case "payCollectionTax":{const n=e.collectionTaxDue||0;if(!n)throw Error("Nenhum IPVA de coleção pendente.");charge(s,n);noteService762(s,"bank",n);e.collectionTaxDue=0;rank64Add(s,"collectionTaxPaid",n);return;}
- case "payMarketing":case "paySalary":{const key=op==="payMarketing"?"marketingDue":"salaryDue",n=e[key]||0;if(!n)throw Error("Nenhuma conta pendente.");charge(s,n);noteService762(s,"bank",n);e[key]=0;if(op==="paySalary")settleStaff762(s,now);addExpense(s,op==="payMarketing"?"Marketing pago":"Salários pagos",n,now);return;}
- case "payTax":{const n=e.taxDue||0;if(!n)throw Error("Nenhum IPVA pendente.");charge(s,n);noteService762(s,"bank",n);e.taxDue=0;addExpense(s,"IPVA pago",n,now);return;}
+ case "payCollectionTax":{const n=e.collectionTaxDue||0;if(!n)throw Error("Nenhum IPVA de coleção pendente.");const paid=bankPayment762(s,n,now);charge(s,paid);noteService762(s,"bank",paid,now);e.collectionTaxDue=0;rank64Add(s,"collectionTaxPaid",n);return;}
+ case "payMarketing":case "paySalary":{const key=op==="payMarketing"?"marketingDue":"salaryDue",n=e[key]||0;if(!n)throw Error("Nenhuma conta pendente.");const paid=bankPayment762(s,n,now);charge(s,paid);noteService762(s,"bank",paid,now);e[key]=0;if(op==="paySalary")settleStaff762(s,now);addExpense(s,op==="payMarketing"?"Marketing pago":"Salários pagos",paid,now);return;}
+ case "payTax":{const n=e.taxDue||0;if(!n)throw Error("Nenhum IPVA pendente.");const paid=bankPayment762(s,n,now);charge(s,paid);noteService762(s,"bank",paid,now);e.taxDue=0;addExpense(s,"IPVA pago",paid,now);return;}
  case "payDebt":{const n=Math.min(s.cash,e.debt);if(n<=0)throw Error("Sem saldo ou dívida.");s.cash-=n;e.debt-=n;if(!e.debt)e.defaultSince=null;return;}
  case "stock":{if(s.ownerUid)throw Error("Use a Bolsa global.");if(careerLevel(s)<20)throw Error("Bolsa liberada no nível 20.");const q=integer(args.quantity,1,1000000),p=stockPrice(args.id,now);if(!p)throw Error("Ação inválida.");const current=e.stocks[args.id]||0;if(args.side==="sell"){if(current<q)throw Error("Ações insuficientes.");e.stocks[args.id]=current-q;s.cash+=round(q*p*.995);}else{charge(s,Math.ceil(q*p*1.005));e.stocks[args.id]=current+q;}return;}
  case "ipo":throw Error("Capital aberto foi descontinuado.");

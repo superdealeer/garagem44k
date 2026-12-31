@@ -50,7 +50,7 @@ test("7.6: parceria por nicho, legado e exclusividade com frota separada e adver
  contractCommand(s,{op:"brandExit760",id:a.brand});assert.equal(brandDiscount(s,a),15);assert.equal(brandDiscount(s,b),0);assert.equal(brandDiscount(s,other),0);
 });
 test("7.6: manutenção única e rollback visual, inclusive para contas comuns",()=>{
- const cfg=maintenanceConfig({enabled:false},100,"admin");assert.equal(cfg.release,"7.6.3");assert(!maintenanceBlocked({maintenance:cfg},null));
+ const cfg=maintenanceConfig({enabled:false},100,"admin");assert.equal(cfg.release,"7.6.4");assert(!maintenanceBlocked({maintenance:cfg},null));
  assert(telemetryEnabled760({edition757:"preview"},true));assert(telemetryEnabled760({},true));assert(!telemetryEnabled760({edition757:"traditional"},true));assert(!telemetryEnabled760({},false));
 });
 

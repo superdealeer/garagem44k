@@ -279,7 +279,8 @@ test('3.8: VIP diário sem duplicação, níveis, expiração e leilão VIP até
  const unit=inTransit(a.state).at(-1).unit,s=structuredClone(a.state);assert.throws(()=>E.listAuction(s,unit.id),/estoque|Leilão funciona/);advanceTransport(s,s.transportTrips.at(-1).arrival);assert.throws(()=>E.listAuction(s,unit.id),/exclusivos|Leilão funciona/i);
  t.mock.timers.setTime(now+31*DAY);await a.command('sync');assert.equal(a.state.vip,false);assert(a.state.inventory.some(u=>u.id===unit.id));
 });
-test('3.8: envelhecimento, oficina com prazo, limpeza, tuning e fragmentos independentes',async()=>{
+test('3.8: envelhecimento, oficina com prazo, limpeza, tuning e fragmentos independentes',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date('2026-12-30T14:00:00Z')});
  const f=fake(),a=f.client('a');await a.command('init');const save=f.data.get('players/a');
  save.state.level=50;save.state.fragments=8;save.state.tuningParts=1;save.state.cash=1e8;save.state.inventory[0].wearAt=Date.now()-3*DAY;f.data.set('players/a',save);
  await a.command('sync');const u=a.state.inventory[0];assert(u.condition<87&&u.cleanliness<100);

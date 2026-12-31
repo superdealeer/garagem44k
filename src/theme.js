@@ -1,3 +1,4 @@
+import {modernAsset766} from "./presentation/asset-aliases.js";
 // Configuração visual, sem HTML/CSS arbitrário. Dados do jogador e ações não são editáveis por tema.
 export const SCREENS={
  updates:["Atualizações","Atualizações","Histórico oficial da Garagem 44K","market"],
@@ -19,7 +20,7 @@ export const SECTIONS={
 export const THEME_COLORS={bg:"#f3f6fb",sidebar:"#0e1420",panel:"#ffffff",panel2:"#eff4fc",text:"#162035",muted:"#52657d",accent:"#1767ed",accent2:"#1054c4",line:"#dbe3ef",green:"#13845e",red:"#c9364f"};
 const clean=(v,n=200)=>String(v??"").trim().slice(0,n);
 export function themeImage(v){
- const s=clean(v,60000);if(!s)return "";
+ const s=modernAsset766(clean(v,60000));if(!s)return "";
  if(/^assets\/[a-zA-Z0-9_-]+\.(webp|png|jpe?g|svg)$/.test(s)||/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(s)&&s.length<=60000)return s;
  try{const u=new URL(s);if(s.length<=2000&&u.protocol==="https:"&&!u.username&&!u.password)return u.href;}catch{}
  throw Error("Use imagem da biblioteca, WebP otimizado ou URL HTTPS.");

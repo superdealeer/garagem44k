@@ -1,3 +1,4 @@
+import {detranBlocked762} from "./detran762.js";
 import {applyCommercial761} from "./negotiation.js";
 // Pure sales helpers shared by the market, the VIP order card and settlement.
 import {cars,getItem} from "./catalog.js";
@@ -5,6 +6,7 @@ import {eventOnly} from "./admin-events.js";
 import {purchaseBlock,availableAt} from "./season.js";
 import {variantHidden,variantLocked} from "./variants.js";
 import {modelRoot73} from "./color73.js";
+import {discount762} from "./exchange762.js";
 import {inTransit,supplierDelivery760} from "./transport.js";
 import {licensing} from "./vehicle-groups.js";
 import {supplierPrice} from "./contracts71.js";
@@ -16,7 +18,7 @@ export function bulkModel752(id){
  return p&&p.brand===c.brand&&p.model===c.model&&p.year===c.year?modelRoot73(p.id):modelRoot73(id);
 }
 export const sameBulkModel752=(a,b)=>bulkModel752(a)===bulkModel752(b);
-const available=u=>u&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72&&!u.history?.quarantine;
+const available=u=>u&&!detranBlocked762(u)&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72&&!u.history?.quarantine;
 export function bulkRows752(s,b=s.empire?.bulk){
  if(!b||b.dismissed||!Array.isArray(b.models))return [];
  const reserved=new Set((s.chat||[]).filter(c=>c.status==="open"&&c.unitId).map(c=>c.unitId)),assigned=new Set(),assignedIncoming=new Set(),assignedBranch=new Set(),incoming=inTransit(s).map(x=>x.unit);
@@ -56,7 +58,7 @@ export function refreshBulk752(s,now=Date.now(),uid=()=>globalThis.crypto?.rando
 export function finishBulk752(s,now=Date.now()){
  s.empire.bulk=null;s.empire.bulkNextSale752=(s.sales||0)+3;s.empire.bulkNextAt752=now+15*60000;
 }
-export const acquisition752=(s,c)=>{const price=supplierPrice(s,c);return price+licensing(c,price)+(supplierDelivery760(s,c)?.fee||0);};
+export const acquisition752=(s,c)=>{const price=supplierPrice(s,c);return price+licensing(c,price)+Math.round((supplierDelivery760(s,c,price)?.fee||0)*(1-discount762(s,"log")));};
 // Example negotiation: 10% cash margin on acquisition, adjusted for accepted trade.
 export function customerEstimate752(s,p,c){
  if(!p||p.type!=="sell"||!c)return null;

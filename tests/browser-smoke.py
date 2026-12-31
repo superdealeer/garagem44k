@@ -78,6 +78,17 @@ with sync_playwright() as p:
       if os.environ.get('DECK_SCREENSHOTS'):
         page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'cockpit-sales-{w}.png'))
       page.evaluate("document.documentElement.dataset.edition756='traditional';document.querySelector('#app').replaceChildren()")
+      features=page.evaluate("""async()=>{
+        const E=await import('./src/engine.js'),tr=await import('./src/transport.js'),tu=await import('./src/transport-ui.js'),D=await import('./src/detran762.js'),du=await import('./src/detran762-ui.js'),X=await import('./src/exchange762.js'),xu=await import('./src/systems/bank/exchange-ui.js'),C=await import('./src/systems/collections/collection-ui.js'),Em=await import('./src/empire.js');
+        const s=E.newGame('Teste operação');Object.assign(s,{ownerUid:'test',tutorialComplete:true,cash:1e9,capacity:30,level:100,uiRole:'admin'});D.advanceDetran762(s);E.buyCar(s,'v1');const trip=s.transportTrips[0],transport=tu.transportPage(s);tr.advanceTransport(s,trip.arrival);D.advanceDetran762(s,trip.arrival);
+        const round=X.round762();s.market762Round=round;s.market762View={bank:{round,qty:67,available:33,price:400000,dividend:1000,revenue:500000}};
+        const app=document.querySelector('#app');const outputs=[transport,du.detranPage762(s),xu.exchangePanel762(s,100),C.collectionPage766(s,Em.empireState(s))],checks=[];
+        for(const html of outputs){app.innerHTML='<main class="content" style="max-width:100%;padding:8px">'+html+'</main>';checks.push(document.documentElement.scrollWidth-innerWidth);}
+        app.innerHTML='<main class="content">'+outputs[2]+'</main>';
+        const range=app.querySelector('[data-share-range766]');range.value='3';xu.syncShareOrder766(range);
+        return {checks,qty:app.querySelector('[data-share-quantity766]').value,total:app.querySelector('[data-share-total766]').textContent,detran:outputs[1].includes('Pátio de chegada'),transport:outputs[0].includes('Mercado → Detran')};
+      }""")
+      assert max(features['checks'])<=2 and features['qty']=='3' and '1.200.000' in features['total'] and features['detran'] and features['transport'],(w,features)
       for screen in ['sales','chat','market','stock','auctions','store','rank','events','club','rewards','profile','favorites','admin','progression','garage','bank','collection','pilot','salvage','investigation','exhibitions','empirestaff','magnate','updates','expansion70','contracts71','barn71','barnlots71','workshop']:
         result=page.evaluate('''async page => {
           const v=await import('./src/views.js'), b=await import('./src/beta-ui.js'), e=await import('./src/engine.js'), em=await import('./src/empire-ui.js');
