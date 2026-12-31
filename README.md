@@ -226,3 +226,7 @@ Consulte [docs/releases/ATUALIZACAO-5.0.md](CHANGELOG.md#registro-atualizacao-5-
 
 ## 7.6.6 — Estabilidade do Banco Central e Sorteios
 - Correção de corrida durante restauração da sessão; comunicação de horários e prêmios estimados no 44K News. Mantidas as regras de produção da 7.6.5 e compatibilidade de saves.
+
+## 7.6.7 — Identidade da Bolsa e 44K News
+- Identidade visual distinta para as sete empresas da Bolsa; aviso de sorteio não modal com prêmio baseado nos dados do jogo, arte do catálogo, horário, contagem e atalho.
+- A apresentação fica em módulos próprios, não aumenta as leituras Firestore e não interfere com negociações. Regras da 7.6.5 continuam necessárias.

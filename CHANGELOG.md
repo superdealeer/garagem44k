@@ -1,6 +1,6 @@
 # Garagem 44K — histórico único de mudanças
 
-Registros preservados em ordem de versão, do protótipo ao patch 7.6.6. Os textos antigos são registros históricos, não instruções atuais. A versão de cada afirmação continua identificada. A configuração atual fica em README.md; arquivos originais continuam recuperáveis no Git.
+Registros preservados em ordem de versão, do protótipo ao patch 7.6.7. Os textos antigos são registros históricos, não instruções atuais. A versão de cada afirmação continua identificada. A configuração atual fica em README.md; arquivos originais continuam recuperáveis no Git.
 
 ## Índice
 - [HISTORICO-V2](#registro-historico-v2)
@@ -51,6 +51,7 @@ Registros preservados em ordem de versão, do protótipo ao patch 7.6.6. Os text
 - [7.6.4 — Operação integrada](#patch-764)
 - [7.6.5 — Banco Central, Bolsa e Sorteios](#patch-765)
 - [7.6.6 — Estabilidade do Banco Central e Sorteios](#patch-766)
+- [7.6.7 — Identidade da Bolsa e 44K News](#patch-767)
 
 
 ---
@@ -2148,3 +2149,14 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - 44K News e lembretes distinguem o sorteio acumulado do próximo horário, exibem estimativas de prêmio, fundo de leilões e resultado. Mensagens não interrompem gestos de venda.
 - Regressão no teste autenticado: Banco Central em nove abas, estatísticas, ausência de contas duplicadas na Concessionária e compra de bilhete usando a interface real. Cache da aplicação incrementado.
 - Regras Firestore sem alteração em relação à 7.6.5; continuam exigidas em produção. Demais limitações da 7.6.5 preservadas.
+
+
+---
+
+<a id="patch-767"></a>
+## 7.6.7 — Identidade da Bolsa de Valores e notificações da loteria
+
+- Bolsa: terminal responsivo no Banco Central, emblemas e acentos por empresa, saldo e participações ativas, barras de distribuição, indicadores reais de cotação/arrecadação, detalhes de avaliação/dividendos, controles de compra e tomada preservados, benefícios por marcos com realce das faixas alcançadas. Todas as sete empresas mantidas, incluindo a Garagem 44K.
+- Avisos da loteria: cartão flutuante não modal com arte do veículo do catálogo, valor de referência, prêmio de caixa/fundo estimado, título de jackpot/resultado/abertura, horário e contagem de Brasília, bilhete e requisito, botão real para abrir loteria e fechar. O aviso só é mostrado em páginas seguras, sem modal, venda, chat, administração, gesto ou edição; não toma foco e expira. Respeita preferência de movimento reduzido. Intervalo normal de 30 min e eventos de rodada/resultado com intervalo mínimo, recordados localmente por conta.
+- Visual escopado em `src/presentation/bank-identity768.css`, montagem pura em `src/systems/bank/exchange-ui.js` e `lottery-notice.js`. Reutiliza imagens e ícones do catálogo; nenhuma imagem de referência foi incorporada ao jogo. Sem novas consultas Firestore, alterações de economia ou regras de segurança.
+- Homologação: testes de identidade, regras temporais e segurança de apresentação, responsividade de cards/popup e ações pelo navegador autenticado. Mantidas as limitações de Spark e dependência das regras de 7.6.5 em produção.

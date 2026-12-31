@@ -222,6 +222,8 @@ try:
         publication=a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');return storage.admin({operation:'maintenance',enabled:false,appearance:'cockpit',message:'7.6.3'});}""")
         assert publication['publicStatus'] and publication['theme']['edition757']=='public'
         for cockpit in [a,b]:
+            # Force a fresh notice for this test account without altering world data.
+            cockpit.evaluate("""async()=>{const {storage}=await import('./src/storage.js');localStorage.removeItem('44k-lottery-notice768:'+storage.user.uid)}""")
             cockpit.reload(wait_until='domcontentloaded')
             cockpit.locator('.cockpit758').wait_for(timeout=60000)
             assert cockpit.locator('.cockpit758 .stage758').is_visible()
@@ -231,7 +233,19 @@ try:
             cockpit.locator('[data-action=sales-pane758][data-pane=deal]').click()
             assert cockpit.locator('.cockpit-sales758').is_visible()
             if cockpit is b: cockpit.locator('.black-hud757 .mobile-menu').click()
+            assert cockpit.locator('#lottery-notice-root [data-lottery-notice768]').count()==0
             cockpit.locator('.sidebar [data-page=market]').click()
+            notice=cockpit.locator('#lottery-notice-root [data-lottery-notice768]')
+            notice.wait_for(timeout=15000)
+            assert cockpit.locator('#modal-root').evaluate('(el)=>el.childElementCount')==0
+            if cockpit is a:
+                notice.get_by_role('button',name='Ir para Loteria').click()
+                cockpit.locator('.lottery-card767').first.wait_for(timeout=30000)
+                assert notice.count()==0
+                cockpit.locator('.sidebar [data-page=market]').click()
+            else:
+                notice.get_by_role('button',name='Fechar notificação').click()
+                assert notice.count()==0
             cockpit.locator('.content .car-grid').wait_for()
             assert cockpit.locator('.content .car-grid').count()==1
             cockpit.locator('[data-action=market-pane758][data-pane=catalog]').click()
