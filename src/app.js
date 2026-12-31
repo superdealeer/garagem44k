@@ -354,19 +354,19 @@ function quickSales752(){
 }
 let exchangeRefreshing762=false,exchangeRetry762=0;
 function refreshExchange762(){
- if(!storage.user||s.branchId750||storage.role!=="admin"&&systemPaused(storage.world,"exchange")||exchangeRefreshing762||Date.now()<exchangeRetry762||s.market762Round===round762()&&Date.now()-(s.market762ViewedAt||0)<MAINTENANCE_MS)return;
+ if(!storage.user||!s||stage!=="game"||s.branchId750||storage.role!=="admin"&&systemPaused(storage.world,"exchange")||exchangeRefreshing762||Date.now()<exchangeRetry762||s.market762Round===round762()&&Date.now()-(s.market762ViewedAt||0)<MAINTENANCE_MS)return;
  exchangeRefreshing762=true;
  serverCommand("empire",{op:"marketRefresh762"}).then(()=>{if(["bank","events"].includes(page)||["bank","events"].includes(floating))render(true);}).catch(()=>{exchangeRetry762=Date.now()+30000;}).finally(()=>{exchangeRefreshing762=false;});
 }
 let lotteryBusy767=false,nextLotteryRefresh767=0,lastLotteryToast767=0,lastLotteryResult767="";
 function refreshLottery767(force=false){
- if(!storage.user||s?.branchId750||lotteryBusy767||!force&&Date.now()<nextLotteryRefresh767)return;
+ if(!storage.user||!s||stage!=="game"||s.branchId750||lotteryBusy767||!force&&Date.now()<nextLotteryRefresh767)return;
  lotteryBusy767=true;nextLotteryRefresh767=Date.now()+60000;
  serverCommand("empire",{op:"lotteryRefresh767"}).then(()=>{if(page==="bank"&&bankTab767==="lottery")render(true);}).catch(e=>{if(page==="bank"&&bankTab767==="lottery")notify(e.message,true);}).finally(()=>{lotteryBusy767=false;});
 }
 let governanceBusy767=false,governanceRetry767=0;
 function governanceTick767(now){
- if(!storage.user||s?.branchId750||serverBusy||swipeActive||governanceBusy767||now<governanceRetry767)return;
+ if(!storage.user||!s||stage!=="game"||s.branchId750||serverBusy||swipeActive||governanceBusy767||now<governanceRetry767)return;
  const slot=Math.floor((now-10800000)/28800000),due=Object.values(s.market762View||{}).find(q=>q.version===2&&q.round===round762(now)&&q.qty===100&&q.gov<slot);
  if(!due)return;governanceBusy767=true;governanceRetry767=now+60000;
  serverCommand("empire",{op:"marketGovernance767",id:due.id}).then(()=>{if(page==="bank")render(true);}).catch(()=>{}).finally(()=>{governanceBusy767=false;});
@@ -374,8 +374,7 @@ function governanceTick767(now){
 function lotteryTick767(now){
  if(!storage.user||stage!=="game"||!s?.tutorialComplete)return;
  const latest=storage.world?.lastLottery767,changed=latest?.id&&latest.id!==lastLotteryResult767;
- if(changed)lastLotteryResult767=latest.id;
- if((changed&&latest.rollover>0||now-lastLotteryToast767>=30*60000)&&!serverBusy&&!swipeActive){lastLotteryToast767=now;const h=lotteryHeadline767(storage.world,now);notify(h.title+" — "+h.description);}
+ if((changed||now-lastLotteryToast767>=30*60000)&&!serverBusy&&!swipeActive&&!pointerHeld&&!interacting()){if(changed)lastLotteryResult767=latest.id;lastLotteryToast767=now;const h=lotteryHeadline767(storage.world,now,s.lottery767View,changed);notify(h.title+" — "+h.description);}
  if(page==="bank"&&bankTab767==="lottery"||storage.role==="admin"&&Object.keys(LOTTERIES767).some(type=>{const id=s.lottery767Heads?.[type],draw=s.lottery767View?.[id];return !id||draw?.status==="open"&&draw.end<=now;}))refreshLottery767();
 }
 function watchDetranTab766(){storage.stopDetran();if(storage.user&&page==="auctions"&&auctionTab==="detran")storage.watchDetran(rows=>{shared.detranListings=rows;scheduleWatchRender();});}
@@ -609,7 +608,7 @@ function render(background=false) {
    const notices=announcementBanner(storage.world,page==="events",Date.now(),s);
    if(notices)body=(page==="events"?notices:disclosure("notices","Comunicados e presentes",notices,"Ver avisos"))+body;
   }
-  s.lotteryNews767=storage.world?.lastLottery767||null;const markup=V.shell(s,page,body,storage.mode,storage.user,guide(),s.branchId750?null:storage.role,unreadMail(storage.world,s),edition,cockpitSettings758());
+  s.lotteryNews767=storage.world?.lastLottery767||null;s.lotteryNewsResults767=storage.world?.lottery767Results||{};s.lotteryNewsFund767=storage.world?.lotteryAuctionFund767||0;const markup=V.shell(s,page,body,storage.mode,storage.user,guide(),s.branchId750?null:storage.role,unreadMail(storage.world,s),edition,cockpitSettings758());
   const tmp=document.createElement("template");tmp.innerHTML=markup;
   // Reaproveita o menu real, sem redefinir sua rolagem nem reiniciar animações.
   const newSidebar=tmp.content.querySelector(".sidebar");

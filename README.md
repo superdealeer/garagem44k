@@ -223,3 +223,6 @@ Consulte [docs/releases/ATUALIZACAO-5.0.md](CHANGELOG.md#registro-atualizacao-5-
 - Banco Central em tela própria, abas dedicadas, contas e estatísticas unificadas. Nova Bolsa competitiva e sorteios virtuais com jackpot e limites por jogador.
 - **Antes de publicar:** aplicar `firestore.rules` desta versão no Firebase Console. As novas coleções e regras não são criadas pelo GitHub Pages. Testar com uma conta administradora e outra jogadora.
 - O plano Spark continua; fechamento de sorteio exige sessão administrativa autorizada. Rodadas antigas da Bolsa permanecem resgatáveis. Consulte [histórico](CHANGELOG.md) e [arquitetura](docs/ARQUITETURA.md) para limites e decisões econômicas.
+
+## 7.6.6 — Estabilidade do Banco Central e Sorteios
+- Correção de corrida durante restauração da sessão; comunicação de horários e prêmios estimados no 44K News. Mantidas as regras de produção da 7.6.5 e compatibilidade de saves.
