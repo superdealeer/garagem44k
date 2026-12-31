@@ -231,6 +231,30 @@ try{
  assert.equal((await a.command('sync')).role,'admin');
  const opened=await a.admin({operation:'maintenance',enabled:false,appearance:'cockpit'});assert.equal(opened.theme.edition757,'public');
  assert.equal(opened.publicStatus,true);assert.equal((await b.enter()).maintenance,undefined);
+ // 7.6.8: recover a saved, expired free paint job through authenticated init.
+ const catalog769=await import('../src/catalog.js'),engine769=await import('../src/engine.js'),x769=await import('../src/exchange762.js');
+ let painted769;await env.withSecurityRulesDisabled(async ctx=>{
+   const ref=db.doc(ctx.firestore(),'players',a.user.uid),raw=(await db.getDoc(ref)).data().state,unit=raw.inventory[0],model=catalog769.cars.find(c=>c.color73||c.color74);
+   assert(unit&&model);const t=Date.now()-120000;unit.service={type:"paint761",modelId:model.id,color:model.color||"original",fee:0,start:t,end:t+60000};await db.updateDoc(ref,{state:raw});painted769={id:unit.id,model:model.id};
+ });
+ await a.command('init');assert.equal(a.state.inventory.find(u=>u.id===painted769.id).modelId,painted769.model);assert(!a.state.inventory.find(u=>u.id===painted769.id).service);
+ // Existing shareholder positions cannot be confiscated by advancing.
+ const roundBefore769=x769.round762();
+ await assert.rejects(a.admin({operation:"adminMarketAdvance769",expectedRound:roundBefore769}),/participações/);
+ await assert.rejects(b.admin({operation:"adminMarketAdvance769",expectedRound:roundBefore769}),/restrito/);
+ // Controlled emulator fixture only: simulate an untouched round, then
+ // validate atomic opening and a normal (non-admin) purchase in the new round.
+ await env.withSecurityRulesDisabled(async ctx=>{for(const id of x769.companyIds762)await db.setDoc(db.doc(ctx.firestore(),"companies762",x769.companyKey762(id,roundBefore769)),x769.newCompany762(id,roundBefore769,2));});
+ const advanced769=await a.admin({operation:"adminMarketAdvance769",expectedRound:roundBefore769});
+ assert.equal(advanced769.system70.marketClock769.round,roundBefore769+1);
+ await b.command("empire",{op:"marketRefresh762"});
+ assert.equal(b.state.market762Round,roundBefore769+1);
+ await b.command("empire",{op:"marketBuy762",id:"bank",quantity:1,round:roundBefore769+1});
+ assert.equal(b.state.market762View.bank.qty,1);
+ await assert.rejects(a.admin({operation:"adminMarketAdvance769",expectedRound:roundBefore769+1}),/participações/);
+ await a.admin({operation:"adminAuctionSchedule769",start0:"08:00",end0:"12:00",start1:"13:00",end1:"18:00"});
+ await assertFails(db.updateDoc(db.doc(b.db,"world","current"),{"system70.auctionSchedule769.revision":123}));
+ console.log("7.6.8: pintura pendente recuperada, rodada vazia avançada, compra no relógio novo e horários protegidos.");
  console.log('OK: Firebase Auth real no emulador, 2 UIDs/3 sessões, regras, admin, entrega, venda, ban/desban e sincronização.');
 }finally{
  await env.cleanup();

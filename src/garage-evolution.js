@@ -1,3 +1,4 @@
+import {getItem} from "./catalog.js";
 import {countOperation763} from "./event-counters763.js";
 import {garageDiscount762} from "./exchange762.js";
 import {detranBlocked762} from "./detran762.js";
@@ -33,7 +34,7 @@ export function advanceGarage(s,now=Date.now()){
   if(u.branchTransfer750)continue;
   u.color??="original";u.cleanliness??=100;u.tuning??=[];u.wearAt??=now;
   if(u.service){
-   if(now>=u.service.end){const meta={unit:u,service:({paint761:"paint",tuning761:"tuning",mechanic:"mechanic"})[u.service.type]||"clean"};if(u.service.type==="paint761"){meta.car=getItem(u.service.modelId);meta.unit={...u,color:u.service.color};countOperation763(s,"workshopPaint764",1,meta);}if(u.service.type==="tuning761")countOperation763(s,"workshopTuning764",1,meta);countOperation763(s,"workshopServices764",1,meta);if(!finishWorkshop761(u,u.service)){if(u.service.type==="mechanic")u.condition=100;else u.cleanliness=100;}u.wearAt=u.service.end;delete u.service;}
+   if(now>=u.service.end){const meta={unit:u,service:({paint761:"paint",tuning761:"tuning",mechanic:"mechanic"})[u.service.type]||"clean"};if(u.service.type==="paint761"){meta.car=getItem(u.service.modelId)||getItem(u.modelId);meta.modelId=u.service.modelId||u.modelId;meta.unit={...u,color:u.service.color};countOperation763(s,"workshopPaint764",1,meta);}if(u.service.type==="tuning761")countOperation763(s,"workshopTuning764",1,meta);countOperation763(s,"workshopServices764",1,meta);if(!finishWorkshop761(u,u.service)){if(u.service.type==="mechanic")u.condition=100;else u.cleanliness=100;}u.wearAt=u.service.end;delete u.service;}
    else continue;
   }
   const days=Math.max(0,Math.floor((now-u.wearAt)/DAY_MS));

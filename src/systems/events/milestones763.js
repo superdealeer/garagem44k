@@ -13,20 +13,25 @@ export const milestoneEntries=world=>world?.system70?.milestones763||world?.cata
 const positive=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1||n>1e12)throw Error("Informe uma meta inteira positiva.");return n;};
 export function editMilestone(previous,a,lookup,now){
  const year=Number(a.year),index=Number(a.index),id=year+"-"+index,window=milestoneWindow(year,index),old=previous?.[id];
- if(old&&now>=old.from)throw Error("Etapa em andamento ou encerrada: não pode ser alterada.");
- if(now>=window.until)throw Error("Quinzena encerrada.");
+ if(old?.certified)throw Error("Marco já certificado: o prêmio e os resgates precisam ser preservados.");
+ if(now>=window.until)throw Error("Quinzena encerrada. Não é possível reabrir uma janela histórica.");
  const next={...previous};if(a.remove==="true"){delete next[id];return next;}
  const metric=String(a.metric),mode=String(a.mode);if(!Object.hasOwn(MILESTONE_METRICS,metric)||!["individual","unique","sum"].includes(mode))throw Error("Condição inválida.");
  if(metric==="registered"&&mode!=="unique")throw Error("Cadastros exigem contagem de jogadores únicos.");
  const reward=normalizeCampaignReward(a,lookup);if(!hasCampaignReward(reward))throw Error("Informe a recompensa.");
- const from=Math.max(window.from,now),days=Number(a.durationDays||0);if(!Number.isInteger(days)||days<0||days>16)throw Error("Duração de 1 a 16 dias ou quinzena inteira.");const until=days?Math.min(window.until,from+days*86400000):window.until;
- next[id]={id,year,index,...window,from,until,durationDays:days,description:String(a.description||"").trim().slice(0,400),metric,mode,scope:normalizeScope(metric,a.scope),goal:positive(a.goal),perPlayer:mode==="unique"&&metric!=="registered"?positive(a.perPlayer||1):1,minContribution:mode==="individual"?1:positive(a.minContribution||1),verified:a.verified==="true"||a.verified===true,audience:mode!=="individual"&&a.audience==="all"?"all":"contributors",title:String(a.title||"Marco "+index).trim().slice(0,100),reward:{...reward,adminOverride754:true}};
+ const from=old?.from??Math.max(window.from,now),days=Number(a.durationDays||0);if(!Number.isInteger(days)||days<0||days>16)throw Error("Duração de 1 a 16 dias ou quinzena inteira.");const until=days?Math.min(window.until,from+days*86400000):window.until;if(until<=now)throw Error("Escolha uma duração que termine no futuro.");
+ const scope=normalizeScope(metric,a.scope);
+ if(metric.startsWith("lifetime")&&scope)throw Error("Metas de carreira não usam filtros de modelo ou operação.");
+ const changed=old&&(old.metric!==metric||(old.scope||"")!==scope);
+ const revision=changed?(old.progressRevision769||0)+1:(old?.progressRevision769||0);
+ next[id]={id,year,index,...window,from,until,progressRevision769:revision,durationDays:days,description:String(a.description||"").trim().slice(0,400),metric,mode,scope,goal:positive(a.goal),perPlayer:mode==="unique"&&metric!=="registered"?positive(a.perPlayer||1):1,minContribution:mode==="individual"?1:positive(a.minContribution||(mode==="unique"&&metric!=="registered"?a.perPlayer||1:1)),verified:a.verified==="true"||a.verified===true,audience:mode!=="individual"&&a.audience==="all"?"all":"contributors",title:String(a.title||"Marco "+index).trim().slice(0,100),reward:{...reward,adminOverride754:true}};
  return next;
 }
+export const milestoneProgressKey769=t=>t.progressRevision769?t.id+"@"+t.progressRevision769:t.id;
 export function prepareMilestones(s,entries,now,read){
  for(const t of Object.values(entries||{})){
   if(now<t.from||now>=t.until||t.metric.startsWith("lifetime"))continue;
-  const p=s.milestoneProgress763??={};if(!p[t.id])p[t.id]={key:t.metric==="registered"?"sales":goalKey(t),base:snapshotGoal(goalKey(t))?0:Number(read(s,t.metric==="registered"?"sales":goalKey(t),now))||0,until:t.until,value:0};
+  const p=s.milestoneProgress763??={},id=milestoneProgressKey769(t);if(!p[id])p[id]={key:t.metric==="registered"?"sales":goalKey(t),base:snapshotGoal(goalKey(t))?0:Number(read(s,t.metric==="registered"?"sales":goalKey(t),now))||0,until:t.until,value:0};else p[id].until=t.until;
  }
 }
 export function updateMilestones(s,now,read){
@@ -37,7 +42,7 @@ export function milestoneContribution(row,t){
  if(!row||row.virtual||row.branch||!row.uid||t.verified&&!row.verified763)return 0;
  if(t.metric==="registered")return Number(row.registeredAt763>=t.from&&row.registeredAt763<t.until);
  if(t.metric.startsWith("lifetime")){const key=t.metric.slice(8).toLowerCase();return Math.max(0,[row,...(row.branches750||[])].reduce((n,p)=>n+(Number(p[key])||0),0));}
- return Math.max(0,[row,...(row.branches750||[])].reduce((n,p)=>n+(Number(p.milestones763?.[t.id])||0),0));
+ return Math.max(0,[row,...(row.branches750||[])].reduce((n,p)=>n+(Number(p.milestones763?.[milestoneProgressKey769(t)])||0),0));
 }
 export function milestoneStatus(t,rows,uid,now){
  const real=new Map((rows||[]).filter(r=>r?.uid&&!r.virtual&&!r.branch).map(r=>[r.uid,r]));

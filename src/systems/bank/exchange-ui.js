@@ -44,7 +44,7 @@ function companyCard(id,c,q,s,now,round){
  benefitPanel(id,s,now)+(credit?act("Resgatar "+BRL(credit),"marketClaim762",id):"")+'</section>';
 }
 export function exchangePanel762(s,level,now=Date.now()){
- const round=round762(now),view=s.market762Round===round?s.market762View||{}:{},end=roundStart762(round+1);
+ const round=round762(now,s.marketClock769),view=s.market762Round===round?s.market762View||{}:{},end=roundStart762(round+1,s.marketClock769);
  if(s.branchId750)return '<p>Gerencie participações pela matriz.</p>';
  if(level<20&&s.uiRole!=="admin")return '<p class="locked">Disponível no nível 20.</p>';
  const active=Object.values(view).filter(q=>q.qty>0).length,closed=(s.market762Closed||[]).filter(q=>q.round<round);

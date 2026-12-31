@@ -1,6 +1,6 @@
 # Garagem 44K — histórico único de mudanças
 
-Registros preservados em ordem de versão, do protótipo ao patch 7.6.7. Os textos antigos são registros históricos, não instruções atuais. A versão de cada afirmação continua identificada. A configuração atual fica em README.md; arquivos originais continuam recuperáveis no Git.
+Registros preservados em ordem de versão, do protótipo ao patch 7.6.8. Os textos antigos são registros históricos, não instruções atuais. A versão de cada afirmação continua identificada. A configuração atual fica em README.md; arquivos originais continuam recuperáveis no Git.
 
 ## Índice
 - [HISTORICO-V2](#registro-historico-v2)
@@ -52,6 +52,7 @@ Registros preservados em ordem de versão, do protótipo ao patch 7.6.7. Os text
 - [7.6.5 — Banco Central, Bolsa e Sorteios](#patch-765)
 - [7.6.6 — Estabilidade do Banco Central e Sorteios](#patch-766)
 - [7.6.7 — Identidade da Bolsa e 44K News](#patch-767)
+- [7.6.8 — Recuperação da oficina e administração](#patch-768)
 
 
 ---
@@ -2160,3 +2161,12 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - Avisos da loteria: cartão flutuante não modal com arte do veículo do catálogo, valor de referência, prêmio de caixa/fundo estimado, título de jackpot/resultado/abertura, horário e contagem de Brasília, bilhete e requisito, botão real para abrir loteria e fechar. O aviso só é mostrado em páginas seguras, sem modal, venda, chat, administração, gesto ou edição; não toma foco e expira. Respeita preferência de movimento reduzido. Intervalo normal de 30 min e eventos de rodada/resultado com intervalo mínimo, recordados localmente por conta.
 - Visual escopado em `src/presentation/bank-identity768.css`, montagem pura em `src/systems/bank/exchange-ui.js` e `lottery-notice.js`. Reutiliza imagens e ícones do catálogo; nenhuma imagem de referência foi incorporada ao jogo. Sem novas consultas Firestore, alterações de economia ou regras de segurança.
 - Homologação: testes de identidade, regras temporais e segurança de apresentação, responsividade de cards/popup e ações pelo navegador autenticado. Mantidas as limitações de Spark e dependência das regras de 7.6.5 em produção.
+
+<a id="patch-768"></a>
+## 7.6.8 — Recuperação da oficina e administração
+- Importação ausente de catálogo na finalização de pintura: a gravação pendente passa a ser concluída no login e em sincronizações; sem reset de contas.
+- Administração por categorias e submenus; operações individuais e seleção explícita de até 20 matrizes; auditoria por conta.
+- Marcos ativos editáveis; critério novo recebe contagem independente, resgates existentes preservados e indicadores coletivos/individuais separados.
+- Horários globais da Casa de Leilões; lotes já registrados mantêm o prazo original.
+- Avanço da Bolsa somente se todas as empresas estiverem sem posições, em transação atômica. **Requer Firestore rules 7.6.8** para ativar; regras antigas rejeitam a transação inteira e não afetam login nem o calendário padrão.
+- Os temporizadores de sorteios do banco permanecem fixos; serviços antecipados não dispensam taxas futuras, etapas não pagas ou custódia de lances.
