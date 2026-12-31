@@ -52,6 +52,6 @@ export function buyerShared74(s,rows,uid,now=Date.now()){
   const price=l.kind==="auction"&&l.leader?l.price+Math.max(100,Math.round(l.price*.035)):l.price,channel=l.kind==="auction"?"auction":"marketplace",total=channel==="auction"?auctionQuote(c,price).total:price+(requiresDelivery(c)?deliveryQuote(c,price).fee:0);
   if(buyerCan74(s,c,channel,total,now))return {operation:"makeOffer",id:l.id,price,autoMinimum:"true",buyer74:true};
  }
- for(const l of houseSchedule(cars,now).filter(x=>x.at<=now&&now<x.end)){const row=rows.find(x=>x.id===l.id)||l,c=getItem(l.modelId),st=houseStanding(row,now);if(st.leader!==uid&&buyerCan74(s,c,"auction",auctionQuote(c,st.next).total,now))return {operation:"houseBid73",id:l.id,buyer74:true};}
+ for(const l of houseSchedule(cars,now,s.auctionSchedule769).filter(x=>x.at<=now&&now<x.end)){const row=rows.find(x=>x.id===l.id)||l,c=getItem(l.modelId),st=houseStanding(row,now);if(st.leader!==uid&&buyerCan74(s,c,"auction",auctionQuote(c,st.next).total,now))return {operation:"houseBid73",id:l.id,buyer74:true};}
  return null;
 }

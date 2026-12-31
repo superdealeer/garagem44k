@@ -26,10 +26,22 @@ service cloud.firestore {
      && request.resource.data.state.cash is int && request.resource.data.state.cash >= 0
      && request.resource.data.state.inventory is list;
   }
+  // Optional administrative clock, written only by admins. Real request time
+  // remains authoritative; anchors affect only future empty rounds.
+  function marketClock769(world) { return world.get('system70',{}).get('marketClock769',{}); }
+  function marketRound769(world) {
+   let c=marketClock769(world);let ms=request.time.toMillis();
+   return c.keys().hasAll(['round','startAt']) && ms>=c.startAt ? c.round+int((ms-c.startAt) / 172800000) : int((ms-10800000) / 172800000);
+  }
+  function marketStart769(round,world) {
+   let c=marketClock769(world);
+   return c.keys().hasAll(['round','startAt']) && round>=c.round ? c.startAt+(round-c.round)*172800000:round*172800000+10800000;
+  }
+  function currentMarketRound769(){let p=/databases/$(database)/documents/world/current;return marketRound769(exists(p)?get(p).data:{});}
   // 100 global shares per company; purchases and cash movement must be atomic.
   match /companies762/{id} {
    function known() { return id.matches('[0-9]+-(log|bank|salvage|auction|workshop|detran|garage)'); }
-   function currentRound() { return int((request.time.toMillis() - 10800000) / 172800000); }
+   function currentRound() { return currentMarketRound769(); }
    function player() { return get(/databases/$(database)/documents/players/$(request.auth.uid)).data.state; }
    function paid() { return getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data.state; }
    function price(a,st) {
@@ -37,11 +49,11 @@ service cloud.firestore {
       {'log':250000,'bank':400000,'salvage':150000,'auction':350000,'workshop':180000,'detran':230000}[a.id]+(100-a.available)*1000+int(a.revenue / 100000);
    }
    function initialize() {
-    let d=request.resource.data;
-    return d.keys().hasOnly(['id','round','available','owners','revenue','operations','minimum','version','lastTrade'])
-      && (d.get('version',1)==1 && !d.keys().hasAny(['version','lastTrade']) || d.version==2 && d.id!='garage' && d.lastTrade=={'at':d.round*172800+10800,'target':''})
+    let d=request.resource.data;let p=/databases/$(database)/documents/world/current;let w=existsAfter(p)?getAfter(p).data:{};let start=marketStart769(d.round,w);
+    return d.keys().hasOnly(['id','round','available','owners','revenue','operations','minimum','version','lastTrade','startAt']) && d.get('startAt',d.round*172800000+10800000)==start
+      && (d.get('version',1)==1 && !d.keys().hasAny(['version','lastTrade']) || d.version==2 && d.id!='garage' && d.lastTrade=={'at':int(start / 1000),'target':''})
       && d.id in ['log','bank','salvage','auction','workshop','detran','garage']
-      && d.round is int && d.round==currentRound() && id==string(d.round)+'-'+d.id
+      && d.round is int && d.round==marketRound769(w) && id==string(d.round)+'-'+d.id
       && d.available==100 && d.owners is map && d.owners.size()==0
       && d.revenue==0 && d.operations==0 && d.minimum==250000000;
    }
@@ -78,7 +90,7 @@ service cloud.firestore {
    function max767(a,b) { return a>b?a:b; }
    function sec767() { return int(request.time.toMillis() / 1000); }
    function cycle767(t) { return int((t-10800) / 28800); }
-   function start767(a) { return a.round*172800+10800; }
+   function start767(a) { return int(a.get('startAt',a.round*172800000+10800000) / 1000); }
    function end767(a) { return start767(a)+172800; }
    function unit767(a) {
     let bases={'log':250000,'bank':400000,'salvage':150000,'auction':350000,'workshop':180000,'detran':230000};
@@ -233,7 +245,7 @@ service cloud.firestore {
    return v is map && v.modelId == model && v.id is string && v.cost is int && v.cost >= 0 && v.condition is int && v.condition >= 1 && v.condition <= 100;
   }
   function shareholderAllowed767(d) {
-   let round=int((request.time.toMillis()-10800000) / 172800000);
+   let round=currentMarketRound769();
    let key=string(round)+'-auction';
    let eq=get(/databases/$(database)/documents/companies762/$(key)).data;
    let p=eq.owners[request.auth.uid];
@@ -321,7 +333,7 @@ service cloud.firestore {
     && getAfter(h).data.id==id;
   }
   function freeTicket767(d) {
-   let rnd=int((request.time.toMillis()-10800000) / 172800000);
+   let rnd=currentMarketRound769();
    let key=string(rnd)+'-bank';
    let c=get(/databases/$(database)/documents/companies762/$(key)).data;
    let p=c.owners[request.auth.uid];

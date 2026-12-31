@@ -734,7 +734,7 @@ export function spawnAuction(s, delay = 0, exclusive = false, forcedCar = null, 
       (x) => auctionNPCAllowed(x,now)&&(!s.tutorialComplete||!restrictedAuction(x,now))&&((x.category === "Leilão") || (!exclusive && regularCars.includes(x))),
     ),
   );
-  if(!car||!auctionNPCAllowed(car,now)||s.tutorialComplete&&(restrictedAuction(car,now)||(!auctionWindow762(now).open||now+240000+delay>auctionWindow762(now).next)))return false;
+  if(!car||!auctionNPCAllowed(car,now)||s.tutorialComplete&&(restrictedAuction(car,now)||(!auctionWindow762(now,s.auctionSchedule769).open||now+240000+delay>auctionWindow762(now,s.auctionSchedule769).next)))return false;
   const base = car.price;
   s.auctions.push({
     id: uid(),
@@ -761,7 +761,7 @@ export function listAuction(s, id) {
   requireFeature(s,"auctions");
   const held = s.inventory.find(u => u.id === id);
   if(held?.history?.quarantine)throw Error("Documentação irregular: revenda somente no Marketplace.");
-  if(s.tutorialComplete)requireAuctionWindow762(Date.now(),120000);if(s.tutorialComplete&&activePlayerListing(s))throw Error("Já existe anúncio ativo.");
+  if(s.tutorialComplete)requireAuctionWindow762(Date.now(),120000,s.auctionSchedule769);if(s.tutorialComplete&&activePlayerListing(s))throw Error("Já existe anúncio ativo.");
   if(held&&restrictedAuction(getItem(held.modelId)))throw Error("Veículos exclusivos não podem ser leiloados.");
   if (held && getItem(held.modelId).category === "Supercoleção") throw Error("Supercolecionáveis só podem ser revendidos pelo chat social.");
   ensureQuota(s,"sale","auction");
@@ -800,7 +800,7 @@ export function bidAuction(s, id, amount, now = Date.now(), autoMinimum=false) {
   requireFeature(s,"auctions",now);
   const a = s.auctions.find((x) => x.id === id);
   if (!a || a.settled || a.ends <= now) throw Error("Leilão encerrado.");
-  if(s.tutorialComplete){requireAuctionWindow762(now);if(restrictedAuction(getItem(a.modelId),now))throw Error("Categoria indisponível no leilão.");}else if(eventOnly(getItem(a.modelId)))throw Error("Exclusivo de eventos: não negociável.");
+  if(s.tutorialComplete){requireAuctionWindow762(now,0,s.auctionSchedule769);if(restrictedAuction(getItem(a.modelId),now))throw Error("Categoria indisponível no leilão.");}else if(eventOnly(getItem(a.modelId)))throw Error("Exclusivo de eventos: não negociável.");
   if (a.seller === "player")
     throw Error("Você não pode dar lance no próprio veículo.");
   if (a.leader === "player") throw Error("Você já lidera este lote.");
@@ -908,13 +908,13 @@ export function tick(s, now = Date.now(), force = false, {deferExhibitions=false
     s.weekSales = 0;
   }
   for (const a of s.auctions) {
-    if (!settleAuction(s, a, now) && !a.settled && (!s.tutorialComplete||auctionWindow762(now).open&&!restrictedAuction(getItem(a.modelId),now)) && Math.random() < 0.62)
+    if (!settleAuction(s, a, now) && !a.settled && (!s.tutorialComplete||auctionWindow762(now,s.auctionSchedule769).open&&!restrictedAuction(getItem(a.modelId),now)) && Math.random() < 0.62)
       npcBid(s, a, now);
   }
   s.auctions = s.auctions.filter((a) => !a.settled || now - a.ends < 600000);
   if(!s.tutorialComplete)ensureSpecialAuctions(s, now);
   for(let attempts=0;!s.tutorialComplete&&attempts<5&&s.auctions.filter(a=>!a.settled&&!["Supercoleção","VIP"].includes(getItem(a.modelId)?.category)).length<5;attempts++){const before=s.auctions.length;spawnAuction(s,0,false,null,now);if(s.auctions.length===before)break;}
-  if(s.tutorialComplete&&!localSystemPaused(s,"auctions")&&auctionWindow762(now).open&&s.auctions.filter(a=>!a.settled&&a.ends>now&&a.seller!=="player").length<2)spawnAuction(s,0,false,null,now);
+  if(s.tutorialComplete&&!localSystemPaused(s,"auctions")&&auctionWindow762(now,s.auctionSchedule769).open&&s.auctions.filter(a=>!a.settled&&a.ends>now&&a.seller!=="player").length<2)spawnAuction(s,0,false,null,now);
   grantPassCars(s,now);
   if(!localSystemPaused(s,"staff")&&!localSystemPaused(s,"marketplace")&&staffActive(s,"marketing762")&&now-(s.lastMarketing762||0)>=MAINTENANCE_MS){s.lastMarketing762=now;const u=s.inventory.find(u=>availableUnit(u)&&!u.staffProtected&&!eventOnly(getItem(u.modelId))&&!(s.ads||[]).some(a=>a.unitId===u.id&&!a.closed));if(u)try{publishAd(s,u.id,"custom",getItem(u.modelId).price,now,500);}catch{}}
   updateAds(s, now);

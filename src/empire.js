@@ -42,7 +42,7 @@ export function empireState(s,now=Date.now()){
  return s.empire??={cycle:Math.floor(now/CYCLE),loans:[],receivables:[],stocks:{},debt:0,expenses:[],mail:[],salvage:[],collectionClaims:[],specialties:{},staffPaused:[],staffRules:{},medals:[],avatar:{name:"Piloto 44K",helmet:"Azul",suit:"Preto"},investigations:{},exhibitions:[],branches:[],insured:false,transportInsured:false,ipo:null,founder:false};
 }
 const legacyEquity=(s,now=Date.now())=>Object.entries(s.empire?.stocks||{}).reduce((n,[k,q])=>n+q*stockPrice(k,now),0);
-export const equityValue=(s,now=Date.now())=>legacyEquity(s,now)+Object.values(s.market762View||{}).reduce((n,q)=>n+(q.round===round762(now)?(q.qty||0)*(q.price||0):0),0);
+export const equityValue=(s,now=Date.now())=>legacyEquity(s,now)+Object.values(s.market762View||{}).reduce((n,q)=>n+(q.round===round762(now,s.marketClock769)?(q.qty||0)*(q.price||0):0),0);
 export const receivableValue=s=>(s.empire?.receivables||[]).reduce((n,l)=>n+Math.max(0,l.remaining),0);
 export const debtValue=s=>(s.empire?.debt||0)+(s.empire?.taxDue||0)+(s.empire?.collectionTaxDue||0)+(s.empire?.salaryDue||0)+(s.empire?.marketingDue||0)+(s.empire?.loans||[]).reduce((n,l)=>n+l.remaining,0);
 export const empireNet=s=>equityValue(s)+receivableValue(s)-debtValue(s)+(s.empire?.salvage||[]).reduce((n,u)=>n+u.cost,0);

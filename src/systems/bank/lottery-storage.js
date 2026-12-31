@@ -58,7 +58,7 @@ export async function lotteryOperation767(store,args,branch=""){
  const result=await store.tx(async tx=>{
   if(store.user?.uid!==uid||store.session!==session)throw Error("Sua sessão mudou.");
   const [ps,rs,ws]=await Promise.all([tx.get(playerRef),tx.get(roleRef),tx.get(wref(store))]);const role=roleOf(rs),world=ws.data()||{},root=ps.data()?.state;
-  if(!root)throw Error("Conta indisponível.");assertPlayable(world,role,store.maintenanceFallback);
+  if(!root)throw Error("Conta indisponível.");root.marketClock769=world.system70?.marketClock769||null;assertPlayable(world,role,store.maintenanceFallback);
   const prior=receiptFor(root,args.requestId,"lottery767");if(prior)return {state:root,result:prior.result,role,world,now};
   const view=root.lottery767View||{};let result=true;
   if(op==="lotteryRefresh767"||op==="lotteryResolve767"){
@@ -70,7 +70,7 @@ export async function lotteryOperation767(store,args,branch=""){
    if(op==="lotteryBuy767"){
     assertSystem(world,"bank",role);
     const free=args.free===true||args.free==="true";
-    if(free){const company=(await tx.get(store.doc("companies762",companyKey762("bank",round762(now))))).data();if(!company)throw Error("Controle do Banco indisponível.");(root.market762View??={}).bank=exchangeQuote762(company,uid,root,now);}
+    if(free){const company=(await tx.get(store.doc("companies762",companyKey762("bank",round762(now,world.system70?.marketClock769))))).data();if(!company)throw Error("Controle do Banco indisponível.");(root.market762View??={}).bank=exchangeQuote762(company,uid,root,now);}
     result=lotteryBuy767(draw,root,uid,free,now);
    }else if(op==="lotteryClaim767"){
     result=lotteryClaim767(draw,root,uid,(state,id,t)=>{const car=getItem(id);if(!car)throw Error("Prêmio indisponível.");state.capacity=Math.max(state.capacity,garageCount(state)+reservedSlots(state)+1);deliverGrant(state,car,"Loteria · veículo exclusivo",t);},now);

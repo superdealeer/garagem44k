@@ -230,3 +230,9 @@ Consulte [docs/releases/ATUALIZACAO-5.0.md](CHANGELOG.md#registro-atualizacao-5-
 ## 7.6.7 — Identidade da Bolsa e 44K News
 - Identidade visual distinta para as sete empresas da Bolsa; aviso de sorteio não modal com prêmio baseado nos dados do jogo, arte do catálogo, horário, contagem e atalho.
 - A apresentação fica em módulos próprios, não aumenta as leituras Firestore e não interfere com negociações. Regras da 7.6.5 continuam necessárias.
+
+### Atualização 7.6.8 — Central administrativa
+- Login: a pintura pendente é finalizada normalmente após recarregar o jogo (sem apagar a conta).
+- **Administração > Economia e operação > Ciclos e horários globais:** configure as janelas do leilão, em intervalos de dez minutos. A Bolsa pode avançar sem acionistas, depois de publicar o arquivo `firestore.rules` 7.6.8 no Firebase (não é publicado pelo GitHub Pages). Se ainda não estiver atualizado, o avanço será recusado atomicamente. O login e as operações no calendário padrão não dependem dessa ativação.
+- **Jogadores > Temporizadores de contas:** selecione a matriz/filial ou até 20 matrizes. Antecipe operações já contratadas de oficina, Detran, estágio pago do ferro-velho e pesquisa. A entrega logística permanece em Entregas.
+- **Comunidade > Marcos:** etapas ativas editáveis. Mudanças na métrica/filtro reiniciam somente a contagem correspondente; resgates anteriores permanecem. Recompensas coletivas certificadas não são reemitidas.
