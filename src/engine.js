@@ -1,7 +1,7 @@
 import {localSystemPaused} from "./systems/registry.js";
 import {MAINTENANCE_MS} from "./systems/scheduler.js";
 import {dealerFinanceQuote762,dealerLoan762} from "./dealer-credit762.js";
-import {noteService762,discount762,bankPayment762} from "./exchange762.js";
+import {noteService762,discount762,bankPayment762,ownership762} from "./exchange762.js";
 import {staffCanRole762} from "./staff-management.js";
 import {paintOptions74} from "./variants74.js";
 import {tradeCompatible762,customerCompatible762} from "./customer762.js";
@@ -428,7 +428,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
   const docFee=c.type==="sell"&&!forceTutorial?detranOffer762(s,selectedStock(s,c),terms.detranCoverage):0;
   if(workshopQuote||docFee){const u=selectedStock(s,c),preview=saleSettlement(s,c,u,amount,trade,superSale),available=finance?financeQuote(c,preview.customerDue,Math.max(100-financeConfig(s).maxPercent,terms.down),terms.installments).entry+preview.gameBonus:Math.round(preview.cash-(c.defaultRisk>0?preview.customerDue*.65:0));if(s.cash+available<(workshopQuote?.fee||0)+docFee)throw Error("Caixa insuficiente para assumir a preparação do cliente.");}
   c.tuningChance74=tuningPreference74(c,selectedStock(s,c));
-  const probability=dealProbability760(applyCommercial761(s,c),amount,boosted,trade,{...terms,finance,warranty:terms.warranty&&!forceTutorial});
+  const probability=dealProbability760(applyCommercial761(s,c),amount,boosted,trade,{...terms,finance,warranty:terms.warranty&&!forceTutorial,workshopOwner767:ownership762(s,"workshop")===100});
   if(boosted){if(s.ipvaTokens>0)s.ipvaTokens--;else s.pistons-=IPVA_COST;}
   if(superSale)s.superTokens--;
   c.trade=trade;
@@ -584,6 +584,10 @@ export function upgrade(s) {
   s.capacity += 4;
   gain(s, 80);
   record(s, "Expansão", -price, "Nível " + s.level);
+}
+export function financeExpansion(s,principal){
+ const price=s.level*s.level*45000;if(!Number.isSafeInteger(principal)||principal!==price-Math.ceil(price*.2)||s.cash<price-principal)throw Error("Entrada insuficiente.");
+ s.cash+=principal;try{upgrade(s);}catch(e){s.cash-=principal;throw e;}
 }
 export function repairCost757(s,u,missing=100-u.condition){
   return money(
@@ -850,7 +854,7 @@ export function settleAuction(s, a, now = Date.now()) {
   const car = getItem(a.modelId);
   if (a.seller === "player") {
     if (a.leader) {
-      const net=a.bid-auctionFee(a.bid);s.cash+=net; noteSale(s,net,a.cost,0,"auction",car,{unit:a.unit,price:a.bid,counterparty:a.leader});
+      const commission=Math.round(auctionFee(a.bid)*(ownership762(s,"auction",now)>=50?.5:1)),net=a.bid-commission;s.cash+=net;noteService762(s,"auction",commission,now); noteSale(s,net,a.cost,0,"auction",car,{unit:a.unit,price:a.bid,counterparty:a.leader});
       s.sales++;
       s.dailySales++;
       s.weekSales++;

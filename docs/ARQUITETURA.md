@@ -1,4 +1,4 @@
-# Arquitetura do Garagem 44K — 7.6.4
+# Arquitetura do Garagem 44K — 7.6.5
 
 O jogo continua estático, ES modules, Firebase Authentication + Firestore Spark.
 Não requer Cloud Functions, servidores de pagamento ou Blaze.
@@ -30,3 +30,12 @@ Os módulos pequenos da raiz de src/ exportam a implementação real para preser
 **Notas de economia:** frete normal usa a fórmula existente de entrega; a retirada própria usa metade do frete/duração, com benefícios ativos. Documentação e tributos seguem o Detran existente. Valores são virtuais e ajustes devem ser feitos no módulo de domínio, não só no HTML.
 
 **Testes:** npm test; npm run test:firebase (emuladores locais); testes/browser-smoke.py (Chromium) e tests/browser-firebase.py. Revisar branch/PR antes de publicar. Histórico único em [CHANGELOG.md](../CHANGELOG.md).
+
+
+### Banco Central e Bolsa 7.6.5
+- `bank-ui.js`: navegação, estatísticas e abas de crédito/contas.
+- `exchange767.js`: cálculo puro de preço, escassez, dividendos ponderados pelo tempo, tomada, governança. `exchange762.js` preserva compatibilidade e fornece benefícios para os outros departamentos.
+- `lottery767.js`: regras, sorteios, cotas, horários BRT, resultado; `lottery-storage.js`: transações, resgate e Firestore; `lottery-ui.js`: apresentação.
+- Novos documentos versionados da Bolsa convivem com rodadas v1. As receitas consolidadas, sem atividade NPC fictícia como arrecadação real, limitam o pool; cotas não compradas e tempo não possuído não recebem dividendos.
+- `lotteries767` contém rodada e bilhetes; `lotteryHeads767` contém ponteiros e acúmulo por modalidade. Não há cron Spark. Sessão de administrador fecha com aleatoriedade local e permissões Firestore; ausência de administrador adia liquidação. Bilhetes e valores são apenas virtuais. Não é um sistema para apostas reais.
+- Publicação: validar e instalar o arquivo de regras em Firebase antes do GitHub Pages. Não substituir versão do jogo sem instalar regras ou novas operações falharão.

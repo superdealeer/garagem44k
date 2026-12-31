@@ -148,14 +148,14 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0,e
     compact(s.cash) +
     "</strong></div><div><small>PATRIMÔNIO ATUAL</small><strong>"+compact(worth(s))+"</strong></div><div><small>PISTÕES</small><strong>◉ " +
     num(s.pistons) +
-    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="balance-more" data-action="toggle-balances" aria-label="Mostrar mais saldos" aria-expanded="false">⌄</button>'+careerBadge(s)+'</header>')+(edition?'<div class="ticker757">'+marketTicker()+'</div>'+cockpitContext758(page,role,cockpit)+'<div class="stage758" data-screen="'+esc(page)+'">':'')+'<main class="content">'+
+    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="balance-more" data-action="toggle-balances" aria-label="Mostrar mais saldos" aria-expanded="false">⌄</button>'+careerBadge(s)+'</header>')+(edition?'<div class="ticker757">'+marketTicker(s)+'</div>'+cockpitContext758(page,role,cockpit)+'<div class="stage758" data-screen="'+esc(page)+'">':'')+'<main class="content">'+
     body +
     "</main>"+(edition?rail757(s,page,cockpit)+"</div>"+dock757(page,role):"")+"</section>" +
     guide +
     "</div>"
   );
 }
-export function sales(s,extra="",options={}) { return salesDesk(s,s.tutorialComplete?(options.black757?"":marketTicker())+quotaPanel(s)+extra:"",options); }
+export function sales(s,extra="",options={}) { return salesDesk(s,s.tutorialComplete?(options.black757?"":marketTicker(s))+quotaPanel(s)+extra:"",options); }
 export function autoTeam752(s){return (s.club?'<div class="panel auto-team"><b>Equipe de vendedores automática</b>'+btn(s.autoSales?"Pausar equipe":"Ativar equipe","auto-sales",'data-enabled="'+(!s.autoSales)+'"',"outline")+'</div>':""); }
 export function chats(s, selected, tab = "messages",compactMode=false) {
   if (tab !== "messages") return socialBrowser(s, tab);
@@ -349,6 +349,7 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
     [
       ["active", "Ativos"],
       ["super", "Supercoleção"],
+      ["shareholder","Acionistas"],
       ["lots", "Leilões em lote"],
       ["detran", "Lotes do Detran"],
       ["mine", "Meus lotes e lances"],
@@ -363,7 +364,7 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
         ),
       )
       .join("") +
-    '</div>'+(tab==="detran"?"":filtersPanel("auction",f)+'<div class="vehicle-list-tools" data-list-start="auction">'+favoriteFilter(favoritesOnly,"auction-favorites")+'<span class="muted">'+result.count+' lotes</span></div><div class="car-grid auction-grid vehicle-flip-grid">' +
+    '</div>'+(["detran","shareholder"].includes(tab)?"":filtersPanel("auction",f)+'<div class="vehicle-list-tools" data-list-start="auction">'+favoriteFilter(favoritesOnly,"auction-favorites")+'<span class="muted">'+result.count+' lotes</span></div><div class="car-grid auction-grid vehicle-flip-grid">' +
     result.rows.map(a=>auctionVehicleCard(getItem(a.modelId),s,a)).join("") +
     "</div>" +
     (list.length
@@ -381,7 +382,7 @@ export function store(s, tab, garage=false) {
     ["staff", "Funcionários"],
     ...(s.tutorialComplete?[["paint","Pinturas"]]:[]),
     ...(s.tutorialComplete&&!garage?[["strategy","Especializações e filiais"]]:[]),
-    ...(!s.tutorialComplete||garage?[["bills","Contas a pagar"]]:[]),
+    ...(!s.tutorialComplete?[["bills","Contas a pagar"]]:[]),
     ["ledger", "Extrato"],
   ];
   let top =

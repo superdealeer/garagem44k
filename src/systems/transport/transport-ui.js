@@ -1,4 +1,5 @@
-import {truckSeats762} from "../../progression762.js";
+import {logSeats767} from "../../exchange762.js";
+import {currentTruckSeats767} from "../../transport.js";
 import {getItem} from "../../catalog.js";
 import {inTransit,transitCount,queueCount,queueLimit762} from "../../transport.js";
 import {esc,compactImg,btn,BRL,clock,progress} from "../../ui.js";
@@ -10,7 +11,7 @@ const countdown=(t,now)=>t?'<span data-countdown="'+t+'">'+clock(t-now)+'</span>
 const date=t=>new Date(t).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"});
 export function transportPage(s,now=Date.now()){
  const trips=orderedTrips(s),active=trips.filter(t=>!t.delivered),yard=s.inventory.filter(u=>u.detranYard766).length,own=trips.filter(t=>!t.market&&!t.manufacturer),market=trips.filter(t=>t.market||t.manufacturer),next=[100,400,1000].find(x=>x>(s.purchases||0)),purchases=s.purchases||0;
- return '<section class="transport-status"><div><h2>44K Log — Transportes</h2><p>Próxima entrega do mercado: '+countdown(market.find(t=>!t.delivered)?.arrival,now)+'</p><p>Próxima entrega própria: '+countdown(own.find(t=>!t.delivered)?.arrival,now)+'</p><p>Próxima melhoria: '+(next?'+1 vaga · '+purchases+'/'+next+' compras':'Frota no limite')+'</p></div><div><strong>'+queueCount(s)+'</strong><span>Veículos a caminho</span></div><div><strong>'+trips.filter(t=>t.start<=now&&t.returnAt>now).length+'</strong><span>Viagens em andamento</span></div><div><strong>'+truckSeats762(purchases)+'/'+5+'</strong><span>Vagas da cegonha própria</span></div></section>'+
+ return '<section class="transport-status"><div><h2>44K Log — Transportes</h2><p>Próxima entrega do mercado: '+countdown(market.find(t=>!t.delivered)?.arrival,now)+'</p><p>Próxima entrega própria: '+countdown(own.find(t=>!t.delivered)?.arrival,now)+'</p><p>Próxima melhoria: '+(next?'+1 vaga · '+purchases+'/'+next+' compras':'Frota no limite')+'</p></div><div><strong>'+queueCount(s)+'</strong><span>Veículos a caminho</span></div><div><strong>'+trips.filter(t=>t.start<=now&&t.returnAt>now).length+'</strong><span>Viagens em andamento</span></div><div><strong>'+currentTruckSeats767(s)+'/'+(5+logSeats767(s,now))+'</strong><span>Vagas da cegonha própria</span></div></section>'+
  '<section class="panel split"><div><b>'+yard+' veículo(s) no Detran</b><small> · fila própria: '+own.filter(t=>!t.delivered).reduce((n,t)=>n+t.cargo.length,0)+'/'+queueLimit762(s)+'</small></div>'+btn("Abrir pátio do Detran","nav",'data-page="detran"',"primary")+'</section>'+
  ((s.deliveryEntitlements?.length||0)?'<p class="panel">'+s.deliveryEntitlements.length+' unidades de benefícios aguardam uma vaga na fila.</p>':"")+
  (trips.length?'<div class="transport-timeline">'+trips.map((t,i)=>{

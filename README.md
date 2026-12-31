@@ -218,3 +218,8 @@ Consulte [docs/releases/ATUALIZACAO-5.0.md](CHANGELOG.md#registro-atualizacao-5-
 - [Histórico único das atualizações](CHANGELOG.md) e [mapa técnico dos módulos](docs/ARQUITETURA.md).
 - Fluxo Fornecedores → 44K Log → Detran → cegonha própria → Garagem. O pátio protege veículos não liberados de vendas e outras operações.
 - Esta versão preserva o ciclo de 48h da Bolsa, os serviços e benefícios anteriores e não exige Blaze.
+
+## 7.6.5 — Banco Central, Bolsa e Sorteios
+- Banco Central em tela própria, abas dedicadas, contas e estatísticas unificadas. Nova Bolsa competitiva e sorteios virtuais com jackpot e limites por jogador.
+- **Antes de publicar:** aplicar `firestore.rules` desta versão no Firebase Console. As novas coleções e regras não são criadas pelo GitHub Pages. Testar com uma conta administradora e outra jogadora.
+- O plano Spark continua; fechamento de sorteio exige sessão administrativa autorizada. Rodadas antigas da Bolsa permanecem resgatáveis. Consulte [histórico](CHANGELOG.md) e [arquitetura](docs/ARQUITETURA.md) para limites e decisões econômicas.

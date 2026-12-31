@@ -183,6 +183,28 @@ try{
  await assert.rejects(b.command('empire',{op:'marketClose762',id:'bank',round:previousRound}),/resgatado/);
  assert.equal((await db.getDoc(db.doc(b.db,'companies762',previousKey))).data().owners[b.user.uid].settled,true);
  assert.equal((await db.getDoc(db.doc(b.db,'companies762',companyKey762('bank')))).data().available,100);
+ // 7.6.5: takeover credits strictly once, and shared lottery purchase caps.
+ const beforeTake=(await db.getDoc(companyRef)).data();
+ const target=a.user.uid,prevQty=beforeTake.owners[target].qty;
+ await b.command('empire',{op:'marketTake767',id:'log',target,requestId:'take-test'});
+ const afterTake=(await db.getDoc(companyRef)).data();assert.equal(afterTake.owners[target].qty,prevQty-1);assert(afterTake.owners[target].credit>0);
+ const credited=afterTake.owners[target].credit,cashA=(await db.getDoc(db.doc(a.db,'players',target))).data().state.cash;
+ await a.command('empire',{op:'marketClaim762',id:'log'});assert.equal(a.state.cash,cashA+credited);
+ await assert.rejects(a.command('empire',{op:'marketClaim762',id:'log'}),/crédito/);
+ await b.command('empire',{op:'lotteryRefresh767'});
+ const {drawWindow767,newDraw767}=await import('../src/systems/bank/lottery767.js'),cashDraw=drawWindow767('cash'),drawRef=db.doc(b.db,'lotteries767',cashDraw.id),cashBefore=b.state.cash;
+ for(let i=0;i<5;i++)await b.command('empire',{op:'lotteryBuy767',id:cashDraw.id,requestId:'ticket-'+i});
+ assert.equal(b.state.cash,cashBefore-250000);
+ assert.equal((await db.getDoc(drawRef)).data().entries[b.user.uid].tickets.length,5);
+ await assert.rejects(c.command('empire',{op:'lotteryBuy767',id:cashDraw.id}),/Limite/);
+ await assertFails(db.updateDoc(drawRef,{paid:999999999}));
+ await assert.rejects(b.command('empire',{op:'lotteryResolve767',id:cashDraw.id}),/administrador/);
+ const closedLot={...newDraw767(drawWindow767('auction',Date.now()-86400000)),status:'closed',winner:b.user.uid,winnerName:b.state.name,prize:12345,claimed:false,rollover:0,closedAt:Date.now()-1000};
+ await env.withSecurityRulesDisabled(async ctx=>db.setDoc(db.doc(ctx.firestore(),'lotteries767',closedLot.id),closedLot));
+ const beforeLotto=(await db.getDoc(db.doc(b.db,'players',b.user.uid))).data().state.cash;
+ await b.command('empire',{op:'lotteryClaim767',id:closedLot.id});
+ await assert.rejects(c.command('empire',{op:'lotteryClaim767',id:closedLot.id}),/resgatado/);assert.equal(b.state.cash,beforeLotto+12345);
+ console.log('Bolsa 7.6.5: tomada e crédito único; loteria: compra limitada, escrita indevida negada, resgate único.');
  // 7.6.3: protected department and certified server-wide prize, two devices.
  await a.admin({operation:'systemMaintenance764',system:'workshop',paused:true,message:'Teste isolado'});
  await assert.rejects(b.command('workshop761',{op:'stage',id:'fixture',stage:1}),/manutenção|Teste isolado/);

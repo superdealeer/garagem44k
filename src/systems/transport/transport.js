@@ -6,7 +6,7 @@ import {manufacturerDelivery760} from "../../contracts71.js";
 import {licensing} from "../../vehicle-groups.js";
 import {requiredLevel} from "../../season.js";
 import {getItem} from "../../catalog.js";
-import {discount762,noteService762} from "../../exchange762.js";
+import {discount762,noteService762,logSeats767,logDuration767} from "../../exchange762.js";
 export const SPECIAL_DELIVERY=["VIP","CarPass","Fragmentos","Leilão","Supercoleção","Em breve","Exclusivo de eventos"];
 export const requiresDelivery=c=>!!c&&SPECIAL_DELIVERY.includes(c.category);
 export const AUCTION_RATE=.05;
@@ -19,13 +19,14 @@ export function deliveryQuote(c,price=c.price){
 export function supplierDelivery760(s,c,price=c.price){
  if(s.tutorialComplete&&s.ownerUid){const q=deliveryQuote(c,price||c.price);return {...q,fee:manufacturerDelivery760(s,c)?0:q.fee,market:true,toDetran:true,capacity:5};}
  if(manufacturerDelivery760(s,c))return {...deliveryQuote(c),fee:0,duration:Math.round(deliveryQuote(c).duration*.75),manufacturer:c.brand,capacity:5};
- return requiresDelivery(c)?{...deliveryQuote(c),capacity:truckSeats762(s.purchases||0)}:s.tutorialComplete&&s.ownerUid?{fee:0,duration:90000,market:true,capacity:5}:null;
+ return requiresDelivery(c)?{...deliveryQuote(c),capacity:currentTruckSeats767(s)}:s.tutorialComplete&&s.ownerUid?{fee:0,duration:90000,market:true,capacity:5}:null;
 }
 export function auctionQuote(c,price){const freight=deliveryQuote(c,price);return {...freight,auction:auctionFee(price),license:licensing(c,price),total:price+auctionFee(price)+freight.fee+licensing(c,price)};}
 export const activeCargo=s=>(s.transportTrips||[]).flatMap(t=>t.delivered?[]:t.cargo);
 export const inTransit=s=>[...activeCargo(s),...(s.deliveryEntitlements||[])];
 export const queueCount=s=>activeCargo(s).length;
-export const queueLimit762=s=>truckQueue762(s.purchases||0);
+export const currentTruckSeats767=(s,now=Date.now())=>truckSeats762(s.purchases||0)+logSeats767(s,now);
+export const queueLimit762=s=>currentTruckSeats767(s)*3;
 export const transitCount=s=>inTransit(s).length;
 export const transportDue=(s,now)=> (s.transportTrips||[]).some(t=>!t.delivered&&t.arrival<=now||t.delivered&&t.returnAt<=now);
 export function advanceTransport(s,now=Date.now()){
@@ -48,7 +49,7 @@ export function advanceTransport(s,now=Date.now()){
 }
 const getCarDuration=x=>x.duration;
 export function enqueueDelivery(s,unit,c,{source="Compra especial",price=c.price,fee=0,now=Date.now(),grant=false,manufacturer="",market=false,toDetran=false,pickup=false}={}){
- advanceTransport(s,now);const duration=market&&!toDetran?90000:Math.round(deliveryQuote(c,price).duration*(pickup?.5:manufacturer?.75:1)*(s.freightFactor751||1));
+ advanceTransport(s,now);const duration=market&&!toDetran?90000:Math.round(deliveryQuote(c,price).duration*(pickup?.5:manufacturer?.75:1)*(s.freightFactor751||1)*logDuration767(s,now));
  if(s.inventory.some(u=>u.id===unit.id)||inTransit(s).some(x=>x.unit.id===unit.id))throw Error("Unidade já registrada.");
  const cargo={unit,source,fee,duration,toDetran,pickup,price,...(manufacturer?{manufacturer}: {}),...(market?{market:true}:{})};
  if((manufacturer||market?activeCargo(s).filter(x=>(x.manufacturer||"")===manufacturer&&!!x.market===market).length:activeCargo(s).filter(x=>!x.manufacturer&&!x.market).length)>=(manufacturer||market?15:queueLimit762(s))){if(!grant)throw Error("Fila da cegonha cheia. Aguarde a próxima entrega.");(s.deliveryEntitlements??=[]).push(cargo);return {deferred:true};}
@@ -56,7 +57,7 @@ export function enqueueDelivery(s,unit,c,{source="Compra especial",price=c.price
 }
 function schedule(s,cargo,duration,now){
  const unit=cargo.unit;
- const manufacturer=cargo.manufacturer||"",market=!!cargo.market,capacity=manufacturer||market?5:truckSeats762(s.purchases||0);
+ const manufacturer=cargo.manufacturer||"",market=!!cargo.market,capacity=manufacturer||market?5:currentTruckSeats767(s,now);
  const last=s.transportTrips.filter(t=>(t.manufacturer||"")===manufacturer&&!!t.market===market).at(-1);
  // Janela de carregamento de 15 segundos. Após a partida não altera a rota.
  if(last&&!last.delivered&&now<last.start&&!!last.cargo[0]?.toDetran===!!cargo.toDetran&&!!last.cargo[0]?.pickup===!!cargo.pickup&&last.cargo.length<(last.capacity||2)&&(manufacturer||market||!(s.branchTruckBusyUntil750>last.returnAt))){
@@ -71,7 +72,7 @@ function schedule(s,cargo,duration,now){
 
 export const pickupQuote766=(s,u,now=Date.now())=>{
  const c=getItem(u.modelId),price=u.detranYard766?.price??u.purchaseCost74??u.cost??c.price;
- return {fee:Math.max(1,Math.round(deliveryQuote(c,price||c.price).fee*.5*(1-discount762(s,"log",now)))),duration:Math.round(deliveryQuote(c,price||c.price).duration*.5*(s.freightFactor751||1))};
+ return {fee:Math.max(1,Math.round(deliveryQuote(c,price||c.price).fee*.5*(1-discount762(s,"log",now)))),duration:Math.round(deliveryQuote(c,price||c.price).duration*.5*(s.freightFactor751||1)*logDuration767(s,now))};
 };
 export function pickupDetran766(s,id,now=Date.now()){
  advanceTransport(s,now);

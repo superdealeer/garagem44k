@@ -1,6 +1,6 @@
 # Garagem 44K — histórico único de mudanças
 
-Registros preservados em ordem de versão, do protótipo ao patch 7.6.4. Os textos antigos são registros históricos, não instruções atuais. A versão de cada afirmação continua identificada. A configuração atual fica em README.md; arquivos originais continuam recuperáveis no Git.
+Registros preservados em ordem de versão, do protótipo ao patch 7.6.5. Os textos antigos são registros históricos, não instruções atuais. A versão de cada afirmação continua identificada. A configuração atual fica em README.md; arquivos originais continuam recuperáveis no Git.
 
 ## Índice
 - [HISTORICO-V2](#registro-historico-v2)
@@ -49,6 +49,7 @@ Registros preservados em ordem de versão, do protótipo ao patch 7.6.4. Os text
 - [PATCH-7.6.2](#registro-patch-7-6-2)
 - [PATCH-7.6.3](#registro-patch-7-6-3)
 - [7.6.4 — Operação integrada](#patch-764)
+- [7.6.5 — Banco Central, Bolsa e Sorteios](#patch-765)
 
 
 ---
@@ -2122,3 +2123,16 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - Oito arquivos PNG de atlas duplicados, sem chamada estática no aplicativo, removidos; WebP mantidos e referências antigas relativas redirecionadas. Arquivos de trabalho, logs do emulador e cópia public excluídos do controle de versão.
 - Consolidação dos logs históricos em um documento. Não são removidos guias vigentes, créditos ou prompts de imagens.
 - Limites: Spark sem backend não executa tarefas com todos os clientes fechados; o cálculo de prazos absolutos é reconciliado ao retornar. Não foi promovido à produção sem homologar.
+
+
+---
+
+<a id="patch-765"></a>
+## 7.6.5 — Banco Central, Bolsa e Sorteios
+
+- Banco Central em tela própria com navegação interna: visão geral e estatísticas, contas, Bolsa, financiamento de clientes, proposta de crédito, crédito emergencial, financiamento da expansão, loteria e seguro. Contas removidas da concessionária autenticada; tutorial anterior preservado.
+- Ações novas: preço de cada 1% incorpora receitas consolidadas e cota simulada de NPC, com escassez em 50/80% e queda de 5% após oito horas sem receitas. Compras em bloco calculadas faixa por faixa. Rodadas de 48h antigas preservadas. Dividendos de até 30% do valor cheio, limitados às receitas reais consolidadas, ponderados por participação-tempo; tomada de 1% após esgotamento, prêmio de 20%, crédito de 90% ao vendedor e queima de 10%. Governança de 2% por ciclo de oito horas, cobrada na aquisição do controle e renovação; benefícios de 100% suspensos quando vencidos.
+- Benefícios conectados às operações de logística, Detran, oficina, pintura expressa diária, restauração, contas, crédito e leilão exclusivo. A fila de transporte é por conta (não há prioridade intercontas). Taxas do Detran alimentam dividendos, sem distribuição adicional independente. Governança vencida não é debitada retroativamente após perda do controle.
+- Loteria: moeda exclusivamente virtual; caixa 00/08/16h BRT, R$ 5 milhões de base mais 70% das vendas de bilhetes de R$ 50 mil; 5 por conta. Quatro dezenas de 1 a 30, NPCs simulados sem receita fictícia, acúmulo quando sem acerto. Leilões às 12h, 10 bilhetes de R$ 20 mil, fundo real das comissões mais parcela dos bilhetes. Veículo às 20h, 5 bilhetes de R$ 50 mil, exige venda no dia; prêmio do catálogo entregue via cegonha. Para sorteio de veículo, os 70% não distribuídos em caixa são drenados. 10% das vendas de bilhetes entram na receita do banco e 20% são queimados. Controlador adimplente do banco tem um bilhete grátis por sorteio, dentro do teto. Notícias e lembretes de resultados, horários e jackpot no jogo.
+- Spark: fechamento do sorteio exige sessão administrativa autorizada conectada; se não houver, a rodada fica pendente e é reconciliada na próxima sessão. Não há cron ou sorteio verificável por servidor; sem promessa de funcionamento autônomo. Prêmio base pode emitir moeda e não garante deflação. Receitas de serviços são contabilizadas quando consolidadas, não retroativamente.
+- Regras Firestore atualizadas, com transações/recibos de operações, compatibilidade das rodadas anteriores e proteção de limites. Publicar as regras no console Firebase antes de promover a versão web. Sem alteração dos saves de produção.

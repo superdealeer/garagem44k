@@ -29,3 +29,11 @@ export function npcHistory(l,now=Date.now()){return Array.from({length:5},(_,i)=
 export function houseStanding(l,now=Date.now()){const history=npcHistory(l,now),npc=history.at(-1),human=!!l.leader&&(!npc||l.price>=npc.amount),price=Math.max(l.price,npc?.amount||0);return {price,leader:human?l.leader:npc?"npc":null,name:human?l.leaderName:npc?.name||"Sem lances",next:!human&&!npc&&!l.leader?price:price+Math.max(100,Math.round(price*.035)),history:[...(l.bidHistory||[]),...history].sort((a,b)=>b.at-a.at)};}
 export const housePlayerWins=l=>!!l.leader&&l.price>=l.npcCeiling;
 export const activePlayerListing=s=>(s.auctions||[]).some(a=>!a.settled&&a.seller==="player")||(s.sharedReservations||[]).some(r=>r.kind==="listing"&&r.channel==="auction");
+// One shareholder-only car per hour, ten-minute bidding window. Distinct
+// deterministic ID/pool; never appears in the ordinary supplier/auction list.
+export function shareholderSchedule767(cars,now=Date.now()){
+ const day=auctionDay(now),start=day*DAY+OFFSET,hour=Math.floor((now-start)/3600000),eligible=cars.filter(c=>["CarPass","VIP"].includes(c.category)&&!eventOnly(c)&&!variantLocked(c)&&releaseAt(c)<=now&&!c.variantOf).sort((a,b)=>a.id.localeCompare(b.id));
+ if(!eligible.length)return [];
+ const c=eligible[hash("shareholder:"+day+":"+hour)%eligible.length],base=Math.max(1,c.editableBasePrice||c.basePrice||c.price),at=start+hour*3600000,id="house73-"+day+"-"+(1000+hour);
+ return [{id,uid:"house44k",name:"Casa de Leilões · Acionistas",kind:"auction",house73:true,shareholder767:true,modelId:c.id,at,end:at+10*MIN,price:Math.round(base*.8),basePrice:base,npcCeiling:Math.round(base*(.85+hash(c.id+hour)%35/100)),status:"open",bidCount:0,vehicle:{id,modelId:c.id,condition:100,cleanliness:100,cost:base,acquired:at},isSuper:false}];
+}
