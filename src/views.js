@@ -84,9 +84,9 @@ export { negotiationDesk };
 export const nav = [
   ["sales", "$", "Vendas"],
   ["market", "🚘", "Fornecedores"],
-  ["store", "🏎️", "Gestão da loja"],
+  ["store", "🏎️", "Minha Loja"],
   ["bank","▣","Banco Central"],["salvage","⚒","Ferro-velho"],
-  ["auctions", "⚒", "Leilão"],["workshop","⚙","Oficina e Estética"],["detran","▤","Detran"],
+  ["auctions", "⚒", "Casa de Leilões"],["workshop","⚙","Oficina & Pintura"],["detran","▤","Detran"],
   ["events", "◈", "Eventos"],
   ["club", "✦", "Clube"],
   ["updates","↻","Atualizações"],
@@ -148,7 +148,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0,e
     compact(s.cash) +
     "</strong></div><div><small>PATRIMÔNIO ATUAL</small><strong>"+compact(worth(s))+"</strong></div><div><small>PISTÕES</small><strong>◉ " +
     num(s.pistons) +
-    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="balance-more" data-action="toggle-balances" aria-label="Mostrar mais saldos" aria-expanded="false">⌄</button>'+careerBadge(s)+'</header>')+(edition?'<div class="ticker757">'+marketTicker(s)+'</div>'+cockpitContext758(page,role,cockpit)+'<div class="stage758" data-screen="'+esc(page)+'">':'')+'<main class="content">'+
+    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="balance-more" data-action="toggle-balances" aria-label="Mostrar mais saldos" aria-expanded="false">⌄</button>'+careerBadge(s)+'</header>')+(edition?'<div class="ticker757">'+marketTicker(s)+'</div>'+cockpitContext758(page,role,cockpit)+'<div class="stage758" data-screen="'+esc(page)+'">':user?cockpitContext758(page,role,cockpit):'')+'<main class="content">'+
     body +
     "</main>"+(edition?rail757(s,page,cockpit)+"</div>"+dock757(page,role):"")+"</section>" +
     guide +
@@ -257,23 +257,25 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
   const stockGroups=groups.filter(([k])=>k==="all"||s.inventory.some(u=>groupOf(getItem(u.modelId))===k)||k==="favorites");
   const active=stock?(tab.split(":")[1]||"all"):tab;
   let top=(f.black757?"":head(stock?"Meus Veículos":"Mercado de veículos",stock?"Organize os seus veículos, manutenção e transporte.":"Explore todos os canais e descubra seu próximo carro."))+
-    '<div class="tabs category-tabs">'+(stock?stockGroups.filter(([id])=>id!=="favorites"):groups.filter(([id])=>s.uiRole==="admin"||id!=="eventOnly"&&id!=="upcoming"||id==="eventOnly"&&ownership762(s,"garage")>=75||id==="upcoming"&&ownership762(s,"garage")===100)).map(([id,label])=>btn(stock&&id==="regular"?"Convencionais":label,"market-tab",'data-tab="'+(stock?"stock:"+id:id)+'"',active===id?"active":"ghost")).join("")+'</div>';
+    (f.unified770?'': '<div class="tabs category-tabs">'+(stock?stockGroups.filter(([id])=>id!=="favorites"):groups.filter(([id])=>s.uiRole==="admin"||id!=="eventOnly"&&id!=="upcoming"||id==="eventOnly"&&ownership762(s,"garage")>=75||id==="upcoming"&&ownership762(s,"garage")===100)).map(([id,label])=>btn(stock&&id==="regular"?"Convencionais":label,"market-tab",'data-tab="'+(stock?"stock:"+id:id)+'"',active===id?"active":"ghost")).join("")+'</div>');
+  if(f.unified770&&f.black757)top+='<div class="view-mode770" aria-label="Modo de exibição">'+btn("Grade","market-pane758",'data-pane="catalog"',f.pane758==="catalog"?"active":"outline")+btn("Destaque individual","market-pane758",'data-pane="showroom"',f.pane758==="showroom"?"active":"outline")+'</div>';
   if (stock) {
-    const inventory = sortVehicles(s.inventory.filter(u=>!u.displayed&&!u.detranYard766&&!u.detran762?.poundAt&&(!favoritesOnly&&active!=="favorites" || isFavorite(s,u.modelId))&& (["all","favorites"].includes(active)||groupOf(getItem(u.modelId))===active)&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId)).sort(active==="all"?(a,b)=>groups.findIndex(x=>x[0]===groupOf(getItem(a.modelId)))-groups.findIndex(x=>x[0]===groupOf(getItem(b.modelId))):()=>0);
+    const inventory = sortVehicles(s.inventory.filter(u=>(f.unified770||!u.displayed)&&!u.detranYard766&&!u.detran762?.poundAt&&(!favoritesOnly&&active!=="favorites" || isFavorite(s,u.modelId))&& (["all","favorites"].includes(active)||groupOf(getItem(u.modelId))===active)&&filtersMatch(getItem(u.modelId),f)),f.sort,u=>getItem(u.modelId)).sort(active==="all"?(a,b)=>groups.findIndex(x=>x[0]===groupOf(getItem(a.modelId)))-groups.findIndex(x=>x[0]===groupOf(getItem(b.modelId))):()=>0);
     const result=active==="all"?listPage(inventory,1,stockSize*page):listPage(inventory,page,stockSize),reserved=reservedSlots(s);
     const capacity='<div class="summary-strip stock-capacity"><div><small>Capacidade</small><h2>'+(s.inventory.length+reserved)+' / '+s.capacity+'</h2><small>'+reserved+' em leilão / reserva / transporte</small></div>'+progress(s.inventory.length+reserved,s.capacity)+btn("Expandir loja","upgrade","","outline")+'</div>';
-    if(f.black757&&f.pane758!=="catalog"&&result.rows.length&&!f.requestMode)return top+disclosure("stock-overview","Garagem e entregas",capacity+(s.tutorialComplete?transportSummary(s):""),(s.inventory.length+reserved)+" / "+s.capacity+" vagas","stock-overview")+filtersPanel("stock",f)+showroom757(s,result.rows,true,f)+'<div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span>'+result.count+' veículos</span></div>'+(active==="all"&&result.rows.length<inventory.length?btn("Carregar mais veículos","market-more",'data-page="'+(page+1)+'"',"outline load-more-catalog"):listPager(result,"market-page"));
-    return top+disclosure("stock-overview","Garagem e entregas",capacity+(s.tutorialComplete?transportSummary(s):""),(s.inventory.length+reserved)+" / "+s.capacity+" vagas","stock-overview")+
-      filtersPanel("stock",f)+showroom757(s,result.rows,true,f)+'<div class="vehicle-list-tools" data-list-start="stock">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+result.count+' veículos</span></div>'+
+    if(f.black757&&f.pane758!=="catalog"&&result.rows.length&&!f.requestMode)return top+disclosure("stock-overview","Garagem e entregas",capacity+(s.tutorialComplete&&!f.unified770?transportSummary(s):""),(s.inventory.length+reserved)+" / "+s.capacity+" vagas","stock-overview")+filtersPanel("stock",f)+showroom757(s,result.rows,true,f)+'<div class="vehicle-list-tools">'+(f.unified770?"":favoriteFilter(favoritesOnly,"market-favorites"))+'<span>'+result.count+' veículos</span></div>'+(active==="all"&&result.rows.length<inventory.length?btn("Carregar mais veículos","market-more",'data-page="'+(page+1)+'"',"outline load-more-catalog"):listPager(result,"market-page"));
+    return top+disclosure("stock-overview","Garagem e entregas",capacity+(s.tutorialComplete&&!f.unified770?transportSummary(s):""),(s.inventory.length+reserved)+" / "+s.capacity+" vagas","stock-overview")+
+      filtersPanel("stock",f)+showroom757(s,result.rows,true,f)+'<div class="vehicle-list-tools" data-list-start="stock">'+(f.unified770?"":favoriteFilter(favoritesOnly,"market-favorites"))+'<span class="muted">'+result.count+' veículos</span></div>'+
       (inventory.length?'<div class="car-grid vehicle-flip-grid showroom-grid762">'+result.rows.map((u,i)=>groupHeader(result.rows,i,x=>groupOf(getItem(x.modelId)),groups)+stockVehicleCard(getItem(u.modelId),s,u)).join("")+'</div>'+(active==="all"&&result.rows.length<inventory.length?btn("Carregar mais veículos","market-more",'data-page="'+(page+1)+'"',"outline load-more-catalog"):listPager(result,"market-page")):
-        empty(favoritesOnly?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."));
+        empty(favoritesOnly||active==="favorites"?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly||active==="favorites"?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."));
 
   }
-  if(s.ownerUid)top+='<div class="vehicle-list-tools">'+btn("Revisar compras em lote","cart762-open","","outline")+'</div>';
+  if(s.ownerUid&&!f.unified770)top+='<div class="vehicle-list-tools">'+btn("Revisar compras em lote","cart762-open","","outline")+'</div>';
   if(tab==="upcoming")top+=disclosure("upcoming","Calendário de lançamentos",marchBanner(s)+launchBanner(s),"Ver campanhas");
   const category=customSegments.find(x=>x.name===f.category);
   if(category)top+='<div class="category-cover"><img src="'+esc(category.image||getBackground(category.background)?.file||"assets/hero-market.webp")+'" alt=""><div><h2>'+esc(category.name)+'</h2><p>'+esc(category.description||"")+'</p></div></div>';
   let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>eventOnly(c)||!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="favorites"?isFavorite(s,c.id):tab==="all"||tab==="upcoming"&&releaseAt(c)>Date.now()||groupOf(c)===tab);
+  if(f.unified770&&!stock&&!f.requestMode)data=data.filter(c=>groupOf(c)!=="auction");
   if(s.uiRole!=="admin"&&s.ownerUid)data=data.filter(c=>(!eventOnly(c)||ownership762(s,"garage")>=75)&&(releaseAt(c)<=Date.now()||ownership762(s,"garage")===100));
   const customer=f.requestId752?[...s.proposals,...s.chat].find(p=>p.id===f.requestId752&&p.type==="sell"&&p.status!=="done"&&p.status!=="closed"&&(!p.expiresAt||p.expiresAt>Date.now())):null;
   const bulk=f.bulkId752&&s.empire?.bulk?.id===f.bulkId752&&!s.empire.bulk.dismissed?s.empire.bulk:null,missing=bulk?missingBulk752(s):[];
@@ -308,10 +310,10 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
       "</div>" +
       img(cars.find(c=>!variantLocked(c)&&c.custom) || getItem("v34")) +
       "</div>";
-  if(f.black757&&f.pane758!=="catalog"&&visible.length&&!f.requestMode)return top+(benefits?disclosure("market-benefits:"+tab,"Benefícios e informações",benefits):"")+filtersPanel("market",{...f,sort:f.sort||"price-asc"})+showroom757(s,visible,false,f)+'<div class="vehicle-list-tools">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span>'+count+' veículos</span></div>'+(visible.length<count?btn("Carregar mais veículos","market-more",'data-page="'+(page+1)+'"',"outline load-more-catalog"):listPager(result,"market-page"));
+  if(f.black757&&f.pane758!=="catalog"&&visible.length&&!f.requestMode)return top+(benefits?disclosure("market-benefits:"+tab,"Benefícios e informações",benefits):"")+filtersPanel("market",{...f,sort:f.sort||"price-asc"})+showroom757(s,visible,false,f)+'<div class="vehicle-list-tools">'+(f.unified770?"":favoriteFilter(favoritesOnly,"market-favorites"))+'<span>'+count+' veículos</span></div>'+(visible.length<count?btn("Carregar mais veículos","market-more",'data-page="'+(page+1)+'"',"outline load-more-catalog"):listPager(result,"market-page"));
   return (
     top + (benefits?disclosure("market-benefits:"+tab,"Benefícios e informações",benefits):"")+
-    (f.requestMode?'<div class="client-filter-banner guided752"><div><b>'+(f.bulkId752?"Pedido VIP · "+missing.length+" modelos a adquirir":customer?esc(customer.name)+" · modelos compatíveis":"Modelos compatíveis com o cliente")+'</b><span>'+(f.bulkId752?(bulk?"Somente modelos ainda não comprados; entregas pendentes não precisam ser recompradas.":"Pedido encerrado."):customer?"Chance estimada pelo motor de negociação, com preço proposto para margem de 10% sobre o custo de aquisição. Não garante a venda.":f.requestId752?"A proposta já foi encerrada ou expirou.":"Requisitos e faixa de preço aplicados.")+'</span></div>'+btn("Voltar às vendas","nav",'data-page="sales"',"primary small")+btn("Limpar busca","clear-filters",'data-scope="market"',"outline small")+'</div>':"")+filtersPanel("market",{...f,sort:f.sort||"price-asc"})+showroom757(s,visible,false,f)+'<div class="vehicle-list-tools" data-list-start="market">'+favoriteFilter(favoritesOnly,"market-favorites")+'<span class="muted">'+
+    (f.requestMode?'<div class="client-filter-banner guided752"><div><b>'+(f.bulkId752?"Pedido VIP · "+missing.length+" modelos a adquirir":customer?esc(customer.name)+" · modelos compatíveis":"Modelos compatíveis com o cliente")+'</b><span>'+(f.bulkId752?(bulk?"Somente modelos ainda não comprados; entregas pendentes não precisam ser recompradas.":"Pedido encerrado."):customer?"Chance estimada pelo motor de negociação, com preço proposto para margem de 10% sobre o custo de aquisição. Não garante a venda.":f.requestId752?"A proposta já foi encerrada ou expirou.":"Requisitos e faixa de preço aplicados.")+'</span></div>'+btn("Voltar às vendas","nav",'data-page="sales"',"primary small")+btn("Limpar busca","clear-filters",'data-scope="market"',"outline small")+'</div>':"")+filtersPanel("market",{...f,sort:f.sort||"price-asc"})+showroom757(s,visible,false,f)+'<div class="vehicle-list-tools" data-list-start="market">'+(f.unified770?"":favoriteFilter(favoritesOnly,"market-favorites"))+'<span class="muted">'+
     count + ' veículos</span></div><div class="car-grid vehicle-flip-grid showroom-grid762'+(f.requestMode?" guided-showroom762":"")+'">' +
     visible.map(c=>marketVehicleCard(c,s,{requestMode:!!f.requestMode,estimate:bulk?bulkEstimate752(s,c):customer?estimates.get(c.id):null})).join("") +
     "</div>" +
@@ -323,7 +325,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
         ))
   );
 }
-export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
+export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12,unified770=false) {
   let list = s.auctions.filter((a) =>
     ["lots","detran"].includes(tab) ? false : tab === "ended"
       ? a.settled
@@ -335,6 +337,7 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
   list=sortVehicles(list.filter(a=>filtersMatch({...getItem(a.modelId),price:a.bid},f)),f.sort,a=>({...getItem(a.modelId),price:a.bid}));
   const result=listPage(list,page,size);
   return (
+    (unified770?'<h2 class="section-title">'+(tab==="ended"?"Histórico de lotes":tab==="mine"?"Meus lotes locais":"Outros lotes")+"</h2>":
     head(
       "Leilão ao vivo",
       "Rodadas oficiais, lances de jogadores e coleções em lote.",
@@ -364,7 +367,7 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
         ),
       )
       .join("") +
-    '</div>'+(["detran","shareholder"].includes(tab)?"":filtersPanel("auction",f)+'<div class="vehicle-list-tools" data-list-start="auction">'+favoriteFilter(favoritesOnly,"auction-favorites")+'<span class="muted">'+result.count+' lotes</span></div><div class="car-grid auction-grid vehicle-flip-grid">' +
+    '</div>')+(["detran","shareholder"].includes(tab)?"":filtersPanel("auction",f)+'<div class="vehicle-list-tools" data-list-start="auction">'+favoriteFilter(favoritesOnly,"auction-favorites")+'<span class="muted">'+result.count+' lotes</span></div><div class="car-grid auction-grid vehicle-flip-grid">' +
     result.rows.map(a=>auctionVehicleCard(getItem(a.modelId),s,a)).join("") +
     "</div>" +
     (list.length
@@ -375,7 +378,7 @@ export function auctions(s, tab, favoritesOnly=false, f={},page=1,size=12) {
         ))
 )  );
 }
-export function store(s, tab, garage=false) {
+export function store(s, tab, garage=false,unified770=false) {
   const tabs = [
     ["summary", "Visão geral"],
     ...(s.tutorialComplete?[["vehicles","Meus Veículos"]]:[]),
@@ -385,7 +388,7 @@ export function store(s, tab, garage=false) {
     ...(!s.tutorialComplete?[["bills","Contas a pagar"]]:[]),
     ["ledger", "Extrato"],
   ];
-  let top =
+  let top = unified770?"":
     head(
       "Minha concessionária",
       "Administre caixa, patrimônio, operação e equipe.",
@@ -510,7 +513,7 @@ function ledger(s, limit = 100) {
       );
 }
 export function ranking(s,other,division,user){return rankingBeta(s,other,division,user);}
-export function events(s,world){return eventsBeta(s,world);}
+export function events(s,world,scope){return eventsBeta(s,world,scope);}
 export function vipProgress(s){
  const current=vipTier(s),points=s.vipPoints||0;
  return '<section class="panel vip-progress"><h2>Passe VIP · '+(current?"Nível "+current:"Ganhe seu acesso")+'</h2><p>350 pontos por dia de atividade, creditados na próxima virada de meia-noite (BRT). Ativação válida por 30 dias. Acumule antes de resgatar.</p><strong>'+num(points)+' pontos VIP</strong><div class="vip-tier-grid">'+VIP_TIERS.map(t=>'<article><span class="eyebrow orange">NÍVEL '+t.level+'</span><h3>'+num(t.points)+' pontos</h3>'+progress(Math.min(points,t.points),t.points)+btn(current>=t.level?"Ativo":points>=t.points?"Ativar por 30 dias":"Acumular pontos","activate-vip",'data-level="'+t.level+'" '+(current>=t.level||points<t.points?"disabled":""),"primary")+'</article>').join("")+'</div></section>';

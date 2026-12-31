@@ -3,7 +3,7 @@ import {countOperation763} from "../../event-counters763.js";
 import {getItem} from "../../catalog.js";
 import {eventOnly} from "../../admin-events.js";
 import {restrictedAuction} from "../../house73.js";
-import {discount762,ownership762,noteService762} from "../../exchange762.js";
+import {discount762,ownership762,noteService762,bankPayment762} from "../../exchange762.js";
 const H=3600000,CYCLE=12*H;
 export const DOCUMENT_STEPS762=["Vistoria","Documentação","Transferência","Emplacamento"];
 const base=u=>Math.max(1,getItem(u.modelId)?.editableBasePrice||getItem(u.modelId)?.basePrice||getItem(u.modelId)?.price||u.cost||1);
@@ -52,3 +52,22 @@ export function detranCommand762(s,args,now=Date.now()){
  return cost;
 }
 export function detranPayAll762(s,now=Date.now()){const list=s.inventory.filter(u=>u.detran762&&!u.detran762.poundAt),total=list.reduce((n,u)=>n+u.detran762.tax+u.detran762.import,0);if(s.cash<total)throw Error("Saldo insuficiente.");for(const u of list)if(u.detran762.tax||u.detran762.import)detranCommand762(s,{op:"detranPay762",id:u.id},now);return total;}
+
+// The bank settles IPVA; Detran settles importation and custody independently.
+export function detranPayment770(s,args,now=Date.now()){
+ advanceDetran762(s,now);
+ const tax=args.op.startsWith("detranTax"),all=args.op.includes("All"),field=tax?"tax":"import",counter=tax?"taxCount":"importCount";
+ const rows=s.inventory.filter(u=>u.detran762&&(all||u.id===args.id)&&(tax||!u.detran762.poundAt)&&u.detran762[field]>0);
+ if(!rows.length)throw Error("Nenhum encargo pendente.");
+ const charges=rows.map(u=>tax?bankPayment762(s,u.detran762[field],now):u.detran762[field]);
+ const total=charges.reduce((a,b)=>a+b,0);
+ if(s.cash<total)throw Error("Saldo insuficiente.");
+ s.cash-=total;
+ rows.forEach((u,i)=>{const d=u.detran762,cost=charges[i];u.purchaseCost74??=u.cost;u.cost=(u.cost||0)+cost;u.detranSpent765=(u.detranSpent765||0)+cost;d[field]=0;d[counter]=0;if(d.taxCount<3&&d.importCount<3&&!d.poundAt)d.noticeAt=0;});
+ noteService762(s,tax?"bank":"detran",total,now);return total;
+}
+export function detranRedeemOnly770(s,args,now=Date.now()){
+ advanceDetran762(s,now);const u=s.inventory.find(u=>u.id===args.id);
+ if(u?.detran762?.tax)throw Error("Quite o IPVA pelo Banco Central antes de resgatar.");
+ return detranCommand762(s,{...args,op:"detranRedeem762"},now);
+}

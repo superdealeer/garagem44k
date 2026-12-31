@@ -160,15 +160,15 @@ try:
         if b.get_by_role('dialog',name='Campanhas e próximas estreias').count(): b.get_by_role('button',name='Continuar jogando').tap()
         if b.locator('.sales-close752').is_visible():b.locator('.sales-close752').tap()
         b.locator('button.mobile-menu').tap()
-        b.locator('.sidebar .nav-item[data-page=profile]').tap()
-        b.locator('[data-action=profile-tab][data-tab=rewards]').tap()
+        b.locator('.sidebar .nav-item[data-page=events]').tap()
+        b.locator('[data-view770=event]').select_option('missions')
         b.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);storage.command=(cmd,args)=>cmd==='sync'?new Promise(resolve=>{window.__releaseSync=()=>resolve(original(cmd,args));}):original(cmd,args);window.dispatchEvent(new Event('online'));}""")
         b.wait_for_function("typeof window.__releaseSync==='function'",timeout=10000)
         b.locator('#app [data-op=collectAll]').tap()
         b.wait_for_function("""async()=>{const {storage}=await import('./src/storage.js');return [1,2,3,4,5].every(i=>storage.state?.claimed.includes('f'+i));}""",timeout=60000)
         b.evaluate('window.__releaseSync()')
         b.locator("#modal-root [data-action=modal-close]").first.tap()
-        b.locator('[data-action=profile-tab][data-tab=overview]').tap()
+        b.locator('button.mobile-menu').tap(); b.locator('.sidebar .nav-item[data-page=profile]').tap()
         # Real mobile tap during delayed tuning: keep the workshop and car art mounted.
         tune_id=b.evaluate("""async()=>{const {storage:t}=await import('./src/storage.js');await t.queue;const ref=t.doc('players',t.user.uid),snap=await t.d.getDoc(ref),s=snap.data().state;const {availableUnit}=await import('./src/empire.js'),{currentStage761}=await import('./src/workshop761.js');const u=s.inventory.find(v=>availableUnit(v)&&currentStage761(v)===0&&!s.chat?.some(c=>c.status==='open'&&c.unitId===v.id));if(!u)throw Error('Fixture sem veículo regularizado para preparação');s.careerFloor750=Math.max(15,s.careerFloor750||1);s.cash=Math.max(s.cash,1000000);s.tuningParts=3;s.capacity=Math.max(10,s.capacity);await t.d.updateDoc(ref,{state:s});return u.id;}""")
         b.reload(wait_until='domcontentloaded')
@@ -177,9 +177,9 @@ try:
         if b.locator('.sales-close752').is_visible():b.locator('.sales-close752').tap()
         b.locator('button.mobile-menu').tap()
         b.locator('.sidebar [data-page=store]').tap()
-        b.locator('#panel-root [data-action=nav][data-page=stock]').tap()
         b.locator(f'[data-vehicle-key="stock:{tune_id}"] [data-flip-control=open]').tap()
-        b.locator(f'#modal-root [data-action=tune-menu][data-id="{tune_id}"]').tap()
+        b.locator(f'#modal-root [data-action=workshop-open770][data-tab=repair][data-id="{tune_id}"]').tap()
+        b.locator('.hud-navigation770 [data-tab=stage]').tap()
         workshop=b.locator('.workshop-page761')
         workshop.wait_for()
         b.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);window.__workshop=document.querySelector('.workshop-page761');storage.command=(cmd,args)=>cmd==='workshop761'?new Promise(resolve=>{window.__releaseTune=()=>resolve(original(cmd,args));}):original(cmd,args);}""")
@@ -195,17 +195,17 @@ try:
         assert b.evaluate("document.querySelector('.workshop-page761')===window.__workshop")
         # Painéis não substituem a tela que estava aberta.
         if a.locator('.sales-close752').is_visible():a.locator('.sales-close752').click()
-        a.locator('.sidebar .nav-item[data-page=profile]').click()
-        a.locator('[data-action=profile-tab][data-tab=rewards]').click()
+        a.locator('.sidebar .nav-item[data-page=events]').click()
+        a.locator('[data-view770=event]').select_option('missions')
         a.locator('#app .mission-board').wait_for()
-        assert a.locator('#app .workspace').get_attribute('data-screen')=='profile'
-        a.locator('[data-action=profile-tab][data-tab=overview]').click()
+        assert a.locator('#app .workspace').get_attribute('data-screen')=='events'
+        a.locator('.sidebar .nav-item[data-page=profile]').click()
         a.locator('.sidebar [data-page=club]').click()
-        a.locator('#panel-root .floating-panel[data-screen=club]').wait_for()
+        a.locator('.workspace[data-screen=club]').wait_for()
         a.keyboard.press('Escape')
         assert a.locator('#panel-root .floating-panel').count()==0
         if a.locator('.sales-close752').is_visible():a.locator('.sales-close752').click()
-        a.locator('.sidebar .nav-item[data-page=profile]').click(); a.locator('[data-action=profile-tab][data-tab=mail]').click()
+        a.locator('.sidebar .nav-item[data-page=profile]').click(); a.locator('.hud-navigation770 [data-tab=mail]').click()
         a.locator('#app .mail-list').wait_for()
         a.keyboard.press('Escape')
         # Real authenticated admin preview, using only the already-validated local
@@ -228,9 +228,9 @@ try:
             cockpit.locator('.cockpit758').wait_for(timeout=60000)
             assert cockpit.locator('.cockpit758 .stage758').is_visible()
             assert cockpit.locator('.cockpit758 .dock757').is_visible()
-            cockpit.locator('[data-action=sales-pane758][data-pane=goals]').click()
+            cockpit.locator('.hud-navigation770 [data-tab=clients]').click()
             assert cockpit.locator('.cockpit758 .cockpit-task758').is_visible()
-            cockpit.locator('[data-action=sales-pane758][data-pane=deal]').click()
+            cockpit.locator('.hud-navigation770 [data-tab=deal]').click()
             assert cockpit.locator('.cockpit-sales758').is_visible()
             if cockpit is b: cockpit.locator('.black-hud757 .mobile-menu').click()
             assert cockpit.locator('#lottery-notice-root [data-lottery-notice768]').count()==0
@@ -258,17 +258,18 @@ try:
                 cockpit.locator('[data-action=cockpit-focus758]').click()
                 cockpit.locator('[data-action=hub758][data-group=management]').click()
                 assert cockpit.locator('.hub-grid758 .hub-module758').count()==8
-                assert cockpit.locator('.hub-grid758 .hub-module758').filter(has=cockpit.locator('h2',has_text='Oficina e Estética')).count()==1
+                assert cockpit.locator('.hub-grid758 .hub-module758').filter(has=cockpit.locator('h2',has_text='Oficina & Pintura')).count()==1
                 cockpit.locator('.hub-grid758 [data-page=workshop][data-tab=stage]').click()
                 cockpit.locator('.workshop-page761').wait_for()
                 # Real bank navigation (authenticated admin), not injected HTML.
                 cockpit.locator('.sidebar [data-page=bank]').click()
                 cockpit.locator('.bank-header767').wait_for()
-                assert cockpit.locator('.bank-tabs767 [data-action=bank-tab767]').count()==9
+                assert cockpit.locator('.hud-navigation770 nav [data-page=bank]').count()==6
+                assert cockpit.locator('.bank-tabs767').count()==0
                 assert cockpit.locator('.bank-stats767 .panel').count()==12
                 assert cockpit.locator('.bank-content767 h2',has_text='Contas a pagar').is_visible()
-                for tab in ['bills','clients','loans','emergency','expansion','insurance','exchange','lottery']:
-                    cockpit.locator(f'.bank-tabs767 [data-tab={tab}]').click()
+                for tab in ['bills','credit','insurance','exchange','lottery']:
+                    cockpit.locator(f'.hud-navigation770 [data-tab={tab}]').click()
                     assert cockpit.locator('.bank-content767').is_visible()
                     assert cockpit.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
                 assert cockpit.locator('.lottery-card767').count()==3

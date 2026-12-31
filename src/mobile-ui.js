@@ -30,8 +30,8 @@ export function observeCardArt(...roots){
 }
 
 export function revealActiveTabs(root){
- for(const strip of root.querySelectorAll(".tabs")){
-  const active=strip.querySelector(".btn.active");if(!active||strip.scrollWidth<=strip.clientWidth)continue;
+ for(const strip of root.querySelectorAll(".tabs,.hud-navigation770 nav")){
+  const active=strip.querySelector(".btn.active,.hud-tab770.active");if(!active||strip.scrollWidth<=strip.clientWidth)continue;
   const a=active.getBoundingClientRect(),b=strip.getBoundingClientRect();
   if(a.left<b.left)strip.scrollLeft-=b.left-a.left+5;else if(a.right>b.right)strip.scrollLeft+=a.right-b.right+5;
  }
