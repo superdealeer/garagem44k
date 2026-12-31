@@ -7,7 +7,7 @@ import {contractSegment760,brandDiscount,contractCommand,contractProgress,exclus
 import {deliveryQuote,supplierDelivery760,enqueueDelivery,advanceTransport} from "../src/transport.js";
 import {empireState,financeQuote} from "../src/empire.js";
 import {telemetryEnabled760} from "../src/telemetry756.js";
-import {maintenanceConfig,maintenanceBlocked} from "../src/maintenance.js";
+import {maintenanceConfig,CURRENT_RELEASE,maintenanceBlocked} from "../src/maintenance.js";
 
 test("7.6: preferência, ano, potência e preço afetam a chance de propostas reais",()=>{
  const c=getItem("v1"),p={type:"sell",modelId:c.id,desiredModelId:c.id,exactBonus:7,style:"flexível",condition:100,target:100000,ceiling:140000,request:{catalogBudget:true,minYear:2010,minPower:100,maxAmount:160000}};
@@ -50,7 +50,7 @@ test("7.6: parceria por nicho, legado e exclusividade com frota separada e adver
  contractCommand(s,{op:"brandExit760",id:a.brand});assert.equal(brandDiscount(s,a),15);assert.equal(brandDiscount(s,b),0);assert.equal(brandDiscount(s,other),0);
 });
 test("7.6: manutenção única e rollback visual, inclusive para contas comuns",()=>{
- const cfg=maintenanceConfig({enabled:false},100,"admin");assert.equal(cfg.release,"7.6.4");assert(!maintenanceBlocked({maintenance:cfg},null));
+ const cfg=maintenanceConfig({enabled:false},100,"admin");assert.equal(cfg.release,CURRENT_RELEASE);assert(!maintenanceBlocked({maintenance:cfg},null));
  assert(telemetryEnabled760({edition757:"preview"},true));assert(telemetryEnabled760({},true));assert(!telemetryEnabled760({edition757:"traditional"},true));assert(!telemetryEnabled760({},false));
 });
 

@@ -1,3 +1,4 @@
+import {lotteryOperation767} from "./systems/bank/lottery-storage.js";
 import {countOperation763} from "./event-counters763.js";
 import {localMail} from "./empire.js";
 import {updateDebtStreak765} from "./systems/events/event-facts765.js";
@@ -17,7 +18,7 @@ import {LEMANS_DEFAULT,LEMANS_IDS} from "./lemans743.js";
 import {buyerCan74,buyerDone74,buyerLocal74} from "./buyer74.js";
 import {auctionQuote,requiresDelivery,deliveryQuote} from "./transport.js";
 import {normalizeBalance73} from "./balance73.js";
-import {houseSchedule,houseStanding,restrictedAuction,activePlayerListing,requireAuctionWindow762,auctionWindow762} from "./house73.js";
+import {houseSchedule,shareholderSchedule767,houseStanding,restrictedAuction,activePlayerListing,requireAuctionWindow762,auctionWindow762} from "./house73.js";
 import {maintenanceDefault,maintenanceBlocked,maintenanceEnabled,maintenanceConfig,assertPlayable} from "./maintenance.js";
 import {advanceLogin,editTrack,claimTrack} from "./event-tracks.js";
 import {prepareMilestones,updateMilestones,editMilestone,claimMilestone,milestoneEntries,certifyMilestone763,awardCertifiedMilestones763} from "./milestones763.js";
@@ -63,7 +64,7 @@ const canonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==="object"&&!Array.isArr
 class BackgroundDeferred extends Error {}
 const notBanned=r=>{if(r?.banned)throw Error("Conta suspensa.");};
 function prepare(s,w,now){
-  s.pausedSystems764=Object.entries(disabledSystems(w)).filter(([,v])=>v.paused===true).map(([id])=>id);initRank64(s);advanceLogin(s,now);setEconomy754(w.leagueCuts?._economy754);applyCatalog(now,w.catalog||{},true);s.salesGoalSettings744=w.salesGoal744||{};s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.launchCampaigns=w.launchCampaigns||{};s.missionRewards=w.missionRewards||{};s.salvageSettings=w.theme?.content?.salvage||{};E.migrate(s,now);updateDebtStreak765(s,now);updateEventBaselines(s,now);prepareMilestones(s,milestoneEntries(w),now,metricValue);reservations(s);return s;
+  s.lottery767Active=!!w.lottery767Active;s.pausedSystems764=Object.entries(disabledSystems(w)).filter(([,v])=>v.paused===true).map(([id])=>id);initRank64(s);advanceLogin(s,now);setEconomy754(w.leagueCuts?._economy754);applyCatalog(now,w.catalog||{},true);s.salesGoalSettings744=w.salesGoal744||{};s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.launchCampaigns=w.launchCampaigns||{};s.missionRewards=w.missionRewards||{};s.salvageSettings=w.theme?.content?.salvage||{};E.migrate(s,now);updateDebtStreak765(s,now);updateEventBaselines(s,now);prepareMilestones(s,milestoneEntries(w),now,metricValue);reservations(s);return s;
 }
 class FirebaseStore {
  maintenanceFallback=false; publicMaintenance=null; mode="firebase-spark";user=null;role=null;world={};state=null;online=false;configured=false;
@@ -138,7 +139,7 @@ class FirebaseStore {
   guard();if(!globalMaintenanceDue(this.lastClock,now))return;const uid=this.user?.uid;
   const worldRef=this.doc("world","current"),old=(await deadline(this.d.getDoc(worldRef),4000)).data()||{};
   guard();const day=leagueDayKey(now),draw=lotteryWindow(now),slot=Math.floor(now/300000);
-  const needsCut=old.leagueDay!==day,needsDraw=old.lastDraw!==draw;
+  const needsCut=old.leagueDay!==day,needsDraw=!old.lottery767Active&&old.lastDraw!==draw;
   if(!needsCut&&!needsDraw){this.lastClock=now;return;}
   const players=needsCut||needsDraw?await this.rank(true):[];
   guard();if(uid!==this.user?.uid)return;
@@ -164,7 +165,8 @@ class FirebaseStore {
  async pendingPrizes(uid){const d=this.d;const list=await deadline(d.getDocs(d.query(this.col("lotteryDraws"),d.where("uid","==",uid),d.where("claimed","==",false),d.limit(20))),4000);return list.docs.map(x=>x.ref);}
  command(command,args={}){
   this.check();const uid=this.user.uid,session=this.session,branch=this.activeBranch750||"";
-  if(command==="empire"&&["marketRefresh762","marketBuy762","marketClaim762","marketInit762","marketClose762"].includes(args.op))return this.enqueue(()=>this.marketOperation762(args,branch));
+  if(command==="empire"&&["lotteryRefresh767","lotteryBuy767","lotteryClaim767","lotteryResolve767"].includes(args.op))return this.enqueue(()=>lotteryOperation767(this,args,branch));
+  if(command==="empire"&&["marketRefresh762","marketBuy762","marketClaim762","marketInit762","marketClose762","marketTake767","marketGovernance767"].includes(args.op))return this.enqueue(()=>this.marketOperation762(args,branch));
   const run=async()=>{
    const now=Date.now();if(this.user?.uid!==uid||this.session!==session)throw Error("Sua sessão mudou.");assertPlayable(this.world,this.role,this.maintenanceFallback);
    // Only passive reconciliation and entry perform global queries. User actions
@@ -198,6 +200,13 @@ class FirebaseStore {
     if(receipt)return {state:plain(root),result:receipt.result,role,world,now};
     assertSystems(world,command,args,role);
     if(!root){if(command!=="init"||branch)throw Error("Crie sua concessionária primeiro.");root=E.newGame(sanitizeName(args.name||this.user?.displayName||"Minha concessionária"));root.tutorialComplete=true;root.tutorial=14;}
+    const currentRound767=round762(now);
+    const heldIds767=companyIds762.filter(id=>root.market762Tickets?.[companyKey762(id,currentRound767)]);
+    if(heldIds767.length&&(!passive||now-(root.market767CheckedAt||0)>=MAINTENANCE_MS)){
+      const quotes=await Promise.all(heldIds767.map(id=>tx.get(this.doc("companies762",companyKey762(id,currentRound767)))));
+      root.market762View??={};for(let i=0;i<heldIds767.length;i++){const c=quotes[i].data();if(c)root.market762View[heldIds767[i]]=exchangeQuote762(c,uid,root,now);}
+      root.market767CheckedAt=now;
+    }
     ensureBranches(root,E.newGame,now);const offlineBefore=offlineSnapshot757(root,now);advanceBranchTrips(root,now);let s=prepare(activeProfile(root,branch),world,now);s.ownerUid=uid;advanceDetran762(s,now);if(branch&&command==="init"&&!s.proposals?.length)E.fillProposals(s);if(peers.length)s.exhibitionPeers=peers.flatMap(p=>(p.exhibitions||[]).map(x=>({...x,uid:p.uid}))).slice(0,800);
     // Todas as leituras precedem as gravações, inclusive custódias.
     const ids=[...new Set(reservations(s).map(r=>r.listingId))];
@@ -259,7 +268,7 @@ class FirebaseStore {
     }
     guard();for(const [id,data] of serviceUpdates)tx.set(this.doc("companies762",id),data);for(const [id,status] of closed)tx.update(this.doc("listings",id),{status});
     for(const ref of claimed)tx.update(ref,{claimed:true,claimedAt:now});
-    if((s.houseSpent||0)>beforeHouse){const pot=Math.round(dailyPot74(world,now)+s.houseSpent-beforeHouse);tx.set(this.doc("world","current"),{lotteryPot:pot,...(lotteryDay74(world.lastDraw)!==lotteryDay74(lotteryWindow(now))?{lastDraw:lotteryWindow(now)}:{})},{merge:true});world.lotteryPot=pot;if(lotteryDay74(world.lastDraw)!==lotteryDay74(lotteryWindow(now)))world.lastDraw=lotteryWindow(now);}
+    if((s.houseSpent||0)>beforeHouse&&world.lottery767Active){const fee=Math.round((s.houseSpent-beforeHouse)*.05*.7);const fund=(world.lotteryAuctionFund767||0)+fee;root.lotteryAuctionPosted767=(root.lotteryAuctionPosted767||0)+fee;tx.set(this.doc("world","current"),{lotteryAuctionFund767:fund},{merge:true});world.lotteryAuctionFund767=fund;}else if((s.houseSpent||0)>beforeHouse){const pot=Math.round(dailyPot74(world,now)+s.houseSpent-beforeHouse);tx.set(this.doc("world","current"),{lotteryPot:pot,...(lotteryDay74(world.lastDraw)!==lotteryDay74(lotteryWindow(now))?{lastDraw:lotteryWindow(now)}:{})},{merge:true});world.lotteryPot=pot;if(lotteryDay74(world.lastDraw)!==lotteryDay74(lotteryWindow(now)))world.lastDraw=lotteryWindow(now);}
     const registered=Date.parse(this.user?.metadata?.creationTime||"");for(const t of awardCertifiedMilestones763(root,milestoneEntries(world),registered,now,E.grantCampaignReward))localMail(root,"Marco concluído · "+t.title,"A comunidade alcançou a meta! Seu prêmio foi creditado na matriz.",{},now,"milestone-delivery-"+t.id);
     const safeResult=plain(result);rememberReceipt(s,requestId,command,safeResult,now);const safe=this.writePlayer(tx,uid,s,now,root);guard();
     return {state:safe,result:safeResult,role,world,now};
@@ -288,7 +297,7 @@ class FirebaseStore {
    const current=await Promise.all(companyIds762.map(async id=>{
     const key=companyKey762(id,round),existing=(await this.get("companies762",key)).data();
     if(existing||careerLevel(root)<20&&role!=="admin")return existing||null;
-    return this.tx(async tx=>{const ref=this.doc("companies762",key),snap=await tx.get(ref);if(snap.data())return snap.data();const fresh=newCompany762(id,round);tx.set(ref,fresh);return fresh;});
+    return this.tx(async tx=>{const ref=this.doc("companies762",key),snap=await tx.get(ref);if(snap.data())return snap.data();const fresh=newCompany762(id,round,2);tx.set(ref,fresh);return fresh;});
    }));
    docs=Object.fromEntries(companyIds762.map((id,i)=>[id,current[i]]));
    const keys=new Set(Object.keys(root.market762Tickets||{}).filter(k=>/^\d+-(log|bank|salvage|auction|workshop|detran|garage)$/.test(k)&&Number(k.split("-")[0])<round).slice(0,35));
@@ -303,9 +312,9 @@ class FirebaseStore {
    assertSystem(world,systemForCommand("empire",args),role);
    root.adminEvents=world.events||[];root.eventRewardOverrides=world.eventRewardOverrides||{};root.launchCampaigns=world.launchCampaigns||{};updateEventBaselines(root,now);prepareMilestones(root,milestoneEntries(world),now,metricValue);const tickets=root.market762Tickets??={};let result=true;
    if(refresh){
-    root.market762View=Object.fromEntries(companyIds762.filter(id=>docs[id]).map(id=>[id,exchangeQuote762(docs[id],uid,root)]));
-    root.market762Previous=Object.values(archive).filter(c=>c?.round===round-1).map(c=>exchangeQuote762(c,uid,root));
-    root.market762Closed=Object.values(archive).filter(c=>c&&c.owners[uid]?.qty&&!c.owners[uid]?.settled).map(c=>exchangeQuote762(c,uid,root));
+    root.market762View=Object.fromEntries(companyIds762.filter(id=>docs[id]).map(id=>[id,exchangeQuote762(docs[id],uid,root,now)]));
+    root.market762Previous=Object.values(archive).filter(c=>c?.round===round-1).map(c=>exchangeQuote762(c,uid,root,now));
+    root.market762Closed=Object.values(archive).filter(c=>c&&(c.owners[uid]?.qty||c.owners[uid]?.held||c.owners[uid]?.credit)&&!c.owners[uid]?.settled).map(c=>exchangeQuote762(c,uid,root,now));
     root.market762ViewedAt=now;
    }else{
     const closing=args.op==="marketClose762",id=ID(args.id),targetRound=closing?Number(args.round):round;
@@ -314,9 +323,9 @@ class FirebaseStore {
     if(!closing&&args.round!=null&&Number(args.round)!==round)throw Error("A rodada encerrou. Atualize as cotações.");
     const key=companyKey762(id,targetRound),ref=this.doc("companies762",key),company=(await tx.get(ref)).data();
     if(!company)throw Error("Atualize as cotações para abrir a nova rodada.");
-    result=tradeCompany762(company,uid,root,{op:closing?"close":args.op==="marketBuy762"?"buy":"claim",quantity:Number(args.quantity)},now);
+    result=tradeCompany762(company,uid,root,{op:closing?"close":args.op==="marketBuy762"?"buy":args.op==="marketTake767"?"take":args.op==="marketGovernance767"?"governance":"claim",quantity:Number(args.quantity),target:args.target},now);
     if(closing){delete tickets[key];root.market762Closed=(root.market762Closed||[]).filter(q=>q.id!==id||q.round!==targetRound);}
-    else{if(root.market762Round!==round)root.market762View={};(root.market762View??={})[id]=exchangeQuote762(company,uid,root);if(args.op==="marketBuy762")tickets[key]=true;}
+    else{if(root.market762Round!==round)root.market762View={};(root.market762View??={})[id]=exchangeQuote762(company,uid,root,now);if(["marketBuy762","marketTake767"].includes(args.op))tickets[key]=true;}
     tx.set(ref,company);
    }
    updateMilestones(root,now,metricValue);root.market762Round=round;root.syncRevision=revision(root)+1;rememberReceipt(root,args.requestId,"market762",plain(result),now);
@@ -622,9 +631,10 @@ class FirebaseStore {
    }
    if(op==="broadcastReply"||op==="megaphone")throw Error("Megafone descontinuado.");
    if(op==="houseBid73"){
-    requireFeature(s,"auctions",now);const current=houseSchedule(cars,now).find(x=>x.id===a.id&&x.at<=now&&now<x.end);if(!current)throw Error("Rodada encerrada.");
+    requireFeature(s,"auctions",now);const current=[...houseSchedule(cars,now),...shareholderSchedule767(cars,now)].find(x=>x.id===a.id&&x.at<=now&&now<x.end);if(!current)throw Error("Rodada encerrada.");
+    if(current.shareholder767){const eq=(await tx.get(this.doc("companies762",companyKey762("auction",round762(now))))).data(),q=eq?exchangeQuote762(eq,uid,s,now):null;if(q?.qty!==100||q.governance>0)throw Error("Controle integral da Casa de Leilões e governança em dia necessários.");}
     const ref=this.doc("listings",current.id),snap=await tx.get(ref),l=snap.exists()?snap.data():current;if(!l.house73||l.status!=="open"||l.end<=now||l.modelId!==current.modelId)throw Error("Lote indisponível.");
-    const stand=houseStanding(l,now);if(stand.leader===uid)throw Error("Você já está liderando.");const price=stand.next,id=E.uid();if(a.buyer74){const c=getItem(l.modelId),total=auctionQuote(c,price).total;if(!buyerCan74(s,c,"auction",total,now))throw Error("A oportunidade excede as regras de aquisição.");buyerDone74(s,c,"auction",total,now);}if(l.leader===uid){const previous=s.sharedReservations.find(r=>r.kind==="bid"&&r.id===l.bidId);if(previous){s.cash+=previous.total||previous.price;s.sharedReservations=s.sharedReservations.filter(r=>r!==previous);}}reserve(s,{kind:"bid",id,listingId:ref.id,price,modelId:l.modelId});const change={leader:uid,leaderName:s.name,price,bidId:id,bidCount:(l.bidCount||0)+1,bidHistory:[...(l.bidHistory||[]),{name:s.name,amount:price,at:now}].slice(-30)};
+    const stand=houseStanding(l,now);if(stand.leader===uid)throw Error("Você já está liderando.");const price=stand.next,id=E.uid();if(current.shareholder767&&price>current.basePrice*15)throw Error("Limite de 1500% do valor-base.");if(a.buyer74){const c=getItem(l.modelId),total=auctionQuote(c,price).total;if(!buyerCan74(s,c,"auction",total,now))throw Error("A oportunidade excede as regras de aquisição.");buyerDone74(s,c,"auction",total,now);}if(l.leader===uid){const previous=s.sharedReservations.find(r=>r.kind==="bid"&&r.id===l.bidId);if(previous){s.cash+=previous.total||previous.price;s.sharedReservations=s.sharedReservations.filter(r=>r!==previous);}}reserve(s,{kind:"bid",id,listingId:ref.id,price,modelId:l.modelId});const change={leader:uid,leaderName:s.name,price,bidId:id,bidCount:(l.bidCount||0)+1,bidHistory:[...(l.bidHistory||[]),{name:s.name,amount:price,at:now}].slice(-30)};
     if(snap.exists())tx.update(ref,change);else {const {id:_,...data}=current;tx.set(ref,{...data,...change});}return finish({ok:true});
    }
    if(op==="auctionLot73"){

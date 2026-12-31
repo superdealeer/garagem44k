@@ -38,7 +38,8 @@ service cloud.firestore {
    }
    function initialize() {
     let d=request.resource.data;
-    return d.keys().hasOnly(['id','round','available','owners','revenue','operations','minimum'])
+    return d.keys().hasOnly(['id','round','available','owners','revenue','operations','minimum','version','lastTrade'])
+      && (d.get('version',1)==1 && !d.keys().hasAny(['version','lastTrade']) || d.version==2 && d.id!='garage' && d.lastTrade=={'at':d.round*172800+10800,'target':''})
       && d.id in ['log','bank','salvage','auction','workshop','detran','garage']
       && d.round is int && d.round==currentRound() && id==string(d.round)+'-'+d.id
       && d.available==100 && d.owners is map && d.owners.size()==0
@@ -71,6 +72,62 @@ service cloud.firestore {
         && after.cash==st.cash+div
         && (live?(div>0 && q.settled==false):(a.round<currentRound() && q.settled==true))));
    }
+   // Version 2: no retroactive dividends; a takeover writes both ledger
+   // positions atomically, but credits the displaced owner only on redemption.
+   function min767(a,b) { return a<b?a:b; }
+   function max767(a,b) { return a>b?a:b; }
+   function sec767() { return int(request.time.toMillis() / 1000); }
+   function cycle767(t) { return int((t-10800) / 28800); }
+   function start767(a) { return a.round*172800+10800; }
+   function end767(a) { return start767(a)+172800; }
+   function unit767(a) {
+    let bases={'log':250000,'bank':400000,'salvage':150000,'auction':350000,'workshop':180000,'detran':230000};
+    let v=int(bases[a.id]*(100000000+min767(1000000000000,a.revenue+min767(1000000000000,a.operations*250000))) / 100000000);
+    return a.revenue==0&&sec767()>=start767(a)+28800?int(v*95 / 100):v;
+   }
+   function tier767(a,sold) { return sold>=80?int(unit767(a)*5 / 2):sold>=50?int(unit767(a)*3 / 2):unit767(a); }
+   function order767(a,n) {
+    let sold=100-a.available;
+    let low=min767(n,max767(0,50-sold));
+    let mid=min767(n-low,max767(0,80-max767(50,sold)));
+    return low*unit767(a)+mid*int(unit767(a)*3 / 2)+(n-low-mid)*int(unit767(a)*5 / 2);
+   }
+   function position767(a,u) { return a.owners.get(u,{'qty':0,'held':0,'since':start767(a),'credit':0,'name':'','settled':false,'gov':-1}); }
+   function held767(p,t) { return p.held+p.qty*max767(0,t-p.since); }
+   function dividend767(a,p) { return int(min767(a.revenue,tier767(a,100-a.available)*30)*(held767(p,end767(a)) / 17280000.0)); }
+   function changedPosition767(p,q,t,n) {
+    return q.qty==p.qty+n && q.qty>=0 && q.qty<=100 && q.held==held767(p,t) && q.since==t && q.settled==false && !p.settled;
+   }
+   function buy767(a,b,p,q,st,after) {
+    let t=b.lastTrade.at;
+    let n=q.qty-p.qty;
+    let target=b.lastTrade.target;
+    let cost=target==''?order767(a,n):int((tier767(a,100-a.available)*12+9) / 10);
+    let fee=q.qty==100?tier767(a,100-b.available)*2:0;
+    return t is int && t>=start767(a) && t<end767(a) && t>=p.since && t>=sec767()-120 && t<=sec767()+5
+      && a.round==currentRound() && n is int && n>0 && n<=100 && changedPosition767(p,q,t,n)
+      && q.keys().hasOnly(['qty','held','since','credit','name','settled','gov']) && q.credit==p.credit && q.name==st.name
+      && q.gov==(q.qty==100?cycle767(t):p.gov) && after.cash==st.cash-cost-fee && st.cash>=cost+fee
+      && b.diff(a).affectedKeys().hasOnly(['available','owners','lastTrade'])
+      && (target==''?(b.available==a.available-n && b.available>=0 && b.owners.diff(a.owners).affectedKeys().hasOnly([request.auth.uid])):
+        (n==1 && a.available==0 && b.available==0 && target!=request.auth.uid && target in a.owners && b.owners.diff(a.owners).affectedKeys().hasOnly([request.auth.uid,target])
+         && taken767(a,b,target,t,cost)));
+   }
+   function taken767(a,b,target,t,cost) {
+    let p=a.owners[target];let q=b.owners[target];
+    return p.qty>0 && t>=p.since && changedPosition767(p,q,t,-1) && q.credit==p.credit+int(cost*9 / 10)
+     && q.diff(p).affectedKeys().hasOnly(['qty','held','since','credit']);
+   }
+   function redeem767(a,b,p,q,st,after) {
+    return b.diff(a).affectedKeys().hasOnly(['owners']) && b.owners.diff(a.owners).affectedKeys().hasOnly([request.auth.uid]) && !p.settled
+     && (a.round<currentRound()?((p.qty>0||p.held>0||p.credit>0) && q.diff(p).affectedKeys().hasOnly(['credit','settled']) && q.credit==0 && q.settled==true && after.cash==st.cash+p.credit+dividend767(a,p)):
+      (a.round==currentRound() && ((p.credit>0 && q.diff(p).affectedKeys().hasOnly(['credit']) && q.credit==0 && after.cash==st.cash+p.credit)
+       || (p.qty==100 && q.diff(p).affectedKeys().hasOnly(['gov']) && q.gov==cycle767(sec767()) && q.gov>p.gov && after.cash==st.cash-(q.gov-p.gov)*tier767(a,100-a.available)*2))));
+   }
+   function trade767() {
+    let a=resource.data;let b=request.resource.data;let p=position767(a,request.auth.uid);let q=b.owners[request.auth.uid];let st=player();let after=paid();
+    return q.qty>p.qty?buy767(a,b,p,q,st,after):redeem767(a,b,p,q,st,after);
+   }
    function turnover() {
     let a=resource.data;
     let b=request.resource.data;
@@ -85,7 +142,7 @@ service cloud.firestore {
    }
    allow read: if playing() && known();
    allow create: if playing() && known() && initialize();
-   allow update: if playing() && known() && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revenue','operations'])?turnover():trade());
+   allow update: if playing() && known() && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revenue','operations'])?turnover():resource.data.get('version',1)==2?trade767():trade());
    allow delete: if false;
   }
   match /players/{uid} {
@@ -128,14 +185,19 @@ service cloud.firestore {
    allow create, update: if playing() && (own(uid) || manageable(uid)) && request.resource.data.uid == uid;
    allow delete: if false;
   }
-  function clockKeys() { return ['lotteryPot','lastDraw','lastWinner','leagueDay','leagueCuts','broadcastSlot']; }
-  function validWorld() { return request.resource.data.get('lotteryPot',0) is int && request.resource.data.get('lotteryPot',0) >= 0; }
+  function clockKeys() { return ['lotteryPot','lastDraw','lastWinner','leagueDay','leagueCuts','broadcastSlot','lottery767Active','lotteryAuctionFund767']; }
+  function validWorld() { return request.resource.data.get('lotteryPot',0) is int && request.resource.data.get('lotteryPot',0) >= 0 && request.resource.data.get('lotteryAuctionFund767',0) is int && request.resource.data.get('lotteryAuctionFund767',0)>=0; }
+  function lotteryClock767() {
+   let before=resource.data.get('lotteryAuctionFund767',0);let after=request.resource.data.get('lotteryAuctionFund767',0);
+   return (!resource.data.get('lottery767Active',false)||request.resource.data.get('lottery767Active',false)==true)
+    && (after==before || (after>before && after-before<=1000000000000 && getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data.state.get('lotteryAuctionPosted767',0)-get(/databases/$(database)/documents/players/$(request.auth.uid)).data.state.get('lotteryAuctionPosted767',0)==after-before));
+  }
   match /world/{id} {
    allow read: if active();
    // Somente catálogo/eventos dependem de staff. Campos do relógio são
    // atualizados em transações por qualquer cliente conectado.
    allow create: if id == 'current' && validWorld() && ((playing() && request.resource.data.keys().hasOnly(clockKeys())) || admin() || (staff() && !request.resource.data.keys().hasAny(["theme","mail","maintenance","system70","drawQueue70","salesGoal744","updates751","eventTemplates751"])));
-   allow update: if id == 'current' && validWorld() && ((playing() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clockKeys())) || admin() || (playing() && staff() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["theme","mail","maintenance","system70","drawQueue70","salesGoal744","updates751","eventTemplates751"])));
+   allow update: if id == 'current' && validWorld() && ((playing() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clockKeys()) && lotteryClock767()) || admin() || (playing() && staff() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["theme","mail","maintenance","system70","drawQueue70","salesGoal744","updates751","eventTemplates751"])));
    allow delete: if false;
   }
   match /clubs70/{id} {
@@ -170,9 +232,17 @@ service cloud.firestore {
   function validVehicle(v,model) {
    return v is map && v.modelId == model && v.id is string && v.cost is int && v.cost >= 0 && v.condition is int && v.condition >= 1 && v.condition <= 100;
   }
+  function shareholderAllowed767(d) {
+   let round=int((request.time.toMillis()-10800000) / 172800000);
+   let key=string(round)+'-auction';
+   let eq=get(/databases/$(database)/documents/companies762/$(key)).data;
+   let p=eq.owners[request.auth.uid];
+   return p.qty==100 && (eq.get('version',1)==1||p.gov>=int((request.time.toMillis()-10800000) / 28800000)) && d.price<=d.basePrice*15;
+  }
   match /listings/{id} {
    allow read: if active();
    allow create: if playing() && ((request.resource.data.uid == request.auth.uid && request.resource.data.get('house73',false) == false) || (request.resource.data.get('house73',false) == true && request.resource.data.kind == 'auction' && request.resource.data.get('lot73',false) == false && id.matches('house73-[0-9]+-([0-9]+|super)') && request.resource.data.uid == 'house44k' && request.resource.data.leader == request.auth.uid && request.resource.data.npcCeiling is int && request.resource.data.npcCeiling > 0 && request.resource.data.basePrice is int && request.resource.data.basePrice > 0 && request.resource.data.bidCount == 1 && request.resource.data.end-request.resource.data.at == 600000 && request.resource.data.at <= request.time.toMillis()))
+     && (!request.resource.data.get('shareholder767',false)||request.resource.data.get('house73',false)&&shareholderAllowed767(request.resource.data))
      && request.resource.data.kind in ['want','sell','auction']
      && request.resource.data.status == 'open'
      && request.resource.data.price is int && request.resource.data.price > 0
@@ -191,6 +261,7 @@ service cloud.firestore {
      && (resource.data.get('leader',null) != request.auth.uid || resource.data.get('house73',false) == true)
      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leader','leaderName','price','bidId','bidCount','bidHistory'])
      && request.resource.data.leader == request.auth.uid && request.resource.data.price is int
+     && (!resource.data.get('shareholder767',false)||shareholderAllowed767(request.resource.data))
      && request.resource.data.price >= resource.data.price && request.resource.data.bidId is string
      && request.resource.data.bidCount == resource.data.get('bidCount',0)+1;
    // A oferta e o estado do anúncio precisam ser aceitos na mesma transação.
@@ -226,6 +297,66 @@ service cloud.firestore {
      && request.resource.data.name is string && request.resource.data.name.size() <= 100
      && (request.resource.data.get('uid',null) == request.auth.uid || request.resource.data.get('virtual',false) == true);
    allow update, delete: if false;
+  }
+  // Shared lottery: ticket issuance, cash debit and redemption are atomic;
+  // only a trusted administrator may close a draw and publish randomness.
+  function lotteryPath767(id) { return /databases/$(database)/documents/lotteries767/$(id); }
+  function lotteryHead767(t) { return /databases/$(database)/documents/lotteryHeads767/$(t); }
+  function betPlayer767() { return get(/databases/$(database)/documents/players/$(request.auth.uid)).data.state; }
+  function betAfter767() { return getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data.state; }
+  function priceTicket767(t) { return t=='auction'?20000:50000; }
+  function capTicket767(t) { return t=='auction'?10:5; }
+  function lotteryRound767(d) {
+   let ms=request.time.toMillis();
+   let hour=int((d.end-10800000)%86400000 / 3600000);
+   return d.end is int && d.start is int && d.end%3600000==0 && d.start<=ms && ms<d.end
+    && (d.type=='cash'?(hour in [0,8,16] && d.end-d.start==28800000):(d.end-d.start==86400000 && (d.type=='auction'?hour==12:d.type=='vehicle'&&hour==20)));
+  }
+  function initLottery767(id) {
+   let d=request.resource.data;let h=lotteryHead767(d.type);let old=exists(h)?get(h).data.id:'';
+   return lotteryRound767(d) && id==d.type+'-'+string(d.end) && d.id==id
+    && d.keys().hasOnly(['type','id','start','end','previous','status','entries','sold','paid','carry','claimed','winner','winnerName','result','prize','carId','npc','closedAt','carryFrom','prizeCarId'])
+    && d.prizeCarId is string && (d.type=='vehicle'?d.prizeCarId.size()>0:d.prizeCarId=='') && d.status=='open' && d.entries=={} && d.sold==0 && d.paid==0 && d.claimed==false && d.winner=='' && d.winnerName=='' && d.result==-1 && d.prize==0 && d.carId=='' && !d.npc && d.closedAt==0
+    && d.carryFrom==old && (old==''?d.carry==0:(get(lotteryPath767(old)).data.status=='closed' && get(lotteryPath767(old)).data.end<d.end && d.carry==get(lotteryPath767(old)).data.get('rollover',0)))
+    && getAfter(h).data.id==id;
+  }
+  function freeTicket767(d) {
+   let rnd=int((request.time.toMillis()-10800000) / 172800000);
+   let key=string(rnd)+'-bank';
+   let c=get(/databases/$(database)/documents/companies762/$(key)).data;
+   let p=c.owners[request.auth.uid];
+   return p.qty==100 && (c.get('version',1)==1||p.gov>=int((request.time.toMillis()-10800000) / 28800000));
+  }
+  function ticket767(a,b) {
+   let p=a.entries.get(request.auth.uid,{'tickets':[],'free':0,'name':''});
+   let q=b.entries[request.auth.uid];let st=betPlayer767();let after=betAfter767();let n=q.tickets[q.tickets.size()-1];let f=q.free-p.free;
+   return a.status=='open' && lotteryRound767(a) && b.diff(a).affectedKeys().hasOnly(['entries','sold','paid']) && b.entries.diff(a.entries).affectedKeys().hasOnly([request.auth.uid]) && b.entries.size()<=500
+    && q.keys().hasOnly(['tickets','free','name']) && q.name==st.name && q.tickets==p.tickets.concat([n]) && n is int && n>=0 && n<27405 && q.tickets.size()<=capTicket767(a.type)
+    && (f==0||f==1&&q.free==1&&freeTicket767(a)) && b.sold==a.sold+1 && b.paid==a.paid+(1-f)*priceTicket767(a.type) && after.cash==st.cash-(1-f)*priceTicket767(a.type)
+    && (a.type!='vehicle'||st.get('lastSaleDay767',-1)==int((request.time.toMillis()-10800000) / 86400000)&&st.get('salesOnDay767',0)>0);
+  }
+  function resolveLottery767(a,b) {
+   return a.status=='open' && b.status=='closed' && request.time.toMillis()>=a.end
+    && b.diff(a).affectedKeys().hasOnly(['status','closedAt','result','winner','winnerName','npc','prize','carId','rollover','claimed'])
+    && b.result is int && b.result>=0 && b.result<27405 && b.prize is int && b.prize>=0 && b.rollover is int && b.rollover>=0 && b.winner is string
+    && (b.winner==''||b.winner in a.entries) && b.claimed==(b.winner=='');
+  }
+  function claimLottery767(a,b) {
+   return a.status=='closed' && a.winner==request.auth.uid && !a.claimed && b.claimed==true
+    && b.diff(a).affectedKeys().hasOnly(['claimed']) && betAfter767().cash==betPlayer767().cash+a.prize;
+  }
+  match /lotteries767/{id} {
+   allow read: if playing();
+   allow create: if playing() && initLottery767(id);
+   allow update: if playing() && (admin()&&resolveLottery767(resource.data,request.resource.data)||ticket767(resource.data,request.resource.data)||claimLottery767(resource.data,request.resource.data));
+   allow delete: if false;
+  }
+  match /lotteryHeads767/{type} {
+   allow read: if playing();
+   allow create,update: if playing() && type in ['cash','auction','vehicle'] && request.resource.data.keys().hasOnly(['type','id']) && request.resource.data.type==type
+    && getAfter(lotteryPath767(request.resource.data.id)).data.type==type && getAfter(lotteryPath767(request.resource.data.id)).data.status=='open'
+    && (!exists(lotteryHead767(type))||get(lotteryPath767(resource.data.id)).data.status=='closed' && getAfter(lotteryPath767(request.resource.data.id)).data.end>get(lotteryPath767(resource.data.id)).data.end);
+   allow delete: if false;
   }
   match /lotteryDraws/{id} {
    allow read: if active() && (resource.data.uid == request.auth.uid || staff());

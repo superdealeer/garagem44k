@@ -58,7 +58,7 @@ export function dealProbability760(c,amount,boost=false,trade=offerTrade(c),opti
  if(base<=0)return base;
  const warranty=c.type==="sell"&&options.warranty?6:0;
  const finance=c.type==="sell"&&options.finance?financeBonus(base,options.down,options.installments)+(c.wantsFinance?4:0):0;
- return Math.min(100,base+warranty+finance+(c.type==="sell"?Math.max(0,Math.min(3,Number(options.detranCoverage)||0))*3:0));
+ return Math.min(100,base+warranty+finance+(c.type==="sell"&&options.workshopOwner767&&(options.tuningStage||options.paintModel)?5:0)+(c.type==="sell"?Math.max(0,Math.min(3,Number(options.detranCoverage)||0))*3:0));
 }
 export function financeTerms760(options={}){
  return {finance:!!options.finance,down:Math.max(1,Math.min(99,Math.round(Number(options.down)||30))),installments:Math.max(1,Math.min(14,Math.round(Number(options.installments)||6))),warranty:!!options.warranty,tuningStage:[1,2,3].includes(Number(options.tuningStage))?Number(options.tuningStage):0,paintModel:typeof options.paintModel==="string"?options.paintModel:"",delivery:!!options.delivery,detranCoverage:Math.max(0,Math.min(3,Math.floor(Number(options.detranCoverage)||0)))};
