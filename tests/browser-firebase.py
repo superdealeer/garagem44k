@@ -229,7 +229,7 @@ try:
             assert cockpit.locator('.cockpit758 .stage758').is_visible()
             assert cockpit.locator('.cockpit758 .dock757').is_visible()
             cockpit.locator('.hud-navigation770 [data-tab=clients]').click()
-            assert cockpit.locator('.cockpit758 .cockpit-task758').is_visible()
+            assert cockpit.locator('.cockpit758 .cockpit-task758').first.is_visible()
             cockpit.locator('.hud-navigation770 [data-tab=deal]').click()
             assert cockpit.locator('.cockpit-sales758').is_visible()
             if cockpit is b: cockpit.locator('.black-hud757 .mobile-menu').click()
