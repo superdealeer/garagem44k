@@ -67,6 +67,9 @@ with sync_playwright() as p:
       assert layout757['stable'] and layout757['overflow']<=2 and layout757['menus']==14 and layout757['duplicate']==0 and layout757['stage']>0 and layout757['dock']<= (900 if w>=1024 else 844),(w,layout757)
       assert layout757['hud']>=w-2 and layout757['center']>0,(w,layout757)
       if w>=1024: assert layout757['rail']==0 and 250<=layout757['openedRail']<=360,(w,layout757)
+      # Cards com dois botões não podem ocultar preço/ficha. O carrinho acompanha Favoritos.
+      nav770=page.evaluate("""async()=>{const v=await import('./src/views.js'),e=await import('./src/engine.js');const s=e.newGame('HUD 770');Object.assign(s,{tutorialComplete:true,ownerUid:'fixture',uiRole:'admin',cash:1e9});const app=document.querySelector('#app');app.innerHTML=v.shell(s,'market',v.market(s,'regular','Todas','',1,false,{black757:true,unified770:true,pane758:'catalog'},6,8),'firebase',{uid:'fixture'},'','admin',0,true,{tab:'regular'});const fav=app.querySelector('[data-tab=favorites]').getBoundingClientRect(),cart=app.querySelector('.hud-cart770').getBoundingClientRect();return {sameRow:Math.abs(fav.top-cart.top)<2,overlap:[...app.querySelectorAll('.vehicle-flip-card:has(.vehicle-quick-action)')].some(c=>c.querySelector('.vehicle-front-hint').getBoundingClientRect().bottom>c.querySelector('.vehicle-quick-action').getBoundingClientRect().top),count:app.querySelectorAll('.vehicle-quick-action .btn').length,overflow:document.documentElement.scrollWidth-innerWidth};}""")
+      assert nav770['sameRow'] and not nav770['overlap'] and nav770['count']>=2 and nav770['overflow']<=2,(w,nav770)
       if os.environ.get('DECK_SCREENSHOTS'):
         page.evaluate("async()=>{const e=document.querySelector('.showroom758 [data-deck-position=active] .deck-art img.car-photo');try{await e?.decode()}catch{}}")
         page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'cockpit-market-{w}.png'))

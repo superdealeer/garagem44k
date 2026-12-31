@@ -88,7 +88,15 @@ html[data-edition756="telemetry"] .app-shell.cockpit758{grid-template-rows:62px 
  .app-shell .hud-navigation770 nav:has(.hud-cart770) .hud-tab770:nth-child(-n+5){grid-column:span 3}
  .app-shell .hud-navigation770 nav:has(.hud-cart770) .hud-tab770:nth-child(6){grid-column:span 2;flex-direction:column;font-size:10px!important;gap:2px}
  .app-shell .hud-navigation770 nav:has(.hud-cart770) .hud-cart770{grid-column:span 1;min-width:0;max-width:none}
- html[data-edition756="telemetry"] .cockpit758 .content .car-card.vehicle-flip-card{height:clamp(268px,74vw,370px)}
- html[data-edition756="telemetry"] .cockpit758 .content .vehicle-front-content{padding:10px;gap:3px}
 }
 @media(max-width:380px){.app-shell .hud-navigation770 nav:not(:has(.hud-cart770)){grid-template-columns:repeat(3,minmax(0,1fr))}.app-shell .hud-navigation770 .context-tab758{font-size:10px!important;flex-direction:column}}
+
+/* The front face determines the card height; reserve both purchase buttons.
+   The reverse face and card animation remain intact, without covering the price. */
+html[data-edition756="telemetry"] .cockpit758 .content .car-card.vehicle-flip-card{display:flex;flex-direction:column;height:auto!important;min-height:0;align-self:stretch}
+html[data-edition756="telemetry"] .cockpit758 .content .vehicle-flip-inner{flex:1;height:auto;min-height:0}
+html[data-edition756="telemetry"] .cockpit758 .content .vehicle-front{position:relative;inset:auto;height:100%;min-height:0;justify-content:flex-start}
+html[data-edition756="telemetry"] .cockpit758 .content .vehicle-front-content{flex:1;justify-content:flex-start;padding:4px 0 0;gap:4px;min-width:0}
+html[data-edition756="telemetry"] .cockpit758 .content .vehicle-flip-card:has(.vehicle-quick-action) .vehicle-front{padding-bottom:64px}
+html[data-edition756="telemetry"] .cockpit758 .content .vehicle-flip-card:has(.vehicle-quick-action .btn:nth-child(2)) .vehicle-front{padding-bottom:112px}
+html[data-edition756="telemetry"] .cockpit758 .content .vehicle-flip-card:has(.vehicle-quick-action) .vehicle-front-content{padding-bottom:0}
