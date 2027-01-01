@@ -274,14 +274,25 @@ try:
                     assert cockpit.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
                 assert cockpit.locator('.lottery-card767').count()==3
                 cockpit.wait_for_function("""async()=>{const {storage}=await import('./src/storage.js');return Object.keys(storage.state?.lottery767Heads||{}).length===3}""",timeout=30000)
-                # A purchase from the bank must charge exactly the advertised amount.
-                cash_before=cockpit.evaluate("""async()=>{const {storage}=await import('./src/storage.js');await storage.queue;return (await storage.d.getDoc(storage.doc('players',storage.user.uid))).data().state.cash}""")
-                assert cash_before>=50000
-                cockpit.locator('.lottery-card767').first.get_by_role('button',name='Comprar bilhete').click()
-                cockpit.wait_for_function("""async()=>{const {storage}=await import('./src/storage.js');const d=storage.state?.lottery767View?.[storage.state?.lottery767Heads?.cash];return d?.entries?.[storage.user.uid]?.tickets.length===1}""",timeout=30000)
-                purchase=cockpit.evaluate("""async()=>{const {storage}=await import('./src/storage.js');await storage.queue;const s=(await storage.d.getDoc(storage.doc('players',storage.user.uid))).data().state;return {cash:s.cash,paid:s.lottery767View[s.lottery767Heads.cash].paid,receipt:s.operationReceipts.filter(r=>r.kind==='lottery767'&&r.result?.price).at(-1)?.result}}""")
-                assert purchase['receipt']['price']==50000 and purchase['paid']==50000,purchase
-                assert purchase['cash']==cash_before-50000,(cash_before,purchase)
+                # Four rapid clicks must form one purchase. Wait for the UI's
+                # confirmed state before reading: the debounce intentionally
+                # precedes storage.queue, so waiting on that queue alone races.
+                cash_before=cockpit.evaluate("""async()=>{const {storage}=await import('./src/storage.js');await storage.queue;return (await storage.d.getDocFromServer(storage.doc('players',storage.user.uid))).data().state.cash}""")
+                assert cash_before>=250000
+                ticket=cockpit.locator('.lottery-card767').first.get_by_role('button',name='Comprar bilhete')
+                ticket.evaluate("el=>{for(let i=0;i<4;i++)el.click();}")
+                status=cockpit.locator('#purchase-status801')
+                status.wait_for(state='visible')
+                assert '4 item(ns)' in status.inner_text()
+                status.wait_for(state='hidden',timeout=30000)
+                purchase=cockpit.evaluate("""async()=>{const {storage}=await import('./src/storage.js');await storage.queue;const s=(await storage.d.getDocFromServer(storage.doc('players',storage.user.uid))).data().state;const d=s.lottery767View[s.lottery767Heads.cash];return {cash:s.cash,paid:d.paid,count:d.entries[storage.user.uid].tickets.length,receipt:s.operationReceipts.filter(r=>r.kind==='lottery767'&&r.result?.price).at(-1)?.result}}""")
+                assert purchase['receipt']['price']==200000 and purchase['receipt']['count']==4 and purchase['paid']==200000 and purchase['count']==4,purchase
+                assert purchase['cash']==cash_before-200000,(cash_before,purchase)
+                ticket.click()
+                status.wait_for(state='visible')
+                status.wait_for(state='hidden',timeout=30000)
+                single=cockpit.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const s=(await storage.d.getDocFromServer(storage.doc('players',storage.user.uid))).data().state;return {cash:s.cash,paid:s.lottery767View[s.lottery767Heads.cash].paid}}""")
+                assert single['cash']==cash_before-250000 and single['paid']==250000,single
                 cockpit.locator('.sidebar [data-page=store]').click()
                 assert not cockpit.locator('main.content [data-tab=bills]').count()
             else:
