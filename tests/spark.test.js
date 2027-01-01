@@ -27,7 +27,7 @@ function fake(){
   where:(field,op,value)=>({op:'where',field,value}),
   orderBy:(field,order)=>({op:'order',field,order}),
   getDocs:async q=>{let docs=[...data.entries()].filter(([p])=>p.startsWith(q.path+'/')&&p.split('/').length===2).map(([p,v])=>snap(ref(p),v));for(const f of q.filters||[]){if(f.op==='where')docs=docs.filter(s=>s.data()[f.field]===f.value);if(f.op==='order')docs.sort((a,b)=>(b.data()[f.field]||0)-(a.data()[f.field]||0));if(f.op==='limit')docs=docs.slice(0,f.n);}return {docs};},
-  runTransaction:(db,fn)=>{const p=serial.catch(()=>{}).then(async()=>{const writes=[];let writeStarted=false;const tx={get:async r=>{assert(!writeStarted,'Transaction read after write');return snap(r,data.get(r.path));},set:(r,v,o)=>{writeStarted=true;writes.push([r,clone(v),!!o?.merge]);},update:(r,v)=>{writeStarted=true;writes.push([r,clone(v),true]);}};const result=await fn(tx);for(const [r,v,merge] of writes)data.set(r.path,merge?{...data.get(r.path),...v}:v);return result;});serial=p;return p;}
+  runTransaction:(db,fn)=>{const p=serial.catch(()=>{}).then(async()=>{const writes=[];let writeStarted=false;const tx={get:async r=>{assert(!writeStarted,'Transaction read after write');return snap(r,data.get(r.path));},set:(r,v,o)=>{writeStarted=true;writes.push([r,clone(v),!!o?.merge]);},update:(r,v)=>{writeStarted=true;writes.push([r,clone(v),true]);}};const result=await fn(tx);for(const [r,v,merge] of writes){if(!merge){data.set(r.path,v);continue;}const next=clone(data.get(r.path)||{});for(const [path,value] of Object.entries(v)){const parts=path.split(".");let target=next;for(const key of parts.slice(0,-1))target=target[key]??={};target[parts.at(-1)]=value;}data.set(r.path,next);}return result;});serial=p;return p;}
  };
  const client=(uid)=>{const s=new FirebaseStore();s.d=sdk;s.db={};s.user={uid};s.configured=true;return s;};
  return {data,client};
@@ -622,4 +622,26 @@ test("8.0.1: grouped lottery purchase uses one transaction and receipt survives 
  const args={op:"lotteryBuy767",id,quantity:5,requestId:"batch-801"};
  const r=await a.command("empire",args);assert.equal(r.result.count,5);assert.equal(a.state.cash,before-250000);assert.equal(a.performance801.report().transactions-metrics.transactions,1);
  const again=await a.command("empire",args);assert.deepEqual(again.result,r.result);assert.equal(a.state.cash,before-250000);assert.equal(f.data.get("lotteries767/"+id).entries.a.tickets.length,5);
+});
+
+test("8.0.2: quatro montagens independentes são pagas em uma única transação e repetição não cobra",async()=>{
+ const f=fake(),a=f.client("montagem");await a.command("init");
+ const data=f.data.get("players/montagem"),s=data.state,now=Date.now();
+ s.cash=20e6;s.level=100;s.xp=1e8;s.empire.salvage=Array.from({length:4},(_,i)=>({id:"restauro-"+i,modelId:s.inventory[0].modelId,base:100000,cost:35000,phase:1,missing:0,phaseAt:now-1000,duration:86400000,restorationVersion:2}));
+ f.data.set("players/montagem",data);
+ const items=s.empire.salvage.map(v=>({command:"empire",args:{op:"salvageStep",id:v.id,expectedPhase802:1,quantity:1}}));
+ const before=a.performance801.report(),result=await a.command("localBatch802",{items,requestId:"quatro-montagens"}),after=a.performance801.report();
+ assert.equal(result.result.count,4);assert.equal(after.transactions-before.transactions,1);
+ const saved=f.data.get("players/montagem").state;assert.equal(saved.cash,s.cash-60000);assert(saved.empire.salvage.every(v=>v.phase===2));
+ assert.equal((await a.command("localBatch802",{items,requestId:"quatro-montagens"})).result.count,4);
+ assert.equal(f.data.get("players/montagem").state.cash,saved.cash);
+ const stale=await a.command("localBatch802",{items,requestId:"etapas-antigas"});assert.equal(stale.result.count,0);assert.equal(f.data.get("players/montagem").state.cash,saved.cash);
+});
+
+test("8.0.2: configurações globais não duplicadas e edição direta de saldo preservada",async()=>{
+ const f=fake(),a=f.client("console");await a.command("init");
+ const d=f.data.get("players/console");d.state.cash=4321000;d.state.adminEvents=[{id:"copia-antiga"}];d.state.salesGoalSettings744={bogus:true};f.data.set("players/console",d);
+ await a.command("init");const updated=f.data.get("players/console").state;
+ assert.equal(updated.cash,4321000);assert.equal(updated.adminEvents,undefined);assert.equal(updated.salesGoalSettings744,undefined);assert.equal(updated.persistenceVersion802,1);
+ assert(Array.isArray(a.state.adminEvents));assert.equal(a.state.cash,4321000);
 });

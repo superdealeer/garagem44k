@@ -512,7 +512,7 @@ function ledger(s, limit = 100) {
         "As transações aparecerão aqui depois do primeiro negócio.",
       );
 }
-export function ranking(s,other,division,user){return rankingBeta(s,other,division,user);}
+export function ranking(s,other,division,user,root){return rankingBeta(s,other,division,user,root);}
 export function events(s,world,scope){return eventsBeta(s,world,scope);}
 export function vipProgress(s){
  const current=vipTier(s),points=s.vipPoints||0;

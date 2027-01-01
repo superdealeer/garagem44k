@@ -2193,3 +2193,9 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - Contadores locais de desempenho em Administração, sem telemetry no Firestore.
 - Regras Firestore 8.0.1 permitem múltiplos bilhetes atômicos; cliente compatível com regras anteriores mediante fallback seguro.
 - Catálogo mantém IDs, mecanismos e dados atuais; reclassificação e estoque compartilhado pertencem às etapas 8.0.2/8.0.3.
+
+## 8.0.2 — Motor de Performance
+- Fila única de ações locais por sessão/filial: peças, etapas de restauração e agendamento de oficina; validação individual e confirmação em conjunto.
+- Ranking com sete divisões, quatro métricas de peso igual, contas reais e filiais; elegibilidade Global por percentil, Google e nível 50.
+- Resumo público reduzido, consultas sob demanda com cache de 15 minutos e descontinuação de cortes de rankings antigos.
+- Persistência incremental por máscaras de campos, retirada de configurações globais duplicadas e guia operacional do Firestore em `docs/FIRESTORE-8.0.2.md`.

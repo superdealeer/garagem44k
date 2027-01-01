@@ -4808,3 +4808,10 @@ html[data-edition756="telemetry"]{font-variant-numeric:tabular-nums}
 .quota-stop761{padding:10px;border:1px solid #b78a2f;border-radius:8px;margin:8px 0;display:grid;gap:7px}.quota-stop761 h3{margin:0}.quota-next761{display:flex;gap:6px;flex-wrap:wrap}.quota-next761 .btn{flex:1;min-height:44px}
 @media(max-width:700px){.workshop-workspace761{grid-template-columns:minmax(0,1fr)}.workshop-header761{padding:9px;align-items:flex-start}.workshop-header761>strong{font-size:10px;max-width:100px}.workshop-header761 p{font-size:12px}.workshop-art761{max-height:180px}.workshop-tabs761 .btn{padding-inline:6px;font-size:12px}.workshop-colors761{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .quota-rows761{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quota-rows761 .quota-item744{display:grid;gap:3px}.quota-rows761 small{font-size:11px}.quota-stop761 p{margin:0;font-size:13px}
+
+/* 8.0.2: four ranking metrics, compact and readable on mobile. */
+.rank-stats802{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rank-stats802 span{display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:7px;background:#eaf1fa;color:#36546e;font-size:11px;min-width:0}
+.rank-stats802 b{color:#173558;font-size:14px;overflow-wrap:anywhere}
+.rank-hero small{color:#d1e8ff}
+#operation-status802:not([hidden]){pointer-events:none}

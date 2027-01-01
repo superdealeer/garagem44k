@@ -1,3 +1,4 @@
+import {persistPlayer802} from "../../player-persistence802.js";
 import {drawWindow767,drawById767,LOTTERIES767,newDraw767,lotteryBuy767,lotteryBuyBatch801,lotteryClaim767,resolveDraw767} from "./lottery767.js";
 import {companyKey762,round762,exchangeQuote762} from "./exchange762.js";
 import {assertPlayable} from "../../maintenance.js";
@@ -78,7 +79,7 @@ async function lotteryOperationOnce801(store,args,branch=""){
  }
  const result=await store.tx(async tx=>{
   if(store.user?.uid!==uid||store.session!==session)throw Error("Sua sessão mudou.");
-  const [ps,rs,ws]=await Promise.all([tx.get(playerRef),tx.get(roleRef),tx.get(wref(store))]);const role=roleOf(rs),world=ws.data()||{},root=ps.data()?.state;
+  const [ps,rs,ws]=await Promise.all([tx.get(playerRef),tx.get(roleRef),tx.get(wref(store))]);const role=roleOf(rs),world=ws.data()||{},priorPlayer=ps.data()?.state,root=priorPlayer?JSON.parse(JSON.stringify(priorPlayer)):null;
   if(!root)throw Error("Conta indisponível.");root.marketClock769=world.system70?.marketClock769||null;assertPlayable(world,role,store.maintenanceFallback);
   const prior=receiptFor(root,args.requestId,"lottery767");if(prior)return {state:root,result:prior.result,role,world,now};
   const view=root.lottery767View||{};let result=true;
@@ -100,7 +101,7 @@ async function lotteryOperationOnce801(store,args,branch=""){
      if(!remaining)result=combine801(previous,quantity);
      else try{result=combine801([...previous,lotteryBuyBatch801(draw,root,uid,remaining,free,now)],quantity);}
      catch(e){if(!previous.length||!partialStop801(e))throw e;result=combine801(previous,quantity);}
-     if(previous.length&&result.count===previous.length){root.syncRevision=revision(root)+1;rememberReceipt(root,args.requestId,"lottery767",result,now);tx.set(playerRef,{state:root,updated:now});return {state:root,result,role,world,now};}
+     if(previous.length&&result.count===previous.length){root.syncRevision=revision(root)+1;rememberReceipt(root,args.requestId,"lottery767",result,now);persistPlayer802(tx,playerRef,root,now,priorPlayer);return {state:root,result,role,world,now};}
     }
    }else if(op==="lotteryClaim767"){
     result=lotteryClaim767(draw,root,uid,(state,id,t)=>{const car=getItem(id);if(!car)throw Error("Prêmio indisponível.");state.capacity=Math.max(state.capacity,garageCount(state)+reservedSlots(state)+1);deliverGrant(state,car,"Loteria · veículo exclusivo",t);},now);
@@ -108,9 +109,9 @@ async function lotteryOperationOnce801(store,args,branch=""){
    }else throw Error("Operação inválida.");
    tx.set(ref,draw);root.lottery767View={...view,[draw.id]:clean(draw,uid)};
   }
-  root.syncRevision=revision(root)+1;rememberReceipt(root,args.requestId,"lottery767",result,now);tx.set(playerRef,{state:root,updated:now});
+  root.syncRevision=revision(root)+1;rememberReceipt(root,args.requestId,"lottery767",result,now);persistPlayer802(tx,playerRef,root,now,priorPlayer);
   return {state:root,result,role,world,now};
  });
- if(store.user?.uid===uid&&store.session===session){store.adoptState(result.state,uid);store.role=result.role;store.world=result.world;}
+ if(store.user?.uid===uid&&store.session===session){store.world=result.world;store.adoptState(result.state,uid);store.role=result.role;}
  return {...result,state:store.state};
 }

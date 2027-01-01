@@ -251,3 +251,7 @@ Submenus em uma linha, com toque, roda e arraste no mouse. Comunicados de evento
 ### Atualização 8.0.1 — Performance
 
 O mercado e a garagem usam páginas reais. Compras repetitivas de peças e bilhetes são agrupadas; o carrinho tem autorização de compra parcial. A emissão múltipla de bilhetes em uma única transação requer publicar `firestore.rules` deste patch. Enquanto as regras antigas estiverem ativas, a fila continua funcional por emissão individual com recibos. O painel Desempenho da sessão apresenta contadores locais, não faturamento real.
+
+### Versão 8.0.2 — Motor de Performance
+
+Veja [organização do Firestore e edição pelo console](docs/FIRESTORE-8.0.2.md).
