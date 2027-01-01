@@ -34,6 +34,18 @@ export function lotteryBuy767(draw,s,uid,free=false,now=Date.now(),random=random
  s.cash-=price;draw.paid+=price;draw.sold++;entry.tickets.push(code);if(free)entry.free=1;draw.entries[uid]=entry;
  noteService762(s,"bank",Math.floor(price*.1),now);s.lottery767Tickets??={};s.lottery767Tickets[draw.id]=true;return {ticket:code,price};
 }
+// A single transaction issues up to the permitted ticket count. Free tickets
+// stay isolated; quantities are bounded before any cash or entries are changed.
+export function lotteryBuyBatch801(draw,s,uid,quantity=1,free=false,now=Date.now(),random=random767){
+ const config=LOTTERIES767[draw.type],requested=Number(quantity);
+ if(!Number.isSafeInteger(requested)||requested<1||requested>config.cap||free&&requested!==1)throw Error("Quantidade de bilhetes inválida.");
+ const remaining=config.cap-(draw.entries[uid]?.tickets.length||0);
+ const count=Math.min(requested,remaining,free?1:Math.floor(s.cash/config.price));
+ if(count<=0){lotteryBuy767(draw,s,uid,free,now,random);throw Error("Bilhetes indisponíveis.");}
+ const results=[];
+ for(let i=0;i<count;i++)results.push(lotteryBuy767(draw,s,uid,free,now,random));
+ return {count,requested,tickets:results.map(r=>r.ticket),ticket:results[0].ticket,price:results.reduce((total,r)=>total+r.price,0)};
+}
 export function resolveDraw767(draw,now=Date.now(),{random=random767,carId="",auctionFund=0}={}){
  if(draw.status!=="open"||now<draw.end)throw Error("Rodada ainda aberta ou resolvida.");
  const c=LOTTERIES767[draw.type],entries=Object.entries(draw.entries).flatMap(([uid,e])=>e.tickets.map(code=>({uid,name:e.name,code}))),pool=lotteryPool767(draw)+(draw.type==="auction"?Math.max(0,auctionFund):0);

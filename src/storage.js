@@ -1,3 +1,4 @@
+import {Performance801} from "./performance801.js";
 import {advanceEmptyRound769} from "./exchange762.js";
 import {editAuctionSchedule769} from "./systems/auctions/house73.js";
 import {expediteTimers769} from "./systems/admin/timers769.js";
@@ -71,7 +72,7 @@ function prepare(s,w,now){
 }
 class FirebaseStore {
  maintenanceFallback=false; publicMaintenance=null; mode="firebase-spark";user=null;role=null;world={};state=null;online=false;configured=false;
- queue=Promise.resolve();unsubs=[];lastClock=0;syncTask=null;foreground=0;foregroundEpoch=0;lastPassiveSync=0;transactionTimeout=18000;session=0;rankCache=null;rankTask=null;
+ queue=Promise.resolve();unsubs=[];tradeWatch801=new Map();performance801=new Performance801();lastClock=0;syncTask=null;foreground=0;foregroundEpoch=0;lastPassiveSync=0;transactionTimeout=18000;session=0;rankCache=null;rankTask=null;
  async init(){
   const {enabled,emulator,...config}=firebaseConfig;
   if(!enabled||!config.apiKey||!config.projectId)return null;
@@ -96,12 +97,16 @@ class FirebaseStore {
  doc(c,i){return this.d.doc(this.db,c,ID(i));}
  col(c){return this.d.collection(this.db,c);}
  auto(c){return this.d.doc(this.col(c));}
- async get(c,i){return deadline(this.d.getDoc(this.doc(c,i)),8000,"Não foi possível consultar o servidor. Verifique a conexão e tente novamente.");}
+ async get(c,i){this.performance801.read();return deadline(this.d.getDoc(this.doc(c,i)),8000,"Não foi possível consultar o servidor. Verifique a conexão e tente novamente.");}
  tx(fn){
-  const expires=Date.now()+this.transactionTimeout,uid=this.user?.uid,session=this.session;let expired=false;
+  const expires=Date.now()+this.transactionTimeout,uid=this.user?.uid,session=this.session,started=performance.now(),metrics=this.performance801;let expired=false,committedWrites=0;
   const guard=()=>{if(expired||Date.now()>=expires||(uid!==this.user?.uid||session!==this.session))throw new OperationTimeout();};
-  const work=this.d.runTransaction(this.db,async tx=>{guard();const result=await fn(tx);guard();return result;},{maxAttempts:3});
-  return deadline(work,this.transactionTimeout).catch(e=>{expired=true;throw e;});
+  const work=this.d.runTransaction(this.db,async tx=>{
+   guard();metrics.attempts++;let writes=0;
+   const measured={get:(...args)=>{metrics.read();return tx.get(...args);},set:(...args)=>{writes++;return tx.set(...args);},update:(...args)=>{writes++;return tx.update(...args);},delete:(...args)=>{writes++;return tx.delete(...args);}};
+   const result=await fn(measured);guard();committedWrites=writes;return result;
+  },{maxAttempts:3});
+  return deadline(work,this.transactionTimeout).then(r=>{metrics.transaction(performance.now()-started,true,committedWrites);return r;},e=>{expired=true;metrics.transaction(performance.now()-started,false);throw e;});
  }
  adoptState(state,uid=this.user?.uid){if(!state||!uid||uid!==this.user?.uid||state.ownerUid&&state.ownerUid!==uid)return false;if(this.rootState750?.ownerUid===uid&&revision(state)<revision(this.rootState750))return false;if(this.rootState750?.ownerUid!==uid)this.activeBranch750="";this.rootState750={...state,ownerUid:uid};if(this.activeBranch750&&!state.branchProfiles750?.[this.activeBranch750])this.activeBranch750="";this.state=visibleProfile(this.rootState750,this.activeBranch750);return true;}
  async selectBranch750(id=""){this.check();if(this.foreground)throw Error("Aguarde a operação atual.");if(id&&!this.rootState750?.branchProfiles750?.[id])throw Error("Filial indisponível.");const previous=this.activeBranch750;this.activeBranch750=id;try{const r=await this.command("init",{switch751:true});return r;}catch(e){this.activeBranch750=previous;if(this.rootState750)this.adoptState(this.rootState750);throw e;}}
@@ -133,8 +138,8 @@ class FirebaseStore {
  async listClubs70(){this.check();if(this.blocked())throw Error("Jogo em manutenção.");const d=this.d,snap=await deadline(d.getDocs(d.query(this.col("clubs70"),d.limit(30))),5000);const rows=snap.docs.map(doc=>({id:doc.id,...doc.data()}));const own=this.state?.expansion70?.clubId;if(own&&!rows.some(x=>x.id===own)){const c=await this.get("clubs70",own);if(c.exists())rows.unshift({id:own,...c.data()});}if(own){const club=rows.find(x=>x.id===own);if(club){try{const [detail,messages,contributions]=await deadline(Promise.all([d.getDoc(d.doc(this.db,"clubs70",own,"details","profile")),d.getDocs(d.query(d.collection(this.db,"clubs70",own,"messages"),d.orderBy("at","desc"),d.limit(30))),d.getDocs(d.collection(this.db,"clubs70",own,"contributions"))]),5000);club.details=detail.data()||{};club.messages=messages.docs.map(x=>x.data()).reverse();club.contributions=contributions.docs.filter(x=>club.members?.[x.id]).map(x=>({uid:x.id,...x.data()}));}catch{club.extrasUnavailable=true;}}}return rows;}
  async profile(uid){this.check();const [owner,branch]=uid.split("~");const snap=await this.get("leaderboard",owner);if(!snap.exists())throw Error("Perfil indisponível.");const p=snap.data();if(!branch)return p;const b=p.branches750?.find(x=>x.uid===uid);if(!b)throw Error("Filial indisponível.");return b;}
  async rank(fresh=false){if(!this.user)return [];const uid=this.user.uid,session=this.session;
-  if(!fresh&&this.rankCache?.uid===uid&&Date.now()-this.rankCache.at<20000)return this.rankCache.rows;
-  if(this.rankTask)return this.rankTask;const d=this.d,task=deadline(d.getDocs(this.col("leaderboard")),5000,"Ranking temporariamente indisponível.").then(s=>{const rows=s.docs.map(x=>x.data());if(this.publicPlayerCount!==rows.length&&this.d.setDoc){this.d.setDoc(this.doc("publicStats","players"),{count:rows.length,updated:Date.now()}).catch(()=>{});}this.publicPlayerCount=rows.length;try{localStorage.setItem("44k-player-count",String(rows.length));}catch{}if(this.user?.uid===uid&&this.session===session)this.rankCache={uid,at:Date.now(),rows};return rows;}).finally(()=>{if(this.rankTask===task)this.rankTask=null;});this.rankTask=task;return task;
+  if(!fresh&&this.rankCache?.uid===uid&&Date.now()-this.rankCache.at<180000)return this.rankCache.rows;
+  if(this.rankTask)return this.rankTask;const d=this.d,task=deadline(d.getDocs(this.col("leaderboard")),5000,"Ranking temporariamente indisponível.").then(s=>{this.performance801.read(Math.max(1,s.docs.length));const rows=s.docs.map(x=>x.data());if(this.publicPlayerCount!==rows.length&&this.d.setDoc){this.d.setDoc(this.doc("publicStats","players"),{count:rows.length,updated:Date.now()}).catch(()=>{});}this.publicPlayerCount=rows.length;try{localStorage.setItem("44k-player-count",String(rows.length));}catch{}if(this.user?.uid===uid&&this.session===session)this.rankCache={uid,at:Date.now(),rows};return rows;}).finally(()=>{if(this.rankTask===task)this.rankTask=null;});this.rankTask=task;return task;
  }
  // Relógio compartilhado: só um cliente vence a transação de cada rodada.
  // Sem jogadores conectados, a próxima abertura recupera a rodada pendente.
@@ -165,7 +170,7 @@ class FirebaseStore {
   });
   this.lastClock=now;
  }
- async pendingPrizes(uid){const d=this.d;const list=await deadline(d.getDocs(d.query(this.col("lotteryDraws"),d.where("uid","==",uid),d.where("claimed","==",false),d.limit(20))),4000);return list.docs.map(x=>x.ref);}
+ async pendingPrizes(uid){const d=this.d;const list=await deadline(d.getDocs(d.query(this.col("lotteryDraws"),d.where("uid","==",uid),d.where("claimed","==",false),d.limit(20))),4000);this.performance801.read(Math.max(1,list.docs.length));return list.docs.map(x=>x.ref);}
  command(command,args={}){
   this.check();const uid=this.user.uid,session=this.session,branch=this.activeBranch750||"";
   if(command==="empire"&&["lotteryRefresh767","lotteryBuy767","lotteryClaim767","lotteryResolve767"].includes(args.op))return this.enqueue(()=>lotteryOperation767(this,args,branch));
@@ -747,23 +752,40 @@ class FirebaseStore {
  }
  watch(handler){
   this.stopWatch();if(!this.user)return;const d=this.d,uid=this.user.uid,session=this.session,active=()=>this.user?.uid===uid&&this.session===session;
-  const subscribe=(ref,key,transform=x=>x.data())=>this.unsubs.push(d.onSnapshot(ref,s=>{if(active())handler(key,transform(s));},e=>{if(active())handler("error",e.message);}));
-  if(!this.blocked())this.unsubs.push(d.onSnapshot(this.doc("players",uid),snap=>{const state=snap.data()?.state;if(active()&&!snap.metadata?.hasPendingWrites&&this.adoptState(state,uid))handler("state",this.state);},e=>{if(active())handler("error",e.message);}));
+  this.watchHandler801=handler;
+  const subscribe=(ref,key,transform=x=>x.data())=>this.unsubs.push(d.onSnapshot(ref,s=>{if(active()){this.performance801.snapshot(s);handler(key,transform(s));}},e=>{if(active())handler("error",e.message);}));
+  if(!this.blocked())this.unsubs.push(d.onSnapshot(this.doc("players",uid),snap=>{if(active())this.performance801.snapshot(snap);const state=snap.data()?.state;if(active()&&!snap.metadata?.hasPendingWrites&&this.adoptState(state,uid))handler("state",this.state);},e=>{if(active())handler("error",e.message);}));
   subscribe(this.doc("roles",uid),"role",s=>s.data()||{});
   subscribe(this.doc("world","current"),"world",s=>s.data()||{});
-  if(this.blocked())return;
-  const query=(key,opts)=>d.query(this.col(key),...opts),rows=s=>s.docs.map(x=>({id:x.id,...x.data()}));
-  subscribe(query("listings",[d.orderBy("at","desc"),d.limit(100)]),"listings",rows);
-  subscribe(query("offers",[d.where("to","==",uid),d.limit(100)]),"offers",rows);
+  this.countWatch801();
+ }
+ countWatch801(){this.performance801.watchers=this.unsubs.length+this.tradeWatch801.size+(this.detranUnsub?1:0);}
+ setTradeScope801({listings=false,offers=false,reservations=[]}={}){
+  if(!this.user||!this.watchHandler801||this.blocked()){for(const f of this.tradeWatch801.values())f();this.tradeWatch801.clear();this.countWatch801();return;}
+  const d=this.d,uid=this.user.uid,session=this.session,handler=this.watchHandler801,desired=new Map(),rows=s=>s.docs.map(x=>({id:x.id,...x.data()}));
+  if(listings)desired.set("listings",{ref:()=>d.query(this.col("listings"),d.orderBy("at","desc"),d.limit(100)),key:"listings",transform:rows});
+  if(offers)desired.set("offers",{ref:()=>d.query(this.col("offers"),d.where("to","==",uid),d.limit(100)),key:"offers",transform:rows});
+  // Custody stays live even outside marketplace/auctions, including listings
+  // that fall out of the 100 most recent shared rows.
+  for(const id of [...new Set(reservations)].filter(id=>typeof id==="string"&&id.length&&id.length<=128&&!id.includes("/")).slice(0,20)){
+   desired.set("reservation:"+id,{ref:()=>this.doc("listings",id),key:"reservation801",transform:s=>({id,...(s.data()||{status:"missing"})})});
+  }
+  for(const [key,unsub] of this.tradeWatch801)if(!desired.has(key)){unsub();this.tradeWatch801.delete(key);}
+  for(const [key,config] of desired)if(!this.tradeWatch801.has(key)){
+   const active=()=>this.user?.uid===uid&&this.session===session&&this.tradeWatch801.has(key);
+   const unsub=d.onSnapshot(config.ref(),snap=>{if(active()){this.performance801.snapshot(snap);handler(config.key,config.transform(snap));}},e=>{if(active())handler("error",e.message);});
+   this.tradeWatch801.set(key,unsub);
+  }
+  this.countWatch801();
  }
  watchDetran(handler){
   this.stopDetran();if(!this.user||this.blocked())return;
   const d=this.d,uid=this.user.uid,session=this.session,q=d.query(this.col("listings"),d.where("detran762","==",true),d.where("status","==","open"),d.limit(50));
-  this.detranUnsub=d.onSnapshot(q,s=>{if(this.user?.uid===uid&&this.session===session)handler(s.docs.map(x=>({id:x.id,...x.data()})));},e=>console.warn("Detran:",e.message));
+  this.detranUnsub=d.onSnapshot(q,s=>{if(this.user?.uid===uid&&this.session===session){this.performance801.snapshot(s);handler(s.docs.map(x=>({id:x.id,...x.data()})));}},e=>console.warn("Detran:",e.message));this.countWatch801();
  }
- stopDetran(){this.detranUnsub?.();this.detranUnsub=null;}
- stopWatch(){this.stopDetran();for(const f of this.unsubs)f();this.unsubs=[];}
- async logout(){this.session++;this.stopWatch();if(this.configured)await this.a.signOut(this.auth);this.user=null;this.role=null;this.state=null;this.rootState750=null;this.activeBranch750="";this.lastClock=0;this.lastPrizeCheck=0;this.lastPassiveSync=0;this.foregroundEpoch++;this.syncTask=null;this.queue=Promise.resolve();this.foreground=0;this.rankCache=null;this.rankTask=null;this.world={};await this.refreshAccess().catch(()=>{});}
+ stopDetran(){this.detranUnsub?.();this.detranUnsub=null;this.countWatch801();}
+ stopWatch(){this.stopDetran();for(const f of this.unsubs)f();this.unsubs=[];for(const f of this.tradeWatch801.values())f();this.tradeWatch801.clear();this.watchHandler801=null;this.countWatch801();}
+ async logout(){this.session++;this.stopWatch();if(this.configured)await this.a.signOut(this.auth);this.user=null;this.role=null;this.state=null;this.rootState750=null;this.activeBranch750="";this.lastClock=0;this.lastPrizeCheck=0;this.lastPassiveSync=0;this.foregroundEpoch++;this.syncTask=null;this.queue=Promise.resolve();this.foreground=0;this.rankCache=null;this.rankTask=null;this.world={};this.performance801=new Performance801();await this.refreshAccess().catch(()=>{});}
 }
 export { FirebaseStore };
 export const storage=new FirebaseStore();

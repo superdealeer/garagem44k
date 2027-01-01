@@ -33,7 +33,7 @@ test("6.2: Studio preserva seleção, títulos e banners sem escrever no mercado
 test("6.2: mercado ordenado por preço, próxima leva e menu com alertas",()=>{
  const s=E.newGame();s.tutorialComplete=true;s.level=50;s.deliveryUnread=["x","y"];const html=market(s,"all","Todas","",2,false,{},8);
  const prices=[...html.matchAll(/data-vehicle-key="market:([^"]+)"/g)].map(x=>getItem(x[1]).price);
- assert(prices.length>=10);assert(prices.every((x,i)=>!i||x>=prices[i-1]));assert.match(html,/load-more-catalog/);
+ assert.equal(prices.length,8);assert(prices.every((x,i)=>!i||x>=prices[i-1]));assert.match(html,/data-action="market-page"/);
  const nav=shell(s,"sales","","firebase",{uid:"test"});assert.match(nav,/\+2<\/span>/);assert.match(nav,/🏎️/);assert.doesNotMatch(nav,/data-page="staff"|data-page="rewards"|data-page="rank"/);
  assert(BRANDS.length===52);assert.match(brandArt("Bugatti"),/brand-emblem/);assert.equal(trophyTier("Magnata Gold"),"silver");assert.equal(trophyTier("Magnata Black"),"gold");
 });

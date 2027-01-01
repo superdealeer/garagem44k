@@ -1,4 +1,4 @@
-import {drawWindow767,drawById767,LOTTERIES767,newDraw767,lotteryBuy767,lotteryClaim767,resolveDraw767} from "./lottery767.js";
+import {drawWindow767,drawById767,LOTTERIES767,newDraw767,lotteryBuy767,lotteryBuyBatch801,lotteryClaim767,resolveDraw767} from "./lottery767.js";
 import {companyKey762,round762,exchangeQuote762} from "./exchange762.js";
 import {assertPlayable} from "../../maintenance.js";
 import {assertSystem} from "../registry.js";
@@ -38,7 +38,28 @@ async function resolve(store,id,now){
   tx.set(ref,draw);tx.set(wref(store),{lastLottery767:last,lottery767Results:{...(world.lottery767Results||{}),[draw.type]:last},...(draw.type==="auction"?{lotteryAuctionFund767:0}:{})},{merge:true});return draw;
  });
 }
+const childId801=(id,i)=>id?String(id).slice(0,80)+"-801-"+i:undefined;
+const combine801=(results,requested)=>({count:results.reduce((n,r)=>n+(r.count||1),0),requested,tickets:results.flatMap(r=>r.tickets||[r.ticket]),ticket:results[0]?.ticket,price:results.reduce((n,r)=>n+r.price,0)});
+const partialStop801=e=>/Limite de bilhetes|Saldo insuficiente|Inscrições encerradas|Rodada lotada|Atualize os sorteios/.test(e.message||"");
 export async function lotteryOperation767(store,args,branch=""){
+ const quantity=Number(args.quantity??1);
+ if(args.op!=="lotteryBuy767"||quantity===1)return lotteryOperationOnce801(store,args,branch);
+ if(!Number.isSafeInteger(quantity)||quantity<1||quantity>10||args.free===true||args.free==="true")throw Error("Quantidade de bilhetes inválida.");
+ // A permission-denied transaction commits nothing. Older deployed rules only
+ // permit a single ticket. Compatibility mode uses stable child receipts and
+ // never retries an ambiguous failure; installing the supplied rules enables
+ // the single transaction. The retry can also recover earlier child receipts.
+ try{return await lotteryOperationOnce801(store,args,branch);}
+ catch(e){if(!String(e.code||"").includes("permission-denied"))throw e;}
+ store.performance801?.legacyLottery();
+ const results=[];let last;
+ for(let i=0;i<quantity;i++){
+  try{last=await lotteryOperationOnce801(store,{...args,quantity:1,requestId:childId801(args.requestId,i)},branch);results.push(last.result);}
+  catch(e){if(results.length&&partialStop801(e))break;throw e;}
+ }
+ return {...last,result:{...combine801(results,quantity),legacyRules:true}};
+}
+async function lotteryOperationOnce801(store,args,branch=""){
  if(branch)throw Error("A loteria funciona pela matriz.");
  const uid=store.user.uid,session=store.session,now=Date.now();
  const op=args.op,playerRef=store.doc("players",uid),roleRef=store.doc("roles",uid);
@@ -71,7 +92,16 @@ export async function lotteryOperation767(store,args,branch=""){
     assertSystem(world,"bank",role);
     const free=args.free===true||args.free==="true";
     if(free){const company=(await tx.get(store.doc("companies762",companyKey762("bank",round762(now,world.system70?.marketClock769))))).data();if(!company)throw Error("Controle do Banco indisponível.");(root.market762View??={}).bank=exchangeQuote762(company,uid,root,now);}
-    result=lotteryBuy767(draw,root,uid,free,now);
+    const quantity=Number(args.quantity??1);
+    if(quantity===1)result=lotteryBuy767(draw,root,uid,free,now);
+    else {
+     const previous=Array.from({length:quantity},(_,i)=>receiptFor(root,childId801(args.requestId,i),"lottery767")?.result).filter(Boolean);
+     const remaining=quantity-previous.length;
+     if(!remaining)result=combine801(previous,quantity);
+     else try{result=combine801([...previous,lotteryBuyBatch801(draw,root,uid,remaining,free,now)],quantity);}
+     catch(e){if(!previous.length||!partialStop801(e))throw e;result=combine801(previous,quantity);}
+     if(previous.length&&result.count===previous.length){root.syncRevision=revision(root)+1;rememberReceipt(root,args.requestId,"lottery767",result,now);tx.set(playerRef,{state:root,updated:now});return {state:root,result,role,world,now};}
+    }
    }else if(op==="lotteryClaim767"){
     result=lotteryClaim767(draw,root,uid,(state,id,t)=>{const car=getItem(id);if(!car)throw Error("Prêmio indisponível.");state.capacity=Math.max(state.capacity,garageCount(state)+reservedSlots(state)+1);deliverGrant(state,car,"Loteria · veículo exclusivo",t);},now);
     countOperation763(root,"lotteryWins765");if(result.cash)countOperation763(root,"lotteryCash765",result.cash);

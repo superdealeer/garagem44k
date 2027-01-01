@@ -247,3 +247,7 @@ Consulte [docs/releases/ATUALIZACAO-5.0.md](CHANGELOG.md#registro-atualizacao-5-
 ### Atualização 7.7.1 — Navegação contínua
 
 Submenus em uma linha, com toque, roda e arraste no mouse. Comunicados de eventos são exibidos em Campanhas, e podem ser gerenciados em Administração → Eventos. O comunicado de teste Fim de Ano Milionário fica oculto e é removido por transação administrativa na próxima sessão de administrador.
+
+### Atualização 8.0.1 — Performance
+
+O mercado e a garagem usam páginas reais. Compras repetitivas de peças e bilhetes são agrupadas; o carrinho tem autorização de compra parcial. A emissão múltipla de bilhetes em uma única transação requer publicar `firestore.rules` deste patch. Enquanto as regras antigas estiverem ativas, a fila continua funcional por emissão individual com recibos. O painel Desempenho da sessão apresenta contadores locais, não faturamento real.

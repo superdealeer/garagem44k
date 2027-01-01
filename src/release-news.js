@@ -1,5 +1,5 @@
 export const RELEASE_NEWS = {
- id:"patch-771",
- title:"Garagem 44K • 7.7.1 — Navegação contínua",
- body:"Submenus agora ficam em uma única faixa horizontal: deslize no celular ou use o mouse no computador para acessar todas as opções. Comunicados de eventos aparecem apenas em Campanhas, com edição, reagendamento e remoção no painel administrativo. O comunicado de teste Fim de Ano Milionário foi retirado da exibição e será removido do registro global pela próxima sessão administrativa."
+ id:"patch-801",
+ title:"Garagem 44K • 8.0.1 — Performance",
+ body:"Compras de peças e bilhetes agrupadas, carrinho com autorização de compra parcial, paginação real no Mercado e Minha Loja, monitores de negócios sob demanda e indicadores de desempenho no painel administrativo. Bilhetes em uma única transação exigem as regras 8.0.1; regras antigas mantêm a compra compatível. Sem reiniciar os dados existentes."
 };

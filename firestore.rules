@@ -339,12 +339,18 @@ service cloud.firestore {
    let p=c.owners[request.auth.uid];
    return p.qty==100 && (c.get('version',1)==1||p.gov>=int((request.time.toMillis()-10800000) / 28800000));
   }
+  // 8.0.1: preserve every issued ticket and validate each of at most ten
+  // entries; the debit and draw counters must exactly match the appended count.
+  function validTicket801(p,q,i) {
+   return i>=q.size() || (q[i] is int && q[i]>=0 && q[i]<27405 && (i>=p.size() || q[i]==p[i]));
+  }
   function ticket767(a,b) {
    let p=a.entries.get(request.auth.uid,{'tickets':[],'free':0,'name':''});
-   let q=b.entries[request.auth.uid];let st=betPlayer767();let after=betAfter767();let n=q.tickets[q.tickets.size()-1];let f=q.free-p.free;
+   let q=b.entries[request.auth.uid];let st=betPlayer767();let after=betAfter767();let n=q.tickets.size()-p.tickets.size();let f=q.free-p.free;
    return a.status=='open' && lotteryRound767(a) && b.diff(a).affectedKeys().hasOnly(['entries','sold','paid']) && b.entries.diff(a.entries).affectedKeys().hasOnly([request.auth.uid]) && b.entries.size()<=500
-    && q.keys().hasOnly(['tickets','free','name']) && q.name==st.name && q.tickets==p.tickets.concat([n]) && n is int && n>=0 && n<27405 && q.tickets.size()<=capTicket767(a.type)
-    && (f==0||f==1&&q.free==1&&freeTicket767(a)) && b.sold==a.sold+1 && b.paid==a.paid+(1-f)*priceTicket767(a.type) && after.cash==st.cash-(1-f)*priceTicket767(a.type)
+    && q.keys().hasOnly(['tickets','free','name']) && q.name==st.name && q.free is int && q.free>=0 && q.free<=1 && q.tickets is list && n>=1 && q.tickets.size()<=capTicket767(a.type)
+    && validTicket801(p.tickets,q.tickets,0) && validTicket801(p.tickets,q.tickets,1) && validTicket801(p.tickets,q.tickets,2) && validTicket801(p.tickets,q.tickets,3) && validTicket801(p.tickets,q.tickets,4) && validTicket801(p.tickets,q.tickets,5) && validTicket801(p.tickets,q.tickets,6) && validTicket801(p.tickets,q.tickets,7) && validTicket801(p.tickets,q.tickets,8) && validTicket801(p.tickets,q.tickets,9)
+    && (f==0||n==1&&f==1&&q.free==1&&freeTicket767(a)) && b.sold==a.sold+n && b.paid==a.paid+(n-f)*priceTicket767(a.type) && after.cash>=0 && after.cash==st.cash-(n-f)*priceTicket767(a.type)
     && (a.type!='vehicle'||st.get('lastSaleDay767',-1)==int((request.time.toMillis()-10800000) / 86400000)&&st.get('salesOnDay767',0)>0);
   }
   function resolveLottery767(a,b) {

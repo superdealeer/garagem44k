@@ -2183,3 +2183,13 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - Comunicados de eventos aparecem somente em Campanhas; avisos gerais na área Sistema e comunicação geral.
 - Administração de comunicados na central de eventos: edição, reagendamento e remoção por ID mesmo após encerramento.
 - Retirada pontual do comunicado de teste Fim de Ano Milionário (título, tipo e data de criação anteriores a 01/01/2027); limpeza autenticada e auditada na próxima sessão admin, sem alteração de outros registros ou recompensas já resgatadas.
+
+## 8.0.1 — Performance e compras agrupadas
+
+- Fila de cliques por conta/filial/operação, debounce de 400 ms, confirmação e recibos idempotentes. Bilhetes e peças em lotes, sem avançar outras etapas de restauração.
+- Carrinho com compra parcial explicitamente autorizada, mantendo restantes no carrinho.
+- Paginação não acumulativa (12 no celular, 24 no desktop) em veículos do mercado, garagem e coleção exposta.
+- Monitoramento de anúncios e ofertas sob demanda; reservas monitoradas por ID durante a sessão. Cache temporal de ranking e revisão do calendário de sincronização.
+- Contadores locais de desempenho em Administração, sem telemetry no Firestore.
+- Regras Firestore 8.0.1 permitem múltiplos bilhetes atômicos; cliente compatível com regras anteriores mediante fallback seguro.
+- Catálogo mantém IDs, mecanismos e dados atuais; reclassificação e estoque compartilhado pertencem às etapas 8.0.2/8.0.3.

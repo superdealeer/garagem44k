@@ -11,7 +11,7 @@ import { launchPriceAt,resetLaunchPlanCache } from "./launches.js";
 /* Catálogo de dados: preços e fichas são parâmetros de jogo ilustrativos, não cotações.
    Cada veículo usa um render conceitual de showroom; referências da Wikimedia permanecem no catálogo. */
 import { media } from "./media.js";
-import {marketPrice, SEASON_RELEASE} from "./season.js";
+import {marketPrice, marketBucket, SEASON_RELEASE} from "./season.js";
 import { renderAtlas } from "./render-atlas.js";
 import data0 from "./catalog-data/vehicles-01.json" with {type:"json"};
 import data1 from "./catalog-data/vehicles-02.json" with {type:"json"};
@@ -26,7 +26,7 @@ for(const c of cars) { if(/fusca/i.test(c.model))c.transmission="Manual";c.baseP
 export let catalogRevision751=0;
 let lastCatalogKey="";const catalogFingerprints=new WeakMap();
 export function applyCatalog(now=Date.now(),overrides={},immutable=false) {
-  let lastOverridesText=immutable?catalogFingerprints.get(overrides):undefined;if(lastOverridesText===undefined){lastOverridesText=JSON.stringify(overrides);if(immutable)catalogFingerprints.set(overrides,lastOverridesText);}const cut=cars.filter(c=>c.releaseAt||c.passExitAt753).map(c=>(now<c.releaseAt?0:now<c.releaseAt+15*86400000?1:2)+":"+(c.passExitAt753&&now>=c.passExitAt753?1:0)).join("");const key=economyVersion754()+":"+Math.floor(now/60000)+":"+lastOverridesText+":"+cut;if(key===lastCatalogKey)return;lastCatalogKey=key;catalogRevision751++;
+  let lastOverridesText=immutable?catalogFingerprints.get(overrides):undefined;if(lastOverridesText===undefined){lastOverridesText=JSON.stringify(overrides);if(immutable)catalogFingerprints.set(overrides,lastOverridesText);}const cut=cars.filter(c=>c.releaseAt||c.passExitAt753).map(c=>(now<c.releaseAt?0:now<c.releaseAt+15*86400000?1:2)+":"+(c.passExitAt753&&now>=c.passExitAt753?1:0)).join("");const manual=overrides.__marketControl||{},news=manual.news||{},story=manual.story||{},clock=[marketBucket(now),Math.floor(now/180000),now%180000>=60000,Math.floor(now/21600000),now>=news.start,now>=Number(news.start)+60000,now>=news.end,now>=story.start,now>=story.end].join(":");const key=economyVersion754()+":"+clock+":"+lastOverridesText+":"+cut;if(key===lastCatalogKey)return;lastCatalogKey=key;catalogRevision751++;
   applyStudioConfig(overrides);setMarketControl(overrides.__marketControl);setBalance73(overrides.__balance73);
   // Stable IDs keep saves, listings, favorites and admin overrides valid.
   for(let i=cars.length-1;i>=0;i--)if(cars[i].color74||cars[i].dynamic&&!overrides[cars[i].id]?.definition)cars.splice(i,1);

@@ -205,7 +205,13 @@ try{
  await assert.rejects(a.command('empire',{op:'marketClaim762',id:'log'}),/crédito/);
  await b.command('empire',{op:'lotteryRefresh767'});
  const {drawWindow767,newDraw767}=await import('../src/systems/bank/lottery767.js'),cashDraw=drawWindow767('cash'),drawRef=db.doc(b.db,'lotteries767',cashDraw.id),cashBefore=b.state.cash;
- for(let i=0;i<5;i++)await b.command('empire',{op:'lotteryBuy767',id:cashDraw.id,requestId:'ticket-'+i});
+ const ticketBatch=await b.command('empire',{op:'lotteryBuy767',id:cashDraw.id,quantity:4,requestId:'ticket-batch-801'});
+ assert.equal(ticketBatch.result.count,4);assert(!ticketBatch.result.legacyRules);
+ await b.command('empire',{op:'lotteryBuy767',id:cashDraw.id,quantity:4,requestId:'ticket-batch-801'});
+ assert.equal(b.state.cash,cashBefore-200000);
+ const oldEntry=(await db.getDoc(drawRef)).data().entries[b.user.uid];
+ await b.command('empire',{op:'lotteryBuy767',id:cashDraw.id,requestId:'ticket-single'});
+ assert.deepEqual((await db.getDoc(drawRef)).data().entries[b.user.uid].tickets.slice(0,4),oldEntry.tickets);
  assert.equal(b.state.cash,cashBefore-250000);
  assert.equal((await db.getDoc(drawRef)).data().entries[b.user.uid].tickets.length,5);
  await assert.rejects(c.command('empire',{op:'lotteryBuy767',id:cashDraw.id}),/Limite/);

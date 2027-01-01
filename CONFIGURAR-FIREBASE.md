@@ -11,6 +11,8 @@ O aplicativo Web já foi vinculado ao projeto garagem44k em src/firebase-config.
 1. Firestore Database → crie o banco padrão (default) em modo produção se ainda não existir; região São Paulo se disponível.
 2. Abra Firestore Database → Rules (Regras). Faça uma cópia das regras existentes antes de substituir: elas podem atender outra versão ou aplicativo.
 3. Abra o arquivo firestore.rules do ZIP num editor de texto. Copie TODO o conteúdo, cole na tela de regras, clique Publish/Publicar.
+**8.0.1:** publique o arquivo atualizado para habilitar a emissão atômica de vários bilhetes. Com regras anteriores, as compras agrupadas usam transações de um bilhete por vez, sem perder a confirmação individual. Não é necessário migrar ou apagar documentos.
+
 4. Não deixe regras de teste abertas nem use allow read, write: if true. O arquivo incluído controla contas, papéis, anúncios, ofertas e megafones.
 5. Não crie tabelas manualmente. O jogo usa players, roles, leaderboard, world, listings, offers, broadcasts, lotteryDraws e audit. Elas aparecem conforme o uso.
 6. Em Indexes, configure as exceções de campos descritas em firestore.indexes.json (state em players; catalog, events e leagueCuts em world). Elas reduzem os índices de documentos grandes. A consulta de prêmios usa duas condições de igualdade simples; caso o console solicite índice composto, crie em lotteryDraws: uid ASC e claimed ASC. Nenhuma política TTL é necessária.
@@ -36,7 +38,7 @@ O botão de pacote comum encaminha ao WhatsApp com a mensagem solicitada; não c
 - B publica procura, A faz oferta; B aceita; A recebe o crédito na próxima sincronização.
 - A anuncia leilão, B lança, aguarde o encerramento. Uma segunda conta pode superar lance e o antigo líder recupera os créditos na próxima sincronização.
 - Simule conta comum tentando fazer set em roles/{seuUid}; regras devem negar. Teste também tentativa de alterar players de outro UID. Não conceda permissão global de escrita.
-- Verifique painel Usage do Firestore; as cotas diárias gratuitas são compartilhadas pelo projeto. Com clientes ativos, sincronização automática ocorre uma vez por minuto e a cada ação; aba oculta não recebe pulsos econômicos do controlador.
+- Verifique painel Usage do Firestore; as cotas diárias gratuitas são compartilhadas pelo projeto. Com clientes ativos, sincronização automática é acionada por prazos vencidos, manutenção periódica e ações; aba oculta não recebe pulsos econômicos do controlador.
 - Sem ninguém conectado, temporizadores não processam automaticamente. Vencimento, prêmios elegíveis e reservas são recuperados ao voltar. As regras não tornam o motor cliente inviolável. Esta edição é de confiança, não adequada para economia monetizada competitiva em público.
 
 Configuração pública Web já incorporada; não confunda com credenciais Admin SDK. Nenhum acesso ao console do proprietário foi realizado durante a entrega.

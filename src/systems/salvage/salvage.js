@@ -34,5 +34,20 @@ export function salvageStep(v,now,charge){
  if(v.phase===0&&v.missing>0){v.missing--;if(v.missing>0)return;}
  v.phase++;v.phaseAt=now+Math.round(v.duration*timeShares[v.phase]);return v;
 }
+// A parts batch never advances the next paid stage, even if it completes the
+// puzzle. Each piece retains its original rounded price and discount.
+export function salvageParts801(v,now,quantity,canPay,charge){
+ if(!Number.isSafeInteger(quantity)||quantity<1||quantity>10)throw Error("Quantidade de peças inválida.");
+ if(v.phase!==0||v.missing<=0)throw Error("A compra de peças já foi concluída.");
+ if(v.phaseAt>now)throw Error("Aguarde a conclusão da etapa atual.");
+ let count=0;
+ while(count<quantity&&v.phase===0&&v.missing>0){
+  const cost=salvageNextCost(v);
+  if(!canPay(cost))break;
+  salvageStep(v,now,charge);count++;
+ }
+ if(!count)throw Error("Saldo insuficiente.");
+ return {count,requested:quantity,remaining:v.missing};
+}
 export function completeSalvage(s,now){const e=s.empire;if(!e?.salvage)return 0;let count=0;e.salvage=e.salvage.map(v=>migrateSalvage(v,now));
  e.salvage=e.salvage.filter(v=>{if(v.phase!==5||v.phaseAt>now||garageCount(s)>=s.capacity)return true;if(!s.inventory.some(u=>u.id==="restore-"+v.id)){const u={id:"restore-"+v.id,modelId:v.modelId,cost:v.paidCost767??v.cost,condition:v.preserveOriginal?v.preservedCondition:100,cleanliness:v.preserveOriginal?50:100,tuning:[],salvage:!v.preserveOriginal,acquired:v.phaseAt,wearAt:v.phaseAt,color:getItem(v.modelId)?.color||"original"};stamp72(u,v.barnSource||"Ferro-velho",now);log72(u,v.preserveOriginal?"Preservação original":"Restauro concluído",now);s.inventory.push(u);(s.deliveryUnread??=[]).push("restore-"+v.id);count++;recordFact765(s,"salvage",1,{unit:u,origin:"salvage",channel:"salvage"});rank64Add(s,"salvage");rank64Max(s,"salvageBest",v.base);}return false;});if(count){for(const u of s.inventory.filter(x=>x.salvage&&!x.dossier72)){stamp72(u,"Ferro-velho",now);log72(u,"Restauro concluído",now);}count72(s,"restored",count);}s.salvageCompleted=(s.salvageCompleted||0)+count;return count;}

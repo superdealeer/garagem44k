@@ -219,13 +219,31 @@ export function buyCar(s, id, color="original",financeParts=0) {
   record(s, "Compra", -cost, car.brand + " " + car.model);
   fillProposals(s);
 }
-export function buyBatch762(s,items){
+export function buyBatch762(s,items,{partial=false}={}){
  if(!Array.isArray(items)||!items.length||items.length>15)throw Error("Escolha até 15 veículos.");
  const count=items.reduce((n,row)=>n+(Number.isSafeInteger(row.quantity)&&row.quantity>0?row.quantity:Infinity),0);
- if(count>15||count>queueLimit762(s)-queueCount(s))throw Error("Quantidade acima das vagas livres da cegonha.");
- const draft=JSON.parse(JSON.stringify(s));
- for(const row of items){for(let i=0;i<row.quantity;i++)buyCar(draft,row.id,"original",Number(row.financeParts)||0);}
- Object.assign(s,draft);return count;
+ if(count>15)throw Error("Escolha até 15 veículos.");
+ if(!partial){
+  if(count>queueLimit762(s)-queueCount(s))throw Error("Quantidade acima das vagas livres da cegonha.");
+  const draft=JSON.parse(JSON.stringify(s));
+  for(const row of items)for(let i=0;i<row.quantity;i++)buyCar(draft,row.id,"original",Number(row.financeParts)||0);
+  Object.assign(s,draft);return count;
+ }
+ // Only explicitly authorised partial orders may leave unfulfilled items.
+ // Roll back each rejected attempt; unexpected programming errors abort the
+ // entire transaction instead of masquerading as unavailable inventory.
+ let draft=JSON.parse(JSON.stringify(s)),purchased=0;const rows=[];
+ for(const row of items){
+  let bought=0,reason="";
+  for(let i=0;i<row.quantity;i++){
+   const candidate=JSON.parse(JSON.stringify(draft));
+   try{buyCar(candidate,row.id,"original",Number(row.financeParts)||0);draft=candidate;bought++;purchased++;}
+   catch(e){if(e.code!=="quota-limit"&&!/Saldo insuficiente|Estoque lotado|Fila da cegonha|Veículo indisponível|Exclusivo de eventos|Modelo bloqueado|Lançamento ainda|Disponível somente|CarPass|VIP|Nível|Em breve|Fora do mercado|Disponível por outra categoria|fragmentos|Fragmentos|financiamento|Financiamento|crédito/i.test(e.message))throw e;reason=e.message;break;}
+  }
+  rows.push({id:row.id,requested:row.quantity,count:bought,reason});
+ }
+ if(!purchased)throw Error(rows.find(r=>r.reason)?.reason||"Nenhuma unidade disponível.");
+ Object.assign(s,draft);return {count:purchased,requested:count,rows};
 }
 export function buyCollectible(s, id) {
   const c = getItem(id);

@@ -17,7 +17,8 @@ test("todos os 158 modelos usam a estrutura frente/verso sem alterar preço ou I
     assert.ok(html.includes('data-flip-control="close"'));
   }
 });
-test("mercado preserva compra, passe, VIP, fragmentos e bloqueio de modelos futuros",()=>{
+test("mercado preserva compra, passe, VIP, fragmentos e bloqueio de modelos futuros",(t)=>{
+  t.mock.timers.enable({apis:["Date"],now:Date.parse("2026-12-30T09:00:00-03:00")});
   const s=newGame();
   assert.match(marketVehicleCard(getItem("v1"),s),/data-action="buy" data-id="v1"/);
   assert.match(marketVehicleCard(getItem("v29"),s),/data-action="pack" data-id="pass"/);

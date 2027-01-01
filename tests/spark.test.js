@@ -614,3 +614,12 @@ test('771: comunicado de teste retirado; limpeza admin específica, auditada e i
  await a.admin({operation:'endAnnouncement',id:expired.id});
  assert.deepEqual(f.data.get('world/current').announcements,[other]);
 });
+
+test("8.0.1: grouped lottery purchase uses one transaction and receipt survives retry",async()=>{
+ const f=fake(),a=f.client("a");await a.command("init");const {drawWindow767}=await import("../src/systems/bank/lottery767.js");
+ const root=f.data.get("players/a");root.state.cash=1e7;f.data.set("players/a",root);
+ await a.command("empire",{op:"lotteryRefresh767"});const id=drawWindow767("cash").id,before=a.state.cash,metrics=a.performance801.report();
+ const args={op:"lotteryBuy767",id,quantity:5,requestId:"batch-801"};
+ const r=await a.command("empire",args);assert.equal(r.result.count,5);assert.equal(a.state.cash,before-250000);assert.equal(a.performance801.report().transactions-metrics.transactions,1);
+ const again=await a.command("empire",args);assert.deepEqual(again.result,r.result);assert.equal(a.state.cash,before-250000);assert.equal(f.data.get("lotteries767/"+id).entries.a.tickets.length,5);
+});

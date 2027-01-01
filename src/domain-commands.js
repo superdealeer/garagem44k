@@ -46,7 +46,7 @@ export function execute(s,command,args={},role=null){
    case "workshop761":return workshopCommand761(s,{...args,id:id(args.id)});
    case "paint74":return workshopCommand761(s,{op:"paint",id:id(args.id),model:id(args.model)});
    case "buy":return Number(args.quantity||1)>1?E.buyBatch762(s,[{id:id(args.id),quantity:amount(args.quantity),financeParts:Number(args.financeParts)||0}]):E.buyCar(s,id(args.id),args.color,Number(args.financeParts)||0);
-   case "buyBatch762":return E.buyBatch762(s,(Array.isArray(args.items)?args.items:[]).map(x=>({id:id(x.id),quantity:amount(x.quantity),financeParts:Number(x.financeParts)||0})));
+   case "buyBatch762":return E.buyBatch762(s,(Array.isArray(args.items)?args.items:[]).map(x=>({id:id(x.id),quantity:amount(x.quantity),financeParts:Number(x.financeParts)||0})),{partial:args.partial===true||args.partial==="true"});
    case "repair":{const result=E.repair(s,id(args.id));noteUnit70(s.inventory.find(u=>u.id===args.id),"Oficina solicitada");return result;}
    case "clean":{const result=E.cleanCar(s,id(args.id));noteUnit70(s.inventory.find(u=>u.id===args.id),"Estética solicitada");return result;}
    case "tune":throw Error("Use a Oficina e Estética para preparar o veículo.");
