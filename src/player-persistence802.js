@@ -28,7 +28,8 @@ export function statePatch802(before,after){
 }
 export function persistPlayer802(tx,ref,root,now,before=null){
  const safe=stripWorld802(root);
- if(before){const patch=statePatch802(before,safe);tx.update(ref,patch?{...patch,updated:now}:{state:safe,updated:now});}
+ if(tx.persist803?.(ref,safe,now))return safe;
+ if(before){const patch=statePatch802(before,safe);if(patch&&Object.keys(patch).length===0)return safe;tx.update(ref,patch?{...patch,updated:now}:{state:safe,updated:now});}
  else tx.set(ref,{state:safe,updated:now});
  return safe;
 }

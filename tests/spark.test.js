@@ -19,7 +19,7 @@ function fake(){
  const snap=(r,v)=>({ref:r,id:r.id,exists:()=>v!==undefined,data:()=>clone(v)});
  const sdk={
   collection:(db,c)=>({path:c}),
-  doc:(db,c,i)=>c===undefined?ref(db.path+'/auto-'+(++seq)):ref(c+'/'+i),
+  doc:(db,c,i,...tail)=>c===undefined?ref(db.path+'/auto-'+(++seq)):ref([c,i,...tail].join('/')),
   getDoc:async r=>snap(r,data.get(r.path)),
   getDocFromServer:async r=>snap(r,data.get(r.path)),
   query:(c,...filters)=>({path:c.path,filters}),
@@ -644,4 +644,23 @@ test("8.0.2: configurações globais não duplicadas e edição direta de saldo 
  await a.command("init");const updated=f.data.get("players/console").state;
  assert.equal(updated.cash,4321000);assert.equal(updated.adminEvents,undefined);assert.equal(updated.salesGoalSettings744,undefined);assert.equal(updated.persistenceVersion802,1);
  assert(Array.isArray(a.state.adminEvents));assert.equal(a.state.cash,4321000);
+});
+
+test("8.0.3: migração física por módulo, transações cacheadas e duas sessões preservam contas",async()=>{
+ const f=fake(),a=f.client("modular"),b=f.client("modular"),now=Date.now();await a.command("init");
+ const old=f.data.get("players/modular").state;old.cash=123456789;old.level=100;old.empire.salvage=[];
+ old.ledger=Array.from({length:150},(_,i)=>({id:"movement-"+i,at:now-i,type:"Teste",amount:i,description:"Histórico"}));
+ const world=f.data.get("world/current")||{};f.data.set("world/current",{...world,system70:{...world.system70,storage803Enabled:true}});
+ await a.command("init");
+ const root=f.data.get("players/modular");assert.equal(root.schema803,1);assert.equal(root.state.inventory,undefined);assert.equal(root.state.empire,undefined);assert.equal(root.state.cash,123456789);
+ const vehicle=f.data.get("players/modular/modules803/veiculos");assert.deepEqual(vehicle.state.inventory,old.inventory);
+ assert.equal(f.data.get("players/modular/modules803/historico").state.ledger.length,100);
+ assert.equal([...f.data.keys()].filter(k=>k.startsWith("players/modular/history803/")).length,1);
+ assert.equal(a.state.ledger.length,100);await b.command("init");assert.equal(b.state.cash,a.state.cash);
+ const v=f.data.get("players/modular/modules803/veiculos").rev;
+ const prior=a.performance801.report();
+ await a.command("rename",{name:"Modular 44K"});
+ const current=a.performance801.report();
+ assert(current.moduleHits803>prior.moduleHits803);assert.equal(f.data.get("players/modular/modules803/veiculos").rev,v);
+ await b.command("init");assert.equal(b.state.name,"Modular 44K");assert.equal(b.state.inventory.length,old.inventory.length);
 });

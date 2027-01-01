@@ -2199,3 +2199,9 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - Ranking com sete divisões, quatro métricas de peso igual, contas reais e filiais; elegibilidade Global por percentil, Google e nível 50.
 - Resumo público reduzido, consultas sob demanda com cache de 15 minutos e descontinuação de cortes de rankings antigos.
 - Persistência incremental por máscaras de campos, retirada de configurações globais duplicadas e guia operacional do Firestore em `docs/FIRESTORE-8.0.2.md`.
+
+## 8.0.3 — Armazenamento modular
+- Documentos físicos por domínio com manifesto versionado, núcleo econômico preservado, migração atômica e compatibilidade com contas ainda legadas.
+- Arquivo financeiro em páginas, leitura sob demanda e acesso via Banco Central.
+- Cache de documentos por revisão e UID, novas telas sob demanda, fases de latência observadas no painel administrativo.
+- Regras e índices novos; piloto e expansão gradual auditáveis em Administração → Desempenho.

@@ -273,6 +273,43 @@ try{
  await a.admin({operation:"adminAuctionSchedule769",start0:"08:00",end0:"12:00",start1:"13:00",end1:"18:00"});
  await assertFails(db.updateDoc(db.doc(b.db,"world","current"),{"system70.auctionSchedule769.revision":123}));
  console.log("7.6.8: pintura pendente recuperada, rodada vazia avançada, compra no relógio novo e horários protegidos.");
+ // 8.0.3: physical migration of a legacy account; active rights and receipt
+ // guards stay in the root, the stock/history move to versioned documents.
+ const pilot=client("modular-pilot"),second=client("modular-second");
+ const pilotEmail="pilot-"+suffix+"@example.test";
+ await pilot.register(pilotEmail,"testPassword123","Piloto Modular");
+ await a.admin({operation:"resources",uid:pilot.user.uid,cash:20000000,level:100});
+ const pref=db.doc(pilot.db,"players",pilot.user.uid);
+ await env.withSecurityRulesDisabled(async ctx=>{
+  const ref=db.doc(ctx.firestore(),"players",pilot.user.uid),state=(await db.getDoc(ref)).data().state;
+  state.ledger=Array.from({length:135},(_,i)=>({id:"archive-"+i,at:Date.now()-i,type:"Teste",amount:i,description:"Movimentação"}));
+  await db.updateDoc(ref,{state});
+ });
+ const original=(await db.getDoc(pref)).data().state;
+ await a.admin({operation:"storage803",mode:"pilot",pilot:pilot.user.uid});
+ await pilot.command("init");
+ const modular=(await db.getDoc(pref)).data();
+ assert.equal(modular.schema803,1);assert.equal(modular.state.inventory,undefined);assert.equal(modular.state.cash,original.cash);
+ const vref=db.doc(pilot.db,"players",pilot.user.uid,"modules803","veiculos"),vr=(await db.getDoc(vref)).data();
+ assert.deepEqual(vr.state.inventory,original.inventory);
+ const href=db.collection(pilot.db,"players",pilot.user.uid,"history803"),oldDocs=await db.getDocs(href);
+ assert.equal(oldDocs.size,1);assert.equal(oldDocs.docs[0].data().rows.length,35);
+ assert.equal(pilot.state.ledger.length,100);
+ await assertFails(db.getDoc(db.doc(b.db,"players",pilot.user.uid,"modules803","veiculos")));
+ await assertFails(db.updateDoc(vref,{"state.inventory":[]}));
+ await assertFails(db.setDoc(pref,{state:original,updated:Date.now()}));
+ await second.login(pilotEmail,"testPassword123");
+ assert.equal(second.state.inventory.length,pilot.state.inventory.length);
+ await pilot.command("rename",{name:"Piloto Modular 803",requestId:"rename803"});
+ await second.command("init");assert.equal(second.state.name,"Piloto Modular 803");
+ await a.admin({operation:"resources",uid:pilot.user.uid,cash:25000000});
+ await pilot.command("init");assert.equal(pilot.state.cash,25000000);
+ await pilot.command("empire",{op:"marketRefresh762"});
+ await pilot.command("empire",{op:"marketBuy762",id:"log",quantity:1,round:pilot.state.market762Round,requestId:"market-803"});
+ assert.equal(pilot.state.market762View.log.qty,1);assert(pilot.state.cash<25000000);
+ await a.admin({operation:"storage803",mode:"pause"});
+ await pilot.command("init");assert.equal((await db.getDoc(pref)).data().schema803,1);
+ console.log("8.0.3: migração atômica, histórico separado, permissões, duas sessões, edição administrativa e Bolsa modular.");
  console.log('OK: Firebase Auth real no emulador, 2 UIDs/3 sessões, regras, admin, entrega, venda, ban/desban e sincronização.');
 }finally{
  await env.cleanup();

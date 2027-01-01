@@ -255,3 +255,7 @@ O mercado e a garagem usam páginas reais. Compras repetitivas de peças e bilhe
 ### Versão 8.0.2 — Motor de Performance
 
 Veja [organização do Firestore e edição pelo console](docs/FIRESTORE-8.0.2.md).
+
+### 8.0.3 — Armazenamento modular
+
+[Guia de ativação e edição do Firestore](docs/FIRESTORE-8.0.3.md).

@@ -38,13 +38,13 @@ import {houseAuctions,playerLots73,lotCreate73,lotDetails73,myLots73} from "./ho
 import {missionRows73,rewardSummaryDetails} from "./reward-summary73.js";
 import {setSubmenu757} from "./telemetry756.js";
 import {patchDOM} from "./dom73.js";
-import {clubExtras72} from "./club72-ui.js";
+const clubExtras72=(...args)=>lazyView764("club72-ui",()=>import("./club72-ui.js"),"clubExtras72",args);
 import {dossierPanel72,specializations72,branchPanel72,branchCreateForm751,ordersPanel72,customerPanel72,competitionsPanel72,careerGoals72,tuningCashButton72} from "./career72-ui.js";
-import {contractsPage,contractBanner} from "./contracts71-ui.js";
+const contractsPage=(...args)=>lazyView764("contracts71-ui",()=>import("./contracts71-ui.js"),"contractsPage",args);
 
 import {barnDue,barnSlot,lotSlot,LOT_WINDOW,LOT_DURATION} from "./barn71.js";
 import {contractCycle} from "./contracts71.js";
-import {expansion70Page,history70UI} from "./expansion70-ui.js";
+const expansion70Page=(...args)=>lazyView764("expansion70-ui",()=>import("./expansion70-ui.js"),"expansion70Page",args);
 import {MAINTENANCE_MESSAGE} from "./maintenance.js";
 
 const lazyViews764=new Map();
@@ -81,7 +81,7 @@ import {versionChooser,colorChooser,purchaseSummary} from "./purchase-ui.js";
 import {requiresDelivery,auctionQuote,transportDue} from "./transport.js";
 import {applyTheme,SCREENS} from "./theme.js";
 import {floatingPage,floatingMarkup} from "./floating.js";
-import {mailPage} from "./mail-ui.js";
+const mailPage=(...args)=>lazyView764("mail-ui",()=>import("./mail-ui.js"),"mailPage",args);
 import {marketListed} from "./market-schedule.js";
 import {unreadMail} from "./mail.js";
 import {variantHidden,variantLocked,variantListed} from "./variants.js";
@@ -93,7 +93,8 @@ import {editImagesModal} from "./visual-admin-ui.js";
 import {announcementBanner,announcementAdmin} from "./announcement-ui.js";
 import {announcementsForView771,retiredTestAnnouncement771} from "./announcements.js";
 import {normalizeFrame} from "./visual-assets.js";
-import {optimizeVehicleImage,originalCanvas} from "./vehicle-image.js";
+const optimizeVehicleImage=async(...args)=>(await import("./vehicle-image.js")).optimizeVehicleImage(...args);
+const originalCanvas=async(...args)=>(await import("./vehicle-image.js")).originalCanvas(...args);
 import {priceForChance, offerTrade, negotiationBounds,dealProbability760,sameFinanceTerms760,financeTerms760,tuningPreference74 as chanceTuning760} from "./negotiation.js";
 import {packPrice} from "./catalog.js";
 import { featureUnlocked, careerLevel } from "./progression.js";
@@ -699,7 +700,7 @@ function render(background=false) {
   const demo755=training755();let body;
   if(demo755)s.tutorialComplete=true;
   try { body =
-    page==="workshop"?workshopPage761(s,workshopSelected761,workshopTab761):edition&&page==="hub758"?cockpitHub758(s,hubGroup758,storage.role):(edition||storage.user&&salesPane758!=="deal")&&page==="sales"?cockpitSales758():(edition||storage.user)&&page==="salvage"?salvageHub():page==="expansion70"?expansion70Page(s,clubs70,storage.user?.uid):page==="updates"?V.updatesPage(storage.world,s.branchId750?null:storage.role):(storage.user||demo755)&&page==="profile"?profileHub():(storage.user||demo755)&&page==="stock"?garageHub(listSize,stockSize):empirePages[page]?empirePage(s,page,others,storage.user,bankTab767,storage.world):page === "sales"
+    page==="workshop"?workshopPage761(s,workshopSelected761,workshopTab761):edition&&page==="hub758"?cockpitHub758(s,hubGroup758,storage.role):(edition||storage.user&&salesPane758!=="deal")&&page==="sales"?cockpitSales758():(edition||storage.user)&&page==="salvage"?salvageHub():page==="expansion70"?expansion70Page(s,clubs70,storage.user?.uid):page==="updates"?V.updatesPage(storage.world,s.branchId750?null:storage.role):(storage.user||demo755)&&page==="profile"?profileHub():(storage.user||demo755)&&page==="stock"?garageHub(listSize,stockSize):empirePages[page]?empirePage(s,page,others,storage.user,bankTab767,storage.world)+(page==="bank"&&bankTab767==="overview"&&storage.user?'<section class="panel"><h3>Extrato</h3>'+btn("Consultar histórico","history803","", "outline")+'</section>':""):page === "sales"
       ? V.sales(s,"",{immersive,black757:edition,showBulk:!storage.user&&showBulk752,quick:""})
       : page === "chat"
         ? (""+V.chats(s,selectedChat,connectTab,mobileLists.matches)+(["real","browse"].includes(connectTab)&&storage.user?B.socialReal(s,shared,storage.user,others,connectTab):""))
@@ -1016,7 +1017,21 @@ const remoteCommands={"execute-paint":["paint74"],"activate-vip":["activateVIP"]
 const batchCarts762=new Map();
 function batchCart762(){const key=(storage.user?.uid||"guest")+":"+(s.branchId750||"");if(!batchCarts762.has(key))batchCarts762.set(key,new Map());return batchCarts762.get(key);}
 function openCart762(){const cart=batchCart762();showModal("Compras em lote",cart.size?'<form data-cart762><p>O motor confere estoque, cotas, caixa, benefícios e vagas. Marque a autorização abaixo para adquirir somente as unidades disponíveis em caso de falta de saldo, cotas ou vagas.</p>'+[...cart].map(([id,qty])=>{const c=getItem(id);return c?'<label>'+esc(c.brand+" "+c.model+" · "+(c.color||""))+'<input type="number" min="0" max="15" name="'+esc(id)+'" value="'+qty+'" required><small>'+BRL(c.price)+' por unidade · 0 remove</small></label>':"";}).join("")+'<label><input type="checkbox" name="__partial801" value="true"> Autorizo compra parcial, sem cobrar exemplares indisponíveis.</label><button class="btn primary" type="submit">Confirmar lote</button></form>':'<p>Adicione modelos no showroom usando Adicionar ao lote.</p>',"cart762");}
+let historySession803=null;
+function showHistory803(index=0){
+ const ctx=historySession803;if(!ctx||ctx.uid!==storage.user?.uid||ctx.branch!==(s.branchId750||""))return;
+ const entry=ctx.pages[index];if(!entry)return;ctx.index=index;const rows=entry.rows||[];
+ showModal("Extrato · "+(index===0?"Movimentações recentes":"Arquivo "+index),'<section class="panel"><p>'+(index===0?"Últimas movimentações da conta.":"Registros anteriores preservados no arquivo.")+'</p><div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Valor</th></tr></thead><tbody>'+rows.map(l=>'<tr><td>'+esc(new Date(l.at).toLocaleDateString("pt-BR"))+'</td><td>'+esc(l.type||"")+' · '+esc(l.description||"")+'</td><td>'+BRL(l.amount||0)+'</td></tr>').join("")+'</tbody></table></div>'+(!rows.length?'<p>Nenhum registro nesta página.</p>':"")+'<div class="split">'+(index>0?btn("Mais recentes","history803-prev","","outline"):"")+(entry.more?btn("Mais antigas","history803-next","","primary"):"")+'</div></section>');
+}
 function action(name,d={}){
+ if(name==="history803"){historySession803={uid:storage.user?.uid,branch:s.branchId750||"",pages:[{rows:(s.ledger||[]).slice(0,100),more:(s.historyPages803||0)>0,next:null}],index:0};showHistory803();return;}
+ if(name==="history803-prev"){showHistory803(Math.max(0,(historySession803?.index||0)-1));return;}
+ if(name==="history803-next"){
+  const c=historySession803;if(!c||c.busy||c.uid!==storage.user?.uid||c.branch!==(s.branchId750||""))return;
+  const i=c.index+1;if(c.pages[i]){showHistory803(i);return;}
+  c.busy=true;storage.historyPage803(c.pages[c.index].next,c.branch).then(p=>{if(historySession803!==c||c.uid!==storage.user?.uid)return;c.pages.push({...p,more:!!p.next&&i<(s.historyPages803||0)});showHistory803(i);}).catch(e=>notify(e.message,true)).finally(()=>c.busy=false);return;
+ }
+
  if(name==="lottery-notice-dismiss"){dismissLotteryNotice768();return;}
  if(name==="lottery-notice-open"){dismissLotteryNotice768();go("bank","lottery");return;}
 

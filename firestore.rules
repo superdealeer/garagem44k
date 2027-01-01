@@ -18,13 +18,23 @@ service cloud.firestore {
   function own(uid) { return active() && request.auth.uid == uid; }
   function manageable(uid) { return admin() || (staff() && roleOf(uid) != 'admin'); }
   function permittedBan(uid) { return admin() || (staff() && roleOf(uid) != 'admin') || (moderator() && roleOf(uid) == null); }
-  function validState() {
-   return request.resource.data.keys().hasOnly(['state','updated'])
-     && request.resource.data.state is map && request.resource.data.updated is int
-     && request.resource.data.state.name is string
-     && request.resource.data.state.name.size() <= 50
-     && request.resource.data.state.cash is int && request.resource.data.state.cash >= 0
-     && request.resource.data.state.inventory is list;
+  function domainIds803() { return ['perfil','veiculos','oficina','logistica','agendamentos','estatisticas','historico','sistemas']; }
+  function modularEnabled803(uid) {
+   let w=/databases/$(database)/documents/world/current;
+   let c=exists(w)?get(w).data.get('system70',{}):{};
+   return c.get('storage803Enabled',false)==true || uid in c.get('storage803Pilots',[]);
+  }
+  function validState(uid) {
+   let d=request.resource.data;
+   return d.state is map && d.updated is int && d.state.name is string
+     && d.state.name.size() <= 50 && d.state.cash is int && d.state.cash >= 0
+     && (d.get('schema803',0)==1 ?
+       (d.keys().hasOnly(['state','updated','schema803','modules803','refresh803'])
+        && d.modules803 is map && d.modules803.keys().hasOnly(domainIds803()) && d.modules803.keys().hasAll(domainIds803())
+        && d.refresh803 is int && d.refresh803>=0 && !d.state.keys().hasAny(['inventory','collection','ledger','empire','transportTrips','rivals'])
+        && (resource!=null && resource.data.get('schema803',0)==1 || modularEnabled803(uid))) :
+       (d.keys().hasOnly(['state','updated']) && d.state.inventory is list
+        && (resource==null || resource.data.get('schema803',0)!=1)));
   }
   // Optional administrative clock, written only by admins. Real request time
   // remains authoritative; anchors affect only future empty rounds.
@@ -159,8 +169,36 @@ service cloud.firestore {
   }
   match /players/{uid} {
    allow read: if own(uid) || moderator();
-   allow create, update: if playing() && (own(uid) || manageable(uid)) && validState();
+   allow create, update: if playing() && (own(uid) || manageable(uid)) && validState(uid);
    allow delete: if false;
+  }
+  match /players/{uid}/modules803/{module} {
+   function rootPath803(){return /databases/$(database)/documents/players/$(uid);}
+   function validModule803(){
+    let d=request.resource.data;let after=getAfter(rootPath803()).data;
+    return module in domainIds803() && d.keys().hasOnly(['rev','updated','state','branches'])
+      && d.rev is int && d.rev>=1 && d.updated is int && d.state is map && d.branches is map
+      && after.schema803==1 && after.modules803[module]==d.rev
+      && (resource==null?d.rev==1:d.rev==resource.data.rev+1);
+   }
+   allow read: if own(uid)||moderator();
+   allow create,update: if playing()&&(own(uid)||manageable(uid))&&validModule803();
+   allow delete: if false;
+  }
+  match /players/{uid}/history803/{entry} {
+   allow read: if own(uid)||moderator();
+   allow create: if playing()&&(own(uid)||manageable(uid))
+     && request.resource.data.keys().hasOnly(['branch','rev','at','rows'])
+     && request.resource.data.branch is string && request.resource.data.rev is int
+     && request.resource.data.at is int && request.resource.data.rows is list
+     && request.resource.data.rows.size()>0 && request.resource.data.rows.size()<=100
+     && getAfter(/databases/$(database)/documents/players/$(uid)).data.schema803==1
+     && getAfter(/databases/$(database)/documents/players/$(uid)).data.state.syncRevision==request.resource.data.rev;
+   allow update,delete: if false;
+  }
+  match /storageSchemas803/{id} {
+   allow read: if id=='available' && admin();
+   allow write: if false;
   }
   match /roles/{uid} {
    allow read: if signed() && (request.auth.uid == uid || moderator());
