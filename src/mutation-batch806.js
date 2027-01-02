@@ -1,8 +1,12 @@
+const salesCommands901=new Set(["reject","accept","selectUnit","closeChat","chat","contact","contactBroadcast","negotiate","refresh","undo","ad"]);
+const salesEmpire901=new Set(["lot900","contract900","salesProspect900","bulkDismiss","bulk"]);
+export const immediateSales901=(cmd,args={})=>salesCommands901.has(cmd)||cmd==="empire"&&salesEmpire901.has(args.op);
 // Independent player mutations share a bounded transaction. Shared custody,
 // auctions, stocks and lotteries retain their specialized atomic protocols.
 const local=new Set("reject accept selectUnit closeChat chat contact ad repair clean workshop761 paint74 convertFragments favorite bills reward event achievement73 cosmetic equip collectible sellCollectible research upgrade autoSales garageStyle buyerConfig74 salvageSale761 brandContract barn71 expansion70 career72 seenDeliveries refresh undo activateVIP redeem".split(" "));
 const empire=new Set("staffHire762 staffFire762 staffConfig762 detranStep762 detranPay762 detranRedeem762 detranPayAll762 detranTax770 detranTaxAll770 detranImport770 detranImportAll770 detranRedeemOnly770 detranPickup766 display collection avatar loan emergencyLoan767 garageLoan767 financeConfig payCollectionTax payMarketing paySalary payTax payDebt insurance deterioration warrantyRepair marketPrivacy protectUnit staffToggle staffRuleRemove staffRule investigate staffWage salvage salvageStep part polish restore exhibit quota collectAll bulkDismiss expoInvite bulk".split(" "));
 export function batchable806(cmd,args={}){
+ if(immediateSales901(cmd,args))return false;
  if(cmd==="empire")return empire.has(args.op);
  if(cmd==="career72"&&["branch","branchAssign","branchReturn","branchSell","branchHire"].includes(args.op))return false;
  return local.has(cmd);
@@ -10,7 +14,7 @@ export function batchable806(cmd,args={}){
 export class CommandBatch806{
  constructor({send,change=()=>{},delay=280,maxDelay=750,maxItems=20}={}){Object.assign(this,{send,change,delay,maxDelay,maxItems});this.queue=[];this.running=false;this.first=null;this.timer=null;}
  get pending(){return this.running||this.queue.length>0;}
- add(item,immediate=false){return new Promise((resolve,reject)=>{this.queue.push({...item,resolve,reject});if(immediate){clearTimeout(this.timer);this.timer=setTimeout(()=>this.flush(),0);}else this.arm();this.change();});}
+ add(item,immediate=false){return new Promise((resolve,reject)=>{this.queue.push({...item,resolve,reject});if(immediate||immediateSales901(item.cmd,item.args)){clearTimeout(this.timer);this.flush();}else this.arm();this.change();});}
  arm(){if(!this.queue.length)return;const now=performance.now();this.first??=now;clearTimeout(this.timer);this.timer=setTimeout(()=>this.flush(),Math.max(0,Math.min(this.delay,this.first+this.maxDelay-now)));}
  async flush(){
   if(this.running||!this.queue.length)return;

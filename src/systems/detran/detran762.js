@@ -13,7 +13,7 @@ export const detranTax762=u=>Math.round(Math.max(base(u),(u.cost||0)-(u.detranSp
 export const importTax762=u=>["VIP","CarPass","Fragmentos"].includes(getItem(u.modelId)?.category)||eventOnly(getItem(u.modelId))?Math.max(1,Math.round(base(u)*.001)):0;
 export function docMinutes762(u,s={},now=gameNow()){const c=getItem(u.modelId),minutes=eventOnly(c)?1440:/evento|campanha/i.test(u.dossier72?.origin||"")?60:({VIP:4,CarPass:3,Fragmentos:2}[c?.category]||1);return minutes*(ownership762(s,"detran",now)===100?.5:1);}
 export function docCost762(s,u){const step=u.detran762?.step||0;return Math.max(1,Math.round(Math.max(100,base(u)*([.001,.0015,.002,.001][step]||.001))*(1-discount762(s,"detran"))));}
-export function detranOffer762(s,u,coverage){const n=Math.max(0,Math.min(3,Math.floor(Number(coverage)||0)));return u?Array.from({length:n},(_,step)=>docCost762(s,{...u,detran762:{step}})).reduce((a,b)=>a+b,0):0;}
+export function detranOffer762(s,u,coverage){const n=Math.max(0,Math.min(4,Math.floor(Number(coverage)||0)));return u?Array.from({length:n},(_,step)=>docCost762(s,{...u,detran762:{step}})).reduce((a,b)=>a+b,0):0;}
 export function registerDetran762(s,u,now=gameNow(),legacy=false){
  if(!s.ownerUid||!s.tutorialComplete||u.detran762)return;
  const steps=/fornecedor/i.test(u.dossier72?.origin||"")?4:3;

@@ -1,3 +1,10 @@
+## 9.0.1 — Negociação e margem líquida (02/01/2027)
+
+- Busca direta por modelos e faltantes de pedidos VIP e contratos; estado de estoque, pátio e transporte.
+- Recusa por gesto inclusive em negociação, sem espera de agrupamento nas ações comerciais.
+- Mesa responsiva, identidade do cliente, cards de lote e extrato de pré-fechamento.
+- Oito modificadores configuráveis, teto de serviços de 25 p.p., bônus de até 45% do lucro líquido, custos reais, garantia e recebíveis separados.
+
 ## 9.0.0 — Motor comercial (02/01/2027)
 
 - Motor comercial modular com 7 perfis base, 6 especializados, VIP como variante e 5 Tiers.

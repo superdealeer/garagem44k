@@ -1,3 +1,5 @@
+import {tier900} from "../sales/config900.js";
+import {logDuration767} from "../../exchange762.js";
 import {gameNow} from "../../server-clock806.js";
 import {countOperation763} from "../../event-counters763.js";
 import {discount762,noteService762,ownership762,workshopTime767} from "../../exchange762.js";
@@ -51,8 +53,10 @@ export function offerServices762(s,u,terms,now=gameNow()){
  let paint=null;
  if(terms.paintModel){const v=(!s.tutorialComplete||careerLevel(s)>=PAINT_LEVEL762)&&paintOptions74(getItem(u.modelId),s,now).find(c=>c.id===terms.paintModel);if(!v)throw Error("Pintura não disponível para o exemplar.");paint={modelId:v.id,color:v.color,fee:paintFee74(u),minutes:3};}
  if(!tuning&&!paint){if(terms.delivery)throw Error("A entrega requer um serviço da oficina.");return null;}
- const delivery=terms.delivery?deliveryQuote(getItem(u.modelId)):null;
- return {stage:tuning?.stage||0,paint,delivery,fee:Math.round(((tuning?.fee||0)+(paint?.fee||0))*(1-discount762(s,"workshop",now)))+(delivery?.fee||0),minutes:((tuning?.minutes||0)+(paint?.minutes||0))*workshopTime767(s,now)};
+ let delivery=terms.delivery?deliveryQuote(getItem(u.modelId)):null;
+ if(delivery&&s.tutorialComplete)delivery={...delivery,fee:Math.round(Math.max(delivery.fee,tier900(careerLevel(s)).freight)*(1-discount762(s,"log",now))),duration:Math.round(delivery.duration*logDuration767(s,now))};
+ const factor=1-discount762(s,"workshop",now),workshopFee=Math.round(((tuning?.fee||0)+(paint?.fee||0))*factor),tuningFee=Math.round((tuning?.fee||0)*factor),paintFee=workshopFee-tuningFee;
+ return {stage:tuning?.stage||0,paint,delivery,tuningFee,paintFee,fee:workshopFee+(delivery?.fee||0),minutes:((tuning?.minutes||0)+(paint?.minutes||0))*workshopTime767(s,now)};
 }
 export function paintChance762(c,terms){
  if(c.type!=="sell"||!c.desiredColor762)return 0;

@@ -1,3 +1,5 @@
+import {dealDesk901} from "./systems/sales/deal-ui901.js";
+import {modernSale901} from "./systems/sales/modifier-policy901.js";
 import {salesPage900,ordersPage900,lotDesk900} from "./systems/sales/sales-ui900.js";
 import {gameNow} from "./server-clock806.js";
 import {paintOptions74,paintFee74} from "./variants74.js";
@@ -107,6 +109,7 @@ function stockOptions(s,c) {
 }
 export function negotiationDesk(s,c,{inline=false}={}) {
   if(c.sales900&&c.lot900?.length)return lotDesk900(s,c);
+  if(modernSale901(s,c))return dealDesk901(s,c,{inline,stockHtml:stockOptions(s,c)});
   const terms=financeTerms760(c.counterTerms760||{}),car=getItem(c.modelId), sell=c.type==="sell", amount=c.offer,
     trade=offerTrade(c), m=negotiationMetrics(s,c,amount,false,trade),
     {min,max}=negotiationBounds(c,trade,car.price),

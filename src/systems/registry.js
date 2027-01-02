@@ -29,7 +29,7 @@ export function systemsForCommand(command,args={}){
   if(active(args.finance)||Number(args.dealerFinanceParts)>0)ids.add("bank");
   if(Number(args.tuningStage)>0||args.paintModel||active(args.delivery))ids.add("workshop");
   if(active(args.delivery))ids.add("branches");
-  if(Number(args.detranCoverage)>0)ids.add("detran");
+  if(Number(args.detranCoverage)>0||Number(args.detranMask)>0)ids.add("detran");
  }
  if(command==="buy"&&Number(args.financeParts)>0||command==="buyBatch762"&&args.items?.some(x=>Number(x.financeParts)>0))ids.add("bank");
  return [...ids].filter(Boolean);

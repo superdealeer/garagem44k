@@ -1,3 +1,6 @@
+import {modernSale901,modifiersConfig901} from "./systems/sales/modifier-policy901.js";
+import {quoteCommercial901} from "./systems/sales/settlement901.js";
+import {priceForProbability901} from "./negotiation.js";
 import {config900} from "./systems/sales/config900.js";
 import {enabled900,makeProposal900,fill900,reject900,migrate900,success900,lotUnits900,price900} from "./systems/sales/motor900.js";
 import {bankTransfer900,bankVolume900,salesFees900,postFees900} from "./systems/bank/account900.js";
@@ -362,7 +365,7 @@ export function fillProposals(s) {
   while (s.proposals.length < 5) s.proposals.push(proposal(s));
 }
 export function discard(s, id) {
- if(enabled900(s)){if(!s.proposals.some(p=>p.id===id))throw Error("Oferta indisponível.");return reject900(s);}
+ if(enabled900(s)){const c=s.chat.find(x=>x.id===id&&x.sales900&&x.status==="open");if(c)return closeChat(s,id);if(!s.proposals.some(p=>p.id===id))throw Error("Oferta indisponível.");return reject900(s);}
   const discarded=s.proposals.find(p=>p.id===id);if(discarded){s.lastDiscarded={proposal:discarded,day:today()};if(discarded.type==="sell")s.noRejectStreak765=0;}
   s.proposals = s.proposals.filter((p) => p.id !== id);
   fillProposals(s);
@@ -447,20 +450,25 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
     throw Error("Este anúncio já foi vendido pelo NPC.");
   // Aceitar a oferta já declarada é uma confirmação, diferente de uma nova
   // contraproposta. Mantemos o comportamento legado da API sem opções.
-  const terms=financeTerms760(options),acceptCurrent=options.acceptCurrent!==false && amount===c.offer && trade===offerTrade(c)&&sameFinanceTerms760(c,terms);
-  const workshopQuote=c.type==="sell"&&!forceTutorial?offerServices762(s,selectedStock(s,c),terms):null;
-  if((terms.tuningStage||terms.paintModel||terms.delivery)&&!workshopQuote)throw Error("Serviço indisponível nesta negociação.");
+  const modern=modernSale901(s,c)&&!forceTutorial,policy=modifiersConfig901(s),terms=financeTerms760(options);
+  const acceptCurrent=options.acceptCurrent!==false && amount===c.offer && trade===offerTrade(c)&&sameFinanceTerms760(c,terms)&&!(modern&&options.boost);
   const boosted=!!options.boost && c.type==="sell" && !forceTutorial && !acceptCurrent;
-  const finance=!!options.finance&&c.type==="sell"&&!forceTutorial;if(c.sales900&&c.forceDefault900&&finance&&careerLevel(s)<21)throw Error("Inadimplência liberada a partir do Tier 2.");if(finance&&(!financeConfig(s).enabled||terms.installments>financeConfig(s).installments||terms.down<100-financeConfig(s).maxPercent))throw Error("Ative o financiamento no Banco Central.");
+  const finance=!!options.finance&&c.type==="sell"&&!forceTutorial;
+  if(modern&&finance&&options.superSale)throw Error("Super Venda não pode ser combinada com financiamento.");
+  if(finance&&(!financeConfig(s).enabled||terms.installments>financeConfig(s).installments||terms.down<100-financeConfig(s).maxPercent))throw Error("Ative o financiamento no Banco Central.");
   if(finance){refreshLimits(s);if((s.financeCount||0)>=quotaLimit(s,"finance","sale"))throw Error("Limite de financiamentos atingido. Recarga base de 8 minutos.");}
   const superSale=!finance&&!!options.superSale&&c.type==="sell"&&!forceTutorial;
-  if(boosted && (s.ipvaTokens||0)<1 && s.pistons<IPVA_COST) throw Error("Pistões insuficientes ou bônus IPVA indisponível.");
   if(superSale&&(s.superTokens||0)<1)throw Error("Super Venda indisponível.");
-  const docFee=c.type==="sell"&&!forceTutorial?detranOffer762(s,selectedStock(s,c),terms.detranCoverage):0;
-  if(workshopQuote||docFee){const u=selectedStock(s,c),preview=saleSettlement(s,c,u,amount,trade,superSale),available=finance?financeQuote(c,preview.customerDue,Math.max(100-financeConfig(s).maxPercent,terms.down),terms.installments).entry+preview.gameBonus:Math.round(preview.cash-(c.defaultRisk>0?preview.customerDue*.65:0));if(s.cash+available<(workshopQuote?.fee||0)+docFee)throw Error("Caixa insuficiente para assumir a preparação do cliente.");}
+  const modernQuote=modern?quoteCommercial901(s,c,selectedStock(s,c),amount,{...terms,trade,superSale,boost:boosted,modelBonus:c.sales900?0:modelBonus(c,c.modelId,amount)}):null;
+  if(modernQuote&&!modernQuote.valid)throw Error(!modernQuote.impulse.valid?"Recursos insuficientes para impulso de negociação.":"Caixa insuficiente ou proposta inválida.");
+  const workshopQuote=modernQuote?.workshop??(c.type==="sell"&&!forceTutorial?offerServices762(s,selectedStock(s,c),terms):null);
+  if((terms.tuningStage||terms.paintModel||terms.delivery)&&!workshopQuote)throw Error("Serviço indisponível nesta negociação.");
+  if(!modern&&boosted&&(s.ipvaTokens||0)<1&&s.pistons<IPVA_COST)throw Error("Pistões insuficientes ou bônus IPVA indisponível.");
+  const docFee=modernQuote?.docFee??(c.type==="sell"&&!forceTutorial?detranOffer762(s,selectedStock(s,c),terms.detranCoverage):0);
+  if(!modern&&(workshopQuote||docFee)){const u=selectedStock(s,c),preview=saleSettlement(s,c,u,amount,trade,superSale),available=finance?financeQuote(c,preview.customerDue,Math.max(100-financeConfig(s).maxPercent,terms.down),terms.installments).entry+preview.gameBonus:Math.round(preview.cash-(c.defaultRisk>0?preview.customerDue*.65:0));if(s.cash+available<(workshopQuote?.fee||0)+docFee)throw Error("Caixa insuficiente para assumir a preparação do cliente.");}
   c.tuningChance74=tuningPreference74(c,selectedStock(s,c));
-  const probability=dealProbability760(applyCommercial761(s,c),amount,boosted,trade,{...terms,finance,warranty:terms.warranty&&!forceTutorial,workshopOwner767:ownership762(s,"workshop")===100});
-  if(boosted){if(s.ipvaTokens>0)s.ipvaTokens--;else s.pistons-=IPVA_COST;}
+  const probability=dealProbability760(applyCommercial761(s,c),amount,boosted,trade,{...terms,finance,warranty:terms.warranty&&!forceTutorial,workshopOwner767:ownership762(s,"workshop")===100,...(modern?{modifiers901:policy}:{})});
+  if(boosted){if(s.ipvaTokens>0)s.ipvaTokens--;else if(!modern||modernQuote.impulse.kind==="pistons")s.pistons-=modern?policy.ipvaImpulse.pistonCost:IPVA_COST;}
   if(superSale)s.superTokens--;
   c.trade=trade;
   c.messages.push({
@@ -468,7 +476,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
     text:
       "Minha proposta: " +
       amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) +
-      (trade ? " (com entrada de R$ "+value.toLocaleString("pt-BR")+", diferença de R$ "+Math.max(0,amount-value).toLocaleString("pt-BR")+", antes do bônus de preferência)." : tradeCredit(c)?" (sem veículo de entrada).":".") + (boosted?" Bônus IPVA aplicado.":""),
+      (trade ? " (com entrada de R$ "+value.toLocaleString("pt-BR")+", diferença de R$ "+Math.max(0,amount-value).toLocaleString("pt-BR")+", antes do bônus de preferência)." : tradeCredit(c)?" (sem veículo de entrada).":".") + (boosted?" Impulso de negociação aplicado.":""),
   });
   c.attempts++;
   if (
@@ -478,6 +486,9 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
   ) {
     if (c.type === "sell") {
       const u = removeUnit(s, c.unitId);
+      if(modern){
+        settleCommercial901(s,c,u,modernQuote,terms,trade,superSale);
+      }else{
       const preview=saleSettlement(s,c,u,amount,trade,superSale,0,{extra:(workshopQuote?.fee||0)+docFee});
       const shortfall=!c.sales900&&!finance&&!forceTutorial&&c.defaultRisk>0&&Math.random()*100<c.defaultRisk?money(preview.customerDue*rand(.2,.65)):0;
       const settlement=saleSettlement(s,c,u,amount,trade,superSale,shortfall,{extra:(workshopQuote?.fee||0)+docFee}),bonus=settlement.bonus;
@@ -503,6 +514,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
         settlement.cash,
         getItem(u.modelId).model + (trade ? " + troca" : "") + (bonus? " · bônus de preferência "+modelBonusPercent(c,u.modelId)+"%":""),
       );
+      }
     } else {
       if (c.rivalId) {
         const r = s.rivals.find(x => x.id === c.rivalId);
@@ -529,9 +541,10 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
     fillProposals(s);
     return true;
   }
+  if(modernQuote?.impulse.cash){bankTransfer900(s,-modernQuote.impulse.cash,"Impulso de negociação","Tentativa sem acordo");bankVolume900(s,0,modernQuote.impulse.cash);s.profit-=modernQuote.impulse.cash;}
   if(c.sales900)c.patience900=Math.max(0,c.rounds900-c.attempts);
-  if(c.attempts>=(c.sales900?c.rounds900:4)){c.status="closed";c.messages.push({by:"npc",text:"Não chegamos a um acordo. Obrigado pela atenção."});if(c.sales900)reject900(s,gameNow(),true);else fillProposals(s);return false;}
-  const bounds=negotiationBounds(c,trade), affordable=priceForChance(c,90,false,bounds.min,bounds.max,trade,p=>p>0?Math.min(100,p+(terms.warranty?6:0)+(finance?financeBonus(p,terms.down,terms.installments)+(c.wantsFinance?4:0):0)):p);
+  if(c.attempts>=(c.sales900?c.rounds900:4)){c.status="closed";c.messages.push({by:"npc",text:"Não chegamos a um acordo. Obrigado pela atenção."});if(c.sales900&&!c.connect)reject900(s,gameNow(),true);else fillProposals(s);return false;}
+  const bounds=negotiationBounds(c,trade), affordable=modern?priceForProbability901(value=>dealProbability760(applyCommercial761(s,c),value,false,trade,{...terms,modifiers901:policy}),90,bounds.min,bounds.max):priceForChance(c,90,false,bounds.min,bounds.max,trade,p=>p>0?Math.min(100,p+(terms.warranty?6:0)+(finance?financeBonus(p,terms.down,terms.installments)+(c.wantsFinance?4:0):0)):p);
   const middle=money((amount+c.target)/2);
   c.offer=money(clamp(c.type==="sell"?Math.min(middle,affordable):Math.max(middle,affordable),bounds.min,bounds.max));
   c.offerTrade=trade;c.counterTerms760=terms;
@@ -556,7 +569,7 @@ export function closeChat(s, id) {
   if (c && c.status === "open") {
     c.status = "closed";
     if(c.type==="sell")s.noRejectStreak765=0;
-    c.messages.push({ by: "npc", text: "Entendo. Obrigado pelo seu tempo." });if(c.sales900)reject900(s);
+    c.messages.push({ by: "npc", text: "Entendo. Obrigado pelo seu tempo." });if(c.sales900&&!c.connect)reject900(s);else fillProposals(s);
   }
 }
 export function chatMessage(s, id, text) {
@@ -1146,5 +1159,24 @@ function negotiateLot900(s,c,amount){
  if(c.status!=="open")throw Error("Negociação encerrada.");
  const units=lotUnits900(s,c);if(units.some(u=>!u))throw Error("Um exemplar não está disponível.");
  if(Number(amount)!==c.offer)throw Error("Confirme o valor integral do lote.");
- c.status="done";for(const u of units)sellCareer72(s,u,price900(c,u).target);success900(s,c,units[0]);fillProposals(s);return true;
+ const quotes=units.map(u=>quoteCommercial901(s,c,u,price900(c,u).target,{}));if(quotes.some(q=>!q.valid))throw Error("Não foi possível liquidar o lote.");
+ c.status="done";const totals={received:0,cashReceived:0,realizedProfit:0,assetMargin:0,gameBonus:0};for(let i=0;i<units.length;i++){const u=units[i],q=quotes[i];ensureQuota(s,"sale","physical");removeUnit(s,u.id);settleCommercial901(s,c,u,q,financeTerms760(),false,false);totals.received+=q.gross;totals.cashReceived+=q.cash;totals.realizedProfit+=q.realizedProfit;totals.assetMargin+=q.projectedProfit;totals.gameBonus+=q.gameBonus;}Object.assign(c,totals);fillProposals(s);return true;
+}
+
+function settleCommercial901(s,c,u,q,terms,trade,superSale){
+ if(q.finance){consumeQuota743(s,"finance:sale");s.financedSales=(s.financedSales||0)+1;createReceivable(s,{...c,sales900:true},u,q.customerDue,terms.down,gameNow(),terms.installments);}
+ if(terms.warranty){const w=q.policy.extendedWarranty,e=empireState(s);e.warranties??=[];e.warranties.push({id:uid(),modelId:u.modelId,client:c.name,status:"waiting",sale901:true,due:gameNow()+Math.round(rand(...w.claimWindowDays)*86400000),value:money(rand(q.claimMin,q.claimMax)),returns:Math.random()<w.returnProb});}
+ if(q.workshop){soldWorkshop761(s,u,c,q.workshop);noteService762(s,"workshop",q.workshop.fee-(q.workshop.delivery?.fee||0));noteService762(s,"log",q.workshop.delivery?.fee||0);}
+ if(q.docFee)noteService762(s,"detran",q.docFee);
+ if(q.impulse.cash)bankVolume900(s,0,q.impulse.cash);
+ bankTransfer900(s,q.cash,"Venda · transferência",getItem(u.modelId).model,{client:c.name,breakdown901:{sale:q.price,trade:q.exchange,paid:q.paid,receivable:q.receivable,bankFees:q.fees900.total,services:q.serviceCost,impulse:q.impulse.cash,premium:q.premium,bonus:q.gameBonus,netProfit:q.realizedProfit}});
+ postFees900(s,q.fees900);bankVolume900(s,q.paid+q.premium);
+ s.bestSaleMargin=Math.max(s.bestSaleMargin||0,Math.round(q.realizedProfit/Math.max(1,u.cost)*100));noteSpecialty(s,getItem(u.modelId));trackSale70(s,getItem(u.modelId),c);noteClient72(s,getItem(u.modelId),q.gross,u.cost,{...c,defaultLoss:0,delivery762:!!q.workshop?.delivery});noteUnit70(u,"Venda a cliente");
+ noteSale(s,q.gross,u.cost,0,c.connect?"marketplace":"physical",getItem(u.modelId),{unit:u,price:q.price,counterparty:c.rivalId||c.customer754||c.name,trade,tradeId:c.tradeId,financed:!!q.finance,prepared:!!q.workshop,sales900:true});
+ if(u.salvage)rank64Add(s,"salvageSell");
+ Object.assign(c,{defaultLoss:0,received:q.gross,cashReceived:q.cash,customerDue:q.customerDue,tradeCredit:q.exchange,realizedProfit:q.realizedProfit,assetMargin:q.projectedProfit,gameBonus:q.gameBonus,modelBonusReceived:q.bonus,superSale,settlement901:{fees:q.totalFees,cost:u.cost,premium:q.premium,receivable:q.receivable,services:q.serviceCost,bonus:q.gameBonus},...(q.workshop?{workshopStage761:q.workshop.stage,workshopFee761:q.workshop.fee}:{}),...(q.finance?{financedTotal760:q.financedTotal,projectedProfit760:q.projectedProfit}:{})});
+ if(trade){const tc=getItem(c.tradeId),tu=unit(c.tradeId,q.exchange,c.tradeUnit900?.condition??82,c.tradeUnit900?.color);if(c.tradeUnit900)tu.tuning=c.tradeUnit900.tuning||[];tu.dossier72.origin="Entrada por troca";log72(tu,"Recebido em troca",gameNow(),c.name);if(requiresDelivery(tc))enqueueDelivery(s,tu,tc,{source:"Troca"});else s.inventory.push(tu);}
+ s.sales++;s.dailySales++;s.weekSales++;if((getItem(u.modelId).marketClass||getItem(u.modelId).category)==="Populares")s.popularSales++;
+ s.revenue+=q.gross;s.profit+=q.realizedProfit;gain(s,c.sales900?success900(s,c,u):75);
+ if(c.sales900&&q.services.capped){const e=s.sales900;e.reputation=Math.min(100,e.reputation+1);if(c.primary900)e.niches[c.primary900]=Math.min(100,(e.niches[c.primary900]||0)+1);}
 }

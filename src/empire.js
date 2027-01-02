@@ -1,3 +1,4 @@
+import {modifiersConfig901} from "./systems/sales/modifier-policy901.js";
 import {contracts900,orderAction900,creditDefault900,recover900} from "./systems/sales/contracts900.js";
 import {prospect900} from "./systems/sales/motor900.js";
 import {bankTransfer900,bankVolume900,salesFees900,postFees900} from "./systems/bank/account900.js";
@@ -79,7 +80,7 @@ export function createReceivable(s,c,u,amount,down,now=gameNow(),installments=6)
  if(careerLevel(s)<15&&s.tutorialComplete)throw Error("Financiamento liberado no nível 15.");
  const e=empireState(s,now),q=financeQuote(c,amount,Math.max(100-financeConfig(s).maxPercent,Number(down)||30),Math.min(financeConfig(s).installments||6,installments));
  if(e.receivables.length>=80)throw Error("Limite de contratos ativos.");
- e.receivables.push({id:id(),name:c.name,unit:{...u},remaining:q.total,installment:q.installment,risk:q.risk,missed:0,paid:0,next:now+CYCLE,at:now,...(c.sales900?{sale900:{entry:q.entry,threshold:Math.round(amount*(.20+Math.random()*.25)),default:c.forceDefault900||Math.random()*100<c.defaultRisk}}:{})});
+ e.receivables.push({id:id(),name:c.name,unit:{...u},remaining:q.total,installment:q.installment,risk:q.risk,missed:0,paid:0,next:now+CYCLE,at:now,...(c.sales900?{sale900:{entry:q.entry,threshold:Math.round(amount*(.20+Math.random()*.25)),default:careerLevel(s)>=(modifiersConfig901(s).financing.defaultRiskTierMin-1)*20+1&&(c.forceDefault900||Math.random()*100<(c.defaultRisk||0))}}:{})});
  countOperation763(s,"customerFinanceVolume764",Math.max(0,Math.round(amount-q.entry)),{unit:u,price:amount,channel:c.connect?"marketplace":"physical",counterparty:c.name});return q.entry;
 }
 export function loanLimit(s){return careerLevel(s)<5?0:Math.max(0,round(stockValue(s)*(.12+reputation(s)/200))-debtValue(s));}
@@ -185,7 +186,7 @@ export function empireCommand(s,args,api,now=gameNow()){
  case "insurance":{const k=args.id==="transport"?"transportInsured":args.id==="deterioration"?"deteriorationInsured":"insured";if(!e[k]){charge(s,insurancePricing[k]);noteService762(s,"bank",insurancePricing[k]);}e[k]=!e[k];return;}
  case "deterioration":{if(!e.deteriorationInsured||!availableUnit(unit)||unit.condition>25)throw Error("Seguro ativo e condição até 25% necessários.");const cost=round(getItem(unit.modelId).price*(100-unit.condition)/100*.18*.3);charge(s,cost);unit.cost+=cost;unit.service={type:"mechanic",end:now+5*60000};return;}
  case "branch":throw Error("Abra e gerencie filiais no departamento Concessionária.");
- case "warrantyRepair":{const w=e.warranties?.find(v=>v.id===args.id&&v.status==="return");if(!w)throw Error("Garantia indisponível.");const loan=s.inventory.find(u=>u.id===args.loan&&availableUnit(u)&&!u.staffProtected&&!eventOnly(getItem(u.modelId)));if(!loan)throw Error("Selecione um veículo disponível para empréstimo.");charge(s,w.value);loan.warrantyLoan=w.id;w.loanId=loan.id;w.status="repair";w.due=now+Math.max(3600000,Math.min(48*3600000,Math.round(w.value/1000)*60000));addExpense(s,"Garantia estendida",w.value,now);return;}
+ case "warrantyRepair":{const w=e.warranties?.find(v=>v.id===args.id&&v.status==="return");if(!w)throw Error("Garantia indisponível.");const loan=s.inventory.find(u=>u.id===args.loan&&availableUnit(u)&&!u.staffProtected&&!eventOnly(getItem(u.modelId)));if(!loan)throw Error("Selecione um veículo disponível para empréstimo.");if(w.sale901){bankTransfer900(s,-w.value,"Garantia · reparo",w.client);noteService762(s,"workshop",w.value);s.profit-=w.value;}else charge(s,w.value);loan.warrantyLoan=w.id;w.loanId=loan.id;w.status="repair";w.due=now+Math.max(3600000,Math.min(48*3600000,Math.round(w.value/1000)*60000));addExpense(s,"Garantia estendida",w.value,now);return;}
  case "marketPrivacy":{if(!["public","view","presence","hidden"].includes(args.mode))throw Error("Privacidade inválida.");s.marketPrivacy=args.mode;return;}
  case "protectUnit":if(!unit||unit.branchTransfer750)throw Error("Veículo indisponível.");unit.staffProtected=typeof args.protected==="boolean"?args.protected:!unit.staffProtected;return;
  case "staffToggle":if(!s.staff.includes(args.id))throw Error("Funcionário não contratado.");e.staffPaused=e.staffPaused.includes(args.id)?e.staffPaused.filter(x=>x!==args.id):[...e.staffPaused,args.id];return;

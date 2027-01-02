@@ -1,1 +1,1 @@
-export const RELEASE_NEWS={id:"patch-900",title:"Garagem 44K • 9.0.0 — Motor comercial",body:"Novo motor de vendas: perfis, Tiers, negociação por rodadas, encomendas, conta bancária, inadimplências e retomadas no Detran. Nova apresentação responsiva e ferramentas de simulação administrativas."};
+export const RELEASE_NEWS={id:"patch-901",title:"Garagem 44K • 9.0.1 — Negociação e margem líquida",body:"Busca de modelos e lotes, gestos de recusa, respostas imediatas, mesa responsiva, oito modificadores comerciais e extrato de pré-fechamento com custos e bônus."};

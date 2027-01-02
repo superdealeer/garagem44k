@@ -1,3 +1,5 @@
+import {inTransit} from "../../transport.js";
+import {modifiersConfig901} from "./modifier-policy901.js";
 import {cars,getItem,npcNames} from "../../catalog.js";
 import {gameNow} from "../../server-clock806.js";
 import {bodySegment,collectionsFor} from "../../vehicle-taxonomy804.js";
@@ -52,14 +54,15 @@ export function makeProposal900(s,a={},now=gameNow()){
  const vip=a.vip==="true"||a.vip===true||a.vip!=="false"&&a.vip!==false&&Math.random()*100<t.vip;
  const condition=u?.condition??100,reference=Math.max(1,round(vehicleValue(car,condition,u?.tuning))),cold=e.streak>=5?1-cfg.coldDiscount:1;
  const multiplier=rand(...p.band)*(vip?1.08:1),target=Math.max(1,round(reference*multiplier*cold)),ceiling=Math.max(target,round(reference*Math.min(1.8,p.band[1]*(vip?1.12:1))*cold)),rounds=Number(a.rounds)>0?clamp(round(Number(a.rounds)),1,5):round(rand(...p.rounds));
- const risk=careerLevel(s)>=(cfg.defaultPolicy.eligibleMinTier-1)*20+1?Math.max(0,round((cfg.defaultPolicy.baseDefaultChanceByProfile[profileID]||0)*100-riskReduction(s))):0;
+ const risk=careerLevel(s)>=(Math.max(cfg.defaultPolicy.eligibleMinTier,modifiersConfig901(s).financing.defaultRiskTierMin)-1)*20+1?Math.max(0,round((cfg.defaultPolicy.baseDefaultChanceByProfile[profileID]||0)*100-riskReduction(s))):0;
+ const desiredColor762=car.color&&car.color!=="original"?car.color:pick(cars.filter(v=>modelRoot73(v.id)===modelRoot73(car.id)&&v.color&&v.color!=="original"))?.color||"";
  const names=PERSONAS[profileID]||npcNames;let name=pick(names),customerId=profileID+":"+name;
  let returning=null;if(careerLevel(s)>=21&&(a.returning==="true"||Math.random()<.22)){returning=Object.values(e.customers).find(x=>x.profile===profileID&&x.primary===primary&&x.vehicle&&getItem(x.vehicle.modelId)&&!eventOnly(getItem(x.vehicle.modelId)));if(returning){name=returning.name;customerId=returning.id;}}
  const trade=returning?.vehicle,tradeValue=trade?Math.min(round(base(getItem(trade.modelId))*.72*Math.max(.55,(trade.condition||100)/100)),round(target*.55)):0;
  const stage=profileID==="entusiasta"?[3,2,1].find(n=>careerLevel(s)>=stageLevel762(n))||0:0;
  const count=vip&&careerLevel(s)>=21?clamp(Number(a.quantity)|| (Math.random()<.20?Math.min(5,1+Math.floor(careerLevel(s)/20)):1),1,5):1;
  let lot=[];if(count>1){const group=[car,...possible.filter(c=>modelRoot73(c.id)!==modelRoot73(car.id)&&bySegment(c))];lot=group.slice(0,count).map(c=>c.id);}
- return {id:uid(),sales900:true,profile900:profileID,style:profileID,name,customerId900:customerId,persona72:p.title,pool900:pool,vip900:vip,type:"sell",modelId:car.id,unitId:u?.id||null,target,ceiling,floor:round(target*.75),reference900:reference,primary900:primary,secondary900:secondary||"",minCondition900:p.condition,requiredStage900:stage,rounds900:rounds,patience900:rounds,condition,defaultRisk:risk,forceDefault900:a.default==="true"&&careerLevel(s)>=21,wantsFinance:profileID==="economico"||a.default==="true",tuningPreference74:p.preference,tuningChance74:0,exactBonus:0,salesBoost:salesBonus(s),tradeId:trade?.modelId||null,tradeValue,tradeUnit900:trade?{...trade}:null,loyalty72:returning?.loyalty??null,lot900:lot.length>1?lot:[],created:now,request:{scope:"any",modelId:car.id,minYear:1900,minAmount:0,maxAmount:1e12,segment:null,catalogBudget:false},quoteBasis:{unitId:u?.id||null,modelId:car.id,condition,target,floor:round(target*.75),ceiling,historyFactor:1}};
+ return {id:uid(),sales900:true,profile900:profileID,style:profileID,name,customerId900:customerId,persona72:p.title,pool900:pool,vip900:vip,type:"sell",modelId:car.id,unitId:u?.id||null,target,ceiling,floor:round(target*.75),reference900:reference,desiredColor762,primary900:primary,secondary900:secondary||"",minCondition900:p.condition,requiredStage900:stage,rounds900:rounds,patience900:rounds,condition,defaultRisk:risk,forceDefault900:a.default==="true"&&careerLevel(s)>=(modifiersConfig901(s).financing.defaultRiskTierMin-1)*20+1,wantsFinance:profileID==="economico"||a.default==="true",tuningPreference74:p.preference,tuningChance74:0,exactBonus:0,salesBoost:salesBonus(s),tradeId:trade?.modelId||null,tradeValue,tradeUnit900:trade?{...trade}:null,loyalty72:returning?.loyalty??null,lot900:lot.length>1?lot:[],created:now,request:{scope:"any",modelId:car.id,minYear:1900,minAmount:0,maxAmount:1e12,segment:null,catalogBudget:false},quoteBasis:{unitId:u?.id||null,modelId:car.id,condition,target,floor:round(target*.75),ceiling,historyFactor:1}};
 }
 export function fill900(s,now=gameNow()){
  migrate900(s,now);const e=commercial900(s);
@@ -76,5 +79,11 @@ export function success900(s,p,u,now=gameNow()){const e=commercial900(s),t=tier9
  if(p.customerId900){const old=e.customers[p.customerId900],vehicle={id:u.id,modelId:u.modelId,condition:u.condition,color:u.color||"original",tuning:u.tuning||[],dossier72:u.dossier72||{}};e.customers[p.customerId900]={id:p.customerId900,name:p.name,profile:p.profile900,primary:p.primary900,vehicle,loyalty:clamp((old?.loyalty||50)+8,0,100),deals:(old?.deals||0)+1,at:now};e.customers=Object.fromEntries(Object.entries(e.customers).sort((a,b)=>b[1].at-a[1].at).slice(0,60));}
  return round(t.xp*(a===2?1.25:a===1?1:.7)*(1+(p.vip900?.2:0)+(u.condition>=p.minCondition900?.1:0)+(p.patience900>=p.rounds900/2?.15:0)));
 }
-export function lotUnits900(s,p){const seen=new Set();return (p.lot900||[]).map(id=>{const u=(s.inventory||[]).find(u=>!seen.has(u.id)&&offered900(s,u,p.id)&&modelRoot73(u.modelId)===modelRoot73(id)&&u.condition>=p.minCondition900);if(u)seen.add(u.id);return u||null;});}
+export function lotUnits900(s,p){const seen=new Set();return (p.lot900||[]).map(id=>{const u=(s.inventory||[]).find(u=>!seen.has(u.id)&&offered900(s,u,p.id)&&modelRoot73(u.modelId)===modelRoot73(id)&&u.condition>=(p.minCondition900||0));if(u)seen.add(u.id);return u||null;});}
 export function adminOffer900(s,a,now=gameNow()){migrate900(s,now);for(const c of s.chat||[])if(c.sales900&&!c.connect&&c.status==="open")c.status="closed";s.proposals=[];commercial900(s).cooldownUntil=0;const p=makeProposal900(s,a,now);if(!p)throw Error("Nenhum modelo disponível.");s.proposals=[p];return p;}
+
+export const sameLotModel901=(a,b)=>modelRoot73(a)===modelRoot73(b);
+export function lotRows901(s,p){
+ const ids=p.lot900||p.items||[],ready=lotUnits900(s,{...p,lot900:ids}),used=new Set(ready.filter(Boolean).map(u=>u.id)),transit=inTransit(s).map(x=>x.unit||x);
+ return ids.map((id,i)=>{const unit=ready[i];if(unit)return {id,car:getItem(unit.modelId),unit,status:"ready"};let held=(s.inventory||[]).find(u=>!used.has(u.id)&&sameLotModel901(u.modelId,id));if(held){used.add(held.id);return {id,car:getItem(held.modelId),unit:held,status:"held"};}let pending=transit.find(u=>!used.has(u.id)&&sameLotModel901(u.modelId,id));if(pending){used.add(pending.id);return {id,car:getItem(pending.modelId),unit:pending,status:"transit"};}return {id,car:getItem(id),status:"missing"};});
+}

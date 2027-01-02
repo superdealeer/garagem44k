@@ -37,7 +37,7 @@ export function execute(s,command,args={},role=null){
    case "reject":return E.discard(s,id(args.id));
    case "accept":return E.acceptProposal(s,id(args.id)).id;
    case "selectUnit":return E.selectNegotiationUnit(s,id(args.id),id(args.unit)).id;
-   case "negotiate":return E.negotiate(s,id(args.id),amount(args.amount),args.trade===true,false,{acceptCurrent:args.acceptCurrent===true,boost:args.boost===true,superSale:args.superSale===true,finance:args.finance===true,down:Number(args.down),installments:Number(args.installments),warranty:args.warranty===true,tuningStage:Number(args.tuningStage)||0,paintModel:args.paintModel?id(args.paintModel):"",delivery:args.delivery===true,dealerFinanceParts:Number(args.dealerFinanceParts)||0,detranCoverage:Number(args.detranCoverage)||0});
+   case "negotiate":return E.negotiate(s,id(args.id),amount(args.amount),args.trade===true,false,{acceptCurrent:args.acceptCurrent===true,boost:args.boost===true,superSale:args.superSale===true,finance:args.finance===true,down:Number(args.down),installments:Number(args.installments),warranty:args.warranty===true,tuningStage:Number(args.tuningStage)||0,paintModel:args.paintModel?id(args.paintModel):"",delivery:args.delivery===true,dealerFinanceParts:Number(args.dealerFinanceParts)||0,detranCoverage:Number(args.detranCoverage)||0,detranMask:args.detranMask==null?undefined:Number(args.detranMask)});
    case "closeChat":return E.closeChat(s,id(args.id));
    case "chat":return E.chatMessage(s,id(args.id),String(args.text||"").slice(0,300));
    case "contact":return E.contactListing(s,id(args.rival),id(args.id)).id;

@@ -1,3 +1,6 @@
+import {ownership762} from "./exchange762.js";
+import {modernSale901,modifiersConfig901,servicePoints901,detranMask901,detranCount901} from "./systems/sales/modifier-policy901.js";
+import {quoteCommercial901} from "./systems/sales/settlement901.js";
 import {PROFILES900,config900} from "./systems/sales/config900.js";
 import {price900,patience900,sortedStock900,eligiblePool900} from "./systems/sales/motor900.js";
 import {salesFees900} from "./systems/bank/account900.js";
@@ -57,6 +60,13 @@ export function candidateFit760(p,car=getItem(p.modelId)){
 }
 export function applyCommercial761(s,c,car=getItem(c.modelId)){if(c.specialtyReference761==null)return c;return {...c,salesBoost:Number(c.salesBoost||0)-Number(c.specialtyReference761||0)+commercialBonus761(s,car),specialtyReference761:commercialBonus761(s,car)};}
 export function dealProbability760(c,amount,boost=false,trade=offerTrade(c),options={}){
+ if(c.type==="sell"&&(c.sales900||options.modifiers901)){
+  const policy=options.modifiers901||modifiersConfig901(),services=servicePoints901(c,options,policy,getItem(options.paintModel)?.color);
+  const base=chance({...c,tuningChance74:Number(c.tuningChance74||0)+services.applied+(boost?policy.ipvaImpulse.ppGain:0)},amount,false,trade);
+  if(base<=0)return base;
+  const warranty=options.warranty?policy.extendedWarranty.ppGain:0,finance=options.finance?Math.min(policy.financing.maxPpGain,financeBonus(base,options.down,options.installments)+(c.wantsFinance?4:0)):0;
+  return Math.round(Math.min(100,base+warranty+finance)*10)/10;
+ }
  const base=chance({...c,tuningChance74:Number(c.tuningChance74||0)+tuningOfferChance761(c,Number(options.tuningStage)||0)+paintChance762(c,options)+(c.type==="sell"&&options.delivery?5:0)},amount,boost,trade);
  if(base<=0)return base;
  const warranty=c.type==="sell"&&options.warranty?6:0;
@@ -64,11 +74,11 @@ export function dealProbability760(c,amount,boost=false,trade=offerTrade(c),opti
  return Math.min(100,base+warranty+finance+(c.type==="sell"&&options.workshopOwner767&&(options.tuningStage||options.paintModel)?5:0)+(c.type==="sell"?Math.max(0,Math.min(3,Number(options.detranCoverage)||0))*3:0));
 }
 export function financeTerms760(options={}){
- return {finance:!!options.finance,down:Math.max(1,Math.min(99,Math.round(Number(options.down)||30))),installments:Math.max(1,Math.min(14,Math.round(Number(options.installments)||6))),warranty:!!options.warranty,tuningStage:[1,2,3].includes(Number(options.tuningStage))?Number(options.tuningStage):0,paintModel:typeof options.paintModel==="string"?options.paintModel:"",delivery:!!options.delivery,detranCoverage:Math.max(0,Math.min(3,Math.floor(Number(options.detranCoverage)||0)))};
+ return {finance:!!options.finance,down:Math.max(1,Math.min(99,Math.round(Number(options.down)||30))),installments:Math.max(1,Math.min(14,Math.round(Number(options.installments)||6))),warranty:!!options.warranty,tuningStage:[1,2,3].includes(Number(options.tuningStage))?Number(options.tuningStage):0,paintModel:typeof options.paintModel==="string"?options.paintModel:"",delivery:!!options.delivery,detranMask:detranMask901(options),detranCoverage:detranCount901(detranMask901(options))};
 }
 export function sameFinanceTerms760(c,options={}){
  const a=financeTerms760(c.counterTerms760||{}),b=financeTerms760(options);
- return a.finance===b.finance&&(!b.finance||(a.down===b.down&&a.installments===b.installments))&&a.warranty===b.warranty&&a.tuningStage===b.tuningStage&&a.paintModel===b.paintModel&&a.delivery===b.delivery&&a.detranCoverage===b.detranCoverage;
+ return a.finance===b.finance&&(!b.finance||(a.down===b.down&&a.installments===b.installments))&&a.warranty===b.warranty&&a.tuningStage===b.tuningStage&&a.paintModel===b.paintModel&&a.delivery===b.delivery&&a.detranMask===b.detranMask;
 }
 // Curva contínua: orçamento é uma referência de tolerância, não um corte abrupto.
 // Recusar a entrada aumenta a pressão de caixa do comprador.
@@ -184,14 +194,14 @@ export function selectUnit(s,c,id) {
   c.desiredModelId=preferredModelId(c);
   const q=quoteFor(c,u);
   c.unitId=u.id; c.modelId=u.modelId;c.tuningChance74=tuningPreference74(c,u); c.condition=u.condition;
-  if(c.sales900)c.rounds900=patience900(c,u);c.target=q.target; c.floor=q.floor; c.ceiling=q.ceiling; c.offer=q.target;c.offerTrade=offerTrade(c);
+  if(c.sales900){c.initialRounds901??=c.rounds900;const limit=patience900({...c,rounds900:c.initialRounds901},u);c.rounds900=Math.max(c.attempts+1,limit);c.patience900=Math.max(1,c.rounds900-c.attempts);}c.target=q.target; c.floor=q.floor; c.ceiling=q.ceiling; c.offer=q.target;c.offerTrade=offerTrade(c);
   c.messages.push({by:"npc",text:"Este "+getItem(c.modelId).model+" também atende ao que procuro. Podemos negociar pelo valor indicado."});
   return c;
 }
 // Dinheiro e patrimônio são registrados separadamente; o bônus de Super Venda
 // é pago pelo jogo, não pelo cliente, e nunca duplica o carro de entrada.
 export function saleSettlement(s,c,u,amount,trade=offerTrade(c),superSale=false,shortfall=0,options={}){
- if(c.sales900){const exchange=trade?tradeCredit(c):0,customerDue=Math.max(0,amount-exchange),paid=Math.max(0,customerDue-shortfall),fees900=salesFees900(s,u,amount,{marketplace:c.connect}),positive=Math.max(0,paid-u.cost-fees900.total-(options.extra||0)),cfg=config900(s),pct=Math.min(cfg.bonusCap,(superSale?.45:0)+(s.club?.10:0)+(c.vip900?.10:0)+Math.min(.05,(s.sales900?.reputation||0)/2000)),gameBonus=round(positive*pct),cash=paid+gameBonus-fees900.total,gross=cash+exchange;return {exchange,bonus:0,customerDue,paid,gameBonus,cash,gross,margin:cash-u.cost,assetMargin:gross-u.cost,fees900};}
+ if(modernSale901(s,c)){return quoteCommercial901(s,c,u,amount,{...options,trade,superSale,shortfall,modelBonus:c.sales900?0:modelBonus(c,u.modelId,amount)});}
   const exchange=trade?tradeCredit(c):0,bonus=modelBonus(c,u.modelId,amount)+Math.round(amount*(c.manufacturer760&&c.manufacturer760===getItem(u.modelId)?.brand&&s.exclusiveBrand760?.brand===c.manufacturer760?0.04:0));
   const customerDue=Math.max(0,amount+bonus-exchange);
   const paid=Math.max(0,customerDue-shortfall);
@@ -201,15 +211,22 @@ export function saleSettlement(s,c,u,amount,trade=offerTrade(c),superSale=false,
   const gameBonus=superBonus+clubBonus,cash=paid+gameBonus,gross=cash+exchange;
   return {exchange,bonus,customerDue,paid,gameBonus,cash,gross,margin:cash-u.cost,assetMargin:gross-u.cost};
 }
-export function negotiationMetrics(s,c,amount,boost=false,trade=offerTrade(c),superSale=false) {
+export function negotiationMetrics(s,c,amount,boost=false,trade=offerTrade(c),superSale=false,options={}) {
   amount=Number(amount);
   if(!Number.isFinite(amount)||amount<=0)amount=0;
   const car=getItem(c.modelId),u=selectedStock(s,c),sell=c.type==="sell";
   const reference=vehicleValue(car,c.condition??100);
   const cost=sell?(u?.cost??reference):reference;
   const stockAvailable=!sell||!!u;
-  const settlement=sell&&u?saleSettlement(s,c,u,amount,trade,superSale):{exchange:0,bonus:0,customerDue:0,gameBonus:0,gross:0,cash:sell?0:amount,margin:sell?0:reference-amount,assetMargin:0};
+  const settlement=sell&&u?saleSettlement(s,c,u,amount,trade,superSale,0,{...options,boost}):{exchange:0,bonus:0,customerDue:0,gameBonus:0,gross:0,cash:sell?0:amount,margin:sell?0:reference-amount,assetMargin:0};
   const delta=c.target>0?round((amount/c.target-1)*100):0;
-  return {...settlement,probability:stockAvailable?chance({...applyCommercial761(s,c),tuningChance74:tuningPreference74(c,u)},amount,boost,trade):0,delta,reference,cost,stockAvailable,
-    bonusPercent:u?modelBonusPercent(c,u.modelId):0,label:sell?"Lucro em dinheiro":"Diferença para referência"};
+  return {...settlement,probability:stockAvailable?(modernSale901(s,c)?dealProbability760({...applyCommercial761(s,c),tuningChance74:tuningPreference74(c,u)},amount,boost,trade,{...options,workshopOwner767:ownership762(s,"workshop")===100,modifiers901:modifiersConfig901(s)}):chance({...applyCommercial761(s,c),tuningChance74:tuningPreference74(c,u)},amount,boost,trade)):0,delta,reference,cost,stockAvailable,
+    bonusPercent:u?modelBonusPercent(c,u.modelId):0,label:sell?(modernSale901(s,c)?(options.finance?"Lucro líquido projetado":"Lucro líquido"):"Lucro em dinheiro"):"Diferença para referência"};
+}
+
+// Invert the exact displayed probability, including modifiers and the service cap.
+export function priceForProbability901(probability,percent,min,max,sell=true){
+ let lo=Math.max(1,Math.ceil(min)),hi=Math.max(lo,Math.floor(max));const start=lo,target=Math.max(0,Math.min(100,Number(percent)||0));
+ while(lo<hi){const mid=Math.floor((lo+hi)/2);if(sell?probability(mid)>target:probability(mid)<target)lo=mid+1;else hi=mid;}
+ const prior=Math.max(start,lo-1);return Math.abs(probability(prior)-target)<=Math.abs(probability(lo)-target)?prior:lo;
 }
