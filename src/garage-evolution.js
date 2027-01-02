@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {getItem} from "./catalog.js";
 import {countOperation763} from "./event-counters763.js";
 import {garageDiscount762} from "./exchange762.js";
@@ -10,16 +11,16 @@ import {careerLevel} from "./progression.js";
 export const DAY_MS=86400000;
 export const VIP_TIERS=[{level:1,points:10500},{level:2,points:21000},{level:3,points:31500}];
 export const TUNING=[{id:"engine",name:"Kit de performance",cost:850},{id:"wheels",name:"Rodas esportivas",cost:350},{id:"aero",name:"Kit aerodinâmico",cost:550},{id:"suspension",name:"Suspensão ajustável",cost:900,level:10},{id:"brakes",name:"Freios de competição",cost:1200,level:15},{id:"interior",name:"Acabamento artesanal",cost:1400,level:20},{id:"turbo",name:"Turbocompressor calibrado",cost:850,level:5},{id:"transmission",name:"Transmissão esportiva",cost:950,level:5},{id:"paint",name:"Pintura personalizada",cost:550,level:3},{id:"weight",name:"Redução de peso",cost:1100,level:8}];
-export const civilDay=(now=Date.now())=>Math.floor((now-3*3600000)/DAY_MS);
-export function vipDaily(s,now=Date.now()){
+export const civilDay=(now=gameNow())=>Math.floor((now-3*3600000)/DAY_MS);
+export function vipDaily(s,now=gameNow()){
  const day=civilDay(now);s.vipPoints??=0;
  if(s.vipLastPlayedDay==null)s.vipLastPlayedDay=day;
  else if(day>s.vipLastPlayedDay){s.vipPoints+=350;s.vipLastPlayedDay=day;}
  // Existing paid passes retain access at level 3 through their existing deadline.
  s.vipLevel??=s.vipUntil>now?3:0;
 }
-export const vipTier=(s,now=Date.now())=>s.vipUntil>now?Math.max(1,s.vipLevel||1):0;
-export function activateVIP(s,level,now=Date.now()){
+export const vipTier=(s,now=gameNow())=>s.vipUntil>now?Math.max(1,s.vipLevel||1):0;
+export function activateVIP(s,level,now=gameNow()){
  vipDaily(s,now);
  const tier=VIP_TIERS.find(t=>t.level===Number(level));if(!tier)throw Error("Nível VIP inválido.");
  if(vipTier(s,now)>=tier.level)throw Error("Passe VIP deste nível ou superior já ativo.");
@@ -28,7 +29,7 @@ export function activateVIP(s,level,now=Date.now()){
  s.vipStartedAt=now;s.vipUntil=Math.max(s.vipUntil||0,now+30*DAY_MS);
  s.vipHistory??=[];s.vipHistory.push({start:now,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);
 }
-export function advanceGarage(s,now=Date.now()){
+export function advanceGarage(s,now=gameNow()){
  s.modelFragments??={};s.tuningParts??=0;advanceWorkshop761(s,now);
  for(const u of s.inventory||[]){
   if(u.branchTransfer750)continue;

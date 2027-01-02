@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {normalizeTaxonomy} from "./vehicle-taxonomy804.js";
 import {economyVersion754} from "./economy754.js";
 import {applyPassRotation753} from "./carpass753.js";
@@ -26,7 +27,7 @@ export const cars = [...data0,...data1,...data2,...data3,...data4,...data5,...da
 for(const c of cars) { if(/fusca/i.test(c.model))c.transmission="Manual";c.basePrice=c.price; c.baseMedia={...c.media}; c.original={verifiedSpecs755:c.verifiedSpecs755,price:c.price,power:c.power,fuel:c.fuel,year:c.year,transmission:c.transmission,seats:c.seats,category:c.category,brand:c.brand,model:c.model,releaseAt:c.releaseAt||0,announceAt:c.announceAt||0,customRelease:!!c.customRelease,marketSchedule:{mode:"always"},launchPrice:null,normalPrice:c.basePrice,color:c.color||"",variantOf:c.variantOf||null,variantVisibility:c.variantVisibility||"visible",variantListed:!!c.variantListed,levelRequired:c.levelRequired||null,fragments:c.fragments,segment:c.segment,collection:c.collection,collections:[...c.collections],taxonomy804:1,marketClass:c.marketClass||null,legacyCategory:c.legacyCategory||null,legacySegment:c.legacySegment||null,legacyCollection:c.legacyCollection||null,bodyDetail:c.bodyDetail||null}; }
 export let catalogRevision751=0;
 let lastCatalogKey="";const catalogFingerprints=new WeakMap();
-export function applyCatalog(now=Date.now(),overrides={},immutable=false) {
+export function applyCatalog(now=gameNow(),overrides={},immutable=false) {
   let lastOverridesText=immutable?catalogFingerprints.get(overrides):undefined;if(lastOverridesText===undefined){lastOverridesText=JSON.stringify(overrides);if(immutable)catalogFingerprints.set(overrides,lastOverridesText);}const cut=cars.filter(c=>c.releaseAt||c.passExitAt753).map(c=>(now<c.releaseAt?0:now<c.releaseAt+15*86400000?1:2)+":"+(c.passExitAt753&&now>=c.passExitAt753?1:0)).join("");const manual=overrides.__marketControl||{},news=manual.news||{},story=manual.story||{},clock=[marketBucket(now),Math.floor(now/180000),now%180000>=60000,Math.floor(now/21600000),now>=news.start,now>=Number(news.start)+60000,now>=news.end,now>=story.start,now>=story.end].join(":");const key=economyVersion754()+":"+clock+":"+lastOverridesText+":"+cut;if(key===lastCatalogKey)return;lastCatalogKey=key;catalogRevision751++;
   applyStudioConfig(overrides);setMarketControl(overrides.__marketControl);setBalance73(overrides.__balance73);
   // Stable IDs keep saves, listings, favorites and admin overrides valid.
@@ -117,7 +118,7 @@ const itemIndex=new Map(items.map(c=>[c.id,c]));
 export const getItem = (id) => itemIndex.get(id);
 export const regularCars = cars.filter(
   (x) =>
-    !eventOnly(x)&&(!x.releaseAt||Date.now()>=x.releaseAt)&&!["CarPass", "Fragmentos", "Leilão", "Coleção", "Em breve", "VIP", "Supercoleção"].includes(
+    !eventOnly(x)&&(!x.releaseAt||gameNow()>=x.releaseAt)&&!["CarPass", "Fragmentos", "Leilão", "Coleção", "Em breve", "VIP", "Supercoleção"].includes(
       x.futureCategory||x.category,
     ),
 );
@@ -235,4 +236,4 @@ const retiredPacks=[
 ];
 export const deliveryPack=id=>packs.find(p=>p.id===id)||retiredPacks.find(p=>p.id===id);
 export const packPrice=(p,s)=>p.price*(s.club&&["pistons4","pistons5"].includes(p.id)?.5:1);
-export const packageActive=(p,s,now=Date.now())=>!!((p.pass&&!p.vip&&s.pass)||(p.club&&s.club)||(p.collector&&s.superCollector)||(p.vip&&s.vipUntil>now&&(!p.pass||s.pass)));
+export const packageActive=(p,s,now=gameNow())=>!!((p.pass&&!p.vip&&s.pass)||(p.club&&s.club)||(p.collector&&s.superCollector)||(p.vip&&s.vipUntil>now&&(!p.pass||s.pass)));

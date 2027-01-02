@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 import {logSeats767} from "../../exchange762.js";
 import {currentTruckSeats767,LOG_CHANNELS804,routeCount804,routeLimit804} from "../../transport.js";
 import {getItem} from "../../catalog.js";
@@ -9,7 +10,7 @@ const destination=t=>t.cargo.some(x=>x.toDetran)?"Detran":"Garagem";
 const carrier=t=>t.market?"44K Log":t.manufacturer?"Cegonha "+t.manufacturer:"Cegonha própria";
 const countdown=(t,now)=>t?'<span data-countdown="'+t+'">'+clock(t-now)+'</span>':"—";
 const date=t=>new Date(t).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"});
-export function transportPage(s,now=Date.now()){
+export function transportPage(s,now=gameNow()){
  const trips=orderedTrips(s),active=trips.filter(t=>!t.delivered),yard=s.inventory.filter(u=>u.detranYard766).length,own=trips.filter(t=>!t.market&&!t.manufacturer),market=trips.filter(t=>t.market||t.manufacturer),next=[100,400,1000].find(x=>x>(s.purchases||0)),purchases=s.purchases||0;
  return '<section class="transport-status"><div><h2>44K Log — Transportes</h2><p>Próxima entrega do mercado: '+countdown(market.find(t=>!t.delivered)?.arrival,now)+'</p><p>Próxima entrega própria: '+countdown(own.find(t=>!t.delivered)?.arrival,now)+'</p><p>Próxima melhoria: '+(next?'+1 vaga · '+purchases+'/'+next+' compras':'Frota no limite')+'</p></div><div><strong>'+queueCount(s)+'</strong><span>Veículos a caminho</span></div><div><strong>'+trips.filter(t=>t.start<=now&&t.returnAt>now).length+'</strong><span>Viagens em andamento</span></div><div><strong>'+currentTruckSeats767(s)+'/'+(5+logSeats767(s,now))+'</strong><span>Vagas da cegonha própria</span></div></section>'+
  '<section class="panel"><h3>Filas de fornecedores · 44K Log</h3><div class="feature-grid">'+Object.keys(LOG_CHANNELS804).map(k=>'<div><b>'+esc(k)+'</b><p>'+routeCount804(s,k)+' / '+routeLimit804(s,k,now)+' veículos na fila</p></div>').join("")+'</div></section>'+

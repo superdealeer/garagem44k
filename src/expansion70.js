@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {salvageOffers,salvageEligible,newSalvage} from "./salvage.js";
 import {garageCount} from "./official-2026.js";
 import {ensureQuota,noteBuy} from "./beta.js";
@@ -19,18 +20,18 @@ export const challenges70=[
 ];
 export const franchises70=[{level:5,cost:65000,slots:4},{level:12,cost:250000,slots:8},{level:22,cost:950000,slots:15}];
 export const week70=now=>Math.floor((now+3*DAY)/WEEK);
-export function state70(s,now=Date.now()){
+export function state70(s,now=gameNow()){
  const e=s.expansion70??={route:"trader",contracts:{},clients:{},franchise:0,partners:{},results:[],competition:null};
  e.route??="trader";e.franchise??=0;e.contracts??={};e.clients??={};e.partners??={};e.results??=[];
  const week=week70(now);
  if(e.week!==week){e.week=week;e.contracts={};}
  return e;
 }
-export function contractReward70(s,c,now=Date.now()){
+export function contractReward70(s,c,now=gameNow()){
  const l=careerLevel(s),e=state70(s,now);const multiplier=1+Math.min(25,l-1)*.035+(e.route==="trader"?.1:0);
  return Math.round(c.cash*multiplier*(s.vipUntil>now?1.3:1));
 }
-export function trackSale70(s,car,client,now=Date.now()){
+export function trackSale70(s,car,client,now=gameNow()){
  if(!car||!s.tutorialComplete)return;
  const e=state70(s,now);let loyal=false;
  if(client?.name&&!client.rivalId&&!client.connect){
@@ -44,14 +45,14 @@ export function trackSale70(s,car,client,now=Date.now()){
    p.progress=Math.min(c.goal,(p.progress||0)+1);
  }
 }
-export function loyalCustomer70(s,p,n,now=Date.now()){
+export function loyalCustomer70(s,p,n,now=gameNow()){
  if(!s.tutorialComplete||p.type!=="sell")return;
  const e=state70(s,now),entries=Object.entries(e.clients).filter(([,v])=>v.at<now-10*60000);
  if(n%((e.route==="specialist")?5:8)!==0||!entries.length)return;
  const [name,v]=entries[n%entries.length];p.name=name;p.loyalty70=v.n;p.defaultRisk=Math.max(0,p.defaultRisk-2);p.salesBoost=(p.salesBoost||0)+Math.min(5,v.n);
 }
 export const serial70=u=>"44K-"+String(u.id||"").replace(/[^a-z0-9]/gi,"").slice(0,12).toUpperCase();
-export function noteUnit70(u,action,now=Date.now()){
+export function noteUnit70(u,action,now=gameNow()){
  if(!u)return;
  const a=u.provenance70??=[];if(a.at(-1)?.action===action)return;
  a.push({action,at:now});u.provenance70=a.slice(-12);
@@ -60,14 +61,14 @@ export function competitionScore70(u){
  const c=getItem(u?.modelId);if(!c)return 0;
  return Math.round(Math.min(100,u.condition||0)*4+Math.min(100,u.cleanliness??100)*2+Math.min(1800,c.power||0)*.14+Math.min(12,(u.tuning||[]).length)*14);
 }
-export function advance70(s,now=Date.now()){
+export function advance70(s,now=gameNow()){
  const e=state70(s,now),r=e.competition;if(!r||r.end>now)return;
  const u=s.inventory.find(x=>x.id===r.unitId);
  if(u)delete u.exhibition;
  const won=r.score>=r.target,prize=won?r.prize:0;
  s.cash+=prize;e.results.unshift({...r,won,prize});e.results=e.results.slice(0,12);e.competition=null;
 }
-export function command70(s,args,now=Date.now(),api={}){
+export function command70(s,args,now=gameNow(),api={}){
  advance70(s,now);const e=state70(s,now),l=careerLevel(s),op=args.op;
  if(op==="route"){if(!routes70[args.id])throw Error("Especialização inválida.");if(e.routeChanged&&now-e.routeChanged<DAY)throw Error("Aguarde 24h para mudar sua estratégia.");e.route=args.id;e.routeChanged=now;return true;}
  if(op==="contract"){const c=challenges70.find(x=>x.id===args.id);if(!c||l<c.level||e.contracts[c.id])throw Error("Contrato indisponível.");e.contracts[c.id]={progress:0,accepted:now,claimed:false};return true;}

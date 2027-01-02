@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {empirePage,empirePages} from "./empire-ui.js";
 import {storage} from "./storage.js";
 import {technicalExtras} from "./vehicle-cards.js";
@@ -16,7 +17,7 @@ import * as B from "./beta-ui.js";
 import {marchBanner} from "./progression-ui.js";
 const root=document.querySelector("#studio"),status=document.querySelector("#studio-status"),$=q=>document.querySelector(q);
 let theme=normalizeTheme(),world={},tab=location.hash==="#mail"?"mail":"theme",screen="chat",section="launch",themeMode="screen",eventEditId="",selected="",dirty=false,saving=false,search="",draftVehicle=null,previewMobile=false,eventSelection=null,eventState=null;
-const sample=E.newGame("Estúdio de demonstração");sample.tutorialComplete=true;sample.level=50;sample.xp=2800;sample.cash=350000;sample.pass=true;sample.vipUntil=Date.now()+86400000;sample.vip=true;
+const sample=E.newGame("Estúdio de demonstração");sample.tutorialComplete=true;sample.level=50;sample.xp=2800;sample.cash=350000;sample.pass=true;sample.vipUntil=gameNow()+86400000;sample.vip=true;
 const input=(label,name,value="",type="text",attrs="")=>'<label>'+esc(label)+'<input name="'+esc(name)+'" type="'+type+'" value="'+esc(value??"")+'" '+attrs+'></label>';
 const select=(label,name,items,value)=>'<label>'+esc(label)+'<select name="'+esc(name)+'">'+items.map(i=>{const [v,l]=Array.isArray(i)?i:[i,i];return '<option value="'+esc(v)+'" '+(String(v)===String(value??"")?"selected":"")+'>'+esc(l)+'</option>';}).join("")+'</select></label>';
 const textarea=(label,name,value)=>'<label>'+esc(label)+'<textarea name="'+esc(name)+'" rows="3" maxlength="500">'+esc(value||"")+'</textarea></label>';
@@ -31,7 +32,7 @@ async function openStudio(){
  if(!storage.user){renderGate();return;}
  const r=(await storage.get("roles",storage.user.uid)).data()||{};
  if(r.role!=="admin"||r.banned){renderGate("Esta conta não possui o papel admin. Entre com outra conta.");return;}
- storage.role=r.role;eventState=(await storage.get("players",storage.user.uid)).data()?.state||sample;world=(await storage.d.getDocFromServer(storage.doc("world","current"))).data()||{};applyCatalog(Date.now(),world.catalog||{});theme=normalizeTheme(world.theme||{});render();message("Conectado como administrador. Alterações só são publicadas ao salvar.");
+ storage.role=r.role;eventState=(await storage.get("players",storage.user.uid)).data()?.state||sample;world=(await storage.d.getDocFromServer(storage.doc("world","current"))).data()||{};applyCatalog(gameNow(),world.catalog||{});theme=normalizeTheme(world.theme||{});render();message("Conectado como administrador. Alterações só são publicadas ao salvar.");
 }
 function top(){
  return '<header class="studio-top"><a class="studio-brand" href="index.html"><span class="logo">44</span><div><b>STUDIO 44K</b><small>Editor de administração</small></div></a><nav>'+[["theme","Tema"],["catalog","Catálogo"],["events","Eventos"],["mail","Correio"],["assets","Biblioteca"]].map(([k,l])=>'<button data-tab="'+k+'" class="'+(tab===k?"active":"")+'">'+l+'</button>').join("")+'</nav><div class="studio-top-actions"><a class="btn outline small" href="index.html" target="_blank" rel="noopener">Abrir jogo ↗</a><button class="btn ghost small" id="studio-logout">Sair</button></div></header>';
@@ -92,14 +93,14 @@ function eventsStudio(){
  return '<main class="studio-mail">'+B.eventManager742(state,world)+(eventSelection?'<section class="panel" id="studio-event-editor"><div class="split"><h2>Editor de evento</h2><button class="btn outline" data-action="event-close742">Fechar editor</button></div>'+B.eventEditor742(eventSelection.kind,eventSelection.id,state,world)+'</section>':'<section class="panel"><h2>Escolha um evento</h2><p>Selecione Editar para modificar metas, descrições, imagens e recompensas.</p></section>')+'</main>';
 }
 function mailStudio(){
- return '<main class="studio-mail"><section class="panel"><h1>Enviar correio oficial</h1><p>As mensagens ficam disponíveis a todas as contas autenticadas durante o período escolhido. Presentes são resgatados uma vez por conta.</p><form id="mail-form">'+mailForm()+'</form></section><section><h2>Mensagens ativas e programadas</h2>'+((world.mail||[]).filter(m=>m.end>Date.now()).map(m=>'<article class="panel mail-card"><span class="tag">'+esc(m.type)+'</span><h3>'+esc(m.title)+'</h3><p class="mail-text">'+esc(m.body)+'</p><small>'+esc(new Date(m.start).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}))+' – '+esc(new Date(m.end).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}))+'</small><button class="btn outline" data-archive="'+esc(m.id)+'">Encerrar mensagem</button><details><summary>Editar mensagem</summary><form class="mail-edit-form">'+mailForm(m)+'</form></details></article>').join("")||'<div class="panel"><p>Nenhuma mensagem publicada.</p></div>')+'</section></main>';
+ return '<main class="studio-mail"><section class="panel"><h1>Enviar correio oficial</h1><p>As mensagens ficam disponíveis a todas as contas autenticadas durante o período escolhido. Presentes são resgatados uma vez por conta.</p><form id="mail-form">'+mailForm()+'</form></section><section><h2>Mensagens ativas e programadas</h2>'+((world.mail||[]).filter(m=>m.end>gameNow()).map(m=>'<article class="panel mail-card"><span class="tag">'+esc(m.type)+'</span><h3>'+esc(m.title)+'</h3><p class="mail-text">'+esc(m.body)+'</p><small>'+esc(new Date(m.start).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}))+' – '+esc(new Date(m.end).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}))+'</small><button class="btn outline" data-archive="'+esc(m.id)+'">Encerrar mensagem</button><details><summary>Editar mensagem</summary><form class="mail-edit-form">'+mailForm(m)+'</form></details></article>').join("")||'<div class="panel"><p>Nenhuma mensagem publicada.</p></div>')+'</section></main>';
 }
 function library(){return '<main class="studio-library"><h1>Biblioteca de fundos</h1><p>Fundos reutilizáveis, sem alterar os arquivos originais.</p><div class="studio-assets">'+BACKGROUNDS.map(b=>'<article class="panel"><img src="'+esc(b.file)+'" alt="'+esc(b.label)+'"><h3>'+esc(b.label)+'</h3><div class="studio-actions"><a class="btn outline" href="'+esc(b.file)+'" download>Baixar</a><button class="btn outline" data-copy="'+esc(b.file)+'">Copiar caminho</button></div></article>').join("")+'</div></main>';}
 async function perform(fn){
  if(saving)return;saving=true;const buttons=[...root.querySelectorAll('button[type=submit],#publish-theme,#vehicle-form button,.catalog-save button')];buttons.forEach(b=>b.disabled=true);
  try{await fn();}catch(e){message(e.message,true);}finally{saving=false;buttons.forEach(b=>b.disabled=false);}
 }
-async function refreshWorld(){world=(await storage.d.getDocFromServer(storage.doc("world","current"))).data()||{};applyCatalog(Date.now(),world.catalog||{});}
+async function refreshWorld(){world=(await storage.d.getDocFromServer(storage.doc("world","current"))).data()||{};applyCatalog(gameNow(),world.catalog||{});}
 root.addEventListener("click",e=>{
  const t=e.target.closest("button,a");if(!t)return;
  if(t.closest("#theme-preview")){e.preventDefault();const nav=t.closest("[data-page]");if(nav&&SCREENS[nav.dataset.page]){readThemeForm();themeMode="screen";screen=nav.dataset.page;render();}return;}

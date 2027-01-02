@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {quotaView743,quotaInterval751} from "./quota743.js";
 import {quotaLimit,channelGoal761,quotaReserved761} from "./beta.js";
 import {esc,btn,BRL,img,clock} from "./ui.js";
@@ -8,7 +9,7 @@ export const CHANNELS761={physical:["Pátio presencial","sales"],marketplace:["M
 export function quotaAlternatives761(s,channel="physical",type="sale"){
  return '<div class="quota-next761">'+Object.entries(CHANNELS761).filter(([k])=>k!==channel).map(([k,[label,page]])=>{const q=quotaView743(s,k+":"+type);return btn(label+" · "+Math.max(0,quotaLimit(s,k,type)-q.used-quotaReserved761(s,k,type))+" livres","nav",'data-page="'+page+'"',"outline");}).join("")+'</div>';
 }
-export function operationPanel761(s,channel,now=Date.now()){
+export function operationPanel761(s,channel,now=gameNow()){
  const [title]=CHANNELS761[channel]||CHANNELS761.physical,states=["purchase","sale"].map(type=>({type,...quotaView743(s,channel+":"+type,now),reserved:quotaReserved761(s,channel,type),limit:quotaLimit(s,channel,type),...channelGoal761(s,channel,type,now)}));
  const full=states.find(x=>x.used+x.reserved>=x.limit);
  if(channel==="physical"&&!full)return "";

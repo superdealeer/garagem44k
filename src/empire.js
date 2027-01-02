@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {countOperation763} from "./event-counters763.js";
 import {localSystemPaused} from "./systems/registry.js";
 import {MAINTENANCE_MS} from "./systems/scheduler.js";
@@ -37,21 +38,21 @@ const charge=(s,n)=>{if(s.cash<n)throw Error("Saldo insuficiente.");s.cash-=n;};
 export const availableUnit=u=>!!u&&!detranBlocked762(u)&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72;
 export const stockValue=s=>(s.inventory||[]).reduce((n,u)=>n+vehicleValue(getItem(u.modelId),u.condition,u.tuning),0);
 export const STOCKS=[["popular","Pátio Popular",125],["veloce","Veloce Imports",230],["classicos","Clássicos BR",185],["volt","Volt Motors",260],["global","Global Imports",320],["utility","Utility 44K",160]];
-export function stockPrice(key,now=Date.now()){const r=STOCKS.find(x=>x[0]===key);if(!r)return 0;const news=marketNews(now);return Math.max(1,round(r[2]*(1+((hash(key+Math.floor(now/600000))%1001)-500)/10000+(news.active&&news.stock===key?news.delta:0))));}
-export function empireState(s,now=Date.now()){
+export function stockPrice(key,now=gameNow()){const r=STOCKS.find(x=>x[0]===key);if(!r)return 0;const news=marketNews(now);return Math.max(1,round(r[2]*(1+((hash(key+Math.floor(now/600000))%1001)-500)/10000+(news.active&&news.stock===key?news.delta:0))));}
+export function empireState(s,now=gameNow()){
  return s.empire??={cycle:Math.floor(now/CYCLE),loans:[],receivables:[],stocks:{},debt:0,expenses:[],mail:[],salvage:[],collectionClaims:[],specialties:{},staffPaused:[],staffRules:{},medals:[],avatar:{name:"Piloto 44K",helmet:"Azul",suit:"Preto"},investigations:{},exhibitions:[],branches:[],insured:false,transportInsured:false,ipo:null,founder:false};
 }
-const legacyEquity=(s,now=Date.now())=>Object.entries(s.empire?.stocks||{}).reduce((n,[k,q])=>n+q*stockPrice(k,now),0);
-export const equityValue=(s,now=Date.now())=>legacyEquity(s,now)+Object.values(s.market762View||{}).reduce((n,q)=>n+(q.round===round762(now,s.marketClock769)?(q.qty||0)*(q.price||0):0),0);
+const legacyEquity=(s,now=gameNow())=>Object.entries(s.empire?.stocks||{}).reduce((n,[k,q])=>n+q*stockPrice(k,now),0);
+export const equityValue=(s,now=gameNow())=>legacyEquity(s,now)+Object.values(s.market762View||{}).reduce((n,q)=>n+(q.round===round762(now,s.marketClock769)?(q.qty||0)*(q.price||0):0),0);
 export const receivableValue=s=>(s.empire?.receivables||[]).reduce((n,l)=>n+Math.max(0,l.remaining),0);
 export const debtValue=s=>(s.empire?.debt||0)+(s.empire?.taxDue||0)+(s.empire?.collectionTaxDue||0)+(s.empire?.salaryDue||0)+(s.empire?.marketingDue||0)+(s.empire?.loans||[]).reduce((n,l)=>n+l.remaining,0);
 export const empireNet=s=>equityValue(s)+receivableValue(s)-debtValue(s)+(s.empire?.salvage||[]).reduce((n,u)=>n+u.cost,0);
 export function financials(s){const held=(s.barn71?.lot?.status==="bidding"?s.barn71.lot.bid:0)+(s.transportTrips||[]).filter(t=>!t.delivered).flatMap(t=>t.cargo).reduce((n,x)=>n+round((getItem(x.unit.modelId)?.price||0)*x.unit.condition/100),0)+(s.auctions||[]).filter(a=>!a.settled&&(a.seller==="player"||a.leader==="player")).reduce((n,a)=>n+(a.seller==="player"?a.base:a.bid),0)+(s.sharedReservations||[]).reduce((n,r)=>n+(r.vehicle?round((getItem(r.vehicle.modelId)?.price||0)*r.vehicle.condition/100):r.price||0),0)+(s.collection||[]).reduce((n,x)=>n+(getItem(x.modelId)?.price||0),0);const base=stockValue(s)+held;return {cash:s.cash,stock:base,equity:equityValue(s),receivables:receivableValue(s),debt:debtValue(s),net:s.cash+base+empireNet(s)-(s.bills||0)};}
-export function addExpense(s,kind,value,now=Date.now()){const e=empireState(s,now);e.expenses.unshift({kind,value:round(value),at:now});e.expenses=e.expenses.slice(0,80);}
-export function localMail(s,title,body,reward={},now=Date.now(),key=id()){const e=empireState(s,now);if(e.mail.some(m=>m.id===key))return;e.mail.unshift({id:key,title,body,type:"Anúncio",start:now,end:now+365*24*H,createdAt:now,reward});e.mail=e.mail.slice(0,150);}
+export function addExpense(s,kind,value,now=gameNow()){const e=empireState(s,now);e.expenses.unshift({kind,value:round(value),at:now});e.expenses=e.expenses.slice(0,80);}
+export function localMail(s,title,body,reward={},now=gameNow(),key=id()){const e=empireState(s,now);if(e.mail.some(m=>m.id===key))return;e.mail.unshift({id:key,title,body,type:"Anúncio",start:now,end:now+365*24*H,createdAt:now,reward});e.mail=e.mail.slice(0,150);}
 // Cada publicação possui um identificador distinto; histórico separado do correio
 // para que a nota não volte a aparecer se mensagens antigas forem removidas.
-export function releaseNotice(s,news=RELEASE_NEWS,now=Date.now()){
+export function releaseNotice(s,news=RELEASE_NEWS,now=gameNow()){
  const e=empireState(s,now);e.releaseNotices??=e.finalUpdateMail?["patch-2026-final-60"]:[];
  if(!news?.id||e.releaseNotices.includes(news.id))return;
  localMail(s,news.title,news.body,{},now,news.id);
@@ -60,7 +61,7 @@ export function releaseNotice(s,news=RELEASE_NEWS,now=Date.now()){
 function debitOrDebt(s,amount){const e=empireState(s);const paid=Math.min(s.cash,amount);s.cash-=paid;e.debt+=Math.max(0,amount-paid);}
 export function scoreProfile(c){const risk=c.defaultRisk||0;return risk<=2?{name:"Aprovado Ouro",rate:.06,risk:.015}:risk<=8?{name:"Risco médio",rate:.12,risk:.12}:{name:"Alto risco",rate:.22,risk:.28};}
 export function financeQuote(c,amount,down=30,count=6){const p=scoreProfile(c),entry=round(amount*clamp(Number(down)||30,1,99)/100),total=round((amount-entry)*(1+p.rate)),n=clamp(Math.floor(Number(count)||6),1,14);return {...p,entry,total,installment:Math.ceil(total/n),count:n,final:entry+total};}
-export function createReceivable(s,c,u,amount,down,now=Date.now(),installments=6){
+export function createReceivable(s,c,u,amount,down,now=gameNow(),installments=6){
  if(careerLevel(s)<15&&s.tutorialComplete)throw Error("Financiamento liberado no nível 15.");
  const e=empireState(s,now),q=financeQuote(c,amount,Math.max(100-financeConfig(s).maxPercent,Number(down)||30),Math.min(financeConfig(s).installments||6,installments));
  if(e.receivables.length>=80)throw Error("Limite de contratos ativos.");
@@ -78,9 +79,9 @@ export function staffAllows(s,u,price){const rules=s.empire?.staffRules||{},car=
 export const npcActualCondition=(rival,model)=>10+hash(rival+":"+model)%91;
 export function historyFor(rival,model){const n=hash(rival+":"+model)%100;return n<4?{label:"Documentação irregular e tributos em atraso",factor:.25,quarantine:true}:n<10?{label:"Busca e apreensão",factor:.82,quarantine:true}:n<18?{label:"Sinistro",factor:.75}:n<20?{label:"Registro de furto — não negociável",factor:0}:n<25?{label:"Inventário de proprietário falecido",factor:.85}:n<43?{label:"Passagem por leilão",factor:.88}:{label:"Sem apontamentos",factor:1};}
 export function exhibitionScore(u){const c=getItem(u.modelId);return round(Math.log10(1+(c.basePrice||c.price))*1000*u.condition/100+(u.dossier72?.rarityCertificate754?350:0)+(u.tuning||[]).length*300+(vehicleGroups(c).includes("Exóticos")?600:0)+((u.cleanliness??100)*3));}
-export function exhibitionSlot(now=Date.now()){return nextExhibition(now).start;}
+export function exhibitionSlot(now=gameNow()){return nextExhibition(now).start;}
 export function exhibitionReward(rank){return rank===1?{cash:100000,pistons:500,fragments:2}:rank===2?{cash:100000,pistons:250}:rank===3?{cash:100000}:rank<=100?{cash:50000}:{};}
-export function advanceEmpire(s,now=Date.now(),{deferExhibitions=false}={}){
+export function advanceEmpire(s,now=gameNow(),{deferExhibitions=false}={}){
  const e=empireState(s,now);if(!s.tutorialComplete)return;
  advanceDetran762(s,now);accrueStaff762(s,now);delete e.ipo;
  if(s.ownerUid&&!e.legacyStocks762){const value=legacyEquity(s,now);s.cash+=value;e.legacyStocks762=true;e.stocks={};if(value)localMail(s,"Bolsa global","Carteira antiga liquidada: "+value+" em dinheiro virtual. Nenhuma participação global foi criada.",{},now,"stock-migration762");}
@@ -134,7 +135,7 @@ export function advanceEmpire(s,now=Date.now(),{deferExhibitions=false}={}){
  refreshBulk752(s,now,id);
 }
 export const salvageOffers=playerSalvageOffers;
-export function empireCommand(s,args,api,now=Date.now()){
+export function empireCommand(s,args,api,now=gameNow()){
  if(!s.tutorialComplete)throw Error("Conclua o tutorial.");const e=empireState(s,now),op=args.op,unit=s.inventory.find(u=>u.id===args.id);
  switch(op){
  case "staffHire762":case "staffFire762":case "staffConfig762":{if(args.role==="taxClerk762"&&ownership762(s,"detran")<50)throw Error("Requer 50% do Detran.");const fee=staffCatalog.find(x=>x.id===args.role)?.fee;return staffContract762(s,{...args,fee},careerLevel(s),now);}

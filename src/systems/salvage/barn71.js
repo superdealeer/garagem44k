@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 // Exploração em áreas independentes. Preço/cronômetro/lote são congelados no início.
 // Todo dinheiro é virtual; conteúdo do lote é revelado antes de ofertar.
 import {cars,getItem} from "../../catalog.js";
@@ -20,7 +21,7 @@ export const LOCATIONS=[
 export const barnSlot=now=>Math.floor(now/SEARCH_WINDOW);
 export const lotSlot=now=>Math.floor(now/LOT_WINDOW);
 const allowed=c=>c&&!eventOnly(c)&&!variantHidden(c)&&!variantLocked(c)&&!["CarPass","VIP","Fragmentos","Supercoleção","Coleção","Em breve"].includes(c.formerPass753?c.category:c.futureCategory||c.category);
-export function barnEligible(c,s,now=Date.now(),area=null){
+export function barnEligible(c,s,now=gameNow(),area=null){
  return !!(allowed(c)&&Number(c.year)<=2025&&Number(c.year)>=1900&&!c.variantOf&&requiredLevel(c)<=careerLevel(s)&&auctionNPCAllowed(c,now)&&(!area||c.year>=area.min&&c.year<=area.max&&(!area.premium||(c.basePrice||c.price)>=200000)));
 }
 export function barnPool(s,now,area=null){return cars.filter(c=>barnEligible(c,s,now,area));}
@@ -38,13 +39,13 @@ export function barnState(s){
  b.searches??={};b.lotHistory??=[];b.visited??={};return b;
 }
 const viewState=s=>s.barn71||{searches:{},lot:null,lotHistory:[],visited:{}};
-export function searchSite(s,id,now=Date.now()){
+export function searchSite(s,id,now=gameNow()){
  const a=LOCATIONS.find(x=>x.id===id);if(!a)return null;
  const b=viewState(s),slot=barnSlot(now),search=b.searches?.[id];
  const active=search&&(search.slot===slot||search.expires>now&&search.claimed.length<search.items.length)?search:null;
  return {...a,slot,search:active,locked:careerLevel(s)<a.level,ends:(slot+1)*SEARCH_WINDOW};
 }
-export function lotPreview(s,now=Date.now()){
+export function lotPreview(s,now=gameNow()){
  const slot=lotSlot(now),start=slot*LOT_WINDOW+LOT_WINDOW-LOT_DURATION;
  const p=viewState(s),existing=p.lot?.slot===slot?p.lot:null;
  const pool=barnPool(s,now),items=selectCars(pool,3,seed(s,slot,"closed-lot")).map((c,i)=>manifest(c,"lot:"+slot+":"+i,4));
@@ -70,7 +71,7 @@ function distribute(items,total){
  const base=items.reduce((n,x)=>n+x.base,0);let used=0;
  return items.map((x,i)=>{const cost=i===items.length-1?total-used:Math.floor(total*x.base/base);used+=cost;return {...x,cost};});
 }
-export function settleBarn(s,now=Date.now(),api={}){
+export function settleBarn(s,now=gameNow(),api={}){
  const b=viewState(s),l=b.lot;if(!l||l.status!=="bidding"||now<l.end)return false;
  // A rival's maximum is deterministic from the round; no reroll on reload.
  const won=l.bid>=l.rivalCeiling;
@@ -85,7 +86,7 @@ export function settleBarn(s,now=Date.now(),api={}){
  }else{s.cash+=l.bid;l.status="lost";}
  b.lotHistory.unshift({slot:l.slot,status:l.status,bid:l.bid,items:l.items.map(x=>x.modelId),at:now});b.lotHistory=b.lotHistory.slice(0,12);return true;
 }
-export function barnCommand(s,args,now=Date.now(),api={}){
+export function barnCommand(s,args,now=gameNow(),api={}){
  if(!s.tutorialComplete)throw Error("Conclua o tutorial.");
  const b=barnState(s);settleBarn(s,now,api);
  if(["search","deepSearch"].includes(args.op)){
@@ -118,8 +119,8 @@ export function barnCommand(s,args,now=Date.now(),api={}){
  }
  throw Error("Operação de exploração inválida.");
 }
-export function barnDue(s,now=Date.now()){const l=s?.barn71?.lot;return !!(l?.status==="bidding"&&l.end<=now);}
-export function barnRivals73(s,now=Date.now()){
+export function barnDue(s,now=gameNow()){const l=s?.barn71?.lot;return !!(l?.status==="bidding"&&l.end<=now);}
+export function barnRivals73(s,now=gameNow()){
  const p=lotPreview(s,now),min=p.existing?.min||p.min,max=p.existing?.max||p.max,cap=p.existing?.rivalCeiling??min+Math.floor((max-min)*(25+hash32(seed(s,p.slot,"rivals"))%61)/100);
  const names=["Pátio Imperial","Oficina Aurora","Clássicos 44K","Vértice","Auto Riviera"],history=names.map((name,i)=>({name:name+" · NPC",amount:Math.round(min+(cap-min)*(i+1)/5),at:p.start+(i+1)*(p.end-p.start)/6})).filter(x=>x.at<=now);
  if(p.existing?.bid)history.push({name:s.name,amount:p.existing.bid,at:p.existing.bidAt||now});

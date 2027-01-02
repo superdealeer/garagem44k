@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {matchCollection,matchSegment,categoryMatches} from "./vehicle-taxonomy804.js";
 import {marketEconomy754} from "./economy754.js";
 import {modelRoot73} from "./color73.js";
@@ -34,10 +35,10 @@ export const seasonRows = [
   ["Alpine","A110 Nova Geração",2027,930000,"Fragmentos",0,"Elétrico"],
 ];
 export const releaseAt = c => (c.customRelease||c.season73) ? (c.releaseAt||0) : c.season===2 ? SEASON_RELEASE : c.releaseAt || 0;
-export const activeVIP = (s,now=Date.now()) => Number(s.vipUntil||0)>now;
-export const playerReleaseAt=(c,s,now=Date.now())=>c.customRelease?releaseAt(c):c.season73?releaseAt(c)-(c.season===3?(s.pass?15:activeVIP(s,now)?10:0)*DAY:0):c.season===3?(s.pass?MARCH_PASS:activeVIP(s,now)?MARCH_VIP:MARCH_RELEASE):(c.season===2&&activeVIP(s,now)?EARLY_RELEASE:releaseAt(c));
-export const availableAt = (c,s,now=Date.now()) => now>=playerReleaseAt(c,s,now);
-export const auctionNPCAllowed = (c,now=Date.now()) => !eventOnly(c)&&!variantLocked(c)&&((c.customRelease||c.season73)?now>=releaseAt(c):c.season===3 ? now>=MARCH_RELEASE : c.season===2 ? now>=SEASON_RELEASE+15*DAY : !c.releaseAt||now>=c.releaseAt);
+export const activeVIP = (s,now=gameNow()) => Number(s.vipUntil||0)>now;
+export const playerReleaseAt=(c,s,now=gameNow())=>c.customRelease?releaseAt(c):c.season73?releaseAt(c)-(c.season===3?(s.pass?15:activeVIP(s,now)?10:0)*DAY:0):c.season===3?(s.pass?MARCH_PASS:activeVIP(s,now)?MARCH_VIP:MARCH_RELEASE):(c.season===2&&activeVIP(s,now)?EARLY_RELEASE:releaseAt(c));
+export const availableAt = (c,s,now=gameNow()) => now>=playerReleaseAt(c,s,now);
+export const auctionNPCAllowed = (c,now=gameNow()) => !eventOnly(c)&&!variantLocked(c)&&((c.customRelease||c.season73)?now>=releaseAt(c):c.season===3 ? now>=MARCH_RELEASE : c.season===2 ? now>=SEASON_RELEASE+15*DAY : !c.releaseAt||now>=c.releaseAt);
 export const requiredLevel = c => c.levelRequired || ((c.basePrice??c.price)<85000 ? 1 : Math.min(100,Math.max(2,Math.ceil(Math.log2((c.basePrice??c.price)/85000)*2.3+Math.max(0,Math.log2((c.basePrice??c.price)/1000000))*8))));
 // Seis VIP clássicos: dois por nível, ordenados pelo valor-base. Novas
 // estreias usam a faixa de preço, sem alterar o nível dos modelos existentes.
@@ -52,7 +53,7 @@ export function fragmentLevel(c){
  const ids=["v114","v115","v116","v117","v118","v119","v120","v121","v122","v123","v34","v36","v35","v158","v154"];
  const i=ids.indexOf(modelRoot73(c.id));return c.dynamic?requiredLevel(c):i>=0?7+i:requiredLevel(c);
 }
-export function purchaseBlock(c,s,now=Date.now()){
+export function purchaseBlock(c,s,now=gameNow()){
   if(eventOnly(c)) return "Exclusivo de eventos";
   if(variantLocked(c)) return "Modelo bloqueado";
   if(!marketListed(c,now)) return "Fora do mercado neste período";
@@ -66,7 +67,7 @@ export function purchaseBlock(c,s,now=Date.now()){
 }
 export const marketBucket = now => Math.floor(now/SLOT);
 function hash(s){let x=2166136261; for(const c of String(s)){x=Math.imul(x^c.charCodeAt(0),16777619);}return x>>>0;}
-export function marketPrice(c,now=Date.now(),base=c.basePrice??c.price){
+export function marketPrice(c,now=gameNow(),base=c.basePrice??c.price){
   if(releaseAt(c)>now)return c.launchPrice||base;
   // Variação determinística compartilhada, nunca acumulativa (evita inflação exponencial).
   const variation=((hash((c.variantOf&&c.color?c.variantOf:c.id)+":"+marketBucket(now))%1601)-800)/10000;

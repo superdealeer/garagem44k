@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {noteService762,ownership762} from "./exchange762.js";
 import {detranBlocked762} from "./detran762.js";
 import {xpMultiplier} from "./progression.js";
@@ -38,7 +39,7 @@ export function lotAllocations(vehicles,price){const weights=vehicles.map(v=>Mat
 function addVehicle(s,u,price,delivery=null,transfer=false){
   if(!u||!getItem(u.modelId))throw Error("Veículo de custódia inválido.");
   if(s.inventory.some(x=>x.id===u.id)||inTransit(s).some(x=>x.unit.id===u.id))throw Error("Esta unidade já está no estoque.");
-  const unit={...clone(u),cost:price,purchaseCost74:price,acquired:Date.now()};if(transfer){delete unit.detranSpent765;unit.origin765=delivery?.source?.includes("Leilão")?"auction":"marketplace";delete unit.detran762;delete unit.detranYard766;transfer72(unit,"Proprietário anterior",s.name);noteUnit70(unit,"Transferência entre jogadores");}
+  const unit={...clone(u),cost:price,purchaseCost74:price,acquired:gameNow()};if(transfer){delete unit.detranSpent765;unit.origin765=delivery?.source?.includes("Leilão")?"auction":"marketplace";delete unit.detran762;delete unit.detranYard766;transfer72(unit,"Proprietário anterior",s.name);noteUnit70(unit,"Transferência entre jogadores");}
   if(delivery)enqueueDelivery(s,unit,getItem(u.modelId),{...delivery,grant:true});else s.inventory.push(unit);
   s.capacity=Math.max(s.capacity,garageCount(s));
 }
@@ -53,13 +54,13 @@ export function acceptWant(s,vehicle,price){
   if(garageCount(s)+E.reservedSlots(s)>=s.capacity)throw Error("Estoque lotado.");
   s.cash-=price+fee;purchase(s,vehicle,price+fee,fee?{source:"Marketplace",price,fee}:null,{price});E.fillProposals(s);
 }
-export function finalListing(l,now=Date.now()){
+export function finalListing(l,now=gameNow()){
   if(!l||l.status!=="open"||l.end>now)return l;
   return {...l,status:l.kind==="auction"&&(l.house73?housePlayerWins(l):l.leader)?"sold":"closed"};
 }
 // Recebe a versão persistida do lote. True significa que a custódia foi
 // liberada/creditada e removida do estado nesta mesma transação.
-export function settleReservation(s,r,l,now=Date.now()){
+export function settleReservation(s,r,l,now=gameNow()){
   if(!reservations(s).includes(r)||!l)return false;
   refreshLimits(s,now);l=finalListing(l,now);
   let done=false;

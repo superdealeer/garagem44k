@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 import {cars,getItem} from "../../catalog.js";
 // Shared virtual-credit lottery. Draw resolution is performed by an authorized
 // administrator; Firestore Spark cannot supply a trusted unattended random source.
@@ -9,7 +10,7 @@ export const LOTTERIES767=Object.freeze({
  vehicle:{name:"Sorteio de Veículo Exclusivo",base:0,price:50000,cap:5,hours:[20]}
 });
 export const day767=now=>Math.floor((now-OFFSET)/D);
-export function drawWindow767(type,now=Date.now()){
+export function drawWindow767(type,now=gameNow()){
  const config=LOTTERIES767[type];if(!config)throw Error("Sorteio inexistente.");
  const day=day767(now),midnight=day*D+OFFSET,ends=[...config.hours.map(h=>midnight+h*H),midnight+D+config.hours[0]*H],end=ends.find(t=>t>now);
  const previous=[...config.hours.map(h=>midnight-D+h*H),...ends].filter(t=>t<end).at(-1);
@@ -22,7 +23,7 @@ export function random767(max){if(!Number.isSafeInteger(max)||max<=0||max>429496
 export function lotteryVehicle767(end){const pool=cars.filter(c=>c.category==="CarPass"&&!c.variantOf&&(!c.releaseAt||c.releaseAt<=end)).sort((a,b)=>a.id.localeCompare(b.id));return pool[Math.floor(end/86400000)%Math.max(1,pool.length)]?.id||"";}
 export function newDraw767(w,carry=0){return {...w,prizeCarId:w.type==="vehicle"?lotteryVehicle767(w.end):"",status:"open",entries:{},sold:0,paid:0,carry,claimed:false,winner:"",winnerName:"",result:-1,prize:0,carId:"",npc:false,closedAt:0};}
 export const lotteryPool767=(draw)=>LOTTERIES767[draw.type].base+draw.carry+Math.floor(draw.paid*.7);
-export function lotteryBuy767(draw,s,uid,free=false,now=Date.now(),random=random767){
+export function lotteryBuy767(draw,s,uid,free=false,now=gameNow(),random=random767){
  const c=LOTTERIES767[draw.type],entry=draw.entries[uid]||{tickets:[],free:0,name:String(s.name||"Jogador").slice(0,50)};
  if(draw.status!=="open"||now<draw.start||now>=draw.end)throw Error("Inscrições encerradas.");
  if(entry.tickets.length>=c.cap)throw Error("Limite de bilhetes desta conta.");
@@ -36,7 +37,7 @@ export function lotteryBuy767(draw,s,uid,free=false,now=Date.now(),random=random
 }
 // A single transaction issues up to the permitted ticket count. Free tickets
 // stay isolated; quantities are bounded before any cash or entries are changed.
-export function lotteryBuyBatch801(draw,s,uid,quantity=1,free=false,now=Date.now(),random=random767){
+export function lotteryBuyBatch801(draw,s,uid,quantity=1,free=false,now=gameNow(),random=random767){
  const config=LOTTERIES767[draw.type],requested=Number(quantity);
  if(!Number.isSafeInteger(requested)||requested<1||requested>config.cap||free&&requested!==1)throw Error("Quantidade de bilhetes inválida.");
  const remaining=config.cap-(draw.entries[uid]?.tickets.length||0);
@@ -46,7 +47,7 @@ export function lotteryBuyBatch801(draw,s,uid,quantity=1,free=false,now=Date.now
  for(let i=0;i<count;i++)results.push(lotteryBuy767(draw,s,uid,free,now,random));
  return {count,requested,tickets:results.map(r=>r.ticket),ticket:results[0].ticket,price:results.reduce((total,r)=>total+r.price,0)};
 }
-export function resolveDraw767(draw,now=Date.now(),{random=random767,carId="",auctionFund=0}={}){
+export function resolveDraw767(draw,now=gameNow(),{random=random767,carId="",auctionFund=0}={}){
  if(draw.status!=="open"||now<draw.end)throw Error("Rodada ainda aberta ou resolvida.");
  const c=LOTTERIES767[draw.type],entries=Object.entries(draw.entries).flatMap(([uid,e])=>e.tickets.map(code=>({uid,name:e.name,code}))),pool=lotteryPool767(draw)+(draw.type==="auction"?Math.max(0,auctionFund):0);
  // NPCs compete but do not create revenue. Their prize is retired from the economy.
@@ -55,7 +56,7 @@ export function resolveDraw767(draw,now=Date.now(),{random=random767,carId="",au
  Object.assign(draw,{status:"closed",closedAt:now,result,winner:win?.uid||"",winnerName:win?.name||"",npc:!!win&&!win.uid,prize:win&&draw.type!=="vehicle"?pool:0,carId:win&&draw.type==="vehicle"?(draw.prizeCarId||carId):"",rollover:win||draw.type==="vehicle"?0:pool,claimed:!win||!win.uid});
  return draw;
 }
-export function lotteryClaim767(draw,s,uid,grant,now=Date.now()){
+export function lotteryClaim767(draw,s,uid,grant,now=gameNow()){
  if(draw.status!=="closed"||draw.claimed||draw.winner!==uid)throw Error("Prêmio indisponível ou já resgatado.");
  if(draw.carId){grant(s,draw.carId,now);}else{s.cash+=draw.prize;}
  draw.claimed=true;delete s.lottery767Tickets?.[draw.id];return {cash:draw.prize,carId:draw.carId};

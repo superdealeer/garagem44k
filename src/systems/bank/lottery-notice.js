@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 // Presentation and scheduling of in-game announcements. No new Firestore reads,
 // timers in the domain or changes to drawing, tickets, odds and rewards.
 import {getItem} from "../../catalog.js";
@@ -13,7 +14,7 @@ export function lotteryNoticeAllowed768(context){
  return Boolean(context.uid&&context.stage==="game"&&context.complete&&!context.hidden&&!context.branch&&!context.blocked&&
   !["sales","admin","studio","chat"].includes(context.page)&&!context.lotteryPage&&!context.floating&&!context.modal&&!context.negotiating&&!context.swipe&&!context.busy&&!context.pointer&&!context.interacting&&!context.editing&&!context.menu);
 }
-export function lotteryNoticeDecision768(state={},world={},now=Date.now()){
+export function lotteryNoticeDecision768(state={},world={},now=gameNow()){
  const latest=world.lastLottery767,round=windows(now)[0],result=latest&&LOTTERIES767[latest.type]&&latest.id!==state.result;
  if(state.at&&now-state.at<MIN_GAP)return null;
  if(result)return {kind:"result",round:round.id,result:latest.id};
@@ -23,7 +24,7 @@ export function lotteryNoticeDecision768(state={},world={},now=Date.now()){
 const hhmm=ms=>new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(ms).replace(":","h");
 const date=ms=>new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit"}).format(ms);
 const schedule=(ms,now)=>(day767(ms)===day767(now)?"Hoje":day767(ms)===day767(now)+1?"Amanhã":date(ms))+" às "+hhmm(ms)+" BRT";
-export function lotteryNoticeData768(s={},world={},now=Date.now(),kind="upcoming"){
+export function lotteryNoticeData768(s={},world={},now=gameNow(),kind="upcoming"){
  const latest=world.lastLottery767;
  const hasResult=kind==="result"&&latest&&LOTTERIES767[latest.type];
  const jackpot=Boolean(hasResult&&latest.rollover>0),winner=Boolean(hasResult&&!jackpot&&latest.winnerName);
@@ -40,7 +41,7 @@ export function lotteryNoticeData768(s={},world={},now=Date.now(),kind="upcoming
  const note=jackpot?"O prêmio anterior de "+BRL(latest.rollover)+" foi acumulado para a próxima disputa.":winner?"Vencedor: "+latest.winnerName+". Consulte a loteria para verificar prêmios pendentes.":pending?"A rodada anterior aguarda apuração autorizada.":!confirmed&&type!=="vehicle"?"Inclui a base e o saldo conhecido; 70% dos bilhetes pagos aumentam o prêmio.":"";
  return {type,title,label,name:names[type],icon:symbols[type],jackpot,winner,pending,confirmed,car,amount,c,end:next.end,schedule:schedule(next.end,now),note};
 }
-export function lotteryNoticeMarkup768(data,now=Date.now()){
+export function lotteryNoticeMarkup768(data,now=gameNow()){
  const {type,car,c,end}=data;
  const art=type==="vehicle"?'<div class="lottery-notice-vehicle768">'+(car?img(car):'<div class="lottery-notice-symbol768">'+icon758("stock")+'</div>')+'</div>':'<div class="lottery-notice-symbol768" aria-hidden="true">'+icon758(type==="auction"?"auctions":"trophy")+'</div>';
  const model=car?[car.brand,car.model,car.year].filter(Boolean).join(" "):"Veículo exclusivo";

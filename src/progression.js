@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {balance73} from "./balance73.js";
 import {staffEfficiency} from "./staff-management.js";
 /* Evolução de carreira, equipamentos e pesquisas. Valores exclusivamente do jogo.
@@ -24,8 +25,8 @@ export const researchNodes=[
 ];
 export const techBonus=(s,effect)=>researchNodes.filter(n=>n.effect===effect&&(s.researchDone||[]).includes(n.id)).reduce((sum,n)=>sum+n.value,0);
 export const reputation=s=>Math.min(100,Math.max(0,10+careerLevel(s)+Math.floor(((s.sales||0)+(s.purchases||0))/15)+Math.min(15,Math.floor((s.revenue||0)/1000000))+Math.max(-15,Math.min(15,Math.round((s.profit||0)/Math.max(1,s.revenue||0)*35))) - (s.defaults||0)*2+techBonus(s,"risk")*4+techBonus(s,"client")-(s.empire?.reputationPenalty||0)+(s.career72?.orderReputation||0)));
-export const researchPrice=(s,n,now=Date.now())=>({cash:Math.round(n.cash*(Number(s.vipUntil||0)>now ? .95 : 1)),pistons:n.pistons});
-export function researchBlock(s,n,now=Date.now()){
+export const researchPrice=(s,n,now=gameNow())=>({cash:Math.round(n.cash*(Number(s.vipUntil||0)>now ? .95 : 1)),pistons:n.pistons});
+export function researchBlock(s,n,now=gameNow()){
  if(!n)return "Pesquisa inexistente";
  if((s.researchDone||[]).includes(n.id))return "Concluída";
  if(s.researchActive)return "Outra pesquisa em andamento";
@@ -34,30 +35,30 @@ export function researchBlock(s,n,now=Date.now()){
  const p=researchPrice(s,n,now);if(s.cash<p.cash||s.pistons<p.pistons)return "Recursos insuficientes";
  return "";
 }
-export function finishResearch(s,now=Date.now()){
+export function finishResearch(s,now=gameNow()){
  const active=s.researchActive;if(!active||now<active.end)return false;
  const n=researchNodes.find(x=>x.id===active.id);s.researchDone??=[];
  if(n&&!s.researchDone.includes(n.id)){s.researchDone.push(n.id);if(n.effect==="capacity")s.capacity+=n.value;}
  s.researchActive=null;return true;
 }
-export function startResearch(s,id,now=Date.now()){
+export function startResearch(s,id,now=gameNow()){
  finishResearch(s,now);const n=researchNodes.find(x=>x.id===id),block=researchBlock(s,n,now);if(block)throw Error(block);
  const p=researchPrice(s,n,now);s.cash-=p.cash;s.pistons-=p.pistons;
  s.researchActive={id,start:now,end:now+n.seconds*1000};return s.researchActive;
 }
-export const rewardMultiplier=(s,now=Date.now())=>Number(s?.vipUntil||0)>now?1.3:1;
+export const rewardMultiplier=(s,now=gameNow())=>Number(s?.vipUntil||0)>now?1.3:1;
 
 // Conteúdo de entrada e desbloqueio progressivo de serviços.
 export const featureLevels={auctions:3,connect:1,fragments:7,vip:8};
-export function featureUnlocked(s,key,now=Date.now()){
+export function featureUnlocked(s,key,now=gameNow()){
  if(!s.tutorialComplete)return true;
  if(key==="connect")return true;
  if(key==="vip"&&Number(s.vipUntil||0)>now)return true;
  return careerLevel(s)>=(featureLevels[key]||1);
 }
-export function requireFeature(s,key,now=Date.now()){if(!featureUnlocked(s,key,now))throw Error("Recurso desbloqueado no nível "+featureLevels[key]+".");}
+export function requireFeature(s,key,now=gameNow()){if(!featureUnlocked(s,key,now))throw Error("Recurso desbloqueado no nível "+featureLevels[key]+".");}
 export function salesBonus(s){return techBonus(s,"chance")+Math.round(staffEfficiency(s,"analyst")*2);}
 export function riskReduction(s){return techBonus(s,"risk")+Math.round(staffEfficiency(s,"advisor")*2);}
-export function xpMultiplier(s,now=Date.now()){const vip=Number(s.vipUntil||0)>now;return (1+(s.club ? .1 : 0)+(s.pass ? .1 : 0)+(vip ? .05 : 0)+(s.pass&&vip ? .05 : 0)+techBonus(s,"xp")/100)*(balance73(now).xp??1);}
+export function xpMultiplier(s,now=gameNow()){const vip=Number(s.vipUntil||0)>now;return (1+(s.club ? .1 : 0)+(s.pass ? .1 : 0)+(vip ? .05 : 0)+(s.pass&&vip ? .05 : 0)+techBonus(s,"xp")/100)*(balance73(now).xp??1);}
 
 export function missionXp750(step,s={}){if(step<=(s.missionFloor750||0)||step<=100)return step*100;const t=(step-100)/2400;return Math.round(10000+(xpForLevel(100)-10000)*(.15*t+.85*t*t));}

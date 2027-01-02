@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {detranBlocked762} from "./detran762.js";
 import {applyCommercial761} from "./negotiation.js";
 // Pure sales helpers shared by the market, the VIP order card and settlement.
@@ -39,7 +40,7 @@ export const missingBulk752=s=>bulkRows752(s).filter(r=>r.status==="missing").ma
 export const activeBulk752=s=>s.empire?.bulk&&!s.empire.bulk.dismissed?s.empire.bulk:null;
 export function bulkChance752(total,reference){return reference>0?Math.round(Math.max(0,Math.min(1,1.05-(total/reference-1)*2.8))*100):0;}
 const eligible=(s,c,now)=>c&&!c.variantOf&&!eventOnly(c)&&!variantHidden(c)&&!variantLocked(c)&&availableAt(c,s,now)&&!purchaseBlock(c,s,now)&&c.category!=="Fragmentos";
-export function refreshBulk752(s,now=Date.now(),uid=()=>globalThis.crypto?.randomUUID?.()||String(now)){
+export function refreshBulk752(s,now=gameNow(),uid=()=>globalThis.crypto?.randomUUID?.()||String(now)){
  const e=s.empire;if(!e)return null;
  if(e.bulk&&!e.bulk.dismissed&&e.bulk.models?.length===5){delete e.bulk.expiry;return e.bulk;}
  if(e.bulk?.dismissed){e.bulk=null;e.bulkNextSale752=Math.max(e.bulkNextSale752||0,(s.sales||0)+3);e.bulkNextAt752=now+15*60000;}
@@ -55,7 +56,7 @@ export function refreshBulk752(s,now=Date.now(),uid=()=>globalThis.crypto?.rando
  if(choices.length!==5)return null;
  e.bulk={id:uid(),models:choices,createdAt:now,...(loyal?{customer754:loyal[0],preferredBrand754:loyal[1].brand}:{})};return e.bulk;
 }
-export function finishBulk752(s,now=Date.now()){
+export function finishBulk752(s,now=gameNow()){
  s.empire.bulk=null;s.empire.bulkNextSale752=(s.sales||0)+3;s.empire.bulkNextAt752=now+15*60000;
 }
 export const acquisition752=(s,c)=>{const price=supplierPrice(s,c);return price+licensing(c,price)+Math.round((supplierDelivery760(s,c,price)?.fee||0)*(1-discount762(s,"log")));};

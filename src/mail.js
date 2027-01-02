@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {getItem} from "./catalog.js";
 import {eventOnly} from "./admin-events.js";
 import {garageCount} from "./official-2026.js";
@@ -11,9 +12,9 @@ export function makeMail(a,now,id,reward){
  return {id,title,body,type,start,end,createdAt:now,reward};
 }
 const patchMail73={id:"update-73-2026",title:"Garagem 44K 7.3 · Temporadas e Casa de Leilões",body:"O calendário de 2027, os novos leilões, as conquistas em dez níveis e trilhas de recompensas estão disponíveis. Veja o registro completo em Atualizações. Boas festas!",type:"Nota de atualização",start:Date.parse("2026-12-27T00:00:00-03:00"),end:Date.parse("2027-12-31T23:59:59-03:00"),createdAt:Date.parse("2026-12-27T00:00:00-03:00"),reward:{}};
-export const activeMail=(world={},now=Date.now())=>[...new Map([patchMail73,...(world.mail||[])].map(m=>[m.id,m])).values()].filter(m=>m.start<=now&&now<m.end).sort((a,b)=>b.createdAt-a.createdAt);
-export const unreadMail=(world,s,now=Date.now())=>activeMail({...world,mail:[...(world.mail||[]),...(s?.empire?.mail||[])]},now).filter(m=>!s?.mailRead?.includes(m.id)).length;
-export function mailAction(s,world,id,command,grant,now=Date.now()){
+export const activeMail=(world={},now=gameNow())=>[...new Map([patchMail73,...(world.mail||[])].map(m=>[m.id,m])).values()].filter(m=>m.start<=now&&now<m.end).sort((a,b)=>b.createdAt-a.createdAt);
+export const unreadMail=(world,s,now=gameNow())=>activeMail({...world,mail:[...(world.mail||[]),...(s?.empire?.mail||[])]},now).filter(m=>!s?.mailRead?.includes(m.id)).length;
+export function mailAction(s,world,id,command,grant,now=gameNow()){
  const m=activeMail({...world,mail:[...(world.mail||[]),...(s.empire?.mail||[])]},now).find(x=>x.id===id);if(!m)throw Error("Mensagem indisponível.");
  s.mailRead??=[];s.mailClaims??=[];
  if(command==="claimMail"){
@@ -37,7 +38,7 @@ export function mailAction(s,world,id,command,grant,now=Date.now()){
  return true;
 }
 
-export function mailAll(s,world,grant,now=Date.now()){
+export function mailAll(s,world,grant,now=gameNow()){
  const list=activeMail({...world,mail:[...(world.mail||[]),...(s.empire?.mail||[])]},now);
  let read=0,claimed=0;
  for(const m of list){if(!s.mailRead?.includes(m.id)){mailAction(s,world,m.id,"readMail",grant,now);read++;}

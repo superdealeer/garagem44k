@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 // Only accelerate operations that already exist and were paid for.
 // Never modify wall clock, cash, debts, claims, bids or unpaid restoration steps.
 import {advanceGarage} from "../../garage-evolution.js";
@@ -15,8 +16,8 @@ function entries(s,now){
  if(s.researchActive)add("research",s.researchActive.id,String(s.researchActive.id),s.researchActive,"end");
  return out;
 }
-export const adminTimerRows769=(s,now=Date.now())=>entries(s,now).map(({obj,key,...v})=>v);
-export function expediteTimers769(s,args,now=Date.now()){
+export const adminTimerRows769=(s,now=gameNow())=>entries(s,now).map(({obj,key,...v})=>v);
+export function expediteTimers769(s,args,now=gameNow()){
  const type=String(args.timerType||""),all=type==="all";
  if(!all&&!Object.hasOwn(ADMIN_TIMER_TYPES769,type))throw Error("Tipo de temporizador inválido.");
  const id=String(args.timerId||""),rows=entries(s,now).filter(r=>(all||r.type===type)&&(!id||r.id===id));

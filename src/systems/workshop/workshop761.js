@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 import {countOperation763} from "../../event-counters763.js";
 import {discount762,noteService762,ownership762,workshopTime767} from "../../exchange762.js";
 import {deliveryQuote} from "../../transport.js";
@@ -25,14 +26,14 @@ export function stageQuote761(u,stage,useParts=false){
 function applyStage(u,stage){const target=STAGES761[stage-1];if(!target)return;u.tuning=[...new Set([...(u.tuning||[]),...target.kits])];u.workshopStage761=stage;if(u.dossier72?.certificate)delete u.dossier72.certificate;}
 function available(s,id){const u=requireAvailableUnit(s.inventory.find(x=>x.id===id));if(s.chat?.some(c=>c.status==="open"&&c.unitId===id))throw Error("Encerre a negociação antes de enviar à oficina.");return u;}
 function start(s,u,job,now){const day=Math.floor((now-10800000)/86400000),free=job.type==="paint761"&&ownership762(s,"workshop",now)===100&&s.expressPaintDay767!==day;job.fee=free?0:Math.round(job.fee*(1-discount762(s,"workshop",now)));job.minutes=free?1:job.minutes*workshopTime767(s,now);if(s.cash<job.fee)throw Error("Saldo insuficiente para o serviço.");if((s.tuningParts||0)<(job.parts||0))throw Error("Peças universais insuficientes.");s.cash-=job.fee;if(free)s.expressPaintDay767=day;noteService762(s,"workshop",job.fee);s.tuningParts=(s.tuningParts||0)-(job.parts||0);u.cost+=job.fee;u.service={...job,start:now,end:now+job.minutes*60000};log72(u,"Entrada na oficina",now);return u.service;}
-export function workshopCommand761(s,args,now=Date.now()){
+export function workshopCommand761(s,args,now=gameNow()){
  const u=available(s,args.id);
  if(args.op==="stage"){if(s.tutorialComplete&&careerLevel(s)<stageLevel762(args.stage))throw Error("Stage desbloqueado no nível "+stageLevel762(args.stage)+".");const q=stageQuote761(u,args.stage,args.parts===true);if(!q)throw Error("Selecione um estágio superior ao atual.");return start(s,u,{type:"tuning761",...q},now);}
  if(args.op==="paint"){if(s.tutorialComplete&&careerLevel(s)<PAINT_LEVEL762)throw Error("Pintura desbloqueada no nível "+PAINT_LEVEL762+".");const v=paintOptions74(getItem(u.modelId),s,now).find(x=>x.id===args.model);if(!v)throw Error("Pintura indisponível.");u.purchaseCost74??=u.cost;return start(s,u,{type:"paint761",modelId:v.id,color:v.color,fee:paintFee74(u),minutes:3},now);}
  throw Error("Serviço inválido.");
 }
 export function finishWorkshop761(u,job){if(job.type==="tuning761"){applyStage(u,job.stage);log72(u,"Stage "+job.stage+" concluído",job.end);return true;}if(job.type==="paint761"){u.modelId=job.modelId;u.color=job.color;u.paintSpent74=(u.paintSpent74||0)+job.fee;log72(u,"Pintura · "+job.color,job.end);return true;}return false;}
-export function soldWorkshop761(s,u,c,quote,now=Date.now()){
+export function soldWorkshop761(s,u,c,quote,now=gameNow()){
  if(!quote)return;const list=s.workshopOrders761??=[];
  const prepEnd=now+quote.minutes*60000;let end=prepEnd;
  if(quote.delivery){const start=Math.max(prepEnd,s.branchTruckBusyUntil750||0,...(s.transportTrips||[]).filter(t=>!t.manufacturer&&!t.market).map(t=>t.returnAt),...(s.empire?.exhibitions||[]).map(t=>t.returnAt));end=start+quote.delivery.duration;s.branchTruckBusyUntil750=end+quote.delivery.duration;}
@@ -43,7 +44,7 @@ export function offerQuote761(s,u,stage){return Number(stage)>0&&(!s.tutorialCom
 export function tuningOfferChance761(c,stage){if(!stage||c.type!=="sell")return 0;if(c.tuningPreference74==="tuned")return [0,8,15,22][stage]||0;if(c.tuningPreference74==="original"||(["colecionador","prudente","agressivo","econômico"].includes(c.style)||/colecionador|revendedor|restaurador/i.test(c.persona72||"")))return [0,-6,-12,-18][stage]||0;return [0,2,3,4][stage]||0;}
 
 const norm762=x=>String(x||"").trim().toLowerCase();
-export function offerServices762(s,u,terms,now=Date.now()){
+export function offerServices762(s,u,terms,now=gameNow()){
  if(!u)return null;
  const tuning=offerQuote761(s,u,terms.tuningStage);
  if(terms.tuningStage&&!tuning)throw Error("Stage indisponível para este nível ou exemplar.");

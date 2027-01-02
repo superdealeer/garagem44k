@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {MOTO_SEGMENTS,bodySegment} from "./vehicle-taxonomy804.js";
 // Novos renders próprios, não filtros CSS. IDs estáveis preservam exemplares.
 const palette={
@@ -24,7 +25,7 @@ export function addColors73(cars){
  }
  cars.push(...additions);return additions;
 }
-export function marketArt73(c,cars,now=Date.now()){
+export function marketArt73(c,cars,now=gameNow()){
  const family=[c,...cars.filter(v=>v.variantOf===c.id&&v.color&&v.model===c.model&&v.brand===c.brand&&v.year===c.year&&v.variantVisibility==="visible"&&(!v.releaseAt||v.releaseAt<=now)&&(!v.marketSchedule||v.marketSchedule.mode==="always"))];
  return family[Math.floor(now/600000)%family.length];
 }

@@ -429,6 +429,13 @@ service cloud.firestore {
   }
   // Per-model stock: a purchase may only decrement the current slot;
   // next slot lazily replenishes to capacity. No global collection scans.
+  // Server time calibration is a per-account timestamp only. A client
+  // cannot supply an arbitrary value or write another user's clock.
+  match /serverClock806/{uid} {
+   allow get: if own(uid);
+   allow create, update: if own(uid) && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+   allow list, delete: if false;
+  }
   match /stockSchemas804/{id} { allow get: if active() && id == 'available'; allow list,write: if false; }
   match /supplierStock804/{id} {
    function validStock() {

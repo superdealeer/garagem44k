@@ -10,7 +10,7 @@ import {purchaseBlock,requiredLevel} from "../src/season.js";
 test("804 catálogo estático: 498 IDs únicos e três dimensões independentes",()=>{
  const rows=fs.readdirSync(new URL("../src/catalog-data/",import.meta.url)).filter(x=>/^vehicles-\d+\.json$/.test(x)).flatMap(f=>JSON.parse(fs.readFileSync(new URL("../src/catalog-data/"+f,import.meta.url))));
  assert.equal(rows.length,498);assert.equal(new Set(rows.map(x=>x.id)).size,498);
- for(const c of rows){assert(BODY_SEGMENTS.includes(c.segment),c.id);assert(CHANNELS804.includes(c.category),c.id);assert(c.collections.length&&new Set(c.collections).size===c.collections.length,c.id);assert(!Object.hasOwn(c,"categories"));assert.equal(normalizeTaxonomy(c).segment,c.segment);}
+ for(const c of rows){assert(BODY_SEGMENTS.includes(c.segment),c.id);assert(CHANNELS804.includes(c.category),c.id);assert(Array.isArray(c.collections)&&new Set(c.collections).size===c.collections.length,c.id);assert(!Object.hasOwn(c,"categories"));assert.equal(normalizeTaxonomy(c).segment,c.segment);}
  assert.equal(rows.find(c=>c.id==="v45").segment,"Sedã");assert.equal(rows.find(c=>c.id==="v60").segment,"Fastback");assert.equal(rows.find(c=>c.id==="v1").segment,"Hatch");
  assert(cars.every(c=>BODY_SEGMENTS.includes(c.segment)));
 });

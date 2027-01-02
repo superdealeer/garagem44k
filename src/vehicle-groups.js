@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {collectionsFor,MOTO_SEGMENTS,bodySegment} from "./vehicle-taxonomy804.js";
 import {marketControl} from "./market-control.js";
 import {segmentsFor} from "./vehicle-traits.js";
@@ -28,7 +29,7 @@ export const DISASTERS=[
  {title:"Vendaval atinge fábricas",group:"Elétricos",delta:.08,stock:"volt"},
  {title:"Seca afeta logística",group:"Clássicos",delta:-.07,stock:"classicos"}];
 function hash(v){let h=2166136261;for(const c of String(v))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
-export function marketNews(now=Date.now()){
+export function marketNews(now=gameNow()){
  const manual=marketControl().news;if(manual&&now>=manual.start){return {...manual,slot:Math.floor(manual.start/180000),at:manual.start+60000,end:manual.end||now+180000,active:now>=manual.start+60000};}
  const duration=180000,slot=Math.floor(now/duration),day=Math.floor((now-10800000)/86400000),within=Math.floor(((now-10800000)%86400000+86400000)%86400000/duration);
  const disasters=Array.from({length:5},(_,i)=>i*96+hash(day+":"+i)%96),i=disasters.indexOf(within);
@@ -45,7 +46,7 @@ export const MACRO_EVENTS72=[
  {title:"Feirão de renovação de frota",group:"Populares",delta:-.05,description:"Mais oferta de carros populares."},
  {title:"Demanda regional de utilitários",group:"SUVs e picapes",delta:.06,description:"Frotas procuram utilitários."}
 ];
-export function macroEvent72(now=Date.now()){
+export function macroEvent72(now=gameNow()){
  const manual=marketControl().story;if(manual&&manual.start<=now&&manual.end>now)return manual;
  const duration=21600000,slot=Math.floor(now/duration);
  return {...MACRO_EVENTS72[hash("macro:"+slot)%MACRO_EVENTS72.length],start:slot*duration,end:(slot+1)*duration};

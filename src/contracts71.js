@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {collectionsFor} from "./vehicle-taxonomy804.js";
 import {garageDiscount762} from "./exchange762.js";
 import {regionEconomy754} from "./economy754.js";
@@ -36,7 +37,7 @@ export function exclusiveStatus760(s){
  const x=s.exclusiveBrand760;if(!x)return null;const n=x.trades?.length||0,own=(x.trades||[]).filter(Boolean).length;
  return {brand:x.brand,total:n,own,share:n?Math.round(own/n*1000)/10:100,under:n>=10&&own/n<.51,warning:x.warning||0};
 }
-function loyaltyTrade760(s,c,now=Date.now()){
+function loyaltyTrade760(s,c,now=gameNow()){
  const x=s.exclusiveBrand760;if(!x||!c)return;
  x.trades=[...(x.trades||[]),c.brand===x.brand].slice(-30);x.total=(x.total||0)+1;
  const v=exclusiveStatus760(s);if(!v.under){x.warning=0;return;}
@@ -47,7 +48,7 @@ function loyaltyTrade760(s,c,now=Date.now()){
  if(!e.mail.some(m=>m.id===id)){e.mail.unshift({id,title:"Advertência de fidelidade · "+x.brand,body:"Sua participação nas últimas "+v.total+" compras e vendas é "+v.share+"%. A fabricante exige pelo menos 51%. Concentre novas operações na marca.",type:"Anúncio",start:now,end:now+365*86400000,createdAt:now,reward:{}});e.mail=e.mail.slice(0,150);}
 }
 export const supplierPrice=(s,c)=>c?.category==="Fragmentos"?0:Math.round((c?.price||0)*(1+regionEconomy754(s))*(100-brandDiscount(s,c))/100*(1-garageDiscount762(s,c)));
-export function eligibleBrands(s,now=Date.now()){
+export function eligibleBrands(s,now=gameNow()){
  const brands=new Map();
  for(const c of cars){if(!normal(c)||!availableAt(c,s,now)||!marketListed(c,now)||purchaseBlock(c,s,now))continue;const a=brands.get(c.brand)||[];a.push(c);brands.set(c.brand,a);}
  return brands;
@@ -58,11 +59,11 @@ export function contractTarget(brand,stage,models){
  const goals=expensive?[[2,0],[4,2],[6,4]]:[[15,0],[25,10],[40,20]];
  return {buys:goals[stage-1][0],sales:goals[stage-1][1],collection:stage===3};
 }
-export function collectionStatus(s,brand,now=Date.now(),segment=null){
+export function collectionStatus(s,brand,now=gameNow(),segment=null){
  const models=collectionModels(brand,now).filter(c=>!segment||contractSegment760(c)===segment),displayed=new Set((s.inventory||[]).filter(u=>u.displayed).map(u=>modelRoot73(u.modelId)));
  return {total:models.length,done:models.reduce((n,c)=>n+Number(displayed.has(c.id)),0)};
 }
-export function contractOffers(s,now=Date.now()){
+export function contractOffers(s,now=gameNow()){
  if(!s.tutorialComplete||exclusiveBrand760(s))return [];
  const cycle=contractCycle(now),eligible=eligibleBrands(s,now);
  const brands=[...eligible.keys()].sort((a,b)=>hash32(a)-hash32(b)||a.localeCompare(b));
@@ -83,7 +84,7 @@ export function contractProgress(s,car,kind){
  const key=kind==="buy"?"buys":"sales";active[key]=Math.min(active.goal[key],(active[key]||0)+1);
 }
 export function contractReady(o){return !!o?.active&&o.buys>=o.goal.buys&&o.sales>=o.goal.sales&&(!o.goal.collection||o.collection&&o.collection.done===o.collection.total);}
-export function contractCommand(s,args,now=Date.now()){
+export function contractCommand(s,args,now=gameNow()){
  if(!s.tutorialComplete)throw Error("Conclua o tutorial.");
  const brand=String(args.id||"");
  if(args.op==="brandExclusive760"){
@@ -114,7 +115,7 @@ export function contractCommand(s,args,now=Date.now()){
  Object.defineProperty(s.brandContracts71,brand,{value:p,enumerable:true,configurable:true,writable:true});return true;
 }
 function activeContractView(s,brand,p,now){const a=p.active;if(!a)return null;return {brand,segment:a.segment||"Contrato anterior",stage:a.stage,active:a,buys:a.buys,sales:a.sales,goal:a.goal,collection:a.goal.collection?collectionStatus(s,brand,now,a.segment):null};}
-export function activeContracts(s,now=Date.now()){
+export function activeContracts(s,now=gameNow()){
  const available=new Set(contractOffers(s,now).map(o=>o.brand));
  return Object.entries(s.brandContracts71||{}).filter(([,p])=>p.active).map(([brand,p])=>({...activeContractView(s,brand,p,now),available:available.has(brand)}));
 }

@@ -332,6 +332,26 @@ try{
  await a.admin({operation:"stock804",enabled:false});
  console.log("8.0.5: estoque compartilhado em save modular, reposição e proteção contra reposição indevida.");
 
+ // 8.0.6: authoritative server sample, rules and a single real transaction
+ // for four independently charged Detran buttons, on a modular account.
+ await pilot.refreshServerClock806(true);
+ const clockRef=db.doc(pilot.db,"serverClock806",pilot.user.uid),clockSnap=await db.getDocFromServer(clockRef);
+ assert(clockSnap.data().at.toMillis()>Date.now()-60000);
+ await assertFails(db.setDoc(clockRef,{at:db.Timestamp.fromMillis(1)}));
+ await assertFails(db.getDoc(db.doc(b.db,"serverClock806",pilot.user.uid)));
+ const car806=getItem("v1"),unitIds806=Array.from({length:4},(_,i)=>"detran806-"+i);
+ await env.withSecurityRulesDisabled(async ctx=>{
+  const fs=ctx.firestore(),ref=db.doc(fs,"players",pilot.user.uid,"modules803","veiculos"),d=(await db.getDoc(ref)).data();
+  const units=unitIds806.map(id=>({id,modelId:car806.id,cost:car806.price,condition:100,cleanliness:100,acquired:Date.now(),wearAt:Date.now(),dossier72:{origin:"Fornecedor"},detran762:{step:0,steps:4,finish:0,lastSlot:Math.floor(Date.now()/43200000),tax:0,import:0,taxCount:0,importCount:0,noticeAt:0,poundAt:0}}));
+  await db.updateDoc(ref,{"state.inventory":[...(d.state.inventory||[]),...units]});
+ });
+ pilot.playerStorage803.clear();await pilot.command("init");
+ const items806=unitIds806.map((id,i)=>({id:"req806-"+i,cmd:"empire",args:{op:"detranStep762",id}}));
+ const cash806=pilot.state.cash,tx806=pilot.performance801.transactions,r806=await pilot.command("localBatch806",{items:items806});
+ assert.equal(pilot.performance801.transactions-tx806,1);assert.equal(r806.result.count,4);assert(r806.result.spent>0);assert.equal(pilot.state.cash,cash806-r806.result.spent);
+ const replay806=await pilot.command("localBatch806",{items:items806});assert.equal(replay806.result.spent,0);assert.equal(pilot.state.cash,cash806-r806.result.spent);
+ console.log("8.0.6: relógio real protegido, 4 procedimentos do Detran em uma transação, cobrança agregada e recibos idempotentes.");
+
  console.log('OK: Firebase Auth real no emulador, 2 UIDs/3 sessões, regras, admin, entrega, venda, ban/desban e sincronização.');
 }finally{
  await env.cleanup();

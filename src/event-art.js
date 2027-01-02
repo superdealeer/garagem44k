@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {cars,getItem} from "./catalog.js";
 import {availableAt} from "./season.js";
 import {launchVisible} from "./launches.js";
@@ -17,7 +18,7 @@ function preferred(e){
  if(e.id.startsWith("lemans-"))return "v46";
  return e.carId;
 }
-export function eventArtMap(events,s,now=Date.now()){
+export function eventArtMap(events,s,now=gameNow()){
  const used=new Set(cars.filter(c=>c.dynamic&&launchVisible(c,now)&&(now<c.releaseAt||s.launchEvents?.[c.id])).flatMap(c=>[visualKey(c),c.media?.compactImage].filter(Boolean)));
  const pool=cars.filter(c=>availableAt(c,s,now)&&(!c.dynamic||launchVisible(c,now)));
  const result=new Map();

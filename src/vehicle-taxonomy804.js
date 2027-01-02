@@ -11,9 +11,22 @@ const channels=new Map(CHANNELS804.map(v=>[norm(v),v]));channels.set("eventos","
 export const canonicalCategory=v=>channels.get(norm(v))||"Mercado";
 const themeAliases={"luxo":"De Luxo","personalizados":"Modificados","preparados":"Modificados","classico":"Clássicos","hypercar":"Hipercarros","supercarros":"Superesportivos"};
 const notThemes=new Set([...CHANNELS804.map(norm),...BODY_SEGMENTS.map(norm),...aliases.keys(),"sedas e hatches","suvs e picapes","motos","carros","street 44k"]);
-notThemes.delete(norm("Coleção"));
+for(const label of ["Coleção","Motocicletas","Veículos","Veículos de coleção","Outros","Sem coleção"])notThemes.add(norm(label));
 const unique=vs=>[...new Set(vs.filter(Boolean))];
-export function canonicalTheme(v){const raw=String(v||"").trim().slice(0,100);return !raw||notThemes.has(norm(raw))?"":themeAliases[norm(raw)]||raw;}
+export function canonicalTheme(v){
+ const raw=String(v||"").trim().slice(0,100),key=norm(raw);
+ if(!raw||notThemes.has(key))return "";
+ // Legacy hybrid labels described body/access, not an album. Retain only
+ // the genuinely thematic part; never invent a collection for every car.
+ if(/\b(sedas?|sedans?|hatchs?|hatches|hatchbacks?|suvs?|picapes?|cupes?|coupes?|fastbacks?|peruas?|vans?|conversiveis|roadsters?|motos?|motocicletas?)\b/.test(key)){
+  if(/esportiv/.test(key))return "Esportivos";
+  if(/eletric/.test(key))return "Elétricos";
+  if(/hibrid/.test(key))return "Híbridos";
+  return "";
+ }
+ if(/^(mercado|carpass|vip|fragmentos|leilao|eventos?|exclusivo de eventos)(?:[ :/·-]|$)/.test(key))return "";
+ return themeAliases[key]||raw;
+}
 const legacyBodyById={
  v45:"Sedã",v60:"Fastback",v61:"Fastback",v143:"Cupê",v154:"Cupê",v155:"Roadster",v156:"Perua",v162:"SUV",v163:"Cupê",v164:"Cupê",v165:"Cupê",
  v22:"Jipe / Off-road",v99:"Jipe / Off-road",v137:"Minivan","launch755-049":"Minivan","launch755-052":"Roadster","launch755-056":"Jipe / Off-road","launch755-072":"Roadster","launch755-074":"Roadster","launch755-075":"Roadster",
@@ -47,7 +60,7 @@ export function collectionsFor(c={},unit){
  // A restoration is an attribute of an EXEMPLAR, never every copy of a model.
  if(unit){
   const origin=String(unit.dossier72?.origin||unit.origin765||"");
-  if(unit.salvage)values.push("Restaurados");
+  if(unit.salvage||unit.dossier72?.restorations>0||/restaura[cç][aã]o/i.test(origin))values.push("Restaurados");
   if(/galpão|galpao|lote fechado/i.test(origin))values.push("Achados de galpão");
   if(/leilão|leilao|auction/i.test(origin))values.push("Origem Leilão");
   if(/preservação original/i.test(origin))values.push("Preservados");
@@ -57,8 +70,10 @@ export function collectionsFor(c={},unit){
 }
 export function matchCollection(c,v,unit){
  if(!v)return true;
- return collectionsFor(c,unit).includes(canonicalTheme(v)||v)||c?.legacyCollection===v||(!Array.isArray(c?.collections)&&c?.collection===v);
+ const theme=canonicalTheme(v);return !!theme&&collectionsFor(c,unit).includes(theme);
 }
+// Existing event definitions may reference historic group IDs; only events use this compatibility path.
+export const matchLegacyCollection806=(c,v,unit)=>matchCollection(c,v,unit)||!!v&&c?.legacyCollection===v;
 export function matchSegment(c,v){
  if(!v)return true;
  if(v==="Esportivo"||v==="Esportivos")return collectionsFor(c).some(x=>["Esportivos","Superesportivos","Hipercarros","Competição","Pista","Le Mans","Fórmula 1"].includes(x))||Number(c?.power)>=300;
@@ -74,7 +89,7 @@ export function normalizeTaxonomy(c,{previous}={}){
  const legacyCategory=c.legacyCategory||previous?.legacyCategory||((category!==rawCategory)?rawCategory:undefined);
  const legacySegment=c.legacySegment||previous?.legacySegment||((segment!==rawSegment)?rawSegment:undefined);
  const legacyCollection=c.legacyCollection||previous?.legacyCollection||(rawCollection&&rawCollection!==canonicalTheme(rawCollection)?rawCollection:undefined);
- let themes=unique([...(c.collections||[]),rawCollection,...(c.categories||[]),marketClass,legacyCategory,(!canonicalSegment(rawSegment)?rawSegment:null)].map(canonicalTheme));
+ let themes=unique([...(c.collections||[]),rawCollection,...(c.categories||[]),(!canonicalSegment(rawSegment)?rawSegment:null)].map(canonicalTheme));
  const add=(...items)=>{themes=unique([...themes,...items]);};
  const name=norm(c.model),spec=norm(c.baseSpecs?.body||c.specs?.body),fuel=norm(c.fuel),base=Number(c.basePrice??c.price)||0;
  if(fuel.includes("eletric"))add("Elétricos");
@@ -85,11 +100,10 @@ export function normalizeTaxonomy(c,{previous}={}){
  if(/^formula751-/.test(c.id||"")||rawSegment==="Fórmula 1")add("Pista","Competição","Fórmula 1");
  if(/challenge|gt3\.r|c8\.r|zonda r|zonda revolucion|ccgt|racing|wrc|projeto pista|488 pista/.test(name))add("Pista");
  if(themes.includes("Hipercarros")||base>=5000000&&segment==="Cupê"&&!themes.includes("Clássicos"))add("Superesportivos");
+ if(/abarth|type r|\bgti\b|nismo|\bgt3\b/.test(name)||Number(c.power)>=400&&/competition|amg|\brs[ 0-9q]|performance|sport/.test(name))add("Esportivos");
  if(base>=450000||themes.includes("De Luxo"))add("De Luxo");
  if(/BMW|Mercedes|Ferrari|Porsche|Lamborghini|Bugatti|Koenigsegg|Rolls|Bentley|McLaren|Aston|Volvo|Rivian|Polestar|Alpine|Cupra|Denza/i.test(c.brand||""))add("Importados");
- if(category==="Exclusivo de eventos"&&themes.length===0)add("Coleção");
- if(!themes.length)add(MOTO_SEGMENTS.includes(segment)?"Motocicletas":base<=120000?"Populares":"Coleção");
- const primary=canonicalTheme(rawCollection)||themes[0];
+ const primary=themes.includes(canonicalTheme(rawCollection))?canonicalTheme(rawCollection):themes[0]||"";
  const bodyDetail=c.bodyDetail||(rawSegment==="Fórmula 1"?"Monoposto de competição":rawSegment==="Protótipo de corrida"?"Protótipo de competição":undefined);
  const next={...c,category,segment,collections:themes,collection:primary,taxonomy804:1,...(marketClass?{marketClass}:{}),...(legacyCategory?{legacyCategory}:{}),...(legacySegment?{legacySegment}:{}),...(legacyCollection?{legacyCollection}:{}),...(bodyDetail?{bodyDetail}:{})};
  if(next.futureCategory)next.futureCategory=canonicalCategory(next.futureCategory);

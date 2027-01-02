@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {detranBlocked762} from "./detran762.js";
 // Filiais pertencem à mesma conta autenticada, mas têm caixa, estoque e carreira próprios.
 import {cars,getItem} from "./catalog.js";
@@ -8,7 +9,7 @@ import {deliveryQuote} from "./transport.js";
 export const BRANCH_TRUCK_PRICE=180000;
 export const BRANCH_PISTONS751=1000000,branchPrice751=n=>50000000*3**Math.max(0,n);
 export const branchCapitalLimit751=p=>1000000*careerLevel(p);
-export function transferBranchCash751(root,id,amount,now=Date.now()){
+export function transferBranchCash751(root,id,amount,now=gameNow()){
  const p=root.branchProfiles750?.[id];const n=Number(amount);
  if(!p||!Number.isSafeInteger(n)||n<=0)throw Error("Valor inválido.");
  if(n>branchCapitalLimit751(p)-(p.capitalReceived751||0))throw Error("Limite de aporte da filial atingido. Evolua o nível local.");
@@ -18,7 +19,7 @@ export function transferBranchCash751(root,id,amount,now=Date.now()){
 export const branchKey=s=>s.branchId750||"";
 export const branchProfiles=root=>root.branchProfiles750??={};
 export const branchFree=u=>u&&!detranBlocked762(u)&&!u.branch72&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.history?.quarantine;
-export function ensureBranches(root,newGame,now=Date.now()){
+export function ensureBranches(root,newGame,now=gameNow()){
  const profiles=branchProfiles(root);root.branchTrips750??=[];
  for(const [i,b] of (root.career72?.branches||[]).entries()){
   if(!profiles[b.id]){
@@ -45,11 +46,11 @@ export function visibleProfile(root,id=""){
  const p=activeProfile(root,id);return {...p,...Object.fromEntries(["salesGoalSettings744","adminEvents","eventRewardOverrides","launchCampaigns","missionRewards","salvageSettings"].map(k=>[k,root[k]??p[k]])),syncRevision:root.syncRevision,ownerUid:root.ownerUid,branchOwner750:root.name,branchNetwork750:(root.career72?.branches||[]).map(b=>{const x=root.branchProfiles750?.[b.id];return {...b,cash:x?.cash||0,level:x?.level||1,xp:x?.xp||0,inventory:x?.inventory||[],capacity:x?.capacity||b.slots,sales:x?.sales||0,revenue:x?.revenue||0,profit:x?.profit||0,staff:x?.staff?.length||0,truck:!!b.truck750,capitalReceived751:x?.capitalReceived751||0,capitalLimit751:x?branchCapitalLimit751(x):1000000,incoming751:(x?.branchIncoming750||0)+(x?.transportTrips||[]).filter(t=>!t.delivered).reduce((n,t)=>n+t.cargo.length,0)+(x?.deliveryEntitlements||[]).length};}),branchTripsView750:root.branchTrips750||[]};
 }
 const record=(s,amount,description,now)=>{s.ledger??=[];s.ledger.unshift({id:"freight-"+now+"-"+s.ledger.length,at:now,type:"Logística",amount,description});s.ledger=s.ledger.slice(0,100);};
-export function purchaseBranchTruck(root,id,now=Date.now()){
+export function purchaseBranchTruck(root,id,now=gameNow()){
  const b=root.career72?.branches?.find(x=>x.id===id);if(!b||b.truck750)throw Error("Cegonha indisponível.");
  if(root.cash<BRANCH_TRUCK_PRICE)throw Error("Saldo insuficiente.");root.cash-=BRANCH_TRUCK_PRICE;b.truck750=true;record(root,-BRANCH_TRUCK_PRICE,"Cegonha própria · "+b.name,now);
 }
-export function queueBranchTransfer(root,{branch,direction,ids},reservedSlots,now=Date.now()){
+export function queueBranchTransfer(root,{branch,direction,ids},reservedSlots,now=gameNow()){
  const b=root.career72?.branches?.find(x=>x.id===branch),p=root.branchProfiles750?.[branch];
  if(!b||!p||!["out","in"].includes(direction))throw Error("Rota inválida.");
  if(direction==="out"&&!b.truck750)throw Error("Adquira a cegonha própria da filial.");
@@ -70,7 +71,7 @@ export function queueBranchTransfer(root,{branch,direction,ids},reservedSlots,no
  if(direction==="in")root.branchTruckBusyUntil750=start;
  return {fee,count:units.length};
 }
-export function advanceBranchTrips(root,now=Date.now()){
+export function advanceBranchTrips(root,now=gameNow()){
  for(const t of root.branchTrips750||[]){
   if(t.arrival>now)continue;
   const p=root.branchProfiles750?.[t.branch];if(!p)continue;

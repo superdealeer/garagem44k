@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 /* Comunicados globais no mesmo documento world/current, com as permissões
    administrativas já usadas para catálogo/eventos. Não são ofertas nem sorteios. */
 import {sceneId} from "./studio.js";
@@ -19,6 +20,6 @@ export function announcementsForView771(world={},page,eventTab){
  return (world.announcements||[]).filter(a=>!retiredTestAnnouncement771(a)&&
   (eventAnnouncement771(a)?page==="events"&&eventTab==="campaigns":page!=="events"||eventTab==="events"));
 }
-export function activeAnnouncements(world={},now=Date.now()){
+export function activeAnnouncements(world={},now=gameNow()){
  return (world.announcements||[]).filter(a=>!retiredTestAnnouncement771(a)&&a.start<=now&&now<a.end).sort((a,b)=>b.createdAt-a.createdAt||a.id.localeCompare(b.id));
 }

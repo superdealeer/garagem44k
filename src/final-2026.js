@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {collectionsFor,matchCollection} from "./vehicle-taxonomy804.js";
 import {careerLevel} from "./progression.js";
 import {customerFinanceLimit762} from "./progression762.js";
@@ -14,7 +15,7 @@ export const hash32=v=>{let h=2166136261;for(const c of String(v))h=Math.imul(h^
 export const money=Math.round;
 export const themedCollections754=()=>[...new Set(cars.flatMap(c=>collectionsFor(c).filter(x=>["Garagem 44k","Le Mans","Colaborações","Fórmula 1"].includes(x))))].map(c=>"theme:"+c);
 export const collectionName754=id=>id.startsWith("theme:")?id.slice(6):id;
-export function collectionModels(brand,now=Date.now()){return cars.filter(c=>(brand.startsWith("theme:")?matchCollection(c,collectionName754(brand)):c.brand===brand)&&!c.color73&&!variantHidden(c)&&!variantLocked(c)&&(!releaseAt(c)||releaseAt(c)<=now));}
+export function collectionModels(brand,now=gameNow()){return cars.filter(c=>(brand.startsWith("theme:")?matchCollection(c,collectionName754(brand)):c.brand===brand)&&!c.color73&&!variantHidden(c)&&!variantLocked(c)&&(!releaseAt(c)||releaseAt(c)<=now));}
 export function collectionReward(models){
  const total=models.reduce((sum,c)=>sum+(c.basePrice||c.price),0),n=models.length;
  const cash=Math.round(Math.max(50000,Math.min(100000000,total*.075+n*25000))/1000)*1000;
@@ -24,7 +25,7 @@ export function collectionReward(models){
  return {cash,fragments,carIds:chosen.filter(c=>!eventOnly(c)).map(c=>c.id)};
 }
 export const collectionStamp=models=>models.map(c=>c.id).sort().join("|");
-export function nextExhibition(now=Date.now()){
+export function nextExhibition(now=gameNow()){
  const period=90*60000,start=Math.ceil((now+15*60000)/period)*period;
  const brands=[...new Set(cars.filter(c=>auctionNPCAllowed(c,now)).map(c=>c.brand))].sort();
  const brand=brands[Math.floor(start/period)%Math.max(1,brands.length)]||"Porsche";

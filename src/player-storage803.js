@@ -7,7 +7,7 @@ const fields={
  perfil:"version level xp score capacity created registeredAt763 verified763 googleLinked802 tutorial tutorialComplete career72 careerFloor750 networkBranches751 club pass vip vipUntil vipGrants vipLevel passGrants marchGrants researchDone researchActive skins decor activeSkin activeDecor claimed eventClaims googleLinkedReward marketPrivacy location",
  veiculos:"inventory collection favorites deliveryUnread sharedReservations",
  oficina:"workshopOrders761 tuningParts salvageCompleted",
- logistica:"transportTrips branchTrips750 branchIncoming750 branchTruckBusyUntil750 deliveryEntitlements branchCapital750",
+ logistica:"transportAdvanced806 transportTrips branchTrips750 branchIncoming750 branchTruckBusyUntil750 deliveryEntitlements branchCapital750",
  agendamentos:"lastTick lastBill day weekStart lastMarketing762 lastMarketPost762 lastLeagueCut lastSaleDay767 quotaRefill743 staffSlots762 staff researchActive proposals chat auctions ads campaigns news houseSpent buyer74 offline757",
  estatisticas:"sales purchases profit dailyPurchases dailySales dailyRevenue dailyProfit dailyDefaults dailyDefaultLoss weekSales popularSales defaults defaultLoss rank64 metrics achievementMetrics milestones763 eventFacts765 eventCounters763 serviceRound762 serviceTotals762 league leaguePeriod leagueScoreBase previousRound periodBase",
  historico:"ledger history purchasesSim historyPages803",

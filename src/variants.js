@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {marketListed} from "./market-schedule.js";
 /* Cada variante é um veículo real do catálogo, com ID, arte e preço próprios.
    A relação é apenas de apresentação; não altera unidades já adquiridas. */
@@ -36,7 +37,7 @@ export function purchaseFamily(c,cars){
   for(const x of [...cars.filter(x=>x.id===root||x.variantOf===root),...colorGroup(v,cars)])family.set(x.id,x);
  }
 
- return [...family.values()].filter(v=>!variantLocked(v)&&marketListed(v)&&(!v.id.startsWith("launch755-")||!v.releaseAt||v.releaseAt<=Date.now()));
+ return [...family.values()].filter(v=>!variantLocked(v)&&marketListed(v)&&(!v.id.startsWith("launch755-")||!v.releaseAt||v.releaseAt<=gameNow()));
 }
 export function colorConfig(value){const s=String(value??"").trim().replace(/\s+/g," ");if(s.length>45||/[<>]/.test(s))throw Error("Nome de cor inválido.");return s;}
 

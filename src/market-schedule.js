@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {marketControl} from "./market-control.js";
 import {vehicleGroups} from "./vehicle-groups.js";
 // Calendário do mercado independente de lançamento e de propriedade.
@@ -12,7 +13,7 @@ export function marketSchedule(a={}){
  if(period&&end-start>=period)throw Error("A janela deve ser menor que o período de repetição.");
  return {mode,start,end,period};
 }
-export function marketListed(c,now=Date.now()){
+export function marketListed(c,now=gameNow()){
  if(c&&vehicleGroups(c).some(k=>marketControl().groups?.[k]?.blocked))return false;const q=c?.marketSchedule;if(!q||q.mode==="always")return true;
  if(q.mode==="hidden")return false;
  if(now<q.start)return false;

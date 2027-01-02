@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 import {recordFact765} from "../events/event-facts765.js";
 import {ownership762} from "../../exchange762.js";
 import {salvageTimeFactor762} from "../../progression762.js";
@@ -17,7 +18,7 @@ export function salvageBudget(base){const amounts=cumulative.map(p=>Math.floor(b
 export function salvageDuration(c){return Math.round((24+144*Math.max(0,Math.min(1,(requiredLevel(c)-1)/29)))*H);}
 const eligibleAtLevel=(c,level,now,owner=false)=>!!c&&(owner?c.year>=2020:c.year<=2015)&&requiredLevel(c)<=level&&auctionNPCAllowed(c,now)&&!c.variantOf;
 export function salvageEligible(c,s,now){return !!c&&regularCars.some(x=>x.id===c.id)&&eligibleAtLevel(c,careerLevel(s),now,ownership762(s,"salvage")===100);}
-export function salvageOffers(s,now=Date.now(),settings={}){
+export function salvageOffers(s,now=gameNow(),settings={}){
  const level=careerLevel(s),slot=Math.floor(now/(4*H)),pool=regularCars.filter(c=>eligibleAtLevel(c,level,now,ownership762(s,"salvage")===100)).sort((a,b)=>requiredLevel(a)-requiredLevel(b)||a.price-b.price);
  const validIds=new Set(pool.map(c=>c.id)),pinned=(settings.models||[]).map(x=>getItem(x)).filter(c=>validIds.has(c?.id));
  const band=pool.filter(c=>requiredLevel(c)>=Math.max(1,level-8));const fallback=band.length?band:pool;

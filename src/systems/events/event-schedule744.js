@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 export const H744=3600000;
 export const dateInput744=t=>new Date(t-10800000).toISOString().slice(0,16);
 export const nextDay744=now=>(Math.floor((now-10800000)/86400000)+1)*86400000+10800000;
@@ -6,7 +7,7 @@ export function duration744(hours){
  if(!Number.isSafeInteger(n)||Math.abs(exact-n)>.001||n<60000||n>365*86400000)throw Error("Duração inválida (entre 1 minuto e 365 dias).");
  return n;
 }
-export function normalizeSchedule744(a,old={},now=Date.now()){
+export function normalizeSchedule744(a,old={},now=gameNow()){
  const mode=a.scheduleMode744;
  if(!["automatic","scheduled","draft"].includes(mode))throw Error("Escolha o modo de publicação.");
  if(mode!=="scheduled")return {scheduleMode744:mode,scheduledStart744:0,scheduledEnd744:0};

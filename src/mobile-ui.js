@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 // Preserva consultas em edição quando snapshots do Firestore atualizam a tela.
 export function captureDisclosures(root){
  const saved=new Map();
@@ -66,13 +67,13 @@ export function installMenuScrolling771(doc=document){
  },{capture:true,passive:false});
  function finish(e){
   if(!drag||e&&e.pointerId!==drag.id)return;
-  if(drag.moved)suppress={strip:drag.strip,until:Date.now()+400};
+  if(drag.moved)suppress={strip:drag.strip,until:gameNow()+400};
   drag.strip.classList.remove("menu-dragging771");drag=null;
  }
  doc.addEventListener("pointerup",finish,true);doc.addEventListener("pointercancel",finish,true);
  doc.defaultView?.addEventListener("blur",()=>finish());
  doc.addEventListener("click",e=>{
-  if(suppress&&Date.now()<suppress.until&&suppress.strip.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();suppress=null;}
+  if(suppress&&gameNow()<suppress.until&&suppress.strip.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();suppress=null;}
  },true);
  doc.addEventListener("wheel",e=>{
   const strip=stripFor(e.target);if(!strip||e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||!e.deltaY)return;

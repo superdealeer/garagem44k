@@ -1,7 +1,8 @@
+import {gameNow} from "./server-clock806.js";
 let config={};
 export const setBalance73=value=>{config=value||{};};
-export const balance73=(now=Date.now())=>config.start<=now&&now<config.end?config:{};
-export function normalizeBalance73(a,now=Date.now()){
+export const balance73=(now=gameNow())=>config.start<=now&&now<config.end?config:{};
+export function normalizeBalance73(a,now=gameNow()){
  const start=a.start?Date.parse(a.start+"-03:00"):now,end=Date.parse(a.end+"-03:00");
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=Math.max(start,now))throw Error("Período inválido.");
  const numeric=(v,min,max)=>{const n=Number(v);if(!Number.isFinite(n)||n<min||n>max)throw Error("Valor fora dos limites.");return n;};

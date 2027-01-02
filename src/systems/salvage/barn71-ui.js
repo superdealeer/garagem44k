@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 import {barnRivals73} from "../../barn71.js";
 import {LOCATIONS,searchSite,lotPreview,lotSlot,barnSlot} from "../../barn71.js";
 import {getItem} from "../../catalog.js";
@@ -9,7 +10,7 @@ function card(x,now){
  const c=getItem(x.modelId);if(!c)return "";
  return '<article class="barn71-find"><div class="barn71-find-art">'+img(c)+'</div><h3>'+esc(c.brand+" "+c.model)+'</h3><small>'+c.year+' · Carcaça para restauro</small><div class="split"><span>Investimento inicial</span><b>'+BRL(x.cost)+'</b></div><div class="split"><span>Projeto completo</span><b>até '+BRL(Math.floor(x.base*.75))+'</b></div>'+(x.inspectedAt?x.inspectedAt>now?'<small>Investigação: <b data-countdown="'+x.inspectedAt+'">'+clock(x.inspectedAt-now)+'</b></small>':'<p>Procedência: '+esc(x.provenance||"Origem não documentada")+'</p>'+action(x.negotiated?"Desconto aplicado":"Negociar com proprietário","negotiate",x.id,!!x.negotiated)+action("Preservar original · "+BRL(x.cost+Math.round(x.base*.03)),"preserve",x.id):action("Investigar procedência · 15 min","inspect",x.id))+action("Recuperar veículo","recover",x.id)+'</article>';
 }
-export function barnExplorePage(s,now=Date.now()){
+export function barnExplorePage(s,now=gameNow()){
  const b=s.barn71||{},legacy=state70(s,now).barn;
  return '<section class="barn71-hero"><div><span class="eyebrow">Expedições 44K</span><h1>Achados de galpão</h1><p>Explore lugares esquecidos, investigue pistas e recupere veículos até 2025. Cada área recebe novas possibilidades de busca a cada 8 horas.</p></div></section>'+
  '<div class="section-heading"><h2>Escolha onde investigar</h2><span>Rodada: <b data-countdown="'+((barnSlot(now)+1)*8*3600000)+'">'+clock((barnSlot(now)+1)*8*3600000-now)+'</b></span></div>'+
@@ -21,7 +22,7 @@ export function barnExplorePage(s,now=Date.now()){
  }).join("")+'</div>'+
  (legacy&&legacy.week===week70(now)&&!legacy.used?'<details class="panel"><summary>Expedição anterior</summary><p>Você ainda pode aproveitar uma pista iniciada na versão anterior.</p>'+btn("Iniciar restauração","expansion70-action",'data-op="barnBuy" '+(legacy.revealAt>now?"disabled":""),"primary")+'</details>':"");
 }
-export function barnLotsPage(s,now=Date.now()){
+export function barnLotsPage(s,now=gameNow()){
  const p=lotPreview(s,now),l=p.existing,items=l?.items||p.items,min=l?.min||p.min,max=l?.max||p.max,next=l?.status==="bidding"?l.bid+Math.max(1,Math.ceil(min*.05)):min;
  const rivals=barnRivals73(s,now),status=l?.status,locked=careerLevel(s)<3,history=s.barn71?.lotHistory||[];
  return '<section class="barn71-hero barn71-lot-hero"><div><span class="eyebrow">Casa de Leilões · Galpões</span><h1>Leilões de lotes fechados</h1><p>Adquira todos os exemplares de um galpão de uma vez. Consulte os modelos e o custo completo de recuperação antes de disputar o lote com compradores NPC.</p></div></section>'+

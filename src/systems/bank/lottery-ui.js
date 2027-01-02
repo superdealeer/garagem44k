@@ -1,10 +1,11 @@
+import {gameNow} from "../../server-clock806.js";
 import {getItem} from "../../catalog.js";
 import {esc,BRL,btn,clock} from "../../ui.js";
 import {drawWindow767,LOTTERIES767,lotteryPool767,numbers767,day767,newDraw767,lotteryVehicle767} from "./lottery767.js";
 import {ownership762} from "./exchange762.js";
 const time=t=>new Date(t).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 const action=(label,op,id,extra="",disabled=false)=>btn(label,"empire-action",'data-op="'+op+'" data-id="'+esc(id)+'" '+extra+(disabled?" disabled":""),"primary");
-export function lotteryPage767(s,world={},now=Date.now()){
+export function lotteryPage767(s,world={},now=gameNow()){
  if(s.branchId750)return '<div class="panel">Participação apenas pela matriz.</div>';
  const view=s.lottery767View||{},uid=s.ownerUid;
  return '<section class="panel"><h2>Loteria do Banco Central</h2><p>Somente dinheiro e bens virtuais, sem conversão em dinheiro real. Bilhetes limitados por conta; 20% queimados e 10% receita do Banco Central. Os sorteios são apurados por uma sessão autorizada, depois do horário de Brasília.</p>'+action("Atualizar sorteios","lotteryRefresh767","all")+'</section>'+Object.entries(LOTTERIES767).map(([type,c])=>{
@@ -16,7 +17,7 @@ export function lotteryPage767(s,world={},now=Date.now()){
 }
 // Public news never claims an exact pool without a current quote. A resolved
 // jackpot belongs to its own modality, not whichever draw happens next.
-export function lotteryHeadline767(world={},now=Date.now(),view={},resultNotice=false){
+export function lotteryHeadline767(world={},now=gameNow(),view={},resultNotice=false){
  const latest=world.lastLottery767,windows=Object.keys(LOTTERIES767).map(t=>drawWindow767(t,now)).sort((a,b)=>a.end-b.end);
  const resultType=latest&&LOTTERIES767[latest.type]?latest.type:"";
  const next=(resultNotice&&resultType?windows.find(w=>w.type===resultType):windows[0]),c=LOTTERIES767[next.type],draw=view?.[next.id];

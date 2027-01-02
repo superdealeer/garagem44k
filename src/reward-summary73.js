@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {getItem} from "./catalog.js";
 import {esc,img,BRL,num,btn} from "./ui.js";
 const resources={cash:["Dinheiro","cash"],pistons:["Pistões","pistons"],fragments:["Fragmentos","fragment"],tuningParts:["Peças de tuning","tuning"],ipvaTokens:["IPVA pago","ipva"],superTokens:["Super vendas","super"],megaphones:["Megafones","pistons"],xp:["XP","cash"]};
@@ -7,4 +8,4 @@ export function rewardSummaryDetails(rows){return '<div class="reward-receipt re
 export function rewardPreview(rows,kind){const all=blocks(summarizeRewards(rows));return '<section class="panel reward73-summary"><h2>O que você pode conquistar</h2><p>Prévia de toda a trilha · não resgata recompensas.</p><div class="reward-receipt reward73-grid">'+all.slice(0,5).join("")+'</div>'+btn("Ver todas as recompensas · …","reward-preview73",'data-kind="'+kind+'"',"outline")+'</section>';}
 
 let missionCacheKey="",missionCache=[];
-export function missionRows73(s,max,rewardFor){const key=[Math.floor(Date.now()/600000),s.vipUntil>Date.now(),JSON.stringify(s.missionRewards||{})].join(":");if(key!==missionCacheKey){missionCacheKey=key;missionCache=Array.from({length:max},(_,i)=>[rewardFor(i+1,false,s),rewardFor(i+1,true,s)]).flat();}return missionCache;}
+export function missionRows73(s,max,rewardFor){const key=[Math.floor(gameNow()/600000),s.vipUntil>gameNow(),JSON.stringify(s.missionRewards||{})].join(":");if(key!==missionCacheKey){missionCacheKey=key;missionCache=Array.from({length:max},(_,i)=>[rewardFor(i+1,false,s),rewardFor(i+1,true,s)]).flat();}return missionCache;}

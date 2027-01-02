@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {workshopCommand761} from "./workshop761.js";
 import {setQuotaUsed743} from "./quota743.js";
 import {buyerConfig74} from "./buyer74.js";
@@ -27,9 +28,9 @@ export function execute(s,command,args={},role=null){
   refreshLimits(s);updateEventBaselines(s);
   switch(command){
    case "career72":if(args.op==="tuneCash")throw Error("Use a Oficina e Estética para preparar o veículo.");return command72(s,args,{sell:E.sellCareer72,ensureSale:E.ensureSale72,noteQuota:E.noteQuota72,tuneCash:E.tuneCash72});
-   case "barn71":return barnCommand(s,args,Date.now(),E);
+   case "barn71":return barnCommand(s,args,gameNow(),E);
    case "brandContract":return contractCommand(s,args);
-   case "expansion70":return command70(s,args,Date.now(),E);
+   case "expansion70":return command70(s,args,gameNow(),E);
    case "seenDeliveries":{const seen=new Set(Array.isArray(args.ids)?args.ids:[]);s.deliveryUnread=(s.deliveryUnread||[]).filter(x=>!seen.has(x));return true;}
    case "empire":return empireCommand(s,args,{...E,ensureQuota,noteBuy,noteSale});
    case "refresh":s.proposals=[];E.fillProposals(s);return true;
@@ -40,7 +41,7 @@ export function execute(s,command,args={},role=null){
    case "closeChat":return E.closeChat(s,id(args.id));
    case "chat":return E.chatMessage(s,id(args.id),String(args.text||"").slice(0,300));
    case "contact":return E.contactListing(s,id(args.rival),id(args.id)).id;
-   case "ad":return E.publishAd(s,id(args.id),id(args.plan),amount(args.asking),Date.now(),args.reach)?.id||null;
+   case "ad":return E.publishAd(s,id(args.id),id(args.plan),amount(args.asking),gameNow(),args.reach)?.id||null;
    case "buyerConfig74":return buyerConfig74(s,args);
    case "salvageSale761":return E.sellRestored761(s,id(args.id));
    case "workshop761":return workshopCommand761(s,{...args,id:id(args.id)});
@@ -53,12 +54,12 @@ export function execute(s,command,args={},role=null){
    case "convertFragments":return E.convertFragments(s,id(args.id),amount(args.amount));
    case "activateVIP":return E.unlockVIP(s,amount(args.level));
    case "auction":return E.listAuction(s,id(args.id));
-   case "bid":return E.bidAuction(s,id(args.id),args.autoMinimum===true?0:amount(args.amount),Date.now(),args.autoMinimum===true);
+   case "bid":return E.bidAuction(s,id(args.id),args.autoMinimum===true?0:amount(args.amount),gameNow(),args.autoMinimum===true);
    case "upgrade":return E.upgrade(s);
    case "staff":if(s.ownerUid)throw Error("Gerencie vagas individuais no painel de funcionários.");return s.staff.includes(args.id)?E.fire(s,id(args.id)):E.hire(s,id(args.id));
    case "bills":return E.payBills(s);
    case "event":return E.claimEvent(s,id(args.id));
-   case "garageStyle":{if(!(s.vipUntil>Date.now()))throw Error("Passe VIP necessário.");const options={floor:["Concreto","Cerâmica grafite","Mármore"],walls:["Grafite","Painel madeira","Branco gelo"],light:["Neutro","Neon azul","Dourado"],furniture:["Minimalista","Lounge","Exposição"]};const idx=options[args.key]?.indexOf(args.id)??-1;if(idx<0)throw Error("Opção inválida.");s.garageStyle??={};s.garageOwned??=[];const k=args.key+":"+idx;if(!s.garageOwned.includes(k)){const cost=idx*150;if(s.pistons<cost)throw Error("Pistões insuficientes.");s.pistons-=cost;s.garageOwned.push(k);}s.garageStyle[args.key]=args.id;return true;}
+   case "garageStyle":{if(!(s.vipUntil>gameNow()))throw Error("Passe VIP necessário.");const options={floor:["Concreto","Cerâmica grafite","Mármore"],walls:["Grafite","Painel madeira","Branco gelo"],light:["Neutro","Neon azul","Dourado"],furniture:["Minimalista","Lounge","Exposição"]};const idx=options[args.key]?.indexOf(args.id)??-1;if(idx<0)throw Error("Opção inválida.");s.garageStyle??={};s.garageOwned??=[];const k=args.key+":"+idx;if(!s.garageOwned.includes(k)){const cost=idx*150;if(s.pistons<cost)throw Error("Pistões insuficientes.");s.pistons-=cost;s.garageOwned.push(k);}s.garageStyle[args.key]=args.id;return true;}
    case "research":return startResearch(s,id(args.id));
    case "undo":return E.undoDiscard(s);
    case "autoSales":if(!s.club)throw Error("Super Concessionária necessária.");s.autoSales=!!args.enabled;return s.autoSales;
@@ -87,16 +88,16 @@ export function adminEdit(s,args,role){
   case "adminQuota":{const channel=String(args.channel),type=String(args.type);if(!["physical","marketplace","auction","finance","salvage"].includes(channel)||!["sale","purchase"].includes(type)||channel==="finance"&&type!=="sale")throw Error("Canal inválido.");const used=amount(args.used),limit=amount(args.limit);if(limit>100000||used>100000)throw Error("Limites fora da faixa.");s.adminQuotaLimits??={};s.adminQuotaLimits[channel+":"+type]=limit;setQuotaUsed743(s,channel+":"+type,used);return;}
   case "adminUnit":{const u=s.inventory.find(u=>u.id===args.unit);if(!u||u.branchTransfer750)throw Error("Unidade indisponível ou em transferência.");const condition=amount(args.condition),cleanliness=amount(args.cleanliness);if(condition>100||cleanliness>100)throw Error("Percentual inválido.");Object.assign(u,{condition,cleanliness,cost:amount(args.cost)});if(args.protected==="yes"||args.protected==="no")u.staffProtected=args.protected==="yes";return;}
   case "adminBills":{s.bills=amount(args.bills);s.empire??={};for(const k of ["marketingDue","salaryDue","debt","taxDue","collectionTaxDue"])s.empire[k]=amount(args[k]);return;}
-  case "adminVip":{const tier=amount(args.tier),days=amount(args.days);if(tier<1||tier>3||days>3650)throw Error("VIP inválido.");const now=Date.now();s.vipHistory??=[];if(s.vipHistory.length)s.vipHistory.at(-1).end=Math.min(now,s.vipHistory.at(-1).end);s.vipLevel=tier;s.vipStartedAt=now;s.vipUntil=days?now+days*86400000:0;s.vip=!!days;if(days)s.vipHistory.push({start:now,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);if(days)E.grantPassCars(s);return;}
+  case "adminVip":{const tier=amount(args.tier),days=amount(args.days);if(tier<1||tier>3||days>3650)throw Error("VIP inválido.");const now=gameNow();s.vipHistory??=[];if(s.vipHistory.length)s.vipHistory.at(-1).end=Math.min(now,s.vipHistory.at(-1).end);s.vipLevel=tier;s.vipStartedAt=now;s.vipUntil=days?now+days*86400000:0;s.vip=!!days;if(days)s.vipHistory.push({start:now,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);if(days)E.grantPassCars(s);return;}
   case "adminSalvageRemove":{const list=s.empire?.salvage||[];const i=list.findIndex(v=>v.id===args.item);if(i<0)throw Error("Projeto inexistente.");list.splice(i,1);return;}
   case "pack":return E.simPurchase(s,id(args.pack));
-  case "completeTransport":{const t=(s.transportTrips||[]).find(x=>x.id===args.trip);if(!t||t.delivered)throw Error("Viagem indisponível.");if(t!==s.transportTrips.find(x=>!x.delivered))throw Error("Conclua a primeira viagem da fila.");t.arrival=Date.now();advanceTransport(s,Date.now());return;}
+  case "completeTransport":{const t=(s.transportTrips||[]).find(x=>x.id===args.trip);if(!t||t.delivered)throw Error("Viagem indisponível.");if(t!==s.transportTrips.find(x=>!x.delivered))throw Error("Conclua a primeira viagem da fila.");t.arrival=gameNow();advanceTransport(s,gameNow());return;}
   case "resources":for(const k of ["cash","pistons","fragments","level","capacity","xp","score","megaphones","ipvaTokens","superTokens","vipPoints","tuningParts"])if(args[k]!==""&&args[k]!=null)s[k]=amount(args[k]);s.capacity=Math.max(s.capacity,s.inventory.length+E.reservedSlots(s));return;
-  case "addCar":{const c=getItem(id(args.model));if(!cars.includes(c)||(eventOnly(c)&&role!=="admin"))throw Error("Modelo exclusivo de eventos ou inválido.");const n=amount(args.quantity);if(n<1||n>50)throw Error("Quantidade entre 1 e 50.");for(let i=0;i<n;i++)E.deliverGrant(s,c,"Entrega administrativa",Date.now(),role==="admin"&&args.delivery!=="transport");s.capacity=Math.max(s.capacity,s.inventory.length+E.reservedSlots(s));return;}
+  case "addCar":{const c=getItem(id(args.model));if(!cars.includes(c)||(eventOnly(c)&&role!=="admin"))throw Error("Modelo exclusivo de eventos ou inválido.");const n=amount(args.quantity);if(n<1||n>50)throw Error("Quantidade entre 1 e 50.");for(let i=0;i<n;i++)E.deliverGrant(s,c,"Entrega administrativa",gameNow(),role==="admin"&&args.delivery!=="transport");s.capacity=Math.max(s.capacity,s.inventory.length+E.reservedSlots(s));return;}
   case "removeCar":{const idx=s.inventory.findIndex(u=>u.id===args.unit);if(idx<0||s.inventory[idx].branchTransfer750)throw Error("Unidade indisponível ou em transferência.");s.inventory.splice(idx,1);E.fillProposals(s);return;}
   case "rename":s.name=name(args.name);return;
-  case "vip":s.vipLevel=3;if(s.vipUntil>Date.now())throw Error("VIP já ativo. Revogue antes de conceder novo período.");s.vipStartedAt=Date.now();s.vipUntil=s.vipStartedAt+30*86400000;s.vipHistory??=[];s.vipHistory.push({start:s.vipStartedAt,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);s.vip=true;E.grantPassCars(s);return;
-  case "revokeVip":if(s.vipHistory?.length)s.vipHistory.at(-1).end=Math.min(s.vipHistory.at(-1).end,Date.now());s.vipUntil=0;s.vip=false;return;
+  case "vip":s.vipLevel=3;if(s.vipUntil>gameNow())throw Error("VIP já ativo. Revogue antes de conceder novo período.");s.vipStartedAt=gameNow();s.vipUntil=s.vipStartedAt+30*86400000;s.vipHistory??=[];s.vipHistory.push({start:s.vipStartedAt,end:s.vipUntil});s.vipHistory=s.vipHistory.slice(-12);s.vip=true;E.grantPassCars(s);return;
+  case "revokeVip":if(s.vipHistory?.length)s.vipHistory.at(-1).end=Math.min(s.vipHistory.at(-1).end,gameNow());s.vipUntil=0;s.vip=false;return;
   default:throw Error("Operação inválida.");
  }
 }
@@ -104,7 +105,7 @@ export function transferVehicle(seller,buyer,unitId,price){
  ensureQuota(seller,"sale");ensureQuota(buyer,"purchase");price=amount(price);if(price===0)throw Error("Preço precisa ser positivo.");
  const i=seller.inventory.findIndex(u=>u.id===unitId);if(i<0)throw Error("Veículo indisponível.");const u=seller.inventory[i];if(!availableUnit(u))throw Error("Veículo reservado.");
  if(buyer.cash<price||buyer.inventory.length+E.reservedSlots(buyer)>=buyer.capacity)throw Error("Comprador sem saldo ou vagas.");
- seller.inventory.splice(i,1);buyer.inventory.push({...u,cost:price,purchaseCost74:price,detranSpent765:0,origin765:"marketplace",acquired:Date.now()});
+ seller.inventory.splice(i,1);buyer.inventory.push({...u,cost:price,purchaseCost74:price,detranSpent765:0,origin765:"marketplace",acquired:gameNow()});
  buyer.cash-=price;seller.cash+=price;seller.sales++;seller.dailySales++;seller.weekSales++;buyer.purchases++;buyer.xp+=20;seller.xp+=75;
  seller.revenue+=price;seller.profit+=price-u.cost;noteSale(seller,price,u.cost,0,"marketplace",getItem(u.modelId),{unit:u,price,counterparty:buyer.ownerUid});noteBuy(buyer,"marketplace",getItem(u.modelId),"marketplace",{unit:u,price,origin:"marketplace",counterparty:seller.ownerUid});E.fillProposals(seller);E.fillProposals(buyer);return u;
 }

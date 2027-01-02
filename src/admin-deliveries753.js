@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {activeProfile} from "./branches750.js";
 // List only real, already-awarded cargo and transfers destined for this garage.
 // No future campaign rewards or pending auctions can be created by this command.
@@ -12,7 +13,7 @@ export function adminDeliveryRows753(root,branchId=""){
  }
  return rows;
 }
-export function adminCompleteDeliveries753(root,branchId,options,now=Date.now()){
+export function adminCompleteDeliveries753(root,branchId,options,now=gameNow()){
  const all=options.all===true,network=options.network===true;
  if(network&&(!all||branchId))throw Error("Selecione a matriz para concluir a rede.");
  const targets=network?["",...Object.keys(root.branchProfiles750||{})]:[branchId];

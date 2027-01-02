@@ -1,3 +1,4 @@
+import {gameNow} from "../server-clock806.js";
 // Telemetry is grounded in the active profile, never fabricated component readings.
 import {getItem,cars} from "../catalog.js";
 import {esc,compact,btn,progress,compactImg} from "../ui.js";
@@ -7,7 +8,7 @@ import {commercialPrestige761} from "../final-2026.js";
 import {compatibleUnits} from "../engine.js";
 import {transitCount} from "../transport.js";
 const bar=(name,value,limit=100)=>'<div class="rail-meter757"><span>'+esc(name)+'</span><b>'+esc(value==null?"Não aferido":value+(limit===100?"%":""))+'</b>'+(value==null?'<div class="rail-unknown757"></div>':progress(value,limit))+'</div>';
-export function rail757(s,page,{featured="",players=[],uid=s.ownerUid,now=Date.now()}={}){
+export function rail757(s,page,{featured="",players=[],uid=s.ownerUid,now=gameNow()}={}){
  const p=s.proposals?.[0],u=page==="sales"&&p?compatibleUnits(s,p)[0]:page==="stock"?s.inventory.find(x=>x.id===featured)||s.inventory.find(x=>!x.displayed):null,c=u&&getItem(u.modelId);
  const heading=page==="sales"?"NEGOCIAÇÃO":page==="stock"?"LAUDO TÉCNICO":page==="market"?"MERCADO E LOGÍSTICA":"OPERAÇÃO";
  const extra=page==="sales"&&p?'<div class="rail-deal758"><small>Cliente na mesa</small><strong>'+esc(p.name)+'</strong><div><span>Propostas na fila</span><b>'+s.proposals.length+'</b></div><div><span>Exemplares compatíveis</span><b>'+compatibleUnits(s,p).length+'</b></div></div>':page==="market"?'<div class="rail-deal758"><small>Capacidade da garagem</small><strong>'+s.inventory.length+' / '+s.capacity+'</strong>'+progress(s.inventory.length,s.capacity)+'<div><span>Em trânsito</span><b>'+transitCount(s)+'</b></div><div><span>Catálogo cadastrado</span><b>'+cars.length+' modelos</b></div></div>':'<div class="rail-deal758"><small>Estoque da concessionária</small><strong>'+s.inventory.length+' / '+s.capacity+'</strong>'+progress(s.inventory.length,s.capacity)+'</div>';

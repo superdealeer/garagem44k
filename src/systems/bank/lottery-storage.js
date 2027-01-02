@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 import {persistPlayer802} from "../../player-persistence802.js";
 import {drawWindow767,drawById767,LOTTERIES767,newDraw767,lotteryBuy767,lotteryBuyBatch801,lotteryClaim767,resolveDraw767} from "./lottery767.js";
 import {companyKey762,round762,exchangeQuote762} from "./exchange762.js";
@@ -62,7 +63,7 @@ export async function lotteryOperation767(store,args,branch=""){
 }
 async function lotteryOperationOnce801(store,args,branch=""){
  if(branch)throw Error("A loteria funciona pela matriz.");
- const uid=store.user.uid,session=store.session,now=Date.now();
+ const uid=store.user.uid,session=store.session,now=gameNow();
  const op=args.op,playerRef=store.doc("players",uid),roleRef=store.doc("roles",uid);
  if(op==="lotteryResolve767")await resolve(store,args.id,now);
  let docs={},heads={};

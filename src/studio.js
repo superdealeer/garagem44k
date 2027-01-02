@@ -14,7 +14,7 @@ export const BACKGROUNDS=[
 export const BUILTIN_SEGMENTS=["Populares","Clássicos","Sedãs e hatches","SUVs e picapes","Esportivos","Luxo",...BODY_SEGMENTS];
 const reserved=["Mercado","VIP","CarPass","Fragmentos","Leilão","Supercoleção","Coleção","Em breve","Todos"];
 export const customSegments=[],savedCollections=[];
-export const collectionNames=(cars=[])=>[...new Set([...savedCollections,...cars.flatMap(c=>collectionsFor(c))])].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+export const collectionNames=(cars=[])=>[...new Set([...savedCollections.map(canonicalTheme).filter(Boolean),...cars.flatMap(c=>collectionsFor(c))])].sort((a,b)=>a.localeCompare(b,"pt-BR"));
 export function applyStudioConfig(catalog={}){
  savedCollections.splice(0,savedCollections.length,...(Array.isArray(catalog.__collections?.entries)?catalog.__collections.entries.filter(x=>typeof x==="string"):[]));
  customSegments.splice(0,customSegments.length,...(Array.isArray(catalog.__segments?.entries)?catalog.__segments.entries.filter(x=>x&&typeof x.name==="string"&&getBackground(x.background)):[]));
@@ -59,11 +59,12 @@ export function registerClassifications(input,catalog={},cars=[]){
   if(raw){const existing=allowed.find(x=>x.toLocaleLowerCase("pt-BR")===raw.toLocaleLowerCase("pt-BR"));if(existing)a[prefix+"segment"]=existing;else{const entry=makeSegment(raw,a[prefix+"segmentBackground"]||"street",custom);custom.push(entry);allowed.push(entry.name);a[prefix+"segment"]=entry.name;}}
  }
  if(custom.length)next.__segments={entries:custom};
- const entries=[...new Set([...(catalog.__collections?.entries||[]),...cars.flatMap(c=>collectionsFor(c))])];
+ const entries=[...new Set([...(catalog.__collections?.entries||[]),...cars.flatMap(c=>collectionsFor(c))].map(canonicalTheme).filter(Boolean))];
  for(const prefix of ["",...(a.addVariant?["variant_"]:[])]){
-  const raw=String(a[prefix+"collection"]||"").trim().slice(0,100);
+  const provided=String(a[prefix+"collection"]||"").trim().slice(0,100),raw=canonicalTheme(provided);
+  if(provided&&!raw)throw Error("Coleção deve representar um tema, não categoria ou segmento.");
   if(raw){const prev=entries.find(x=>x.toLocaleLowerCase("pt-BR")===raw.toLocaleLowerCase("pt-BR"));if(!prev){if(entries.length>=300)throw Error("Limite de 300 coleções.");entries.push(raw);}a[prefix+"collection"]=prev||raw;}
  }
- if(entries.length)next.__collections={entries};
+ if(entries.length||catalog.__collections)next.__collections={entries};
  return {input:a,catalog:next,allowed};
 }

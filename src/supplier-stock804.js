@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 // Shared stock by model, no scheduled write or catalog scan. All purchases
 // of the same root read/write one document in the player transaction.
 import {getItem} from "./catalog.js";
@@ -23,7 +24,7 @@ export function stockState804(c,stored,now){
  return {...plan,remaining:plan.capacity,slot};
 }
 export const scarcity804=q=>q.capacity?Math.min(.2,Math.max(0,.2*(1-q.remaining/q.capacity))):0;
-export function preorderAt804(c,s,now=Date.now()){
+export function preorderAt804(c,s,now=gameNow()){
  if(!c||eventOnly(c)||variantLocked(c))return 0;
  const at=releaseAt(c),category=stockChannel804(c);
  if(at<=now||at>now+48*H||!["Mercado","VIP","CarPass","Fragmentos"].includes(category))return 0;

@@ -2220,3 +2220,11 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - Calcula a cotação-base somente uma vez na regra de compra/tomada de ações, evitando exceder o limite de 1.000 expressões quando se adquire o controle de 100%.
 - Preserva cobrança integral, governança, posse e proteção contra edição indevida/concorrência; sem permissões especiais para administradores.
 - Testes reproduzem 99→100% em ambos os papéis e compra de 100% em operação única, inclusive rejeição de débito adulterado, disputa e mutações inválidas do estoque.
+
+## 8.0.6 — Coleções, fila de ações e relógio BRT (02/01/2027)
+
+- Coleções temáticas independentes de categoria e carroceria; modelos sem tema ficam sem selo artificial. Mantida a compatibilidade das metas antigas.
+- Fila de 280 ms de inatividade, limite de 750 ms e 20 ações locais por transação; cada item tem recibo individual, resultado próprio e falha isolada. Ganhos e gastos são consolidados separadamente. Compras de estoque compartilhado, ações da bolsa, lances e loterias preservam seus protocolos atômicos e lotes específicos existentes.
+- Botões pendentes mantêm o rótulo e o tamanho, sem sobreposição do texto.
+- Relógio BRT (America/Sao_Paulo), ancorado em serverTimestamp, com atualização de oito em oito horas e contagem local monotônica. Prazos absolutos são calculados localmente e a próxima data é indexada por estado, em vez de consultar o banco a cada segundo.
+- Logística recupera a ordem cronológica de viagens e encomendas enquanto offline. No Spark não há executor autônomo com todos desconectados: prazos vencem logicamente no instante previsto e são materializados de maneira idempotente na próxima sessão/operação. Publicar `firestore.rules` para habilitar a calibração.

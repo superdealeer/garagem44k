@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 import {COMPANIES762,round762,roundStart762,discount762,ownership762} from "../../exchange762.js";
 import {BRL,esc,btn,clock} from "../../ui.js";
 import {icon758} from "../../presentation/icons758.js";
@@ -43,7 +44,7 @@ function companyCard(id,c,q,s,now,round){
  (q.governance?'<div class="exchange-governance768"><b>Governança pendente: '+BRL(q.governance)+'</b><small>Benefícios de controle suspensos.</small>'+act("Pagar governança","marketGovernance767",id)+'</div>':"")+
  benefitPanel(id,s,now)+(credit?act("Resgatar "+BRL(credit),"marketClaim762",id):"")+'</section>';
 }
-export function exchangePanel762(s,level,now=Date.now()){
+export function exchangePanel762(s,level,now=gameNow()){
  const round=round762(now,s.marketClock769),view=s.market762Round===round?s.market762View||{}:{},end=roundStart762(round+1,s.marketClock769);
  if(s.branchId750)return '<p>Gerencie participações pela matriz.</p>';
  if(level<20&&s.uiRole!=="admin")return '<p class="locked">Disponível no nível 20.</p>';

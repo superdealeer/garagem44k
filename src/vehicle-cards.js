@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {stockPlan804,preorderAt804} from "./supplier-stock804.js";
 import {collectionsFor,MOTO_SEGMENTS} from "./vehicle-taxonomy804.js";
 import {detranBlocked762} from "./detran762.js";
@@ -46,7 +47,7 @@ export function toggleFavorite(s, id) {
 export const favoriteFilter = (active, action) =>
   '<button type="button" class="btn outline favorite-filter'+(active?' active':'')+'" data-action="'+esc(action)+'" aria-pressed="'+active+'">'+(active?'♥':'♡')+' Favoritos</button>';
 
-const classificationBadges=(c,badge=c.category,favorite=false,unit=null,front=false)=>'<span class="vehicle-classification">'+[...new Set([segmentOf(c),badge,...(front?collectionsFor(c,unit).slice(0,2):collectionsFor(c,unit)),eventOnly(c)?"Exclusivo de eventos":null,releaseAt(c)>Date.now()?"Em breve":null].filter(Boolean))].map((v,i)=>'<span class="vehicle-category'+(["Em breve","Exclusivo de eventos","VIP","CarPass","Fragmentos","Leilão"].includes(v)?" access-badge":"")+(v===segmentOf(c)?" segment756":v===c.collection?" collection756":" channel756")+'">'+(favorite&&i===0?"♥ ":"")+esc(v)+'</span>').join("")+'</span>';
+const classificationBadges=(c,badge=c.category,favorite=false,unit=null,front=false)=>'<span class="vehicle-classification">'+[...new Set([segmentOf(c),badge,...(front?collectionsFor(c,unit).slice(0,2):collectionsFor(c,unit)),eventOnly(c)?"Exclusivo de eventos":null,releaseAt(c)>gameNow()?"Em breve":null].filter(Boolean))].map((v,i)=>'<span class="vehicle-category'+(["Em breve","Exclusivo de eventos","VIP","CarPass","Fragmentos","Leilão"].includes(v)?" access-badge":"")+(v===segmentOf(c)?" segment756":v===c.collection?" collection756":" channel756")+'">'+(favorite&&i===0?"♥ ":"")+esc(v)+'</span>').join("")+'</span>';
 const fieldRows=(c,t)=>[
  ["Motor",t.engine,true,"engine"],["Cilindrada",t.displacement,false,"displacement"],["Cilindros",t.cylinders,false,"cylinders"],
  ["Potência",c.power?c.power+" cv":null,false,"power",c.power],["Torque",t.torque,false,"torque"],
@@ -159,7 +160,7 @@ export function marketVehicleCard(c,s,{requestMode=false,estimate=null}={}) {
 export function stockVehicleCard(c,s,u) {
   const attrs='data-id="'+esc(u.id)+'"';
   const servicing=!!u.service,unavailable=detranBlocked762(u)||servicing||u.displayed||u.exhibition||u.warrantyLoan||u.branch72;
-  const time=servicing?'<p class="service-timer"> '+(u.service.type==="mechanic"?"Na oficina mecânica":u.service.type==="tuning761"?"Preparação Stage "+u.service.stage:u.service.type==="paint761"?"Na pintura":"Na estética")+' · <b data-countdown="'+u.service.end+'">'+clock(u.service.end-Date.now())+'</b></p>':"";
+  const time=servicing?'<p class="service-timer"> '+(u.service.type==="mechanic"?"Na oficina mecânica":u.service.type==="tuning761"?"Preparação Stage "+u.service.stage:u.service.type==="paint761"?"Na pintura":"Na estética")+' · <b data-countdown="'+u.service.end+'">'+clock(u.service.end-gameNow())+'</b></p>':"";
   return vehicleCard(c,s,{key:"stock:"+u.id,price:Math.round(vehicleValue(c,u.condition,u.tuning)*historyValue72(u,c)),frontMeta:'<span class="vehicle-front-meta">'+dossier72(u,c).km.toLocaleString("pt-BR")+' km · '+esc(dossier72(u,c).rarity)+'</span>',priceLabel:"Valor de mercado",status:(u.branch72?"Em filial · ":"")+(u.staffProtected?"🔒 Protegido da equipe · ":"")+(u.displayed?"EM COLEÇÃO · ":u.exhibition?"EM EXPOSIÇÃO · ":"")+u.condition+"% condição · "+(u.cleanliness??100)+"% limpeza"+(u.color&&u.color!=="original"?" · "+u.color:""),
     action:eventOnly(c)?'<button disabled class="btn outline">Prêmio exclusivo · não negociável</button>':unavailable?'<button disabled class="btn outline">'+(detranBlocked762(u)?"Pendente no Detran":u.branchTransfer750?"Bloqueado · transporte":u.branch72?"Em filial":servicing?"Em atendimento":u.displayed?"Em coleção":u.warrantyLoan?"Emprestado em garantia":"Em exposição")+'</button>':btn(c.category==="Supercoleção"?"Vender só pelo chat":"Anunciar no Marketplace","advertise",attrs,"primary"),
     backMeta:'<div class="vehicle-stock-info">'+progress(u.condition,100)+'<small>'+u.condition+'% de condição · Custo '+compact(u.cost)+'</small>'+(u.history?'<small>Histórico: '+esc(u.history.label)+'</small>':'')+time+'</div>'+dossierPanel72(u,c,s),
@@ -168,7 +169,7 @@ export function stockVehicleCard(c,s,u) {
 
 export function auctionVehicleCard(c,s,a) {
   const lot=a.unit||{id:"lot-"+a.id,modelId:a.modelId,condition:a.condition,acquired:a.ends};
-  const timer = a.settled ? "Encerrado" : '<span data-countdown="'+a.ends+'">'+clock(a.ends-Date.now())+'</span>';
+  const timer = a.settled ? "Encerrado" : '<span data-countdown="'+a.ends+'">'+clock(a.ends-gameNow())+'</span>';
   const leader = esc(a.leader==="player"?s.name:a.leader||"Sem lances");
   const seller = esc(a.seller==="player"?s.name:a.seller);
   const label = a.settled?"Ver resultado":a.seller==="player"?"Acompanhar":a.leader==="player"?"Acompanhar meu lance":"Dar lance";

@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 import {elapsedBatchHours,HOUR_MS} from "../../systems/scheduler.js";
 import {STAFF_FIRST762} from "../../progression762.js";
 // Cargos e salários persistidos sem substituir os IDs de funcionários legados.
@@ -39,16 +40,16 @@ export function staffSlotLimit762(level,id){
  const order=Math.max(0,Math.floor((first-15)/3));
  return 1+Number(level>=Math.min(75,50+Math.floor(order/2)*5))+Number(level>=Math.min(100,75+Math.floor(order/2)*5));
 }
-export function staffSlots762(s,now=Date.now()){
+export function staffSlots762(s,now=gameNow()){
  const list=s.staffSlots762??=[];
  for(const id of s.staff||[])if(!list.some(x=>x.role===id)&&STAFF_ROLES[id])list.push({id:id+"-1",role:id,wage:staffWage(s,id),due:0,hours:0,clock:now,margin:null,model:""});
  return list;
 }
-export function accrueStaff762(s,now=Date.now()){
+export function accrueStaff762(s,now=gameNow()){
  if(!s.ownerUid||!s.tutorialComplete)return;
  for(const x of staffSlots762(s,now)){const hours=elapsedBatchHours(x.clock,now,24-x.hours);if(hours){x.hours+=hours;x.due+=hours*x.wage;s.empire.salaryDue=(s.empire.salaryDue||0)+hours*x.wage;x.clock+=hours*HOUR_MS;}if(x.hours>=24)x.clock=now;}
 }
-export function staffContract762(s,args,level,now=Date.now()){
+export function staffContract762(s,args,level,now=gameNow()){
  const list=staffSlots762(s,now),role=args.role,one=list.find(x=>x.id===args.id);
  if(args.op==="staffHire762"){
   if(!STAFF_ROLES[role]||list.filter(x=>x.role===role).length>=staffSlotLimit762(level,role))throw Error("Vaga ainda bloqueada.");
@@ -61,5 +62,5 @@ export function staffContract762(s,args,level,now=Date.now()){
  const wage=Number(args.wage),margin=args.margin===""?null:Number(args.margin),base=STAFF_ROLES[one.role].wage;if(!Number.isSafeInteger(wage)||wage<Math.ceil(base*.5)||wage>base*3||margin!==null&&(!Number.isFinite(margin)||margin< -100||margin>1500))throw Error("Configuração inválida.");
  one.wage=wage;one.margin=margin;one.model=String(args.model||"").slice(0,100);one.channel=["supplier","marketplace","auction","salvage"].includes(args.channel)?args.channel:"";one.paused=args.paused==="true"||args.paused===true;
 }
-export function settleStaff762(s,now=Date.now()){for(const x of staffSlots762(s,now)){x.due=0;x.hours=0;x.clock=now;}}
+export function settleStaff762(s,now=gameNow()){for(const x of staffSlots762(s,now)){x.due=0;x.hours=0;x.clock=now;}}
 export const staffCanRole762=(s,role,u,price)=>!s.staffSlots762||s.staffSlots762.some(x=>x.role===role&&!x.paused&&x.hours<24&&(!x.model||u.modelId===x.model)&& (x.margin==null||(price-u.cost)/Math.max(1,u.cost)*100>=x.margin));

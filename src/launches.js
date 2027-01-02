@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {normalizeTaxonomy,canonicalSegment,canonicalTheme} from "./vehicle-taxonomy804.js";
 import {EVENT_CHANNEL,eventOnly} from "./admin-events.js";
 import {variantConfig,variantLocked,colorConfig} from "./variants.js";
@@ -44,20 +45,20 @@ export function createVehiclePair(a,now,primaryId,variantId,cars=[],allowed=segm
  first.variantId=variantId;
  return {[primaryId]:{definition:first},[variantId]:{definition:second}};
 }
-export const launchVisible=(c,now=Date.now())=>(c.dynamic&&!eventOnly(c)||c.season73&&!(c.variantOf&&c.color))&&!variantLocked(c)&&now>=c.announceAt;
-export const launchActive=(c,now=Date.now())=>launchVisible(c,now)&&now<c.releaseAt;
+export const launchVisible=(c,now=gameNow())=>(c.dynamic&&!eventOnly(c)||c.season73&&!(c.variantOf&&c.color))&&!variantLocked(c)&&now>=c.announceAt;
+export const launchActive=(c,now=gameNow())=>launchVisible(c,now)&&now<c.releaseAt;
 export const launchPriceAt=(c,now,base,marketPrice)=>now<c.releaseAt+15*DAY_MS?c.launchPrice:marketPrice(c,now,base);
 // Campaign settings are independent from catalogue availability and price.
 const priceBase=c=>Math.max(1,Number(c.normalPrice||c.editableBasePrice||c.basePrice||c.price)||1);
 const key=v=>String(v||"").trim().toLocaleLowerCase("pt-BR");
 const obtainable=(c,at)=>c&&(!c.releaseAt||c.releaseAt<=at)&&c.marketSchedule?.mode!=="hidden"&&!variantLocked(c)&&!["VIP","CarPass","Fragmentos","Leilão","Supercoleção",EVENT_CHANNEL].includes(c.category);
 export const campaignConfig=(s,c)=>s.launchCampaigns?.[c.id]||{};
-export const campaignVisible=(s,c,now=Date.now())=>!c.lemans743&&!campaignConfig(s,c).advanced&&((launchVisible(c,now)||c.season73&&!eventOnly(c)&&!variantLocked(c)&&now>=c.announceAt))&&!campaignConfig(s,c).disabled&&now>=(campaignConfig(s,c).start||c.announceAt);
-export const campaignActive=(s,c,now=Date.now())=>campaignVisible(s,c,now)&&now<Math.min(c.releaseAt,campaignConfig(s,c).end||c.releaseAt);
+export const campaignVisible=(s,c,now=gameNow())=>!c.lemans743&&!campaignConfig(s,c).advanced&&((launchVisible(c,now)||c.season73&&!eventOnly(c)&&!variantLocked(c)&&now>=c.announceAt))&&!campaignConfig(s,c).disabled&&now>=(campaignConfig(s,c).start||c.announceAt);
+export const campaignActive=(s,c,now=gameNow())=>campaignVisible(s,c,now)&&now<Math.min(c.releaseAt,campaignConfig(s,c).end||c.releaseAt);
 const brlFormat=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
 const money=n=>brlFormat.format(n);
 const taskDefs=[["buy","purchases",2],["sell","sales",2],["one-profit","bestProfit",3],["total-profit","totalProfit",3]];
-export function launchPlan(c,cars=[],settings={},now=Date.now()){
+export function launchPlan(c,cars=[],settings={},now=gameNow()){
  const root=cars.find(v=>v.id===c.variantOf),until=Math.min(c.releaseAt,settings.end||c.releaseAt)-1,at=Math.min(until,settings.start||c.announceAt||now);
  const isColor=!!(root&&c.color&&key(root.model)===key(c.model)&&key(root.brand)===key(c.brand)&&root.year===c.year);
  let scope=isColor&&obtainable(root,until)?"model":cars.some(v=>v.id!==c.id&&key(v.brand)===key(c.brand)&&obtainable(v,at))?"brand":"all";
@@ -97,11 +98,11 @@ function campaignRecord(s,c,cars,now){
  r.claimed742??=[];return {r,plan};
 }
 const progress742=(r,t)=>Math.max(0,Math.min(t.goal,r?.scoped?.[t.metric]||0));
-export function launchStatus(s,c,now=Date.now(),cars=[]){
+export function launchStatus(s,c,now=gameNow(),cars=[]){
  const r=s.launchEvents?.[c.id],plan=launchPlan(c,cars,campaignConfig(s,c),now),config=campaignConfig(s,c);
  return {parts:r?.parts||0,delivered:!!r?.delivered,active:campaignActive(s,c,now),legacyParts:r?.legacyParts||0,end:Math.min(c.releaseAt,config.end||c.releaseAt),...plan,tasks:plan.tasks.map(t=>({...t,progress:progress742(r,t),done:!!r?.claimed742?.includes(t.id)}))};
 }
-export function recordLaunchTrade(s,cars,car,kind,profit=0,now=Date.now()){
+export function recordLaunchTrade(s,cars,car,kind,profit=0,now=gameNow()){
  if(!car)return;
  for(const c of cars){if(!campaignActive(s,c,now))continue;const {r,plan}=campaignRecord(s,c,cars,now);if(r.delivered||r.parts>=10||!matchTrade(plan,car,cars))continue;
   if(kind==="buy")r.scoped.purchases++;

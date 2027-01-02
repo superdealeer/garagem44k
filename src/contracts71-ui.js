@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {contractOffers,activeContracts,contractReady,contractEnds,brandContract,exclusiveStatus760} from "./contracts71.js";
 import {state70,challenges70,contractReward70} from "./expansion70.js";
 import {brandArt} from "./brand-art.js";
@@ -11,7 +12,7 @@ function brandCard(s,o){
  '<p class="muted">'+(o.active?"O progresso continua mesmo fora da rotação.":earned?"Complete o próximo nível para ampliar o desconto atual.":"Ao aceitar, suas próximas compras e vendas contam para este contrato.")+'</p>'+
  (o.active?action(ready?"Concluir e ativar desconto":"Contrato em andamento","brandClaim",o.brand,!ready):action("Aceitar contrato","brandAccept",o.brand))+"</article>";
 }
-export function contractsPage(s,now=Date.now()){
+export function contractsPage(s,now=gameNow()){
  const offers=contractOffers(s,now),other=activeContracts(s,now).filter(o=>!o.available);
  const discounts=Object.entries(s.brandContracts71||{}).filter(([,p])=>p.level>0),exclusive=exclusiveStatus760(s);
  if(exclusive)return '<section class="manufacturer760 panel"><header><div class="contract71-logo">'+brandArt(exclusive.brand)+'</div><div><small class="eyebrow">CONCESSIONÁRIA EXCLUSIVA</small><h1>'+esc(exclusive.brand)+'</h1></div><b class="contract71-discount">−18%</b></header><div class="manufacturer-perks760"><div><strong>−18%</strong><small>Todas as linhas elegíveis</small></div><div><strong>5 vagas</strong><small>Frota gratuita da marca</small></div><div><strong>−25%</strong><small>Duração do transporte</small></div></div><h2>Fidelidade comercial</h2>'+counter("Participação da marca · últimas "+exclusive.total+" operações",exclusive.own,Math.max(1,exclusive.total))+'<p class="'+(exclusive.under?"negative":"positive")+'">'+exclusive.share+'% da marca · meta mínima de 51%'+(exclusive.total<10?" · monitoramento a partir da 10ª operação":"")+'</p>'+(exclusive.under?'<p class="negative">Advertência '+exclusive.warning+': concentre compras e vendas na fabricante.</p>':'')+'<p>Clientes da marca e revendedores recebem atendimento preferencial, com bônus de pagamento e maior chance de acordo.</p>'+action("Encerrar exclusividade","brandExit760",exclusive.brand)+'</section>';
@@ -22,7 +23,7 @@ export function contractsPage(s,now=Date.now()){
  (discounts.length?'<h2 class="section-title">Descontos conquistados</h2><div class="contract71-benefits">'+discounts.map(([b,p])=>'<article class="panel brand-benefit760"><div><strong>'+esc(b)+'</strong>'+((p.legacyLevel760||(!p.segmentLevels760&&p.level))?'<small>Parceria anterior preservada: −'+(p.legacyLevel760||p.level)*5+'%</small>':'')+Object.entries(p.segmentLevels760||{}).map(([seg,l])=>'<span>'+esc(seg)+' <b class="positive">−'+l*5+'%</b></span>').join("")+'</div>'+(p.level>=3?action("Tornar-se exclusivo · −18%","brandExclusive760",b):"")+'</article>').join("")+'</div>':"")+
  (legacy.length?'<details class="panel"><summary>Contratos anteriores</summary>'+legacy.map(c=>'<p>'+esc(c.title)+' · '+old.contracts[c.id].progress+'/'+c.goal+' · '+BRL(contractReward70(s,c,now))+' '+btn("Resgatar","expansion70-action",'data-op="claim" data-id="'+c.id+'" '+(old.contracts[c.id].progress<c.goal?"disabled":""),"outline")+'</p>').join("")+'</details>':"");
 }
-export function contractBanner(s,now=Date.now()){
+export function contractBanner(s,now=gameNow()){
  if(!s?.tutorialComplete)return "";
  const offers=contractOffers(s,now),a=activeContracts(s,now),ready=a.filter(contractReady).length;
  return '<section class="contract71-banner"><div><strong>'+(ready?ready+" contrato(s) pronto(s) para concluir":a.length?a.length+" contrato(s) em andamento":"Contratos de fabricantes")+'</strong><p>'+(ready?"Ative seus descontos em Fornecedores.":a.length?"Compras e vendas contam durante a jogatina.":offers.length+" ofertas rotativas · até 15% de desconto permanente")+'</p></div>'+btn("Ver contratos","nav",'data-page="brand-contracts"',"primary small")+'</section>';

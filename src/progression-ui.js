@@ -1,3 +1,4 @@
+import {gameNow} from "./server-clock806.js";
 import {variantLocked} from "./variants.js";
 import { cars,getItem,packs } from "./catalog.js";
 import { careerLevel,careerTitle,xpForLevel,MAX_CAREER_LEVEL,featureUnlocked,researchNodes,researchBlock,researchPrice,techBonus,reputation,featureLevels } from "./progression.js";
@@ -5,9 +6,9 @@ import { requiredLevel,activeVIP,availableAt } from "./season.js";
 import { MARCH_RELEASE,MARCH_PASS,MARCH_VIP } from "./march.js";
 import { esc,img,BRL,clock,compact,btn,num,progress,head } from "./ui.js";
 export function countdown(at,label=""){
- return '<div class="season-countdown"><small>'+esc(label)+'</small><strong data-countdown="'+at+'">'+clock(at-Date.now())+'</strong></div>';
+ return '<div class="season-countdown"><small>'+esc(label)+'</small><strong data-countdown="'+at+'">'+clock(at-gameNow())+'</strong></div>';
 }
-export function marchBanner(s,now=Date.now()){
+export function marchBanner(s,now=gameNow()){
  const upcoming=cars.filter(c=>c.releaseAt>now&&c.season73&&!(c.variantOf&&c.color)).sort((a,b)=>a.releaseAt-b.releaseAt),next=upcoming[0];if(!next)return "";
  const d=new Date(next.releaseAt-10800000),q=Math.floor(d.getUTCMonth()/3)+1,year=d.getUTCFullYear(),season=year===2026?"Encerramento da temporada 1":"Temporada "+(q+1)+" · "+year,rest=upcoming.filter(c=>{const a=new Date(c.releaseAt-10800000);return a.getUTCFullYear()===year&&Math.floor(a.getUTCMonth()/3)+1===q});
  return '<section class="march-hero"><div class="march-copy"><span class="eyebrow neon">'+esc(season.toUpperCase())+'</span><h2>O futuro chegou à Garagem.</h2><p>'+rest.length+' estreias programadas neste trimestre. Próxima: '+esc(next.brand+" "+next.model)+'.</p>'+countdown(next.releaseAt,"Próxima estreia")+'<div class="season-dates">'+esc(rest.slice(0,4).map(c=>c.brand+" "+c.model).join(" · "))+'</div>'+btn("Explorar lançamentos","market-tab-go",'data-tab="upcoming"',"primary")+'</div><div class="march-art">'+img(next)+'</div></section>';
@@ -38,7 +39,7 @@ export function lockedFeature(s,key){
  return '<div class="feature-lock-art">'+img(getItem(key==="auctions"?"v143":"v160"))+'</div><h2>🔒 '+label+'</h2><p>Desbloqueia no nível '+featureLevels[key]+'. Seu nível atual é '+careerLevel(s)+'.</p>'+btn("Ver árvore de evolução","nav",'data-page="progression"',"primary")+' '+btn("Conhecer benefícios","nav",'data-page="club"',"outline");
 }
 export function packDescription(p,s){
- const pass=cars.filter(c=>!variantLocked(c)&&c.category==="CarPass"&&availableAt(c,s)),eligible=cars.filter(c=>!variantLocked(c)&&(!c.dynamic&&!c.customRelease||c.releaseAt<=Date.now())),all=eligible.length,wealth=list=>compact(list.reduce((sum,c)=>sum+c.price,0));
+ const pass=cars.filter(c=>!variantLocked(c)&&c.category==="CarPass"&&availableAt(c,s)),eligible=cars.filter(c=>!variantLocked(c)&&(!c.dynamic&&!c.customRelease||c.releaseAt<=gameNow())),all=eligible.length,wealth=list=>compact(list.reduce((sum,c)=>sum+c.price,0));
  if(p.collector)return "5 unidades de cada modelo, inclusive exclusivos; novos cadastros são entregues na estreia: "+num(all*5)+" veículos · patrimônio estimado "+compact(eligible.reduce((sum,c)=>sum+c.price*5,0))+".";
  if(p.pass&&p.vip)return "CarPass completo + Passe VIP por 30 dias. Acesso 15 dias antes em março, +20% XP total e recompensas VIP 30% maiores.";
  if(p.pass)return "Receba "+pass.length+" veículos CarPass já disponíveis (patrimônio estimado "+wealth(pass)+") e futuros lançamentos. +10% de XP e acesso 15 dias antes em março.";

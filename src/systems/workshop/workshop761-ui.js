@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 import {repairCost757,repairDuration770,cleanCost770} from "../../engine.js";
 import {warrantyServices770} from "../../deal-ui.js";
 import {discount762,ownership762,workshopTime767} from "../../exchange762.js";
@@ -9,7 +10,7 @@ import {STAGES761,currentStage761,stageQuote761} from "../../workshop761.js";
 import {paintOptions74,paintFee74} from "../../variants74.js";
 import {availableUnit} from "../../empire.js";
 const attrs=(u,extra="")=>'data-id="'+esc(u.id)+'" '+extra;
-export function workshopPage761(s,selected,tab="repair",now=Date.now()){
+export function workshopPage761(s,selected,tab="repair",now=gameNow()){
  const stock=s.inventory.filter(u=>availableUnit(u)&&!u.branchTransfer750&&!s.chat?.some(c=>c.status==="open"&&c.unitId===u.id));
  const jobs=s.inventory.filter(u=>["tuning761","paint761","mechanic","detail"].includes(u.service?.type)),orders=s.workshopOrders761||[],pending=orders.filter(x=>!x.completedAt);
  const u=stock.find(x=>x.id===selected)||stock[0],car=u&&getItem(u.modelId);

@@ -9,7 +9,7 @@ const all=groups.flat();
 function validate(rows){
  if(!Array.isArray(rows)||!rows.length)throw Error("A lista não pode estar vazia.");
  const ids=new Set();for(const c of rows){if(!c||typeof c.id!=="string"||!c.id||ids.has(c.id))throw Error("ID inválido/duplicado: "+c?.id);ids.add(c.id);for(const k of ["brand","model","category"])if(typeof c[k]!=="string"||!c[k].trim())throw Error(c.id+": "+k+" obrigatório");if(!Number.isFinite(c.price)||c.price<=0||!Number.isInteger(c.year)||!c.media||!Number.isFinite(c.power))throw Error(c.id+": preço, ano, potência ou mídia inválidos");}
- for(const c of rows){if(!BODY_SEGMENTS.includes(c.segment)||!CHANNELS804.includes(c.category)||!Array.isArray(c.collections)||!c.collections.length||new Set(c.collections).size!==c.collections.length)throw Error(c.id+": taxonomia inválida");}
+ for(const c of rows){if(!BODY_SEGMENTS.includes(c.segment)||!CHANNELS804.includes(c.category)||!Array.isArray(c.collections)||new Set(c.collections).size!==c.collections.length)throw Error(c.id+": taxonomia inválida");}
  for(const c of rows)if(c.variantOf&&!ids.has(c.variantOf))throw Error(c.id+": veículo base inexistente.");
 }
 validate(all);
