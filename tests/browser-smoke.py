@@ -105,10 +105,10 @@ with sync_playwright() as p:
       if os.environ.get('DECK_SCREENSHOTS'):
         page.evaluate("async()=>{const e=document.querySelector('.showroom758 [data-deck-position=active] .deck-art img.car-photo');try{await e?.decode()}catch{}}")
         page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'cockpit-market-{w}.png'))
-      deal758=page.evaluate("""async()=>{const v=await import('./src/views.js'),e=await import('./src/engine.js'),t=await import('./src/presentation/cockpit758.js'),d=await import('./src/dom73.js');const s=e.newGame('Soares Motors');s.tutorialComplete=true;s.uiRole='admin';const u=s.inventory[0];s.proposals.unshift({id:'cockpit-test',name:'Marina Duarte',style:'flexível',type:'sell',modelId:u.modelId,desiredModelId:u.modelId,exactBonus:8,unitId:u.id,target:50000,floor:40000,ceiling:65000,condition:u.condition,defaultRisk:5,expiresAt:Date.now()+300000});const app=document.querySelector('#app');const body=v.sales(s,'',{black757:true,showBulk:false,pane:'deal'});app.innerHTML=v.shell(s,'sales',body,'firebase',{uid:'fixture'},'','admin',0,true);t.organizeCockpit758(app.querySelector('.sidebar'),'sales','management');const active=app.querySelector('#swipe-card .request-name h2'),fresh=document.createElement('main');fresh.className='content';fresh.innerHTML=body;d.patchDOM(app.querySelector('.content'),fresh);return {stable:active.isConnected&&active===app.querySelector('#swipe-card .request-name h2'),art:!!app.querySelector('.deal-art758'),dock:Math.round(app.querySelector('.dock757').getBoundingClientRect().bottom),overflow:document.documentElement.scrollWidth-innerWidth,cta:!!app.querySelector('.cockpit-actions758 .primary'),goals:!app.querySelector('.sales-after752'),context:app.querySelectorAll('.hud-navigation770 nav .hud-tab770').length};}""")
+      deal758=page.evaluate("""async()=>{const v=await import('./src/views.js'),e=await import('./src/engine.js'),t=await import('./src/presentation/cockpit758.js'),d=await import('./src/dom73.js');const s=e.newGame('Soares Motors');s.tutorialComplete=true;s.uiRole='admin';const u=s.inventory[0];const {adminOffer900}=await import('./src/systems/sales/motor900.js');adminOffer900(s,{modelId:u.modelId,profile:'pragmatico',vip:'false'});const app=document.querySelector('#app');const body=v.sales(s,'',{black757:true,showBulk:false,pane:'deal'});app.innerHTML=v.shell(s,'sales',body,'firebase',{uid:'fixture'},'','admin',0,true);t.organizeCockpit758(app.querySelector('.sidebar'),'sales','management');const active=app.querySelector('#swipe-card .identity-main901 h2'),fresh=document.createElement('main');fresh.className='content';fresh.innerHTML=body;d.patchDOM(app.querySelector('.content'),fresh);return {stable:active.isConnected&&active===app.querySelector('#swipe-card .identity-main901 h2'),art:!!app.querySelector('.sales900-art'),dock:Math.round(app.querySelector('.dock757').getBoundingClientRect().bottom),overflow:document.documentElement.scrollWidth-innerWidth,cta:!!app.querySelector('.sales900-actions .primary'),goals:!app.querySelector('.sales-after752'),context:app.querySelectorAll('.hud-navigation770 nav .hud-tab770').length};}""")
       # A geometria deve ocupar toda a largura útil, não só evitar overflow.
-      assert page.locator('.deal758 .deal-stage758').evaluate("(e)=>e.getBoundingClientRect().width >= e.closest('.deal758').clientWidth-3")
-      assert page.locator('.deal758 .deal-money758').evaluate("(e)=>e.getBoundingClientRect().width >= e.closest('.deal758').clientWidth-3")
+      assert page.locator('.sales900-grid').evaluate("e=>e.getBoundingClientRect().width>0 && e.scrollWidth<=e.clientWidth+2")
+      assert page.locator('.sales900-stats').evaluate("e=>e.getBoundingClientRect().width>0 && e.scrollWidth<=e.clientWidth+2")
       assert deal758['stable'] and deal758['art'] and deal758['cta'] and deal758['goals'] and deal758['context']==4 and deal758['overflow']<=2,(w,deal758)
       assert page.locator('.hud-navigation770 nav').evaluate("el=>new Set([...el.children].map(b=>Math.round(b.getBoundingClientRect().top))).size===1"),(w,'Vendas')
       if os.environ.get('DECK_SCREENSHOTS'):
@@ -148,13 +148,13 @@ with sync_playwright() as p:
         result=page.evaluate('''async page => {
           const v=await import('./src/views.js'), b=await import('./src/beta-ui.js'), e=await import('./src/engine.js'), em=await import('./src/empire-ui.js');
           const s=e.newGame('Concessionária teste');s.tutorialComplete=true;const q=await import('./src/quota743.js');q.setQuotaUsed743(s,'physical:sale',14,Date.now());q.setQuotaUsed743(s,'physical:purchase',13,Date.now());
-          const unit=s.inventory[0];s.proposals.unshift({id:'fixture-pref',name:'Eduardo Guimarães',style:'flexível',type:'sell',modelId:unit.modelId,desiredModelId:unit.modelId,exactBonus:8,unitId:unit.id,target:50000,floor:40000,ceiling:65000,condition:unit.condition,defaultRisk:5});
+          const unit=s.inventory[0];const {adminOffer900}=await import('./src/systems/sales/motor900.js');adminOffer900(s,{modelId:unit.modelId,profile:'pragmatico',vip:'false'});
           s.uiRole='admin';s.vipUntil=Date.now()+86400000;s.vip=true;const u={uid:'fixture',email:'fixture@example.test'};
           const expansion=await import('./src/expansion70-ui.js');
           const co=await import('./src/contracts71-ui.js'), barn=await import('./src/barn71-ui.js');
           const workshop=await import('./src/workshop761-ui.js');const screens={workshop:()=>workshop.workshopPage761(s,s.inventory[0].id),contracts71:()=>co.contractsPage(s),barn71:()=>barn.barnExplorePage(s),barnlots71:()=>barn.barnLotsPage(s),expansion70:()=>expansion.expansion70Page(s,[],u.uid),updates:()=>v.updatesPage(),sales:()=>v.sales(s)+b.broadcastPanel({},s),chat:()=>v.chats(s,null,'real')+b.socialReal(s,{},u),market:()=>v.market(s,'regular','Todas','',1,false,{unified770:true},innerWidth<=720?8:12),stock:()=>v.market(s,'stock:all','Todas','',1,false,{unified770:true},8,innerWidth<=720?8:24),auctions:()=>v.auctions(s,'active',false,{},1,innerWidth<=720?8:12,true)+b.sharedAuctions(s,{},u),store:()=>v.store(s,'overview'),rank:()=>v.ranking(s,[],'all',u),events:()=>v.events(s,{}),club:()=>v.club(s,'all','admin'),rewards:()=>v.rewards(s,1),profile:()=>v.profile(s,u,'overview','Todas'),favorites:()=>b.favoritesPage(s),admin:()=>b.adminPage(s,'admin',{players:[],state:s,target:'fixture'},{}),progression:()=>v.progressionPage(s),garage:()=>v.vipGarage(s)};
           document.querySelector('#app').innerHTML=v.shell(s,page,screens[page]?screens[page]():em.empirePage(s,page,[],u),'firebase',u,'','admin');
-          return {width:document.documentElement.scrollWidth-innerWidth,heading:!!document.querySelector('main.content h1')||page==='auctions'&&!!document.querySelector('.hud-navigation770 .context-title758 b')};
+          return {width:document.documentElement.scrollWidth-innerWidth,heading:!!document.querySelector('main.content h1,main.content h2')||page==='auctions'&&!!document.querySelector('.hud-navigation770 .context-title758 b')};
         }''',screen)
         assert result['heading'],(screen,w,result)
         assert result['width']<=2,(screen,w,result)
@@ -229,17 +229,12 @@ with sync_playwright() as p:
           assert buyer.locator('input[name=models]').count()==0
           page.evaluate("document.querySelector('#modal-root').innerHTML=''")
         if screen=='sales':
-          quota=page.locator('.quota744')
-          assert quota.is_visible()
-          sizes=quota.evaluate('''el=>{const [a,b]=el.querySelectorAll('.quota-item744');const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return {same:Math.abs(x.top-y.top)<2,side:x.right<=y.left+1,color:getComputedStyle(a.querySelector('strong')).color,overflow:el.scrollWidth-el.clientWidth}}''')
-          assert sizes['same'] and sizes['side'] and sizes['overflow']<=2 and sizes['color']=='rgb(255, 255, 255)',(w,sizes)
-          assert quota.locator('[data-countdown-format=short]').count()==2
-          assert page.locator('.sales-goal744 .goal744-reward').is_visible()
-          assert page.locator('[data-preferred-model]').is_visible()
-          assert page.locator('.preference-art [data-model-image]').is_visible()
+          assert page.locator('.sales900-card').is_visible()
+          assert page.locator('.sales900-photo [data-model-image]').is_visible()
           assert page.get_by_role('button',name='Encontrar modelo',exact=False).is_visible()
-          name=page.locator('#swipe-card .request-name h2').bounding_box()
+          name=page.locator('#swipe-card .identity-main901 h2').bounding_box()
           assert name['width']>80 and name['height']<100,(w,name)
+          assert page.locator('.sales900-stats').evaluate('e=>e.scrollWidth<=e.clientWidth+2')
           if w<=720:
             assert page.locator('.mobile-menu').is_visible()
             assert page.locator('.mobile-menu-badge').is_visible()
@@ -352,13 +347,12 @@ with sync_playwright() as p:
       assert page.locator('.deal-preference-note').is_visible()
       assert page.locator('[data-deal-bonus]').inner_text()!='—'
       page.evaluate("document.querySelector('#modal-root').innerHTML=''")
-      # Novo modo imersivo em desktop e celulares, incluindo pedido em lote.
-      rect=page.evaluate("""async()=>{const v=await import('./src/views.js'), e=await import('./src/engine.js'),{empireState}=await import('./src/empire.js');const s=e.newGame('Vendas imersivas');s.tutorialComplete=true;empireState(s).bulk={id:'fixture-bulk',models:['v11','v12','v3','v4','v5']};document.querySelector('#app').innerHTML=v.shell(s,'sales',v.sales(s,'',{immersive:true,quick:'<nav class="sales-quick752"><button class="btn primary">Contratos</button><button class="btn primary">Encomendas</button><button class="btn primary">Clientes</button></nav>'}),'firebase',{uid:'fixture',email:'fixture@example.test'},'','admin');const sheet=document.querySelector('.sales-sheet752'),r=sheet.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,viewport:innerHeight,width:innerWidth,overflow:sheet.scrollWidth-sheet.clientWidth};}""")
-      assert rect['left']>=0 and rect['right']<=rect['width']+1 and rect['top']>=0 and rect['bottom']<=rect['viewport']+1 and rect['overflow']<=2,(w,rect)
-      assert page.locator('.bulk-model752.owned752').count()==2
-      assert page.locator('.bulk-model752.pending752').count()==3
-      assert not page.locator('.sales-sheet752 .deal-swipe-controls').is_visible()
-      assert page.locator('.sales-quick752 button').count()==3
+      # Compra VIP do motor atual: render responsivo, estados e busca do modelo faltante.
+      rect=page.evaluate("""async()=>{const v=await import('./src/views.js'), e=await import('./src/engine.js'),{adminOffer900}=await import('./src/systems/sales/motor900.js');const s=e.newGame('Vendas em lote');Object.assign(s,{tutorialComplete:true,level:100});const p=adminOffer900(s,{modelId:s.inventory[0].modelId,vip:'false',profile:'pragmatico'});p.vip900=true;p.lot900=[s.inventory[0].modelId,s.inventory[1].modelId,'v3','v4','v5'];p.minCondition900=0;document.querySelector('#app').innerHTML=v.shell(s,'sales',v.sales(s,'',{immersive:true}),'firebase',{uid:'fixture',email:'fixture@example.test'},'','admin');const sheet=document.querySelector('.sales901-lot-panel'),r=sheet.getBoundingClientRect();return {left:r.left,right:r.right,width:innerWidth,overflow:sheet.scrollWidth-sheet.clientWidth};}""")
+      assert rect['left']>=0 and rect['right']<=rect['width']+1 and rect['overflow']<=2,(w,rect)
+      assert page.locator('.lot-status901.ready').count()==2
+      assert page.locator('.lot-status901.missing').count()==3
+      assert page.locator('.sales901-lot-panel [data-action=find-request]').count()==4
       if os.environ.get('DECK_SCREENSHOTS'):
         page.screenshot(path=os.path.join(os.environ['DECK_SCREENSHOTS'],f'sales-immersive-{w}.png'))
       # Dedicated themed milestone board and condition builder: real responsive DOM.

@@ -62,17 +62,20 @@ try{
  await c.command('sync');
  assert(c.state.vip&&c.state.pass);
  await assert.rejects(b.command('pack',{id:'pistons1'}),/WhatsApp/);
- // Venda com preferência persistida pelo SDK real, inclusive em segunda sessão.
- const own=b.state.inventory[0], npc={id:'preferred-emulator',name:'Cliente teste',type:'sell',style:'flexível',defaultRisk:0,modelId:own.modelId,desiredModelId:own.modelId,unitId:own.id,condition:own.condition,exactBonus:8,target:50000,floor:40000,ceiling:65000,created:Date.now()};
- await env.withSecurityRulesDisabled(async ctx=>{
-   const ref=db.doc(ctx.firestore(),'players',b.user.uid),doc=await db.getDoc(ref);
-   await db.updateDoc(ref,{state:{...doc.data().state,proposals:[npc]}});
- });
- const cid=(await b.command('accept',{id:npc.id})).result;
- await b.command('negotiate',{id:cid,amount:npc.target,acceptCurrent:true});
+ // Motor 9: abertura e seleção locais; somente a confirmação grava no emulador real.
+ const {previewDeal902,draftArgs902}=await import('../src/systems/sales/draft902.js');
+ const {quoteCommercial901}=await import('../src/systems/sales/settlement901.js');
+ const own=b.state.inventory[0];
+ await a.admin({operation:'adminSalesOffer900',uid:b.user.uid,modelId:own.modelId,profile:'pragmatico',vip:'false',rounds:5});
+ await b.command('sync');const npc=b.state.proposals[0],before=JSON.stringify(b.state),cashBefore902=b.state.cash;
+ const draft=previewDeal902(b.state,npc.id,own.id),q=quoteCommercial901(b.state,draft.deal,own,draft.deal.offer,{});
+ assert.equal(JSON.stringify(b.state),before);
+ assert.equal((await db.getDoc(db.doc(b.db,'players',b.user.uid))).data().state.proposals[0].id,npc.id);
+ await b.command('negotiate',{id:npc.id,amount:draft.deal.offer,acceptCurrent:true,...draftArgs902(draft)});
  await c.command('sync');
  assert(!c.state.inventory.some(x=>x.id===own.id));
- assert.equal(c.state.chat.find(x=>x.id===cid).modelBonusReceived,4000);
+ assert.equal(c.state.chat.find(x=>x.id===npc.id).cashReceived,q.cash);
+ assert.equal(c.state.cash,cashBefore902+q.cash);
 
  await a.admin({operation:'resources',uid:a.user.uid,level:5});await a.admin({operation:'resources',uid:b.user.uid,level:5});await a.command('sync');
  const u=a.state.inventory[0],price=55000;

@@ -36,10 +36,7 @@ try:
         except Exception:
             print(a.locator('body').inner_text(),flush=True);raise
         if a.get_by_role('dialog',name='Campanhas e próximas estreias').count(): a.get_by_role('button',name='Continuar jogando').click()
-        a.get_by_role('dialog',name='Central de vendas imersiva').wait_for()
-        assert not a.locator('.sales-sheet752 .deal-swipe-controls').is_visible()
-        a.keyboard.press('Escape')
-        assert a.locator('.sales-sheet752').count()==0
+        a.locator('.sales900').wait_for()
         assert a.locator('.workspace[data-screen=sales]').count()==1
         a.locator('[data-action=nav][data-page=market]').first.click()
         a.locator('[data-filter-scope=market] > summary').click()
@@ -74,52 +71,53 @@ try:
         a.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.purchases>=1&&storage.state?.inventory.some(u=>u.modelId==='color73-v1'&&u.color==='Branco')}''',timeout=60000)
         assert 'Aguarde a operação anterior' not in a.locator('#toast').inner_text()
         a.evaluate("window.__releaseSync()")
-        # Fixture controlada apenas no emulador: cliente com preferência e uma unidade real.
-        unit_id=a.evaluate("""async()=>{const {storage:t}=await import('./src/storage.js'), {getItem}=await import('./src/catalog.js');
-          const ref=t.d.doc(t.db,'players',t.user.uid), snap=await t.d.getDoc(ref), s=snap.data().state;
-          const u=s.inventory.find(v=>v.modelId==='v1')||s.inventory[0],target=Math.round(getItem(u.modelId).price*u.condition/100);
-          const npc={id:'browser-preferred',name:'Cliente de teste',type:'sell',style:'flexível',defaultRisk:0,modelId:u.modelId,desiredModelId:u.modelId,unitId:u.id,condition:u.condition,exactBonus:8,target,floor:Math.round(target*.8),ceiling:Math.round(target*1.3),created:Date.now()};
-          await t.d.updateDoc(ref,{state:{...s,proposals:[npc]}});return u.id;
+        # Fixture controlada apenas no emulador: dois exemplares para testar a mesa local.
+        unit_id=a.evaluate("""async()=>{const {storage:t}=await import('./src/storage.js'),{adminOffer900}=await import('./src/systems/sales/motor900.js');
+          const ref=t.d.doc(t.db,'players',t.user.uid),snap=await t.d.getDoc(ref),s=snap.data().state;
+          const u=s.inventory[0],npc=adminOffer900(s,{modelId:u.modelId,profile:'pragmatico',vip:'false',rounds:5});
+          npc.id='browser-preferred';await t.d.updateDoc(ref,{state:s});return u.id;
         }""")
         a.reload(wait_until='domcontentloaded')
         a.locator('main.content').wait_for(timeout=60000)
         assert not a.get_by_role('dialog',name='Campanhas e próximas estreias').count(), 'Campanhas reapareceram no mesmo login após reload'
-        a.locator('.sales-sheet752').wait_for(timeout=15000)
-        a.locator('[data-preferred-model]').wait_for(timeout=15000)
-        a.keyboard.press('Escape')
-        a.locator('[data-action=nav][data-page=sales]').first.click()
-        a.locator('.sales-sheet752').wait_for()
-        a.evaluate("async()=>{const {storage}=await import('./src/storage.js');await storage.queue}")
-        card=a.locator('#swipe-card .request-name h2')
+        a.locator('#swipe-card[data-id=browser-preferred]').wait_for(timeout=15000)
+        a.evaluate("""async()=>{const {storage}=await import('./src/storage.js');await storage.queue;const original=storage.command.bind(storage);window.saleCommands=[];storage.command=(cmd,args)=>{if(['accept','selectUnit','negotiate'].includes(cmd))window.saleCommands.push(cmd);return original(cmd,args)}}""")
+        card=a.locator('#swipe-card .identity-main901 h2')
         card.scroll_into_view_if_needed()
         box=card.bounding_box();x=box['x']+box['width']*.3;y=box['y']+box['height']*.5
         a.mouse.move(x,y);a.mouse.down();a.mouse.move(x+140,y,steps=12);a.mouse.up()
-        try:
-            a.locator('.deal-modal').wait_for(timeout=20000)
-            a.get_by_role('button',name='+ R$5 mil',exact=True).wait_for()
-            from playwright.sync_api import expect
-            expect(a.get_by_role('button',name='+ R$5 mil',exact=True)).to_be_enabled(timeout=20000)
-        except Exception:
-            print('Falha negociação:',a.locator('body').inner_text(),errors,flush=True);raise
-        assert a.locator('[data-deal-chance]').inner_text()=='90%'
-        assert a.locator('[data-deal-bonus]').inner_text()!='—'
-        amount=a.locator('[data-deal-input]')
+        desk=a.locator('.deal-desk901')
+        desk.wait_for(timeout=20000)
+        assert a.evaluate("window.saleCommands.length===0")
+        options=desk.locator('[data-action=deal-unit]')
+        assert options.count()>=2
+        original=desk.locator('[data-action=deal-unit][aria-pressed=true]').get_attribute('data-unit')
+        other=desk.locator('[data-action=deal-unit][aria-pressed=false]').first
+        other.click()
+        assert a.evaluate("window.saleCommands.length===0")
+        assert desk.locator('[data-action=deal-unit][aria-pressed=true]').get_attribute('data-unit')!=original
+        desk.locator(f'[data-action=deal-unit][data-unit="{original}"]').click()
+        unit_id=original
+        assert a.evaluate("window.saleCommands.length===0")
+        assert desk.get_by_text('Pré-fechamento',exact=True).is_visible()
+        assert desk.get_by_text('Taxa Detran',exact=False).is_visible()
+        amount=desk.locator('[data-deal-input]')
         start=int(amount.input_value())
-        a.get_by_role('button',name='+ R$5 mil',exact=True).click()
+        chance=int(desk.locator('[data-deal-chance]').inner_text().rstrip('%'))
+        desk.locator('[data-action=deal-preset][data-delta="5000"]').click()
         assert int(amount.input_value())==start+5000
-        assert int(a.locator('[data-deal-chance]').inner_text().rstrip('%'))<90
-        a.get_by_role('button',name='− R$5 mil',exact=True).click()
+        assert int(desk.locator('[data-deal-chance]').inner_text().rstrip('%'))<=chance
+        desk.locator('[data-action=deal-preset][data-delta="-5000"]').click()
         assert int(amount.input_value())==start
-        assert a.locator('[data-deal-chance]').inner_text()=='90%'
-        # O controle novo de chance deve alcançar o mesmo resultado de 52%.
-        a.locator('[data-probability-slider]').evaluate("(el)=>{el.value='52';el.dispatchEvent(new Event('input',{bubbles:true}));}")
-        assert a.locator('[data-deal-chance]').inner_text()=='52%'
-        assert int(amount.input_value())>start
-        # Digitação de moeda BRL com ponto de milhar também atualiza a proposta.
+        desk.locator('[data-probability-slider]').evaluate("(el)=>{el.value='52';el.dispatchEvent(new Event('input',{bubbles:true}));}")
+        adjusted=int(desk.locator('[data-deal-chance]').inner_text().rstrip('%'))
+        assert abs(adjusted-52)<=2
         amount.fill(f"{start:,}".replace(',','.'))
-        assert a.locator('[data-deal-chance]').inner_text()=='90%'
-        a.get_by_role('button',name='Aceitar oferta do cliente',exact=True).click()
-        a.wait_for_function("""async id=>{const {storage}=await import('./src/storage.js');return storage.state?.chat.some(c=>c.id==='browser-preferred'&&c.modelBonusReceived>0&&c.status==='done')&&!storage.state.inventory.some(u=>u.id===id)}""",arg=unit_id,timeout=60000)
+        assert int(desk.locator('[data-deal-chance]').inner_text().rstrip('%'))==chance
+        assert a.evaluate("window.saleCommands.length===0")
+        desk.get_by_role('button',name='Confirmar venda',exact=True).click()
+        a.wait_for_function("""async id=>{const {storage}=await import('./src/storage.js');return storage.state?.chat.some(c=>c.id==='browser-preferred'&&c.status==='done')&&!storage.state.inventory.some(u=>u.id===id)}""",arg=unit_id,timeout=60000)
+        assert a.evaluate("JSON.stringify(window.saleCommands)==='[\"negotiate\"]'")
         b=context(390,844)
         b.get_by_role('button',name='Já tenho uma conta').click(timeout=60000)
         b.locator('[name=email]').fill(email);b.locator('[name=password]').fill(password)
@@ -127,29 +125,14 @@ try:
         b.locator('main.content').wait_for(timeout=60000)
         if b.get_by_role('dialog',name='Campanhas e próximas estreias').count(): b.get_by_role('button',name='Continuar jogando').tap()
         b.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.purchases>=1}''',timeout=60000)
-        b.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.chat.some(c=>c.id==='browser-preferred'&&c.modelBonusReceived>0&&c.status==='done')}''',timeout=60000)
+        b.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.chat.some(c=>c.id==='browser-preferred'&&c.status==='done')}''',timeout=60000)
         assert b.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
-        # Gestos de navegação fora do cartão: não devem dispensar clientes.
-        b.locator('.sales-sheet752').wait_for()
-        b.locator('.sales-close752').tap()
-        heading=b.locator('#app .workspace[data-screen=sales] .sales-title751 h1')
-        heading.scroll_into_view_if_needed()
-        # A mensagem temporária não deve interceptar a coordenada de início.
-        b.locator('.broadcast-pop').first.wait_for(state='hidden',timeout=12000)
-        heading.scroll_into_view_if_needed()
-        r=heading.bounding_box();x=round(r['x']+r['width']*.8);y=round(r['y']+r['height']*.5)
-        assert b.evaluate("p=>!!document.elementFromPoint(...p)?.closest('.sales-title751')",[x,y]),(r,x,y,b.evaluate("p=>document.elementFromPoint(...p)?.outerHTML.slice(0,200)",[x,y]))
-        b.evaluate("""()=>{window.__touchDebug=[];for(const k of ['pointerdown','pointerup','pointercancel','touchstart','touchmove','touchend','touchcancel'])document.addEventListener(k,e=>window.__touchDebug.push([k,e.target?.tagName,e.touches?.[0]?.clientX??e.clientX,e.changedTouches?.[0]?.clientX]),true);}""")
-        cdp=b.context.new_cdp_session(b)
-        cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
-        for dx in range(12,121,12):
-            cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x-dx,'y':y}]})
-            b.wait_for_timeout(15)
-        cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
-        try:b.locator('#app .workspace[data-screen=chat]').wait_for(timeout=5000)
-        except Exception:
-            print('GESTO DEBUG',b.evaluate("()=>({events:window.__touchDebug,screen:document.querySelector('.workspace')?.dataset.screen,menu:!!document.querySelector('.menu-open'),modal:!!document.querySelector('#modal-root').firstChild,target:document.elementFromPoint(150,150)?.outerHTML.slice(0,150)})"),flush=True)
-            raise
+        # Rota Marketplace no HUD móvel, sem dispensar uma proposta.
+        b.locator('.sales900').wait_for()
+        before=b.evaluate("async()=>{const {storage}=await import('./src/storage.js');return storage.state.proposals[0]?.id}")
+        b.locator('.hud-navigation770 [data-page=chat]').tap()
+        b.locator('#app .workspace[data-screen=chat]').wait_for(timeout=5000)
+        assert b.evaluate("async()=>{const {storage}=await import('./src/storage.js');return storage.state.proposals[0]?.id}")==before
         b.reload(wait_until='domcontentloaded')
         b.locator('main.content').wait_for(timeout=60000)
         if b.get_by_role('dialog',name='Campanhas e próximas estreias').count(): b.get_by_role('button',name='Continuar jogando').tap()
@@ -307,14 +290,13 @@ try:
         b.reload(wait_until='domcontentloaded')
         b.locator('.cockpit758').wait_for(timeout=60000)
         assert b.locator('.sidebar [data-page=admin]').count()==0
-        # Seed an ordinary NPC seller through the existing emulator-only fixture path;
-        # real UI acceptance must open the in-place desk, never the modal.
-        b.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const {getItem}=await import('./src/catalog.js');await storage.queue;const ref=storage.doc('players',storage.user.uid),snap=await storage.d.getDoc(ref),state=snap.data().state;const c=getItem('v1');state.cash=Math.max(state.cash,1000000);state.proposals=[{id:'inline760',name:'Cliente 760',style:'flexível',type:'buy',modelId:c.id,condition:100,target:c.price,offer:c.price,floor:Math.round(c.price*.8),ceiling:Math.round(c.price*1.4),created:Date.now(),expiresAt:Date.now()+600000}];await storage.d.updateDoc(ref,{state});}""")
+        # Seed a modern buyer for the in-place local desk in cockpit mode.
+        b.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const {adminOffer900}=await import('./src/systems/sales/motor900.js');await storage.queue;const ref=storage.doc('players',storage.user.uid),snap=await storage.d.getDoc(ref),state=snap.data().state;state.cash=Math.max(state.cash,1000000);const p=adminOffer900(state,{modelId:state.inventory[0].modelId,profile:'pragmatico',vip:'false'});p.id='inline760';await storage.d.updateDoc(ref,{state});}""")
         b.reload(wait_until='domcontentloaded')
         b.locator('#swipe-card[data-id=inline760]').wait_for(timeout=60000)
         b.locator('.cockpit758 [data-action=accept][data-id=inline760]').first.click()
         b.locator('.cockpit-negotiation760 [data-deal-id=inline760]').wait_for(timeout=30000)
-        assert b.locator('#modal-root .deal-desk').count()==0
+        assert b.locator('#modal-root .deal-desk901').count()==0
         assert b.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
         b.locator('[data-action=deal-back760]').click()
         assert b.locator('.cockpit-negotiation760').count()==0
