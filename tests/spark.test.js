@@ -1,3 +1,5 @@
+import {config900} from "../src/systems/sales/config900.js";
+import {salesFees900} from "../src/systems/bank/account900.js";
 import {companyKey762,round762} from "../src/exchange762.js";
 import {auctionQuote,auctionFee,inTransit,advanceTransport,transitCount} from "../src/transport.js";
 import test from 'node:test';
@@ -60,7 +62,9 @@ test('venda entre amigos por anúncio e oferta: custódia, aceite e entrega idem
  const f=fake(),a=f.client('a'),b=f.client('b');await a.command('init');await b.command('init');
  unlocked(f,a,b);
  const beforeA=f.data.get('players/a').state.cash,beforeB=f.data.get('players/b').state.cash,u=a.state.inventory[0],price=55000;
+ const net=price-salesFees900(a.state,u,price,{marketplace:true}).total;
  const lot=await a.exchange({operation:'offerCar',model:u.modelId,unit:u.id,price});
+ const listFee=Math.round(price*config900(a.state).listFee);assert.equal(f.data.get('players/a').state.cash,beforeA-listFee);
  assert(!f.data.get('players/a').state.inventory.some(x=>x.id===u.id));
  await b.exchange({operation:'makeOffer',id:lot.id,price});
  assert.equal(f.data.get('players/b').state.cash,beforeB-price);
@@ -68,18 +72,19 @@ test('venda entre amigos por anúncio e oferta: custódia, aceite e entrega idem
  await a.exchange({operation:'acceptOffer',id:lot.id,offer});
  await b.command('sync');await b.command('sync');
  assert.equal(b.state.inventory.filter(x=>x.id===u.id).length,1);
- assert.equal(f.data.get('players/a').state.cash,beforeA+price);
+ assert.equal(f.data.get('players/a').state.cash,beforeA+net-listFee);
  assert.equal(b.state.cash,beforeB-price);
 });
 test('anúncio de procura: veículo do ofertante chega e saldo é creditado uma vez',async()=>{
  const f=fake(),a=f.client('a'),b=f.client('b');await a.command('init');await b.command('init');
  unlocked(f,a,b);
  const u=b.state.inventory[0],price=60000,cash=b.state.cash;
+ const net=price-salesFees900(b.state,u,price,{marketplace:true}).total;
  const lot=await a.exchange({operation:'want',model:u.modelId,price});
  await b.exchange({operation:'makeOffer',id:lot.id,unit:u.id,price});
  const offer=[...f.data.keys()].find(k=>k.startsWith('offers/')).split('/')[1];
  await a.exchange({operation:'acceptOffer',id:lot.id,offer});await b.command('sync');await b.command('sync');
- assert.equal(b.state.cash,cash+price);assert(f.data.get('players/a').state.inventory.some(x=>x.id===u.id));
+ assert.equal(b.state.cash,cash+net);assert(f.data.get('players/a').state.inventory.some(x=>x.id===u.id));
 });
 test('leilão compartilhado supera lance, devolve valor e entrega carro ao vencedor',async(t)=>{
  t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-30T09:00:00-03:00')});

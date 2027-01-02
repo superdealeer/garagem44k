@@ -30,10 +30,18 @@ test("7.2: filial tem estoque próprio, equipe e resultado de venda",()=>{
  command72(s,{op:"branchAssign",branch:b.id,id:u.id},api,now);assert.equal(u.branch72,b.id);assert.throws(()=>E.listAuction(s,u.id));assert.match(branchPanel72(s),/Rede local/);
  command72(s,{op:"branchSell",branch:b.id,id:u.id},api,now);assert(!s.inventory.some(x=>x.id===u.id));assert.equal(b.sales,1);assert(b.revenue>0);assert(b.expenses>0);
 });
-test("7.2: encomenda entrega estoque real, recompensa única e reputação",()=>{
- const s=game(),o=orderOffer72(s,now);assert(o?.models.length>=2);command72(s,{op:"orderAccept",id:o.id},api,now);
- assert.throws(()=>command72(s,{op:"orderComplete",id:o.id},api,now));for(const m of o.models)s.inventory.push(stamp72({id:"order-"+m.modelId,modelId:m.modelId,cost:1,condition:100,acquired:now,tuning:[]}));
- assert(orderUnits72(s,o).every(Boolean));command72(s,{op:"orderComplete",id:o.id},api,now);assert.equal(s.career72.orders[o.id].status,"complete");assert.equal(s.career72.orderReputation,1);assert.throws(()=>command72(s,{op:"orderComplete",id:o.id},api,now));
+test("9.0: encomenda entrega estoque real, caução, recompensa única e reputação",async()=>{
+ const {contracts900,orderAction900}=await import("../src/systems/sales/contracts900.js");
+ const {salesFees900}=await import("../src/systems/bank/account900.js");
+ const s=game();E.migrate(s,now);const o=contracts900(s,now).find(x=>x.status==="offered");assert(o?.items.length>=1);
+ const before=s.cash,rep=s.sales900.reputation;orderAction900(s,{mode:"accept",id:o.id},{sellCareer72:E.sellCareer72},now);
+ assert.equal(s.cash,before-o.deposit);assert.equal(o.status,"active");
+ const full=s.inventory;s.inventory=[];assert.throws(()=>orderAction900(s,{mode:"complete",id:o.id},{sellCareer72:E.sellCareer72},now),/Reúna/);s.inventory=full;
+ const units=o.items.map(id=>s.inventory.find(u=>u.modelId===id));assert(units.every(Boolean));
+ const net=units.reduce((n,u)=>n+getItem(u.modelId).price-salesFees900(s,u,getItem(u.modelId).price).total,0);
+ orderAction900(s,{mode:"complete",id:o.id},{sellCareer72:E.sellCareer72},now);
+ assert.equal(o.status,"done");assert.equal(s.cash,before+net+o.bonus);assert.equal(s.sales900.reputation,Math.min(100,rep+2));assert(units.every(u=>!s.inventory.some(x=>x.id===u.id)));
+ assert.throws(()=>orderAction900(s,{mode:"complete",id:o.id},{sellCareer72:E.sellCareer72},now));
 });
 test("7.2: competição usa atributos, reserva unidade e resolve uma vez",()=>{
  const s=game(),u=s.inventory[0];assert(score72(u,"elegance")>0);command72(s,{op:"compete",id:u.id,kind:"elegance"},api,now);assert(u.exhibition);advance72(s,now+900000);

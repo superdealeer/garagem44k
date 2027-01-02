@@ -16,14 +16,15 @@ test("761 stages retain unit, block trade during service, capitalize price and f
 test("761 preferences are directional; customer orders complete only once",()=>{assert(tuningOfferChance761({type:"sell",tuningPreference74:"tuned"},3)>tuningOfferChance761({type:"sell",tuningPreference74:"tuned"},1));assert(tuningOfferChance761({type:"sell",style:"colecionador"},3)<0);const s=fixture(),q=stageQuote761(s.inventory[0],3);soldWorkshop761(s,s.inventory[0],{id:"x",name:"Cliente"},q,now);advanceWorkshop761(s,now+q.minutes*60000);const completed=s.workshopOrders761[0].completedAt;advanceWorkshop761(s,now+999999);assert.equal(s.workshopOrders761[0].completedAt,completed);});
 test("761 independent quota, 8 minutes base and VIP/career reductions",()=>{const s=fixture();s.level=1;assert.equal(quotaInterval751(s,"physical:sale",now),480000);consumeQuota743(s,"salvage:purchase",now);assert.equal(quotaUsed(s,"physical:purchase"),0);refreshQuota743(s,now+479999);assert.equal(quotaUsed(s,"salvage:purchase"),1);refreshQuota743(s,now+480000);assert.equal(quotaUsed(s,"salvage:purchase"),0);s.level=100;s.vipLevel=3;s.vipUntil=now+10000000;assert(quotaInterval751(s,"auction:sale",now)<480000);s.adminQuotaLimits={"salvage:purchase":0};assert.throws(()=>ensureQuota(s,"purchase","salvage"),/8 minutos/);});
 test("761 goal awarded once; model expertise and career identity are real",()=>{const s=fixture(),c=getItem("v1"),xp=s.xp;noteBuy(s,"salvage",c);noteBuy(s,"salvage",c);assert.equal(channelGoal761(s,"salvage","purchase").progress,2);assert.equal(s.xp,xp+25);noteBuy(s,"salvage",c);assert.equal(s.xp,xp+25);career72(s);const old=commercialBonus761(s,c);for(let i=0;i<3;i++)sale72(s,c,40000,30000);assert.equal(commercialBonus761(s,c),old+2);assert.equal(commercialPrestige761(8000),"Holding automotiva");assert.match(workshopPage761(s,"u","stage"),/Stage 3/);});
-test("761 accepted tuning offer deducts once and reserves a client order; rejected offers cost nothing",()=>{
- const setup=()=>{const s=fixture(),u=s.inventory[0],target=getItem(u.modelId).price;s.proposals=[{id:"p",name:"Cliente",type:"sell",style:"flexível",tuningPreference74:"tuned",defaultRisk:0,modelId:u.modelId,unitId:u.id,condition:100,target,ceiling:target*1.4,floor:target*.7,created:now}];const c=E.acceptProposal(s,"p");return {s,c,u};};
+test("9.0 accepted tuning offer deducts once and reserves a client order; rejected offers cost nothing",async()=>{
+ const {adminOffer900}=await import("../src/systems/sales/motor900.js"),{quoteCommercial901}=await import("../src/systems/sales/settlement901.js");
+ const s=fixture(),u=s.inventory[0],p=adminOffer900(s,{modelId:u.modelId,profile:"entusiasta",vip:"false",rounds:5}),c=E.acceptProposal(s,p.id);
  const original=Math.random;try{
-  let {s,c,u}=setup();const q=stageQuote761(u,2),cash=s.cash;
-  Math.random=()=>.99999;assert.equal(E.negotiate(s,c.id,Math.round(c.target*1.23),false,false,{acceptCurrent:false,tuningStage:2}),false);
-  assert.equal(s.cash,cash);assert.equal(s.workshopOrders761,undefined);
-  assert.equal(c.counterTerms760.tuningStage,2);
+  const q=stageQuote761(u,2),cash=s.cash;
+  Math.random=()=>.99999;assert.equal(E.negotiate(s,c.id,Math.round(c.ceiling*1.3),false,false,{acceptCurrent:false,tuningStage:2}),false);
+  assert.equal(s.cash,cash);assert.equal(s.workshopOrders761,undefined);assert.equal(c.counterTerms760.tuningStage,2);
+  const expected=quoteCommercial901(s,c,u,c.offer,{tuningStage:2});
   assert.equal(E.negotiate(s,c.id,c.offer,false,false,{acceptCurrent:true,tuningStage:2}),true);
-  assert.equal(s.workshopOrders761.length,1);assert.equal(s.workshopOrders761[0].fee,q.fee);assert.equal(c.cashReceived,c.received-q.fee);assert(!s.inventory.some(x=>x.id===u.id));
+  assert.equal(s.workshopOrders761.length,1);assert.equal(s.workshopOrders761[0].fee,q.fee);assert.equal(c.cashReceived,expected.cash);assert.equal(s.cash-cash,expected.cash);assert(!s.inventory.some(x=>x.id===u.id));
  }finally{Math.random=original;}
 });

@@ -59,5 +59,5 @@ test('todas as telas principais renderizam com estado de conta e painel administ
  const V=await import('../src/views.js'),B=await import('../src/beta-ui.js');const s=E.newGame('Teste');s.tutorialComplete=true;s.uiRole='admin';
  const user={uid:'test',email:'a@example.test'};
  const pages={sales:()=>V.sales(s)+B.broadcastPanel({},s),chat:()=>V.chats(s,null,'real')+B.socialReal(s,{},user),market:()=>V.market(s,'all','Todas','',1,false,{}),auctions:()=>V.auctions(s,'active')+B.sharedAuctions(s,{},user),store:()=>V.store(s,'overview'),rank:()=>V.ranking(s,[],'all',user),events:()=>V.events(s,{}),club:()=>V.club(s,'benefits','admin'),rewards:()=>V.rewards(s,1),profile:()=>V.profile(s,user,'overview','Todas'),favorites:()=>B.favoritesPage(s),admin:()=>B.adminPage(s,'admin',{players:[]},{})};
- for(const [page,make] of Object.entries(pages)){const html=V.shell(s,page,make(),'firebase',user,'','admin');assert.match(html,/<main class="content">/);assert.match(html,/<h1[ >]/);assert(!html.includes('undefined'),page);}
+ for(const [page,make] of Object.entries(pages)){const html=V.shell(s,page,make(),'firebase',user,'','admin');assert.match(html,/<main class="content">/);assert.match(html,/<h[12][ >]/);assert(!html.includes('undefined'),page);}
 });

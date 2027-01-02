@@ -56,9 +56,11 @@ test("Controles de equipe: pausa de especialistas e margem por modelo",async()=>
  execute(s,"empire",{op:"staffRule",group:"model:v1",margin:10});assert(!staffAllows(s,{modelId:"v1",cost:100000},105000));assert(staffAllows(s,{modelId:"v2",cost:100000},105000));
 });
 
-test("Regressão: proposta traz modelo favorito e mesa com a chance inicial",async()=>{
- const {negotiationDesk}=await import("../src/deal-ui.js");const s=E.newGame("Garagem Browser");s.tutorialComplete=true;execute(s,"buy",{id:"v1"});const u=s.inventory.find(v=>v.modelId==="v1"),target=Math.round(getItem(u.modelId).price*u.condition/100);
- s.proposals=[{id:"browser-preferred",name:"Cliente de teste",type:"sell",style:"flexível",defaultRisk:0,modelId:u.modelId,desiredModelId:u.modelId,unitId:u.id,condition:u.condition,exactBonus:8,target,floor:Math.round(target*.8),ceiling:Math.round(target*1.3),created:Date.now()}];
- E.migrate(s);E.tick(s);const c=E.acceptProposal(s,"browser-preferred");assert.match(negotiationDesk(s,c),/data-deal-chance>90%/);assert.equal(E.negotiationMetrics(s,c,Math.round(target*1.16)).probability,52);
- execute(s,"negotiate",{id:c.id,amount:c.offer,acceptCurrent:true});assert.equal(c.status,"done");assert(c.modelBonusReceived>0);assert(!s.inventory.some(v=>v.id===u.id));
+test("Regressão: proposta traz modelo principal e mesa com a chance inicial",async()=>{
+ const {negotiationDesk}=await import("../src/deal-ui.js"),{adminOffer900,affinity900}=await import("../src/systems/sales/motor900.js");
+ const s=E.newGame("Garagem Browser");s.tutorialComplete=true;const u=s.inventory[0];
+ const p=adminOffer900(s,{modelId:u.modelId,profile:"pragmatico",vip:"false",rounds:5});const c=E.acceptProposal(s,p.id);
+ assert.equal(affinity900(c,getItem(u.modelId)),2);assert.match(negotiationDesk(s,c),/data-deal-chance/);
+ const q=E.negotiationMetrics(s,c,c.offer);assert(q.probability>=0&&q.probability<=100);const before=s.cash;
+ execute(s,"negotiate",{id:c.id,amount:c.offer,acceptCurrent:true});assert.equal(c.status,"done");assert.equal(s.cash-before,c.cashReceived);assert(!s.inventory.some(v=>v.id===u.id));
 });

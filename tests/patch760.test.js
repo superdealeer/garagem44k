@@ -54,16 +54,14 @@ test("7.6: manutenção única e rollback visual, inclusive para contas comuns",
  assert(telemetryEnabled760({edition757:"preview"},true));assert(telemetryEnabled760({},true));assert(!telemetryEnabled760({edition757:"traditional"},true));assert(!telemetryEnabled760({},false));
 });
 
-test("7.6: financiamento e garantia da contraproposta preservam entrada e lucro projetado",()=>{
+test("9.0: financiamento e garantia da contraproposta preservam entrada e lucro projetado",async()=>{
+ const {adminOffer900}=await import("../src/systems/sales/motor900.js"),{quoteCommercial901}=await import("../src/systems/sales/settlement901.js");
  const s=E.newGame("760");Object.assign(s,{tutorialComplete:true,level:50,pistons:1000});empireState(s).finance={enabled:true,maxPercent:70,installments:6};
- const u=s.inventory[0];s.proposals.unshift({id:"fin",name:"Fin",style:"flexível",type:"sell",modelId:u.modelId,unitId:u.id,condition:u.condition,target:100000,floor:70000,ceiling:140000,defaultRisk:0});
- const c=E.acceptProposal(s,"fin"),original=Math.random;Math.random=()=>.999;
+ const u=s.inventory[0],p=adminOffer900(s,{modelId:u.modelId,profile:"pragmatico",vip:"false",rounds:5});const c=E.acceptProposal(s,p.id),original=Math.random;Math.random=()=>.999;
  try{
-  const opts={finance:true,warranty:true,down:30,installments:6};assert.equal(E.negotiate(s,c.id,140000,false,false,{...opts,acceptCurrent:false}),false);
-  const a=c.offer,settlement=saleSettlement(s,c,u,a,false,false),q=financeQuote(c,settlement.customerDue,30,6);
+  const opts={finance:true,warranty:true,down:30,installments:6};assert.equal(E.negotiate(s,c.id,Math.round(c.ceiling*1.3),false,false,{...opts,acceptCurrent:false}),false);
+  const a=c.offer,q=quoteCommercial901(s,c,u,a,opts),before=s.cash;
   assert(E.negotiate(s,c.id,a,false,false,{...opts,acceptCurrent:true}));
-  assert.equal(c.projectedProfit760,q.final+settlement.gameBonus+Math.round(a*.025)-u.cost);
-  assert.equal(s.empire.receivables.at(-1).remaining,q.total);
-  assert.equal(c.cashReceived,q.entry+settlement.gameBonus+Math.round(a*.025));
+  assert.equal(c.projectedProfit760,q.projectedProfit);assert.equal(s.empire.receivables.at(-1).remaining,q.receivable);assert.equal(c.cashReceived,q.cash);assert.equal(s.cash-before,q.cash);
  }finally{Math.random=original;}
 });

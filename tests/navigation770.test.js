@@ -14,11 +14,11 @@ const now=Date.now();
 function fixture(){const s=newGame('Teste 770');s.ownerUid='test';s.tutorialComplete=true;s.cash=1e8;s.detranEpoch762=now;s.inventory=[{id:'u',modelId:'v1',condition:60,cleanliness:50,cost:30000,tuning:[],wearAt:now,detran762:{step:3,steps:3,finish:0,lastSlot:Math.floor(now/43200000),tax:1000,import:400,taxCount:1,importCount:1,noticeAt:0,poundAt:0}}];return s;}
 test('770 navegação única, grupos e carrinho',()=>{
  assert.deepEqual(MENU770.market.map(x=>x[1]),['Mercado','Fragmentos','Eventos','CarPass','VIP','Favoritos']);
- assert.deepEqual(MENU770.bank.map(x=>x[1]),['Visão Geral','Contas a Pagar','Bolsa de Valores','Linhas de Créditos','Loteria','Seguradora']);
+ assert.deepEqual(MENU770.bank.map(x=>x[1]),['Visão Geral','Conta Bancária','Contas a Pagar','Bolsa de Valores','Linhas de Créditos','Loteria','Seguradora']);
  assert.deepEqual(MENU770.events.map(x=>x[1]),['Sistema','Novos Lançamentos','Campanhas & Marcos','Marcas']);
  assert.deepEqual(STOCK770.map(x=>x[1]),['Todos','Em Coleção','Favoritos']);
  assert.equal(activeMenu770('bank','emergency'),'credit');assert.equal(activeMenu770('stock','displayed'),'vehicles');assert.equal(activeMenu770('auctions','detran'),'active');assert.equal(eventGroup770('milestones'),'season');assert.equal(eventGroup770('expo'),'contracts');
- const m=menuTabs770('market','favorites');assert(m.indexOf('Favoritos')<m.indexOf('Carrinho de compras'));assert.equal((m.match(/aria-current=/g)||[]).length,1);assert.match(menuTabs770('sales','','vip',3),/Pedido VIP • 3\/5/);
+ const m=menuTabs770('market','favorites');assert(m.indexOf('Favoritos')<m.indexOf('Carrinho de compras'));assert.equal((m.match(/aria-current=/g)||[]).length,1);assert.match(menuTabs770('sales','','vip',3),/Encomendas • 3\/5/);
 });
 test('770 IPVA e importação são liquidados independentemente; sem dupla cobrança',()=>{
  const s=fixture(),u=s.inventory[0],before=s.cash;let bank=bankBills767(s,empireState(s,now)),detran=detranPage762(s,now);
