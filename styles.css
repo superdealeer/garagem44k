@@ -4825,3 +4825,6 @@ button[aria-busy="true"]::after,button.queued806::after,button[data-loading751]:
 
 /* Compatibility guard for clients transitioning from the previous cached shell. */
 .server-clock806{display:none!important}
+
+/* Fornecedores 9.1.0: contextual tools and compact costs. */
+.supplier-tools910{display:flex;align-items:center;gap:8px;margin:0 0 12px;flex-wrap:wrap}.supplier-tools910 input{flex:1;min-width:120px}.supplier-tools910 .btn{white-space:nowrap}.supplier-hud910{display:grid;gap:10px;margin-bottom:12px}.supplier-hud910>.split{flex-wrap:wrap}.supplier910 .split{gap:12px}.supplier910 label{display:block;margin-top:8px}.supplier910 .purchase-choice-art{max-height:200px;overflow:hidden}.supplier910 .purchase-choice-art img{object-fit:contain;width:100%;max-height:200px}@media(max-width:560px){.supplier-tools910 input{flex-basis:100%}.supplier-tools910 .btn{flex:1}.supplier-hud910>.split{align-items:flex-start}.supplier910 .split b{text-align:right}}

@@ -1,3 +1,5 @@
+import {viewStock910} from "./systems/suppliers/stock910.js";
+import {price910,plan910,hash910,slot910,config910} from "./systems/suppliers/policy910.js";
 import {fragmentQuote903} from "./garage-evolution.js";
 import {gameNow} from "./server-clock806.js";
 import {stockPlan804,preorderAt804} from "./supplier-stock804.js";
@@ -138,8 +140,8 @@ export function marketVehicleCard(c,s,{requestMode=false,estimate=null}={}) {
   if(variantLocked(c)&&s.uiRole!=="admin")return '<article class="car-card locked-variant-card"><div class="detail-image variant-obscured">'+img({...c,brand:"Garagem 44K",model:"Versão bloqueada"})+'<span class="variant-lock">VERSÃO BLOQUEADA</span></div><div class="variant-teaser-copy"><h3>Versão em preparação</h3><p>Aguarde a liberação.</p></div></article>';
   let label="Comprar veículo", action="buy", id=c.id, status="";
   if(variantLocked(c)){label="Bloqueado pela administração";action="";status=variantHidden(c)?"Oculto · Admin":"Bloqueado · Admin";}
-  else if(eventOnly(c)){label="Exclusivo de eventos";action="";status="Disponível somente como prêmio de evento";}
-  else if(!availableAt(c,s)) { label=s.stock804Enabled&&preorderAt804(c,s)?"Encomendar antecipadamente":"Em breve · indisponível"; action=s.stock804Enabled&&preorderAt804(c,s)?"preorder804":"";status=c.releaseAt?"Lançamento · "+new Date(c.releaseAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}):"Lançamento futuro"; }
+  else if(eventOnly(c)){label=s.eventEntitlements910?.[c.id]?.status==="available"?"Resgatar prêmio":"Exclusivo de eventos";action=s.eventEntitlements910?.[c.id]?.status==="available"?"supplier-claim910":"";status="Disponível somente como prêmio de evento";}
+  else if(!availableAt(c,s)) { label=(s.supplier910Enabled||s.stock804Enabled)&&preorderAt804(c,s)?"Encomendar antecipadamente":"Em breve · indisponível"; action=(s.supplier910Enabled||s.stock804Enabled)&&preorderAt804(c,s)?"preorder804":"";status=c.releaseAt?"Lançamento · "+new Date(c.releaseAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}):"Lançamento futuro"; }
   else if(c.category==="CarPass" && !s.pass) { label="Desbloquear CarPass"; action="pack"; id="pass"; }
   else if(c.category==="VIP" && !s.vip) { label="Conhecer Passe VIP"; action="vip-info"; id=c.id; }
   else if(purchaseBlock(c,s)&&s.tutorialComplete) {label=purchaseBlock(c,s);action="";}
@@ -149,12 +151,13 @@ export function marketVehicleCard(c,s,{requestMode=false,estimate=null}={}) {
   if(c.category==="VIP")status="VIP "+vipRequired(c)+" · "+(status||"acesso exclusivo");
   if(c.category==="Fragmentos"){const q=fragmentQuote903(s,c);status="Nível "+fragmentLevel(c)+" · "+q.own+"/"+q.needed+" específicas · "+q.free+" livres"+(q.available?" · "+q.missing+" livres no resgate":" · faltam "+(q.missing-q.free));}
   if(c.passExitAt753&&!c.formerPass753&&c.category==="CarPass")status+=(status?" · ":"")+"Mercado em "+new Date(c.passExitAt753).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"});
+  const stock910=s.supplier910Enabled&&!eventOnly(c)?viewStock910(s,c):null;if(stock910&&stock910.available<=Math.ceil(stock910.capacity*.2))status+=(status?" · ":"")+"Últimas unidades";if(stock910)status+=(status?" · ":"")+stock910.rarity+" · "+(stock910.known?"":"Est. ")+stock910.available+"/"+stock910.capacity+" disponíveis · limite "+stock910.personal+"/dia";
   const cart=s.ownerUid&&action==="buy"?btn("Adicionar ao lote","cart762-add",'data-id="'+esc(c.id)+'"',"outline"):"";
   const discount=action==="buy"&&c.category!=="Fragmentos"?brandDiscount(s,c):0;
-  return vehicleCard(c,s,{key:"market:"+c.id,requestMode,price:discount?supplierPrice(s,c):c.price,priceLabel:discount?"Preço com contrato −"+discount+"%":"Valor de mercado",status:(discount?"Contrato "+discount+"% de desconto · tabela "+compact(c.price)+(status?" · ":""):"")+status,
+  return vehicleCard(c,s,{key:"market:"+c.id,requestMode,price:stock910?price910(s,c,stock910).price:discount?supplierPrice(s,c):c.price,priceLabel:discount?"Preço com contrato −"+discount+"%":"Valor de mercado",status:(discount?"Contrato "+discount+"% de desconto · tabela "+compact(c.price)+(status?" · ":""):"")+status,
     action: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
-    extraActions:cart+(estimate?'<div class="guided-chance752"><strong>'+estimate.prob+'%</strong><span>Oferta estimada · '+compact(estimate.offer)+'</span></div>':"")+(c.category==="Fragmentos"?btn("Converter fragmentos livres","fragment-convert",'data-id="'+c.id+'"',"outline"):""),
-    frontAction: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary")+cart+(c.category==="Fragmentos"?btn("Converter fragmentos","fragment-convert",'data-id="'+esc(c.id)+'"',"outline"):"") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
+    extraActions:cart+(stock910?btn("Comparar","supplier-compare910",'data-id="'+esc(c.id)+'"',"outline"):"")+(estimate?'<div class="guided-chance752"><strong>'+estimate.prob+'%</strong><span>Oferta estimada · '+compact(estimate.offer)+'</span></div>':"")+(c.category==="Fragmentos"?btn("Converter fragmentos livres","fragment-convert",'data-id="'+c.id+'"',"outline"):""),
+    frontAction: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary")+cart+(stock910?btn("Comparar","supplier-compare910",'data-id="'+esc(c.id)+'"',"outline"):"")+(c.category==="Fragmentos"?btn("Converter fragmentos","fragment-convert",'data-id="'+esc(c.id)+'"',"outline"):"") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
     frontMeta:'<span class="vehicle-front-meta">'+(verifiedPower755(c)?esc(verifiedPower755(c))+" · ":"")+esc(audited755(c)?c.verifiedSpecs755.fields?.fuel||"Combustível não confirmado":c.fuel)+'</span>'+(estimate?'<span class="guided-chance752 '+(estimate.prob>=70?"good752":estimate.prob>=40?"mid752":"low752")+'"><strong>'+estimate.prob+'%</strong><span>'+ (estimate.bulk?'Chance estimada do lote':'Chance estimada de venda')+'<small>Oferta '+compact(estimate.offer)+(estimate.bulk?" · lote":"")+'</small>'+(!estimate.bulk&&estimate.fit?.length?'<small>'+esc(estimate.fit.filter(x=>x.points>0).sort((a,b)=>b.points-a.points).slice(0,2).map(x=>x.label).join(' · '))+'</small>':'')+'</span></span>':"")});
 }
 

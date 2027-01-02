@@ -453,6 +453,52 @@ service cloud.firestore {
    allow update: if playing() && validStock() && ((request.resource.data.slot==resource.data.slot && request.resource.data.capacity==resource.data.capacity && request.resource.data.remaining<resource.data.remaining && resource.data.remaining-request.resource.data.remaining<=15) || (request.resource.data.slot>resource.data.slot && request.resource.data.capacity-request.resource.data.remaining<=15));
    allow delete: if admin();
   }
+  // 9.1.0: new namespace preserves compatibility with 9.0.x clients.
+  // The current slot is derived from request.time; no client clock is trusted.
+  match /stockSchemas910/{id} {
+   allow get: if active() && id == 'available';
+   allow list,write: if false;
+  }
+  match /supplierStock910/{id} {
+   function slot910() { return int((request.time.toMillis() - 10800000) / 10800000); }
+   function config910() {
+    let w=/databases/$(database)/documents/world/current;
+    return exists(w)?get(w).data.get('system70',{}).get('supplierConfig910',{}):{};
+   }
+   function valid910() {
+    let d=request.resource.data;
+    return d.keys().hasOnly(['id','slot','capacity','remaining','actor','updatedAt','priceRef','restockUnits','restockRevenue','reservations','revision','channel','rarity'])
+     && d.id==id && d.slot is int && d.slot==slot910()
+     && d.actor==request.auth.uid && d.updatedAt is int
+     && d.updatedAt>=request.time.toMillis()-120000 && d.updatedAt<=request.time.toMillis()+120000
+     && d.capacity is int && d.capacity>=1 && d.capacity<=100
+     && d.remaining is int && d.remaining>=0 && d.remaining<=d.capacity
+     && d.priceRef is int && d.priceRef>=1 && d.priceRef<=1000000000000
+     && d.restockUnits is int && d.restockUnits>=0 && d.restockUnits<=100
+     && d.restockRevenue is int && d.restockRevenue>=0 && d.restockRevenue<=1000000000000
+     && d.reservations is map && d.reservations.size()<=100
+     && d.revision is int && d.revision==config910().get('revision',0)
+     && d.channel in ['Mercado','CarPass','VIP','Fragmentos','Eventos']
+     && d.rarity in ['Comum','Especial','Raro','Lendário'];
+   }
+   function purchase910() {
+    let a=resource.data;let b=request.resource.data;
+    return b.slot>=a.slot && b.slot-a.slot<=100000
+     && (b.slot==a.slot?
+       (b.capacity==a.capacity && b.remaining<=a.remaining && a.remaining-b.remaining<=50
+        && b.restockUnits==a.restockUnits && b.restockRevenue==a.restockRevenue
+        && b.reservations.diff(a.reservations).affectedKeys().hasOnly([request.auth.uid])):
+       (b.capacity-b.remaining<=50 && b.restockUnits<=b.capacity
+        && b.restockUnits<=a.capacity-a.remaining
+        && b.reservations.size()<=a.reservations.size()+1))
+     && (b.revision==a.revision?b.priceRef==a.priceRef:true);
+   }
+   allow get: if playing();
+   allow list: if admin();
+   allow create: if playing() && valid910() && (admin() || (request.resource.data.capacity-request.resource.data.remaining<=50 && request.resource.data.restockUnits==0 && request.resource.data.restockRevenue==0 && request.resource.data.reservations.keys().hasOnly([request.auth.uid])));
+   allow update: if playing() && valid910() && (admin() || purchase910());
+   allow delete: if admin();
+  }
   match /audit/{id} {
    allow create: if moderator() && request.resource.data.actor == request.auth.uid;
    allow read: if admin();

@@ -1,1 +1,1 @@
-export const RELEASE_NEWS={id:"patch-903",title:"Garagem 44K • 9.0.3 — Contratos, fragmentos e Marketplace",body:"Resgate com peças específicas e livres, encomendas com valores fixados, metas e clientes sem duplicidade, publicidade por Tier com margem prevista e orçamento controlável."};
+export const RELEASE_NEWS={id:"patch-910",title:"Garagem 44K • 9.1.0 — Fornecedores",body:"Estoque por raridade, reposição de déficit em ciclos BRT, compras com pistões e logística por categoria. Novas taxas, cautelar, legalização e afinidade com fabricantes. Admin: Fornecedores."};

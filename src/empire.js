@@ -10,7 +10,7 @@ import {localSystemPaused} from "./systems/registry.js";
 import {MAINTENANCE_MS} from "./systems/scheduler.js";
 import {staffContract762,accrueStaff762,settleStaff762,employed,staffCanRole762} from "./staff-management.js";
 import {staffCatalog} from "./catalog.js";
-import {advanceDetran762,detranCommand762,detranPayAll762,detranBlocked762,detranPayment770,detranRedeemOnly770} from "./detran762.js";
+import {cautelar910,advanceDetran762,detranCommand762,detranPayAll762,detranBlocked762,detranPayment770,detranRedeemOnly770} from "./detran762.js";
 import {restrictedAuction} from "./house73.js";
 import {noteService762,ownership762,discount762,round762,bankPayment762,bankRate767,bankExtraParts767,salvageTime767} from "./exchange762.js";
 import {customerFinanceLimit762,salvageLimit762} from "./progression762.js";
@@ -160,6 +160,7 @@ export function empireCommand(s,args,api,now=gameNow()){
  case "creditSeize900":case "creditRedeem900":return recover900(s,args,now);
  case "campaign900":{const c=s.ads.find(x=>x.id===args.id);if(!c)throw Error("Campanha inexistente.");closeAd903(s,c);return;}
  case "staffHire762":case "staffFire762":case "staffConfig762":{if(args.role==="taxClerk762"&&ownership762(s,"detran")<50)throw Error("Requer 50% do Detran.");const fee=staffCatalog.find(x=>x.id===args.role)?.fee;return staffContract762(s,{...args,fee},careerLevel(s),now);}
+ case "detranCautelar910":return cautelar910(s,args,now);
  case "detranStep762":case "detranPay762":case "detranRedeem762":return detranCommand762(s,args,now);
  case "detranPayAll762":return detranPayAll762(s,now);
  case "detranTax770":case "detranTaxAll770":case "detranImport770":case "detranImportAll770":return detranPayment770(s,args,now);

@@ -1,3 +1,4 @@
+import {supplierOverview910} from "./systems/suppliers/ui910.js";
 import {adPanel903} from "./systems/sales/marketing-ui903.js";
 import {lotRows901,sameLotModel901,affinity900} from "./systems/sales/motor900.js";
 import {gameNow} from "./server-clock806.js";
@@ -261,7 +262,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
   const active=stock?(tab.split(":")[1]||"all"):tab;
   let top=(f.black757?"":head(stock?"Meus Veículos":"Mercado de veículos",stock?"Organize os seus veículos, manutenção e transporte.":"Explore todos os canais e descubra seu próximo carro."))+
     (f.unified770?'': '<div class="tabs category-tabs">'+(stock?stockGroups.filter(([id])=>id!=="favorites"):groups.filter(([id])=>s.uiRole==="admin"||id!=="eventOnly"&&id!=="upcoming"||id==="eventOnly"&&ownership762(s,"garage")>=75||id==="upcoming"&&ownership762(s,"garage")===100)).map(([id,label])=>btn(stock&&id==="regular"?"Convencionais":label,"market-tab",'data-tab="'+(stock?"stock:"+id:id)+'"',active===id?"active":"ghost")).join("")+'</div>');
-  if(f.unified770&&f.black757)top+='<div class="view-mode770" aria-label="Modo de exibição">'+btn("Grade","market-pane758",'data-pane="catalog"',f.pane758==="catalog"?"active":"outline")+btn("Destaque individual","market-pane758",'data-pane="showroom"',f.pane758==="showroom"?"active":"outline")+'</div>';
+  if(f.unified770&&f.black757&&(stock||!s.supplier910Enabled))top+='<div class="view-mode770" aria-label="Modo de exibição">'+btn("Grade","market-pane758",'data-pane="catalog"',f.pane758==="catalog"?"active":"outline")+btn("Destaque individual","market-pane758",'data-pane="showroom"',f.pane758==="showroom"?"active":"outline")+'</div>';
   if (stock) {
     const inventory = sortVehicles(s.inventory.filter(u=>(f.unified770||!u.displayed)&&!u.detranYard766&&!u.detran762?.poundAt&&(!favoritesOnly&&active!=="favorites" || isFavorite(s,u.modelId))&& (["all","favorites"].includes(active)||groupOf(getItem(u.modelId))===active)&&filtersMatch(getItem(u.modelId),f,u)),f.sort,u=>getItem(u.modelId)).sort(active==="all"?(a,b)=>groups.findIndex(x=>x[0]===groupOf(getItem(a.modelId)))-groups.findIndex(x=>x[0]===groupOf(getItem(b.modelId))):()=>0);
     const result=listPage(inventory,page,stockSize),reserved=reservedSlots(s);
@@ -273,13 +274,14 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
         empty(favoritesOnly||active==="favorites"?"Nenhum favorito no estoque":"Estoque vazio",favoritesOnly||active==="favorites"?"Marque veículos com o coração na ficha.":"Compre um veículo no mercado."));
 
   }
+  if(s.supplier910Enabled&&!f.requestMode)top+=supplierOverview910(s,tab,f);
   if(s.ownerUid&&!f.unified770)top+='<div class="vehicle-list-tools">'+btn("Revisar compras em lote","cart762-open","","outline")+'</div>';
   if(tab==="upcoming")top+=disclosure("upcoming","Calendário de lançamentos",marchBanner(s)+launchBanner(s),"Ver campanhas");
   const category=customSegments.find(x=>x.name===f.category);
   if(category)top+='<div class="category-cover"><img src="'+esc(category.image||getBackground(category.background)?.file||"assets/hero-market.webp")+'" alt=""><div><h2>'+esc(category.name)+'</h2><p>'+esc(category.description||"")+'</p></div></div>';
   let data=cars.filter(c=>s.uiRole==="admin"?(tab==="favorites"||!c.variantOf||c.variantListed):variantMarketVisible(c)||(tab==="favorites"&&!variantHidden(c)&&!variantLocked(c)&&marketListed(c))).filter(c=>eventOnly(c)||!c.dynamic||launchVisible(c)||variantLocked(c)&&!variantHidden(c)||s.uiRole==="admin").filter(c=>tab==="favorites"?isFavorite(s,c.id):tab==="all"||tab==="upcoming"&&releaseAt(c)>gameNow()||groupOf(c)===tab||tab==="regular"&&groupOf(c)==="upcoming"&&releaseAt(c)<=gameNow()+48*3600000);
   if(f.unified770&&!stock&&!f.requestMode)data=data.filter(c=>groupOf(c)!=="auction");
-  if(s.uiRole!=="admin"&&s.ownerUid)data=data.filter(c=>(!eventOnly(c)||ownership762(s,"garage")>=75)&&(releaseAt(c)<=gameNow()+48*3600000||ownership762(s,"garage")===100));
+  if(s.uiRole!=="admin"&&s.ownerUid)data=data.filter(c=>(!eventOnly(c)||tab==="eventOnly"&&s.supplier910Enabled||s.eventEntitlements910?.[c.id]?.status==="available"||ownership762(s,"garage")>=75)&&(releaseAt(c)<=gameNow()+48*3600000||ownership762(s,"garage")===100));
   const customer=f.requestId752?[...s.proposals,...s.chat].find(p=>p.id===f.requestId752&&p.type==="sell"&&p.status!=="done"&&p.status!=="closed"&&(!p.expiresAt||p.expiresAt>gameNow())):null;
   const order=f.orderId901?(s.sales900?.contracts||[]).find(x=>x.id===f.orderId901&&["offered","active"].includes(x.status)):null,modernLot=customer?.lot900?.length?customer:order,missing901=modernLot?lotRows901(s,modernLot).filter(r=>r.status==="missing").map(r=>r.id):[];
   const bulk=f.bulkId752&&s.empire?.bulk?.id===f.bulkId752&&!s.empire.bulk.dismissed?s.empire.bulk:null,missing=bulk?missingBulk752(s):[];
@@ -317,7 +319,7 @@ export function market(s, tab, filter, query, page, favoritesOnly=false, f={},pa
       "</div>" +
       img(cars.find(c=>!variantLocked(c)&&c.custom) || getItem("v34")) +
       "</div>";
-  if(f.black757&&f.pane758!=="catalog"&&visible.length&&!f.requestMode)return top+(benefits?disclosure("market-benefits:"+tab,"Benefícios e informações",benefits):"")+filtersPanel("market",{...f,sort:f.sort||"level"})+showroom757(s,visible,false,f)+'<div class="vehicle-list-tools">'+(f.unified770?"":favoriteFilter(favoritesOnly,"market-favorites"))+'<span>'+count+' veículos</span></div>'+listPager(result,"market-page");
+  if(!s.supplier910Enabled&&f.black757&&f.pane758!=="catalog"&&visible.length&&!f.requestMode)return top+(benefits?disclosure("market-benefits:"+tab,"Benefícios e informações",benefits):"")+filtersPanel("market",{...f,sort:f.sort||"level"})+showroom757(s,visible,false,f)+'<div class="vehicle-list-tools">'+(f.unified770?"":favoriteFilter(favoritesOnly,"market-favorites"))+'<span>'+count+' veículos</span></div>'+listPager(result,"market-page");
   return (
     top + (benefits?disclosure("market-benefits:"+tab,"Benefícios e informações",benefits):"")+
     (f.requestMode?'<div class="client-filter-banner guided752"><div><b>'+(modernLot?"Pedido · "+missing901.length+" modelo(s) a adquirir":f.bulkId752?"Pedido VIP · "+missing.length+" modelos a adquirir":customer?esc(customer.name)+" · modelos compatíveis":"Modelos compatíveis com o cliente")+'</b><span>'+(modernLot?"Modelos faltantes. Exemplares em trânsito ou no pátio não precisam ser recomprados.":customer?.sales900&&customer.pool900!=="base"?"Este cliente exige procedência do Ferro-velho ou da Casa de Leilões.":customer?.sales900?"Modelos de preferência principal ou secundária; a venda depende do exemplar disponível.":f.bulkId752?(bulk?"Somente modelos ainda não comprados; entregas pendentes não precisam ser recompradas.":"Pedido encerrado."):customer?"Chance estimada pelo motor de negociação, com preço proposto para margem de 10% sobre o custo de aquisição. Não garante a venda.":f.requestId752?"A proposta já foi encerrada ou expirou.":"Requisitos e faixa de preço aplicados.")+'</span></div>'+btn("Voltar às vendas","nav",'data-page="sales"'+(order?' data-tab="vip"':""),"primary small")+btn("Limpar busca","clear-filters",'data-scope="market"',"outline small")+'</div>':"")+filtersPanel("market",{...f,sort:f.sort||"level"})+showroom757(s,visible,false,f)+'<div class="vehicle-list-tools" data-list-start="market">'+(f.unified770?"":favoriteFilter(favoritesOnly,"market-favorites"))+'<span class="muted">'+

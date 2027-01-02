@@ -7,7 +7,7 @@ import {auctionScheduleConfig769,auctionTime769} from "../auctions/house73.js";
 const date=x=>new Date(x).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"});
 const groups=[
  ["Jogadores",[["accounts","Contas e permissões"],["timers","Temporizadores de contas"],["deliveries","Entregas e logística"]]],
- ["Economia e operação",[["cycles","Ciclos e horários globais"],["economy","Economia e metas"],["sales900","Motor de vendas"],["cars","Veículos e lançamentos"],["categories","Categorias"]]],
+ ["Economia e operação",[["cycles","Ciclos e horários globais"],["economy","Economia e metas"],["sales900","Motor de vendas"],["supplier910","Fornecedores"],["cars","Veículos e lançamentos"],["categories","Categorias"]]],
  ["Comunidade",[["events","Eventos"],["milestones","Marcos"],["draw","Sorteios"],["news","Comunicados"]]],
  ["Administração",[["operations","Manutenção e módulos"],["performance801","Desempenho da sessão"],["audit","Auditoria"],["art","Imagens e cenários"],["studio","Studio e correio"]]]
 ];

@@ -221,7 +221,7 @@ export function negotiationMetrics(s,c,amount,boost=false,trade=offerTrade(c),su
   const stockAvailable=!sell||!!u;
   const settlement=sell&&u?saleSettlement(s,c,u,amount,trade,superSale,0,{...options,boost}):{exchange:0,bonus:0,customerDue:0,gameBonus:0,gross:0,cash:sell?0:amount,margin:sell?0:reference-amount,assetMargin:0};
   const delta=c.target>0?round((amount/c.target-1)*100):0;
-  return {...settlement,probability:stockAvailable?(modernSale901(s,c)?dealProbability760({...applyCommercial761(s,c),tuningChance74:tuningPreference74(c,u)},amount,boost,trade,{...options,workshopOwner767:ownership762(s,"workshop")===100,modifiers901:modifiersConfig901(s)}):chance({...applyCommercial761(s,c),tuningChance74:tuningPreference74(c,u)},amount,boost,trade)):0,delta,reference,cost,stockAvailable,
+  return {...settlement,probability:stockAvailable?(modernSale901(s,c)?dealProbability760({...applyCommercial761(s,c),tuningChance74:tuningPreference74(c,u)},amount,boost,trade,{...options,cautelar910:u?.cautelar910,origin910:u?.supplierOrigin910,workshopOwner767:ownership762(s,"workshop")===100,modifiers901:modifiersConfig901(s)}):chance({...applyCommercial761(s,c),tuningChance74:tuningPreference74(c,u)},amount,boost,trade)):0,delta,reference,cost,stockAvailable,
     bonusPercent:u?modelBonusPercent(c,u.modelId):0,label:sell?(modernSale901(s,c)?(options.finance?"Lucro líquido projetado":"Lucro líquido"):"Lucro em dinheiro"):"Diferença para referência"};
 }
 

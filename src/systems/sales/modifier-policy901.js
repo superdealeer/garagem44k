@@ -1,3 +1,4 @@
+import {gameNow} from "../../server-clock806.js";
 // Virtual commercial policy — shared by the game engine, UI and admin.
 export const MODIFIERS901={
  ipvaImpulse:{ppGain:15,pistonCost:250,allowsCashFallback:false,cashFee:10000,pistonOpportunityValue:40,minMarginWarnRatio:.08},
@@ -42,10 +43,13 @@ export function servicePoints901(c,terms,policy,paintColor){
  const tuning=stage?(purist?policy.tuningStage.collectorPenaltyPp:policy.tuningStage.ppByStage[stage-1]||0):0;
  const paint=terms.paintModel&&c.desiredColor762?(normalized(paintColor)===normalized(c.desiredColor762)?policy.paint.matchPp:policy.paint.mismatchPp):0;
  const delivery=terms.delivery&&(stage||terms.paintModel)?policy.delivery.ppGain:0;
- const detran=Math.min(8,detranItems901(detranMask901(terms)).reduce((n,x)=>n+policy.detranServices.ppByItem[x.i],0));
+ const cautelar=terms.cautelar910?.active&&terms.cautelar910.expiresAt>(terms.now910||gameNow())?terms.cautelar910:null;
+ const mask=cautelar?detranMask901(terms)&4:detranMask901(terms);
+ const origin=terms.origin910&&["colecionador","premium"].includes(c.profile900)?2:0;
+ const detran=Math.min(8,(cautelar?.lockedPp||0)+detranItems901(mask).reduce((n,x)=>n+policy.detranServices.ppByItem[x.i],0));
  const shareholder=terms.workshopOwner767&&(stage||terms.paintModel)?5:0;
- const total=tuning+paint+delivery+detran+shareholder,applied=Math.min(policy.servicePpCap,total);
- return {tuning,paint,delivery,detran,shareholder,total,applied,capped:total>applied};
+ const total=tuning+paint+delivery+detran+shareholder+origin,applied=Math.min(policy.servicePpCap,total);
+ return {tuning,paint,delivery,detran,shareholder,origin,total,applied,capped:total>applied};
 }
 export function impulseQuote901(s,selected,policy=modifiersConfig901(s)){
  const p=policy.ipvaImpulse;if(!selected)return {kind:"none",cash:0,opportunity:0,valid:true};

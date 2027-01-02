@@ -1,3 +1,10 @@
+## 9.1.0 — Fornecedores (02/01/2027)
+
+- Novo estoque compartilhado por família de modelo, ciclos de 3h BRT e reconciliação por demanda. Regras de Firestore atualizadas; não depende de Blaze.
+- Compras bancárias, pistões por Tier, fretes distintos, seguro, reserva, preços determinísticos e balanço de custos.
+- Legalização, Cautelar, procedência e afinidade com fabricantes. Painel administrativo com parâmetros, inspeção e edição auditada do estoque.
+- O estoque mostrado sem leitura recente é estimado; a compra confirma disponibilidade atomicamente. Reposição real é materializada na próxima operação, não por tarefa de servidor.
+
 ## 9.0.3 — Contratos, fragmentos e Marketplace (02/01/2027)
 
 - Fragmentos específicos são usados primeiro e o saldo livre cobre somente a diferença; conversão acessível e custo explícito.

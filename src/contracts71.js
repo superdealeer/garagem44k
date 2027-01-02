@@ -1,3 +1,4 @@
+import {affinity910,config910} from "./systems/suppliers/policy910.js";
 import {gameNow} from "./server-clock806.js";
 import {collectionsFor} from "./vehicle-taxonomy804.js";
 import {garageDiscount762} from "./exchange762.js";
@@ -66,7 +67,7 @@ export function collectionStatus(s,brand,now=gameNow(),segment=null){
 export function contractOffers(s,now=gameNow()){
  if(!s.tutorialComplete||exclusiveBrand760(s))return [];
  const cycle=contractCycle(now),eligible=eligibleBrands(s,now);
- const brands=[...eligible.keys()].sort((a,b)=>hash32(a)-hash32(b)||a.localeCompare(b));
+ const brands=[...eligible.keys()].filter(b=>!s.supplier910Enabled||!config910(s).features.affinity||brandContract(s,b)||affinity910(s,b)>=config910(s).affinityUnlock).sort((a,b)=>hash32(a)-hash32(b)||a.localeCompare(b));
  const start=brands.length?((cycle*5)%brands.length+brands.length)%brands.length:0;
  const incomplete=brands.slice(start).concat(brands.slice(0,start)).filter(b=>{const p=brandContract(s,b);return [...new Set(eligible.get(b).map(contractSegment760))].some(seg=>segmentLevel(p,seg)<3)||p?.active;});
  // Complete offers disappear; a new level is eligible beginning with the next cycle.
@@ -90,6 +91,7 @@ export function contractCommand(s,args,now=gameNow()){
  if(args.op==="brandExclusive760"){
   if(exclusiveBrand760(s))throw Error("Já existe um acordo de exclusividade.");
   const p=brandContract(s,brand);if(!p||Number(p.level)<3)throw Error("Conclua o nível máximo de parceria antes da exclusividade.");
+  if(s.supplier910Enabled&&config910(s).features.affinity&&affinity910(s,brand)<100)throw Error("Atingir 100% de afinidade é necessário para exclusividade.");
   s.exclusiveBrand760={brand,started:now,trades:[],total:0,warning:0,lastWarning:0};
   // Exclusividade cancela definitivamente os outros benefícios e acordos.
   s.brandContracts71={[brand]:{...p,active:null}};return true;

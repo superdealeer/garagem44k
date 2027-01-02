@@ -3,7 +3,7 @@ import {esc} from "../ui.js";
 import {icon758} from "./icons758.js";
 export const MENU770={
  sales:[["deal","Negociar","sales","sales"],["vip","Encomendas","trophy","sales"],["clients","Metas e Clientes","profile","sales"],["","Marketplace","chat","chat"]],
- market:[["regular","Mercado","market"],["fragments","Fragmentos","salvage"],["eventOnly","Eventos","events"],["pass","CarPass","ticket"],["vip","VIP","club"],["favorites","Favoritos","heart"]],
+ market:[["regular","Mercado","market"],["fragments","Fragmentos","salvage"],["eventOnly","Eventos","events"],["pass","CarPass","ticket"],["vip","VIP","club"]],
  store:[["vehicles","Meus Veículos","stock","stock"],["transport","Transporte de Veículos","log","stock"],["staff","Funcionários","profile"],["strategy","Especializações e Filiais","store"]],
  bank:[["overview","Visão Geral","bank"],["account","Conta Bancária","cash"],["bills","Contas a Pagar","cash"],["exchange","Bolsa de Valores","progression"],["credit","Linhas de Créditos","ticket"],["lottery","Loteria","trophy"],["insurance","Seguradora","admin"]],
  auctions:[["active","Ativos e Encerrados","auctions"],["mine","Meus lotes e Lances","stock"]],
@@ -30,7 +30,7 @@ const route=(page,id,label,icon,active)=>'<button type="button" class="context-t
 export function menuTabs770(page,tab,salesPane,ready=0){
  const module=mainMenu770(page),active=activeMenu770(page,tab,salesPane),rows=MENU770[module];
  if(!rows)return "";
- return rows.map(([id,label,icon,target])=>route(target||module,id,id==="vip"&&module==="sales"?label+" • "+ready+"/5":label,icon,id===active&&(module!=="sales"||target===page))).join("")+(module==="market"?'<button type="button" class="context-tab758 hud-cart770" data-action="cart762-open" aria-label="Carrinho de compras" title="Carrinho de compras">'+icon758("cart")+'</button>':"");
+ return rows.map(([id,label,icon,target])=>route(target||module,id,id==="vip"&&module==="sales"?label+" • "+ready+"/5":label,icon,id===active&&(module!=="sales"||target===page))).join("")+(false&&module==="market"?'<button type="button" class="context-tab758 hud-cart770" data-action="cart762-open" aria-label="Carrinho de compras" title="Carrinho de compras">'+icon758("cart")+'</button>':"");
 }
 export function stockTabs770(tab){return '<nav class="stock-tabs770" aria-label="Filtros dos meus veículos">'+STOCK770.map(([id,label])=>'<button type="button" class="btn '+(tab===id?"active":"outline")+'" data-action="route757" data-page="stock" data-tab="'+id+'"'+(tab===id?' aria-current="page"':"")+'>'+label+'</button>').join("")+'</nav>';}
 export function viewSelect770(label,action,rows,active){return '<label class="view-select770">'+esc(label)+'<select data-view770="'+esc(action)+'">'+rows.map(([id,name])=>'<option value="'+esc(id)+'" '+(id===active?"selected":"")+'>'+esc(name)+'</option>').join("")+'</select></label>';}

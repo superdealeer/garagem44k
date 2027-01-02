@@ -1,6 +1,6 @@
 // Read-only eligibility and exact quote builder shared by UI and transaction.
 import {gameNow} from "./server-clock806.js";
-import {DOCUMENT_STEPS762,docCost762,poundCost762} from "./detran762.js";
+import {procedure910,DOCUMENT_STEPS762,docCost762,poundCost762} from "./detran762.js";
 import {pickupQuote766} from "./transport.js";
 import {salvageNextCost,migrateSalvage,salvageOffers} from "./salvage.js";
 import {availableUnit} from "./empire.js";
@@ -13,7 +13,7 @@ import {themedCollections754,collectionModels,collectionStamp} from "./final-202
 import {modelRoot73} from "./color73.js";
 import {careerLevel} from "./progression.js";
 export const BULK_KINDS808=Object.freeze(["detranStep","detranRedeem","detranPickup","salvageStep","salvageShell","repair","clean","stage","bills","collection"]);
-export const bulkTitle808=(kind,phase)=>({detranStep:(DOCUMENT_STEPS762[phase]||"Procedimento")+" em todos",detranRedeem:"Resgatar todos",detranPickup:"Retirar todos disponíveis",salvageStep:phase===0?"Comprar todas as peças":({1:"Montar todos",2:"Polir e pintar todos",3:"Documentar todos",4:"Transportar todos"})[phase],salvageShell:"Comprar carcaças disponíveis",repair:"Consertar todos",clean:"Limpar todos",stage:"Stage "+phase+" em todos",bills:"Pagar todas as contas",collection:"Resgatar todas as coleções completas"})[kind]||"Operação em lote";
+export const bulkTitle808=(kind,phase)=>({detranStep:([...DOCUMENT_STEPS762,"Legalização"][phase]||"Procedimento")+" em todos",detranRedeem:"Resgatar todos",detranPickup:"Retirar todos disponíveis",salvageStep:phase===0?"Comprar todas as peças":({1:"Montar todos",2:"Polir e pintar todos",3:"Documentar todos",4:"Transportar todos"})[phase],salvageShell:"Comprar carcaças disponíveis",repair:"Consertar todos",clean:"Limpar todos",stage:"Stage "+phase+" em todos",bills:"Pagar todas as contas",collection:"Resgatar todas as coleções completas"})[kind]||"Operação em lote";
 const row=(id,cmd,args,cost,quantity=1)=>({id,cmd,args,cost,quantity});
 export function salvagePartsCost808(s,v,quantity=v.missing,now=gameNow()){
  const copy={...v};let total=0;
@@ -23,10 +23,10 @@ export function salvagePartsCost808(s,v,quantity=v.missing,now=gameNow()){
 export function bulkPlan808(s,kind,phase,now=gameNow(),only=""){
  const rows=[],inventory=s.inventory||[],e=s.empire||{},add=(...args)=>rows.push(row(...args));
  if(!BULK_KINDS808.includes(kind))throw Error("Operação coletiva inválida.");
- if(kind==="detranStep"&&(!Number.isInteger(phase)||phase<0||phase>=DOCUMENT_STEPS762.length)||kind==="salvageStep"&&(!Number.isInteger(phase)||phase<0||phase>4)||kind==="stage"&&(!Number.isInteger(phase)||phase<1||phase>3))throw Error("Etapa inválida.");
+ if(kind==="detranStep"&&(!Number.isInteger(phase)||phase<0||phase>=DOCUMENT_STEPS762.length+1)||kind==="salvageStep"&&(!Number.isInteger(phase)||phase<0||phase>4)||kind==="stage"&&(!Number.isInteger(phase)||phase<1||phase>3))throw Error("Etapa inválida.");
  if(kind.startsWith("detran"))for(const u of inventory){
   const d=u.detran762;if(!d)continue;
-  if(kind==="detranStep"&&!d.poundAt&&!d.finish&&d.step===phase&&d.step<d.steps)add(u.id,"empire",{op:"detranStep762",id:u.id},docCost762(s,u));
+  if(kind==="detranStep"&&!d.poundAt&&!d.finish&&procedure910(u)===[...DOCUMENT_STEPS762,"Legalização"][phase]&&d.step<d.steps)add(u.id,"empire",{op:"detranStep762",id:u.id},docCost762(s,u));
   if(kind==="detranRedeem"&&d.poundAt&&!d.tax)add(u.id,"empire",{op:"detranRedeemOnly770",id:u.id},poundCost762(s,u,now));
   if(kind==="detranPickup"&&u.detranYard766&&!d.poundAt&&!d.finish&&d.step===d.steps&&!d.tax&&!d.import)add(u.id,"empire",{op:"detranPickup766",id:u.id},pickupQuote766(s,u,now).fee);
  }

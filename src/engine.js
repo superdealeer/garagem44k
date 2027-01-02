@@ -1,3 +1,5 @@
+import {advanceSupplierContracts910,noteSupplierContract910} from "./systems/suppliers/contracts910.js";
+import {addAffinity910,config910,quote910,supplierChannel910} from "./systems/suppliers/policy910.js";
 import {channels903,adQuote903,advanceAd903,closeAd903,adProfile903,factor903} from "./systems/sales/marketing903.js";
 import {modernSale901,modifiersConfig901} from "./systems/sales/modifier-policy901.js";
 import {quoteCommercial901} from "./systems/sales/settlement901.js";
@@ -215,6 +217,24 @@ export function buyCar(s, id, color="original",financeParts=0,options={}) {
   requireSpace(s);
   if (car.category === "CarPass" && !s.pass)
     throw Error("Ative o CarPass para comprar este veículo.");
+  if(options.supplier910){
+    const q=options.supplier910,now=options.now||gameNow();
+    const credit=financeParts?dealerFinanceQuote762(s,q.total,financeParts):null;
+    if(q.pistonCost&&credit)throw Error("Financiamento não disponível com pistões.");
+    requireFunds(s,credit?.entry??q.total);
+    if(q.pistonCost>(s.pistons||0))throw Error("Pistões insuficientes.");
+    if(car.category==="Fragmentos")consumeFragments(s,car);
+    bankTransfer900(s,-(credit?.entry??q.total),"Compra de fornecedor",car.brand+" "+car.model,{supplier910:true,freight:q.fee,bankFee:q.bank,pistons:q.pistonCost},now);
+    bankVolume900(s,credit?.entry??q.total,q.bank,now);if(q.insurance)noteService762(s,"bank",q.insurance,now);
+    if(credit)dealerLoan762(s,credit,now,{car,channel:"supplier",origin:"supplier"});
+    s.pistons-=q.pistonCost;noteService762(s,"log",q.fee,now);if(q.license)noteService762(s,"detran",q.license,now);
+    const u=unit(id,q.bookCost,100,color);u.supplierOrigin910=q.ch;u.dossier72.origin="Fornecedor · "+q.ch;
+    if(options.ghost910){u.dossier72.origin+=" · Refugo de fábrica";u.supplierGhost910=true;u.dossier72.km=Math.max(u.dossier72.km||0,120);u.cleanliness=95;}
+    if(options.damage910)u.cleanliness=Math.max(0,100-options.damage910);
+    const trip=enqueueDelivery(s,u,car,{source:(q.ch==="VIP"?"Avião Premium · 44K Log":q.ch==="CarPass"?"Cegonha da fabricante · 44K Log":"44K Log · "+q.ch)+(q.mode==="local"?" · retirada local":q.mode==="own"?" · frota própria":""),now,price:q.price||q.reference,fee:q.fee,market:q.mode==="log"||q.mode==="local",toDetran:true,channel804:q.channel,earliestStart:options.preorderAt||0,duration910:q.duration,grant:q.ch==="VIP"});
+    s.purchases++;noteBuy(s,"physical",q.price>0?car:null,"supplier",{unit:u,origin:"supplier",price:q.price});
+    if(q.contract910)noteSupplierContract910(s,car,now);addAffinity910(s,car.brand,config910(s).affinityBuy);gain(s,15);fillProposals(s);return trip;
+  }
   const price=Math.round(supplierPrice(s,car)*(1+(options.scarcity||0))),delivery=supplierDelivery760(s,car,price);
   if(delivery&&!options.preorderAt){advanceTransport(s);const route=delivery.channel804||(delivery.manufacturer?"manufacturer:"+delivery.manufacturer:"own");if(routeCount804(s,route)>=routeLimit804(s,route))throw Error("Fila da cegonha cheia. Aguarde a próxima entrega.");}
   const freight=Math.round((delivery?.fee||0)*(1-discount762(s,"log")));
@@ -466,7 +486,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
   const docFee=modernQuote?.docFee??(c.type==="sell"&&!forceTutorial?detranOffer762(s,selectedStock(s,c),terms.detranCoverage):0);
   if(!modern&&(workshopQuote||docFee)){const u=selectedStock(s,c),preview=saleSettlement(s,c,u,amount,trade,superSale),available=finance?financeQuote(c,preview.customerDue,Math.max(100-financeConfig(s).maxPercent,terms.down),terms.installments).entry+preview.gameBonus:Math.round(preview.cash-(c.defaultRisk>0?preview.customerDue*.65:0));if(s.cash+available<(workshopQuote?.fee||0)+docFee)throw Error("Caixa insuficiente para assumir a preparação do cliente.");}
   c.tuningChance74=tuningPreference74(c,selectedStock(s,c));
-  const probability=dealProbability760(applyCommercial761(s,c),amount,boosted,trade,{...terms,finance,warranty:terms.warranty&&!forceTutorial,workshopOwner767:ownership762(s,"workshop")===100,...(modern?{modifiers901:policy}:{})});
+  const probability=dealProbability760(applyCommercial761(s,c),amount,boosted,trade,{...terms,cautelar910:selectedStock(s,c)?.cautelar910,origin910:selectedStock(s,c)?.supplierOrigin910,finance,warranty:terms.warranty&&!forceTutorial,workshopOwner767:ownership762(s,"workshop")===100,...(modern?{modifiers901:policy}:{})});
   if(boosted){if(s.ipvaTokens>0)s.ipvaTokens--;else if(!modern||modernQuote.impulse.kind==="pistons")s.pistons-=modern?policy.ipvaImpulse.pistonCost:IPVA_COST;}
   if(superSale)s.superTokens--;
   c.trade=trade;
@@ -683,6 +703,7 @@ export function buyPack(s,id){
 }
 export function deliverGrant(s,car,source="Presente",now=gameNow(),immediate=false){
  const u=unit(car.id,0);u.dossier72.origin=source;log72(u,"Aquisição: "+source,now);
+ if(!immediate&&s.supplier910Enabled&&(eventOnly(car)||source==="Lançamento")){const q=quote910(s,car,null,{},now);u.supplierOrigin910="Eventos";noteService762(s,"log",q.fee,now);enqueueDelivery(s,u,car,{source:"Eventos · "+source,now,grant:true,price:q.reference,fee:q.fee,market:true,toDetran:true,channel804:"Eventos",duration910:q.duration});s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s));return u;}
  if(!immediate&&(requiresDelivery(car)||car.season===3||["CarPass","VIP","Temporada Março"].includes(source)))enqueueDelivery(s,u,car,{source,now,grant:true,...(s.ownerUid&&s.tutorialComplete?{market:true,toDetran:true,channel804:logChannel804(car,source)}:{})});
  else s.inventory.push(u);
  s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s));
@@ -1060,7 +1081,7 @@ export function migrate(s,now=gameNow()) {
     }
   }
   for(const u of s.inventory||[])if(!u.dossier72)stamp72(u,null,now);
-  empireState(s,now);completeSalvage(s,now);refreshLimits(s,now);vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);updateEventBaselines(s,now);s.version=VERSION;if(s.tutorialComplete&&!s.houseMigrated73){s.auctions=(s.auctions||[]).filter(a=>a.seller==="player"||a.leader==="player"||a.settled);s.houseMigrated73=true;}grantPassCars(s,now);grantLaunchRewards(s,now);ensureSpecialAuctions(s,now);if(enabled900(s))fill900(s,now);return s;
+  empireState(s,now);if(s.supplier910Enabled)advanceSupplierContracts910(s,now);completeSalvage(s,now);refreshLimits(s,now);vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);updateEventBaselines(s,now);s.version=VERSION;if(s.tutorialComplete&&!s.houseMigrated73){s.auctions=(s.auctions||[]).filter(a=>a.seller==="player"||a.leader==="player"||a.settled);s.houseMigrated73=true;}grantPassCars(s,now);grantLaunchRewards(s,now);ensureSpecialAuctions(s,now);if(enabled900(s))fill900(s,now);return s;
 }
 export function grantPassCars(s,now=gameNow()){
   refreshLimits(s,now);let count=0;
@@ -1076,7 +1097,7 @@ export function grantPassCars(s,now=gameNow()){
   }return count;
 }
 export function grantLaunchRewards(s,now=gameNow()){
-  processLaunchEvents(s,cars,now,c=>{s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s)+1);deliverGrant(s,c,"Lançamento",now);record(s,"Lançamento",0,c.model+" • evento de peças");});
+  processLaunchEvents(s,cars,now,c=>{if(s.supplier910Enabled){(s.eventEntitlements910??={})[c.id]={id:c.id,at:now,status:"available"};return;}s.capacity=Math.max(s.capacity,garageCount(s)+reservedSlots(s)+1);deliverGrant(s,c,"Lançamento",now);record(s,"Lançamento",0,c.model+" • evento de peças");});
 }
 export function ensureSpecialAuctions(s, now = gameNow()) {
   if(s.tutorialComplete)return;

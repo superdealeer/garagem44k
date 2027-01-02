@@ -1,3 +1,5 @@
+import {config910} from "../suppliers/policy910.js";
+import {bankTransfer900,bankVolume900} from "../bank/account900.js";
 import {gameNow} from "../../server-clock806.js";
 import {countOperation763} from "../../event-counters763.js";
 // Virtual administrative procedure. No real-world fee assumptions.
@@ -12,12 +14,13 @@ export const detranBlocked762=u=>!!u?.detranYard766||!!u?.detran762&&(u.detran76
 export const detranTax762=u=>Math.round(Math.max(base(u),(u.cost||0)-(u.detranSpent765||0))*.003);
 export const importTax762=u=>["VIP","CarPass","Fragmentos"].includes(getItem(u.modelId)?.category)||eventOnly(getItem(u.modelId))?Math.max(1,Math.round(base(u)*.001)):0;
 export function docMinutes762(u,s={},now=gameNow()){const c=getItem(u.modelId),minutes=eventOnly(c)?1440:/evento|campanha/i.test(u.dossier72?.origin||"")?60:({VIP:4,CarPass:3,Fragmentos:2}[c?.category]||1);return minutes*(ownership762(s,"detran",now)===100?.5:1);}
-export function docCost762(s,u){const step=u.detran762?.step||0;return Math.max(1,Math.round(Math.max(100,base(u)*([.001,.0015,.002,.001][step]||.001))*(1-discount762(s,"detran"))));}
+export const procedure910=u=>u.detran762?.procedures910?.[u.detran762?.step||0]||DOCUMENT_STEPS762[u.detran762?.step||0];
+export function docCost762(s,u){const step=u.detran762?.step||0,rate=u.detran762?.procedures910?({"Vistoria":.001,"Documentação":.0015,"Transferência":.002,"Emplacamento":.001,"Legalização":config910(s).legalization}[procedure910(u)]||.001):([.001,.0015,.002,.001][step]||.001);return Math.max(1,Math.round(Math.max(100,base(u)*rate)*(1-discount762(s,"detran"))));}
 export function detranOffer762(s,u,coverage){const n=Math.max(0,Math.min(4,Math.floor(Number(coverage)||0)));return u?Array.from({length:n},(_,step)=>docCost762(s,{...u,detran762:{step}})).reduce((a,b)=>a+b,0):0;}
 export function registerDetran762(s,u,now=gameNow(),legacy=false){
  if(!s.ownerUid||!s.tutorialComplete||u.detran762)return;
- const steps=/fornecedor/i.test(u.dossier72?.origin||"")?4:3;
- u.detran762={step:legacy&&!u.detranYard766?steps:0,steps,finish:0,lastSlot:Math.floor((u.detranYard766?.arrivedAt||now)/CYCLE),tax:0,import:0,taxCount:0,importCount:0,noticeAt:0,poundAt:0};
+ const procedures910=u.supplierOrigin910?["Vistoria","Transferência","Emplacamento",...(["Fragmentos","Eventos"].includes(u.supplierOrigin910)?["Legalização"]:[]),"Documentação"]:null,steps=procedures910?.length||(/fornecedor/i.test(u.dossier72?.origin||"")?4:3);
+ u.detran762={...(procedures910?{procedures910}:{}),step:legacy&&!u.detranYard766?steps:0,steps,finish:0,lastSlot:Math.floor((u.detranYard766?.arrivedAt||now)/CYCLE),tax:0,import:0,taxCount:0,importCount:0,noticeAt:0,poundAt:0};
 }
 export function advanceDetran762(s,now=gameNow()){
  if(!s.ownerUid||!s.tutorialComplete)return;
@@ -25,7 +28,7 @@ export function advanceDetran762(s,now=gameNow()){
  for(const u of s.inventory||[]){
   registerDetran762(s,u,now,first);
   const d=u.detran762;if(!d)continue;
-  if(d.finish&&now>=d.finish){d.step=Math.min(d.steps,d.step+1);d.finish=0;countOperation763(s,"detranProcess764",1,{unit:u,procedure:["inspection","documentation","transfer","plate"][d.step-1]});}
+  if(d.finish&&now>=d.finish){d.step=Math.min(d.steps,d.step+1);d.finish=0;countOperation763(s,"detranProcess764",1,{unit:u,procedure:d.procedures910?({"Vistoria":"inspection","Documentação":"documentation","Transferência":"transfer","Emplacamento":"plate","Legalização":"legalization"}[d.procedures910[d.step-1]]):["inspection","documentation","transfer","plate"][d.step-1]});}
   const slot=Math.floor(now/CYCLE),count=Math.max(0,Math.min(720,slot-d.lastSlot));if(count){
    d.tax+=count*detranTax762(u);d.taxCount+=count;const imp=importTax762(u);if(imp){d.import+=imp*count;d.importCount+=count;}
    if(!d.noticeAt&&(d.taxCount>=3||d.importCount>=3))d.noticeAt=(d.lastSlot+Math.max(1,Math.min(count,3-(Math.max(d.taxCount,d.importCount)-count))))*CYCLE;
@@ -76,3 +79,6 @@ export function detranRedeemOnly770(s,args,now=gameNow()){
  if(u?.detran762?.tax)throw Error("Quite o IPVA pelo Banco Central antes de resgatar.");
  return detranCommand762(s,{...args,op:"detranRedeem762"},now);
 }
+
+export function cautelarQuote910(s,u){return Math.max(1,Math.round(base(u)*config910(s).cautelar*(1-discount762(s,"detran"))));}
+export function cautelar910(s,args,now=gameNow()){advanceDetran762(s,now);const u=s.inventory.find(u=>u.id===args.id),d=u?.detran762;if(!u||u.supplierOrigin910!=="CarPass"||!d||d.step<d.steps||d.finish||d.poundAt||u.cautelar910?.expiresAt>now)throw Error("Cautelar indisponível.");const amount=cautelarQuote910(s,u),cfg=config910(s);bankTransfer900(s,-amount,"Detran · Cautelar",getItem(u.modelId)?.model||u.modelId,{},now);bankVolume900(s,amount,0,now);noteService762(s,"detran",amount,now);u.cost+=amount;u.detranSpent765=(u.detranSpent765||0)+amount;u.cautelar910={active:true,lockedPp:cfg.cautelarPp,buyerPaysTransferOnly:true,expiresAt:now+cfg.cautelarDays*86400000};return amount;}

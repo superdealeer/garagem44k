@@ -1,3 +1,4 @@
+import {addAffinity910,config910} from "../suppliers/policy910.js";
 import {gameNow} from "../../server-clock806.js";
 import {truckSeats762,truckQueue762} from "../../progression762.js";
 /* A frota normal tem dois lugares; a exclusiva da fabricante tem cinco.
@@ -12,9 +13,9 @@ import {discount762,noteService762,logSeats767,logDuration767} from "../../excha
 export const LOG_CHANNELS804=Object.freeze({Mercado:{seats:5,time:1,fee:1},Fragmentos:{seats:3,time:1.2,fee:1.1},CarPass:{seats:4,time:1.15,fee:1.05},VIP:{seats:3,time:1.3,fee:1.15},Eventos:{seats:2,time:1.5,fee:1.2}});
 export const logChannel804=(c,source="")=>source==="CarPass"||source==="VIP"?source:source==="Temporada Março"||c.category==="Exclusivo de eventos"||source==="Lançamento"?"Eventos":LOG_CHANNELS804[c.category]?c.category:"Mercado";
 const route804=x=>x.channel804||(x.manufacturer?"manufacturer:"+x.manufacturer:x.market?"Mercado":"own");
-export const routeSeats804=(s,channel,now=gameNow())=>LOG_CHANNELS804[channel]?LOG_CHANNELS804[channel].seats+logSeats767(s,now):channel.startsWith("manufacturer:")?5:currentTruckSeats767(s,now);
+export const routeSeats804=(s,channel,now=gameNow())=>channel==="local910"?1:channel==="VIP910"?50:channel.startsWith("CarPass910:")?5+logSeats767(s,now):LOG_CHANNELS804[channel]?LOG_CHANNELS804[channel].seats+logSeats767(s,now):channel.startsWith("manufacturer:")?5:currentTruckSeats767(s,now);
 export const routeCount804=(s,channel)=>activeCargo(s).filter(x=>route804(x)===channel).length;
-export const routeLimit804=(s,channel,now=gameNow())=>routeSeats804(s,channel,now)*3;
+export const routeLimit804=(s,channel,now=gameNow())=>channel==="local910"?1:routeSeats804(s,channel,now)*3;
 export const SPECIAL_DELIVERY=["VIP","CarPass","Fragmentos","Leilão","Supercoleção","Em breve","Exclusivo de eventos"];
 export const requiresDelivery=c=>!!c&&SPECIAL_DELIVERY.includes(c.category);
 export const AUCTION_RATE=.05;
@@ -48,7 +49,7 @@ export function advanceTransport(s,now=gameNow()){
   for(const t of s.transportTrips){
    if(!t.delivered&&t.arrival<=cursor){
     for(const x of t.cargo){
-     if(!s.inventory.some(u=>u.id===x.unit.id)){const arrival={...x.unit,acquired:t.arrival,wearAt:t.arrival};if(x.toDetran)arrival.detranYard766={arrivedAt:t.arrival,price:x.price,firstFreight:x.fee};if(x.pickup)delete arrival.detranYard766;s.inventory.push(arrival);if(!x.toDetran)(s.deliveryUnread??=[]).push(x.unit.id);count++;}
+     if(!s.inventory.some(u=>u.id===x.unit.id)){const arrival={...x.unit,acquired:t.arrival,wearAt:t.arrival};if(x.toDetran)arrival.detranYard766={arrivedAt:t.arrival,price:x.price,firstFreight:x.fee};if(x.pickup)delete arrival.detranYard766;s.inventory.push(arrival);if(x.toDetran&&arrival.supplierOrigin910)addAffinity910(s,getItem(arrival.modelId)?.brand,config910(s).affinityArrival);if(!x.toDetran)(s.deliveryUnread??=[]).push(x.unit.id);count++;}
      s.transportHistory.unshift({id:x.unit.id,modelId:x.unit.modelId,at:t.arrival,source:x.source,fee:x.fee,destination:x.toDetran?"Detran":"Garagem"});
     }
     t.delivered=true;
@@ -64,8 +65,8 @@ export function advanceTransport(s,now=gameNow()){
  s.transportHistory=s.transportHistory.slice(0,40);return count;
 }
 const getCarDuration=x=>x.duration;
-export function enqueueDelivery(s,unit,c,{source="Compra especial",price=c.price,fee=0,now=gameNow(),grant=false,manufacturer="",market=false,toDetran=false,pickup=false,channel804="",earliestStart=0}={}){
- advanceTransport(s,now);const duration=market&&!toDetran?90000:Math.round(deliveryQuote(c,price).duration*(pickup?.5:manufacturer?.75:1)*(LOG_CHANNELS804[channel804]?.time||1)*(s.freightFactor751||1)*logDuration767(s,now));
+export function enqueueDelivery(s,unit,c,{source="Compra especial",price=c.price,fee=0,now=gameNow(),grant=false,manufacturer="",market=false,toDetran=false,pickup=false,channel804="",earliestStart=0,duration910=0}={}){
+ advanceTransport(s,now);const duration=duration910?Math.max(1000,Math.round(duration910*logDuration767(s,now))):market&&!toDetran?90000:Math.round(deliveryQuote(c,price).duration*(pickup?.5:manufacturer?.75:1)*(LOG_CHANNELS804[channel804]?.time||1)*(s.freightFactor751||1)*logDuration767(s,now));
  if(s.inventory.some(u=>u.id===unit.id)||inTransit(s).some(x=>x.unit.id===unit.id))throw Error("Unidade já registrada.");
  const cargo={unit,source,fee,duration,toDetran,pickup,price,queuedAt806:now,...(channel804?{channel804}:{}),...(earliestStart?{earliestStart}:{}),...(manufacturer?{manufacturer}: {}),...(market?{market:true}:{})};
  const route=route804(cargo);
