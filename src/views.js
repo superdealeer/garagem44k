@@ -1,4 +1,4 @@
-import {gameNow,brtClock806,serverClock806} from "./server-clock806.js";
+import {gameNow} from "./server-clock806.js";
 import {staffGrid762} from "./staff762-ui.js";
 import {cockpitContext758} from "./presentation/cockpit758.js";
 import {rail757} from "./presentation/rail.js";
@@ -149,7 +149,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0,e
     compact(s.cash) +
     "</strong></div><div><small>PATRIMÔNIO ATUAL</small><strong>"+compact(worth(s))+"</strong></div><div><small>PISTÕES</small><strong>◉ " +
     num(s.pistons) +
-    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="balance-more" data-action="toggle-balances" aria-label="Mostrar mais saldos" aria-expanded="false">⌄</button>'+careerBadge(s)+'</header>')+(edition?'<div class="ticker757">'+marketTicker(s)+'</div>'+cockpitContext758(page,role,cockpit)+'<div class="stage758" data-screen="'+esc(page)+'">':user?cockpitContext758(page,role,cockpit):'')+(user?'<div class="server-clock806"><span>'+(serverClock806.synchronized?'Servidor BRT':'Local BRT · aguardando servidor')+'</span><time data-server-clock806>'+brtClock806()+'</time></div>':'')+'<main class="content">'+
+    '</strong></div><div><small>VIP</small><strong>'+ (activeVIP(s)?"Nível "+vipTier(s):"Livre")+'</strong></div><div><small>CarPass</small><strong>'+(s.pass?"Ativo":"Livre")+'</strong></div></div><button class="balance-more" data-action="toggle-balances" aria-label="Mostrar mais saldos" aria-expanded="false">⌄</button>'+careerBadge(s)+'</header>')+(edition?'<div class="ticker757">'+marketTicker(s)+'</div>'+cockpitContext758(page,role,cockpit)+'<div class="stage758" data-screen="'+esc(page)+'">':user?cockpitContext758(page,role,cockpit):'')+'<main class="content">'+
     body +
     "</main>"+(edition?rail757(s,page,cockpit)+"</div>"+dock757(page,role):"")+"</section>" +
     guide +

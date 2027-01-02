@@ -1,5 +1,5 @@
 import {CommandBatch806} from "./mutation-batch806.js";
-import {gameNow,brtClock806,serverClock806} from "./server-clock806.js";
+import {gameNow} from "./server-clock806.js";
 import {preorderAt804,stockChannel804} from "./supplier-stock804.js";
 import {LocalBatch802} from "./action-batch802.js";
 import {ActionBatch801} from "./action-batch801.js";
@@ -2075,7 +2075,7 @@ setInterval(()=>{
   }else visibilitySignature=screen;
  }
  if(document.hidden){if(storage.user&&stage==="game"&&s&&devicePermission757()==="granted")refreshNotices756();return;}
- const now=gameNow();for(const time of document.querySelectorAll("[data-server-clock806]")){const value=brtClock806(now),label=serverClock806.synchronized?"Servidor BRT":"Local BRT · aguardando servidor";if(time.textContent!==value)time.textContent=value;if(time.previousElementSibling?.textContent!==label)time.previousElementSibling.textContent=label;}lotteryTick767(now);governanceTick767(now);if(page==="events"||page==="bank"&&bankTab767==="exchange"||floating==="events")refreshExchange762();if(!swipeActive)document.querySelectorAll("[data-countdown]").forEach(x=>{const closed=x.closest("details:not([open])");if(closed&&!x.closest("summary")||x.closest("[inert]"))return;const value=x.dataset.countdownFormat==="short"?shortQuota744(Number(x.dataset.countdown)-now):clock(Number(x.dataset.countdown)-now);if(x.textContent!==value)x.textContent=value;});
+ const now=gameNow();lotteryTick767(now);governanceTick767(now);if(page==="events"||page==="bank"&&bankTab767==="exchange"||floating==="events")refreshExchange762();if(!swipeActive)document.querySelectorAll("[data-countdown]").forEach(x=>{const closed=x.closest("details:not([open])");if(closed&&!x.closest("summary")||x.closest("[inert]"))return;const value=x.dataset.countdownFormat==="short"?shortQuota744(Number(x.dataset.countdown)-now):clock(Number(x.dataset.countdown)-now);if(x.textContent!==value)x.textContent=value;});
  if(storage.user&&stage==="game"&&s&&!swipeActive&&!pointerHeld){refreshQuotaPanel744(app,s,now);refreshNotices756();}
  if(watchDirty&&allowWatchRender())scheduleWatchRender();
  if(storage.user&&stage==="game"&&!document.hidden&&!serverBusy&&!backgroundOperation&&!swipeActive&&!pointerHeld&&!interacting()&&now>=nextSyncAttempt){

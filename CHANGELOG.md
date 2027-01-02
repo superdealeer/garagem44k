@@ -2228,3 +2228,9 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - Botões pendentes mantêm o rótulo e o tamanho, sem sobreposição do texto.
 - Relógio BRT (America/Sao_Paulo), ancorado em serverTimestamp, com atualização de oito em oito horas e contagem local monotônica. Prazos absolutos são calculados localmente e a próxima data é indexada por estado, em vez de consultar o banco a cada segundo.
 - Logística recupera a ordem cronológica de viagens e encomendas enquanto offline. No Spark não há executor autônomo com todos desconectados: prazos vencem logicamente no instante previsto e são materializados de maneira idempotente na próxima sessão/operação. Publicar `firestore.rules` para habilitar a calibração.
+
+## 8.0.7 — Correção do cockpit (02/01/2027)
+
+- Relógio BRT removido da interface: permanece como fonte interna para prazos e contadores, sem atualizações de texto a cada segundo.
+- Restaurada a estrutura de dois elementos da grade (conteúdo principal e painel lateral) nas edições desktop e móvel. Nenhum dado do jogador, regra ou configuração do Firebase foi alterado.
+- Cache estático revisado para a versão 807; teste de regressão da shell e da disposição real da grade.

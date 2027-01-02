@@ -4820,6 +4820,7 @@ html[data-edition756="telemetry"]{font-variant-numeric:tabular-nums}
 button.queued806{position:relative;opacity:.76;cursor:progress;overflow:hidden}
 button.queued806::after{content:"";position:absolute;left:0;right:0;bottom:0;top:auto;height:3px;background:linear-gradient(90deg,transparent,#71dfff,transparent);animation:queue806 1.25s linear infinite;pointer-events:none}
 @keyframes queue806{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-.server-clock806{display:flex;align-items:center;justify-content:flex-end;gap:.55rem;padding:.2rem .85rem;color:#91b9d2;font-size:.72rem;line-height:1.3;white-space:nowrap}
-.server-clock806 time{font-weight:700;color:#e1f4ff;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){button.queued806::after{animation:none}}
+
+/* Compatibility guard for clients transitioning from the previous cached shell. */
+.server-clock806{display:none!important}
