@@ -58,7 +58,7 @@ export function purchase910(root,profile,rows,stocks,now,buy,args={}){
  }
  if(!count||channel==="Mercado"&&lot&&count<3)throw Error(result.find(r=>r.reason)?.reason||"Nenhuma unidade ou lote mínimo não atingido.");
  for(const id of dirty){const q=draftStocks.get(id);if(q.delta){noteService762(draft,"log",q.delta,now);draft.lastRestock910={slot:q.slot,units:q.restockUnits,revenue:q.delta,at:now};}}
- Object.assign(profile,draft);for(const id of dirty){if(!draftStocks.get(id).reservations?.[uid]&&root.supplierReservations910)delete root.supplierReservations910[id];}root.supplierPersonal910={day,counts:personal};root.pistonPurchases910={day,count:pistons};root.localPickupUntil910=localUntil;
+ Object.assign(profile,draft);for(const id of dirty){trackRestock911(root,id,draftStocks.get(id).slot);if(!draftStocks.get(id).reservations?.[uid]&&root.supplierReservations910)delete root.supplierReservations910[id];}root.supplierPersonal910={day,counts:personal};root.pistonPurchases910={day,count:pistons};root.localPickupUntil910=localUntil;
  return {count,requested:total,rows:result,stockWrites:[...dirty].map(id=>draftStocks.get(id))};
 }
 export function reserve910(root,s,c,q,now){
@@ -72,5 +72,50 @@ export function reserve910(root,s,c,q,now){
  q.reservations={...q.reservations,[uid]:{slot:q.slot+1,deposit}};
  (root.supplierReservations910??={})[q.id]={slot:q.slot+1,deposit};
  if(q.delta)noteService762(s,"log",q.delta,now);
+ trackRestock911(root,q.id,q.slot);
  return {count:1,requested:1,deposit,stockWrites:[q]};
+}
+
+
+// Only models actually touched by players need to be checked at the next
+// window. Legacy daily counts seed this queue once, without scanning stock.
+export function trackRestock911(root,id,slot){
+ (root.supplierPending911??={})[id]=slot;
+}
+export function dueRestocks911(root,now=gameNow(),limit=8){
+ const slot=slot910(now),pending={...(root.supplierPending911||{})};
+ if(!root.supplierPendingMigrated911)for(const id of [...Object.keys(root.supplierPersonal910?.counts||{}),...Object.keys(root.supplierReservations910||{})])if(!Object.hasOwn(pending,id))pending[id]=slot-1;
+ return Object.entries(pending).filter(([id,last])=>typeof id==="string"&&!id.includes("/")&&last<slot).sort((a,b)=>a[1]-b[1]).slice(0,limit).map(([id])=>id);
+}
+export function migrateRestocks911(root,now){
+ if(root.supplierPendingMigrated911)return;
+ for(const id of [...Object.keys(root.supplierPersonal910?.counts||{}),...Object.keys(root.supplierReservations910||{})])if(!Object.hasOwn(root.supplierPending911||{},id))trackRestock911(root,id,slot910(now)-1);
+ root.supplierPendingMigrated911=true;
+}
+export function reconcileStock911(root,s,id,stored,now){
+ const c=getItem(id);if(!c||!stored){delete root.supplierPending911[id];return null;}
+ const q=stock910(c,stored,s,now);
+ if(stored.slot===q.slot){if(q.remaining<q.capacity)trackRestock911(root,id,q.slot);else delete root.supplierPending911[id];return null;}
+ delete root.supplierPending911[id];
+ if(stored.capacity<=stored.remaining)return null;
+ if(q.delta)noteService762(s,"log",q.delta,now);
+ return q;
+}
+export function earlyQuote911(s,c,q,now=gameNow()){
+ const cfg=config910(s),units=Math.max(0,q.capacity-q.remaining),fee=Math.max(1,Math.round(q.priceRef*units*cfg.earlyRate911));
+ const allowed=cfg.features.earlyRestock911&&["Mercado","CarPass","VIP"].includes(q.channel)&&!purchaseBlock(c,s,now)&&q.remaining<=Math.ceil(q.capacity*.2)&&units>0&&q.early911?.slot!==q.slot;
+ return {allowed,units,fee};
+}
+export function earlyRestock911(root,s,c,q,args,now){
+ const {allowed,units,fee}=earlyQuote911(s,c,q,now);
+ if(!allowed||!q.known911)throw Error("Antecipação indisponível nesta janela.");
+ if(!Number.isSafeInteger(args.maxFee)||args.maxFee<fee)throw Error("Cotação alterada. Consulte novamente o estoque.");
+ const uid=root.ownerUid||s.ownerUid,nonce=String(args.requestId||"").slice(0,100);
+ if(!nonce)throw Error("Identificador de operação inválido.");
+ bankTransfer900(s,-fee,"Reposição antecipada",c.model,{supplier910:true,units},now);bankVolume900(s,fee,0,now);
+ noteService762(s,"log",fee,now);
+ q.remaining=q.capacity;q.early911={slot:q.slot,actor:uid,units,fee,nonce};
+ root.supplierEarlyReceipt911={...q.early911,id:q.id};
+ delete (root.supplierPending911??={})[q.id];
+ return {count:units,fee,stockWrites:[q]};
 }

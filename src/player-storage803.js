@@ -2,7 +2,7 @@
 // the authoritative remaining fields; no complete duplicate of the player.
 import {stripWorld802} from "./player-persistence802.js";
 export const DOMAINS803=["perfil","veiculos","oficina","logistica","agendamentos","estatisticas","historico","sistemas"];
-const hot=new Set(["name","cash","pistons","fragments","bills","revenue","lastSaleDay767","salesOnDay767","servicePostedRound762","servicePosted762","lotteryAuctionPosted767","expansion70","syncRevision","ownerUid","publicWrite754","persistenceVersion802","operationReceipts","branchId750"]);
+const hot=new Set(["name","cash","pistons","fragments","bills","revenue","lastSaleDay767","salesOnDay767","servicePostedRound762","servicePosted762","lotteryAuctionPosted767","expansion70","syncRevision","ownerUid","publicWrite754","persistenceVersion802","operationReceipts","supplierEarlyReceipt911","branchId750"]);
 const fields={
  perfil:"version level xp score capacity created registeredAt763 verified763 googleLinked802 tutorial tutorialComplete career72 careerFloor750 networkBranches751 club pass vip vipUntil vipGrants vipLevel passGrants marchGrants researchDone researchActive skins decor activeSkin activeDecor claimed eventClaims googleLinkedReward marketPrivacy location",
  veiculos:"inventory collection favorites deliveryUnread sharedReservations",

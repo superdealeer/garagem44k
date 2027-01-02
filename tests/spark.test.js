@@ -22,6 +22,7 @@ function fake(){
  const sdk={
   collection:(db,c)=>({path:c}),
   doc:(db,c,i,...tail)=>c===undefined?ref(db.path+'/auto-'+(++seq)):ref([c,i,...tail].join('/')),
+  deleteField:()=>({__testDeleteField:true}),
   getDoc:async r=>snap(r,data.get(r.path)),
   getDocFromServer:async r=>snap(r,data.get(r.path)),
   query:(c,...filters)=>({path:c.path,filters}),
@@ -29,7 +30,7 @@ function fake(){
   where:(field,op,value)=>({op:'where',field,value}),
   orderBy:(field,order)=>({op:'order',field,order}),
   getDocs:async q=>{let docs=[...data.entries()].filter(([p])=>p.startsWith(q.path+'/')&&p.split('/').length===2).map(([p,v])=>snap(ref(p),v));for(const f of q.filters||[]){if(f.op==='where')docs=docs.filter(s=>s.data()[f.field]===f.value);if(f.op==='order')docs.sort((a,b)=>(b.data()[f.field]||0)-(a.data()[f.field]||0));if(f.op==='limit')docs=docs.slice(0,f.n);}return {docs};},
-  runTransaction:(db,fn)=>{const p=serial.catch(()=>{}).then(async()=>{const writes=[];let writeStarted=false;const tx={get:async r=>{assert(!writeStarted,'Transaction read after write');return snap(r,data.get(r.path));},set:(r,v,o)=>{writeStarted=true;writes.push([r,clone(v),!!o?.merge]);},update:(r,v)=>{writeStarted=true;writes.push([r,clone(v),true]);}};const result=await fn(tx);for(const [r,v,merge] of writes){if(!merge){data.set(r.path,v);continue;}const next=clone(data.get(r.path)||{});for(const [path,value] of Object.entries(v)){const parts=path.split(".");let target=next;for(const key of parts.slice(0,-1))target=target[key]??={};target[parts.at(-1)]=value;}data.set(r.path,next);}return result;});serial=p;return p;}
+  runTransaction:(db,fn)=>{const p=serial.catch(()=>{}).then(async()=>{const writes=[];let writeStarted=false;const tx={get:async r=>{assert(!writeStarted,'Transaction read after write');return snap(r,data.get(r.path));},set:(r,v,o)=>{writeStarted=true;writes.push([r,clone(v),!!o?.merge]);},update:(r,v)=>{writeStarted=true;writes.push([r,clone(v),true]);}};const result=await fn(tx);for(const [r,v,merge] of writes){if(!merge){data.set(r.path,v);continue;}const next=clone(data.get(r.path)||{});for(const [path,value] of Object.entries(v)){const parts=path.split(".");let target=next;for(const key of parts.slice(0,-1))target=target[key]??={};if(value?.__testDeleteField)delete target[parts.at(-1)];else target[parts.at(-1)]=value;}data.set(r.path,next);}return result;});serial=p;return p;}
  };
  const client=(uid)=>{const s=new FirebaseStore();s.d=sdk;s.db={};s.user={uid};s.configured=true;return s;};
  return {data,client};
@@ -199,8 +200,10 @@ test('novo veículo: admin cria, clientes enxergam só na campanha, completam pe
  await b.command('sync');assert.equal(b.state.launchEvents[id].parts,10);assert.equal(b.state.inventory.filter(u=>u.modelId===id).length,0);
  await b.command('sync');assert.equal(b.state.launchEvents[id].parts,10);
  t.mock.timers.setTime(now+30*DAY);await b.command('sync');
- assert.equal(b.state.inventory.filter(u=>u.modelId===id).length,1);assert(b.state.launchEvents[id].delivered);assert.equal(getItem(id).price,160000);
- await b.command('sync');assert.equal(b.state.inventory.filter(u=>u.modelId===id).length,1);
+ assert.equal(b.state.eventEntitlements910[id].status,'available');assert(b.state.launchEvents[id].delivered);assert.equal(getItem(id).price,160000);
+ await b.command('eventClaim910',{id});assert.equal(b.state.eventEntitlements910[id].status,'claimed');
+ const granted=state=>[...state.inventory,...(state.transportTrips||[]).flatMap(t=>t.cargo.map(x=>x.unit)),...(state.transportQueue||[]).map(x=>x.unit||x),...(state.deliveryEntitlements||[]).map(x=>x.unit||x)].filter(u=>u?.modelId===id).length;
+ assert.equal(granted(b.state),1);await b.command('sync');assert.equal(granted(b.state),1);await assert.rejects(b.command('eventClaim910',{id}),/indisponível/);
  assert(regularCars.some(c=>c.id===id));t.mock.timers.setTime(now+45*DAY);await b.command('sync');assert(getItem(id).price>=115000&&getItem(id).price<=135000);
  applyCatalog(now,{});assert(!cars.some(c=>c.id===id));
 });
@@ -668,4 +671,30 @@ test("8.0.3: migração física por módulo, transações cacheadas e duas sess�
  const current=a.performance801.report();
  assert(current.moduleHits803>prior.moduleHits803);assert.equal(f.data.get("players/modular/modules803/veiculos").rev,v);
  await b.command("init");assert.equal(b.state.name,"Modular 44K");assert.equal(b.state.inventory.length,old.inventory.length);
+});
+
+test('9.1.2 migração do catálogo preserva definições e alterações posteriores',async()=>{
+ const f=fake(),a=f.client('admin'),b=f.client('user');
+ f.data.set('world/current',{catalog:{v1:{price:123456}},maintenance:{enabled:false}});
+ f.data.set('roles/admin',{role:'admin'});await a.command('init');await b.command('init');
+ await a.admin({operation:'catalogSplit911'});
+ assert.equal(f.data.get('world/current').catalogRef911,1);assert(!Object.hasOwn(f.data.get('world/current'),'catalog'));
+ assert.equal(f.data.get('worldCatalog911/current').catalog.v1.price,123456);
+ await b.command('init');assert.equal(b.world.catalog.v1.price,123456);
+ await a.tx(async tx=>{const ref=a.doc('world','current'),w=(await tx.get(ref)).data();tx.update(ref,{catalog:{...w.catalog,v1:{price:135000}}});});
+ await b.command('init');assert.equal(b.world.catalog.v1.price,135000);assert.equal(f.data.get('world/current').catalogRef911,2);
+});
+test('9.1.2 antecipação e reconciliação passam pela transação do jogador',async()=>{
+ const f=fake(),a=f.client('test');await a.command('init');unlocked(f,a);
+ const {plan910,stock910,stockDoc910}=await import('../src/systems/suppliers/policy910.js');
+ const {earlyQuote911}=await import('../src/systems/suppliers/stock910.js');
+ const now=Date.now(),car=getItem('v1'),p=plan910(car,a.state);
+ const stored=stockDoc910({...stock910(car,null,a.state,now),remaining:0},'test',now);
+ f.data.set('supplierStock910/'+p.id,stored);
+ const player=f.data.get('players/test');player.state.cash=1e9;f.data.set('players/test',player);
+ const quote=earlyQuote911(a.state,car,{...stored,personal:p.personal},now);
+ const r=await a.command('earlyRestock911',{id:car.id,maxFee:quote.fee,requestId:'early-test'});
+ assert.equal(r.result.count,p.capacity);assert.equal(f.data.get('supplierStock910/'+p.id).remaining,p.capacity);
+ assert.equal(f.data.get('players/test').state.supplierEarlyReceipt911.nonce,'early-test');
+ await assert.rejects(a.command('earlyRestock911',{id:car.id,maxFee:quote.fee,requestId:'early-test-2'}),/indisponível/);
 });

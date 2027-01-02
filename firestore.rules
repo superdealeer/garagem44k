@@ -240,7 +240,14 @@ service cloud.firestore {
    allow delete: if false;
   }
   function clockKeys() { return ['lotteryPot','lastDraw','lastWinner','leagueDay','leagueCuts','broadcastSlot','lottery767Active','lotteryAuctionFund767']; }
-  function validWorld() { return request.resource.data.get('lotteryPot',0) is int && request.resource.data.get('lotteryPot',0) >= 0 && request.resource.data.get('lotteryAuctionFund767',0) is int && request.resource.data.get('lotteryAuctionFund767',0)>=0; }
+  function catalogPointer911() {
+   let v=request.resource.data.get('catalogRef911',0);
+   let old=resource==null?0:resource.data.get('catalogRef911',0);
+   let p=/databases/$(database)/documents/worldCatalog911/current;
+   return v is int && v>=old && (v==0 || !request.resource.data.keys().hasAny(['catalog']))
+    && (v==old || ((old==0?admin():staff()) && v==old+1 && getAfter(p).data.version==v));
+  }
+  function validWorld() { return catalogPointer911() && request.resource.data.get('lotteryPot',0) is int && request.resource.data.get('lotteryPot',0) >= 0 && request.resource.data.get('lotteryAuctionFund767',0) is int && request.resource.data.get('lotteryAuctionFund767',0)>=0; }
   function lotteryClock767() {
    let before=resource.data.get('lotteryAuctionFund767',0);let after=request.resource.data.get('lotteryAuctionFund767',0);
    return (!resource.data.get('lottery767Active',false)||request.resource.data.get('lottery767Active',false)==true)
@@ -253,6 +260,24 @@ service cloud.firestore {
    allow create: if id == 'current' && validWorld() && ((playing() && request.resource.data.keys().hasOnly(clockKeys())) || admin() || (staff() && !request.resource.data.keys().hasAny(["theme","mail","maintenance","system70","drawQueue70","salesGoal744","updates751","eventTemplates751"])));
    allow update: if id == 'current' && validWorld() && ((playing() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clockKeys()) && lotteryClock767()) || admin() || (playing() && staff() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["theme","mail","maintenance","system70","drawQueue70","salesGoal744","updates751","eventTemplates751"])));
    allow delete: if false;
+  }
+  match /catalogSchemas911/{id} {
+   allow get: if active() && id=='available';
+   allow list,write: if false;
+  }
+  match /worldCatalog911/{id} {
+   function validCatalog911() {
+    let d=request.resource.data;
+    let w=/databases/$(database)/documents/world/current;
+    return id=='current' && d.keys().hasOnly(['version','catalog'])
+     && d.version is int && d.version>=1 && d.catalog is map
+     && getAfter(w).data.catalogRef911==d.version
+     && (resource==null?d.version==1:d.version==resource.data.version+1);
+   }
+   allow get: if active() && id=='current';
+   allow create: if admin() && validCatalog911();
+   allow update: if staff() && playing() && validCatalog911();
+   allow list,delete: if false;
   }
   match /clubs70/{id} {
    function member() { return request.resource.data.members[request.auth.uid]; }
@@ -467,7 +492,7 @@ service cloud.firestore {
    }
    function valid910() {
     let d=request.resource.data;
-    return d.keys().hasOnly(['id','slot','capacity','remaining','actor','updatedAt','priceRef','restockUnits','restockRevenue','reservations','revision','channel','rarity'])
+    return d.keys().hasOnly(['id','slot','capacity','remaining','actor','updatedAt','priceRef','restockUnits','restockRevenue','reservations','revision','channel','rarity','early911'])
      && d.id==id && d.slot is int && d.slot==slot910()
      && d.actor==request.auth.uid && d.updatedAt is int
      && d.updatedAt>=request.time.toMillis()-120000 && d.updatedAt<=request.time.toMillis()+120000
@@ -479,7 +504,10 @@ service cloud.firestore {
      && d.reservations is map && d.reservations.size()<=100
      && d.revision is int && d.revision==config910().get('revision',0)
      && d.channel in ['Mercado','CarPass','VIP','Fragmentos','Eventos']
-     && d.rarity in ['Comum','Especial','Raro','Lendário'];
+     && d.rarity in ['Comum','Especial','Raro','Lendário']
+     && (!d.keys().hasAny(['early911']) || (d.early911 is map && d.early911.keys().hasOnly(['slot','actor','units','fee','nonce'])
+      && d.early911.slot==d.slot && d.early911.actor is string && d.early911.units is int && d.early911.units>0 && d.early911.units<=100
+      && d.early911.fee is int && d.early911.fee>0 && d.early911.nonce is string && d.early911.nonce.size()<=100));
    }
    function purchase910() {
     let a=resource.data;let b=request.resource.data;
@@ -487,16 +515,32 @@ service cloud.firestore {
      && (b.slot==a.slot?
        (b.capacity==a.capacity && b.remaining<=a.remaining && a.remaining-b.remaining<=50
         && b.restockUnits==a.restockUnits && b.restockRevenue==a.restockRevenue
+        && b.get('early911',{})==a.get('early911',{})
         && b.reservations.diff(a.reservations).affectedKeys().hasOnly([request.auth.uid])):
        (b.capacity-b.remaining<=50 && b.restockUnits<=b.capacity
         && b.restockUnits<=a.capacity-a.remaining
-        && b.reservations.size()<=a.reservations.size()+1))
+        && b.reservations.size()<=a.reservations.size()+1 && !b.keys().hasAny(['early911'])))
      && (b.revision==a.revision?b.priceRef==a.priceRef:true);
+   }
+   function early911() {
+    let a=resource.data;let b=request.resource.data;
+    let p=/databases/$(database)/documents/players/$(request.auth.uid);
+    let receipt=getAfter(p).data.state.get('supplierEarlyReceipt911',{});
+    let rate=config910().get('earlyRate911',0.07);
+    return b.slot==a.slot && b.capacity==a.capacity && a.remaining<=int((a.capacity+4) / 5)
+     && b.remaining==b.capacity && b.remaining>a.remaining && b.channel==a.channel
+     && b.channel in ['Mercado','CarPass','VIP'] && config910().get('features',{}).get('earlyRestock911',true)==true
+     && a.get('early911',{}).get('slot',-1)!=b.slot && b.early911.actor==request.auth.uid
+     && b.early911.units==b.remaining-a.remaining && b.early911.fee==(b.priceRef*b.early911.units*rate<0.5?1:int(b.priceRef*b.early911.units*rate+0.5))
+     && b.restockUnits==a.restockUnits && b.restockRevenue==a.restockRevenue && b.reservations==a.reservations
+     && (b.revision!=a.revision || b.priceRef==a.priceRef)
+     && receipt=={'id':id,'slot':b.slot,'actor':request.auth.uid,'units':b.early911.units,'fee':b.early911.fee,'nonce':b.early911.nonce}
+     && get(p).data.state.get('supplierEarlyReceipt911',{})!=receipt;
    }
    allow get: if playing();
    allow list: if admin();
-   allow create: if playing() && valid910() && (admin() || (request.resource.data.capacity-request.resource.data.remaining<=50 && request.resource.data.restockUnits==0 && request.resource.data.restockRevenue==0 && request.resource.data.reservations.keys().hasOnly([request.auth.uid])));
-   allow update: if playing() && valid910() && (admin() || purchase910());
+   allow create: if playing() && valid910() && !request.resource.data.keys().hasAny(['early911']) && (admin() || (request.resource.data.capacity-request.resource.data.remaining<=50 && request.resource.data.restockUnits==0 && request.resource.data.restockRevenue==0 && request.resource.data.reservations.keys().hasOnly([request.auth.uid])));
+   allow update: if playing() && valid910() && (admin() || purchase910() || early911());
    allow delete: if admin();
   }
   match /audit/{id} {

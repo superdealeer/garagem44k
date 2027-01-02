@@ -1,3 +1,11 @@
+## 9.1.2 — Finalização dos Fornecedores (02/01/2027)
+
+- Mantém Firebase Spark e a correção de acesso 9.1.1. Reposição de modelos movimentados é conciliada na próxima operação, em lotes limitados, sem escanear o catálogo ou impedir o login.
+- Antecipação de estoque baixo (20% ou menos): até a capacidade, uma vez por modelo/janela, tarifa configurável inicial de 7% por unidade reposta, debitada pelo Banco e destinada à 44K Log. Não reserva unidades nem altera cotas.
+- Cards mostram marca em alta, escassez confirmada, compatibilidade com pedidos e progresso real dos álbuns de marca/temáticos existentes.
+- Catálogo separado em worldCatalog911/current, com ponteiro versionado e cache em memória. Após publicar regras 9.1.2, ativar em Administração → Fornecedores → Cache de catálogo. Antes da ativação o formato legado continua funcional. Atualizar sessões antigas antes dessa migração.
+- Corrige campos opcionais indefinidos na projeção de filial.
+
 ## 9.1.1 — Correção de acesso (02/01/2027)
 
 - Corrige referência fora do escopo a command em writePlayer, sem alterar os dados das contas.

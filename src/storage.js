@@ -1,6 +1,7 @@
+import {CatalogCache911} from "./systems/suppliers/catalog-cache911.js";
 import {supplierContractCommand910} from "./systems/suppliers/contracts910.js";
 import {config910,plan910,stock910,stockDoc910,validate910,slot910} from "./systems/suppliers/policy910.js";
-import {rows910,purchase910,reserve910,remember910} from "./systems/suppliers/stock910.js";
+import {rows910,purchase910,reserve910,remember910,dueRestocks911,migrateRestocks911,reconcileStock911,earlyRestock911} from "./systems/suppliers/stock910.js";
 import {bankTransfer900,bankVolume900} from "./systems/bank/account900.js";
 import {config900} from "./systems/sales/config900.js";
 import {adminOffer900} from "./systems/sales/motor900.js";
@@ -88,7 +89,7 @@ function prepare(s,w,now){
 class FirebaseStore {
  maintenanceFallback=false; publicMaintenance=null; mode="firebase-spark";user=null;role=null;world={};state=null;online=false;configured=false;
  clockTask806=null;clockOwner806=null;clockProbe806=-Infinity;
- playerStorage803=new PlayerStorage803(this);queue=Promise.resolve();unsubs=[];tradeWatch801=new Map();performance801=new Performance801();lastClock=0;syncTask=null;foreground=0;foregroundEpoch=0;lastPassiveSync=0;transactionTimeout=18000;session=0;rankCache=null;rankTask=null;
+ catalogCache911=new CatalogCache911();playerStorage803=new PlayerStorage803(this);queue=Promise.resolve();unsubs=[];tradeWatch801=new Map();performance801=new Performance801();lastClock=0;syncTask=null;foreground=0;foregroundEpoch=0;lastPassiveSync=0;transactionTimeout=18000;session=0;rankCache=null;rankTask=null;
  async init(){
   const {enabled,emulator,...config}=firebaseConfig;
   if(!enabled||!config.apiKey||!config.projectId)return null;
@@ -124,7 +125,7 @@ class FirebaseStore {
  }
  async refreshAccess(){
   if(!this.configured)return false;
-  if(this.user){const uid=this.user.uid,session=this.session;if(this.state?.ownerUid&&this.state.ownerUid!==uid)this.state=null;const fresh=(c,i)=>this.d.getDocFromServer?deadline(this.d.getDocFromServer(this.doc(c,i)),8000):this.get(c,i);const [role,w]=await Promise.all([fresh("roles",this.user.uid),fresh("world","current")]);if(this.user?.uid!==uid||this.session!==session)throw Error("Sua sessão mudou. Entre novamente.");notBanned(role.data());this.role=role.data()?.role||null;this.world=w.data()||{};}
+  if(this.user){const uid=this.user.uid,session=this.session;if(this.state?.ownerUid&&this.state.ownerUid!==uid)this.state=null;const fresh=(c,i)=>this.d.getDocFromServer?deadline(this.d.getDocFromServer(this.doc(c,i)),8000):this.get(c,i);const [role,w]=await Promise.all([fresh("roles",this.user.uid),fresh("world","current")]);if(this.user?.uid!==uid||this.session!==session)throw Error("Sua sessão mudou. Entre novamente.");notBanned(role.data());this.role=role.data()?.role||null;const hydrated=await this.catalogCache911.hydrate(w,ref=>fresh("worldCatalog911",ref.id),this.doc("worldCatalog911","current"));if(this.user?.uid!==uid||this.session!==session)throw Error("Sua sessão mudou. Entre novamente.");this.world=hydrated.data()||{};}
   else {try{const p=await deadline(this.d.getDocFromServer(this.doc("publicStats","maintenance")),1800);this.publicMaintenance=p.data()||null;}catch{this.publicMaintenance=null;}}
   return this.blocked();
  }
@@ -134,8 +135,8 @@ class FirebaseStore {
  doc(c,i){return this.d.doc(this.db,c,ID(i));}
  col(c){return this.d.collection(this.db,c);}
  auto(c){return this.d.doc(this.col(c));}
- async get(c,i){const read=async ref=>{this.performance801.read();return deadline(this.d.getDoc(ref),8000,"Não foi possível consultar o servidor. Verifique a conexão e tente novamente.");};const snap=await read(this.doc(c,i));return c==="players"?(await this.playerStorage803.hydrate(snap,read)).snapshot:snap;}
- async stockQuote910(model){this.check();const c=getItem(model);if(!c)throw Error("Veículo indisponível.");const p=plan910(c,this.state),snap=await this.get("supplierStock910",p.id),q=stock910(c,snap.data(),this.state,gameNow());remember910(this.user.uid,q);return q;}
+ async get(c,i){const read=async ref=>{this.performance801.read();return deadline(this.d.getDoc(ref),8000,"Não foi possível consultar o servidor. Verifique a conexão e tente novamente.");};const snap=await read(this.doc(c,i));return c==="players"?(await this.playerStorage803.hydrate(snap,read)).snapshot:c==="world"&&i==="current"?this.catalogCache911.hydrate(snap,read,this.doc("worldCatalog911","current")):snap;}
+ async stockQuote910(model){this.check();const c=getItem(model);if(!c)throw Error("Veículo indisponível.");const p=plan910(c,this.state),snap=await this.get("supplierStock910",p.id),q=stock910(c,snap.data(),this.state,gameNow());q.known911=snap.exists()&&snap.data()?.slot===q.slot;q.known=true;remember910(this.user.uid,q);return q;}
  async stockQuote804(model){this.check();const c=getItem(model);if(!c)throw Error("Veículo indisponível.");const plan=stockPlan804(c),snap=await this.get("supplierStock804",plan.id),q=stockState804(c,snap.data(),gameNow());return {...q,scarcity:scarcity804(q)};}
  async historyPage803(before=null,branch=this.activeBranch750||""){
   this.check();const d=this.d,uid=this.user.uid,ref=d.collection(this.db,"players",uid,"history803");
@@ -151,12 +152,20 @@ class FirebaseStore {
    guard();metrics.attempts++;const start=performance.now(),loaded=new Map(),afterCommit=[];let writes=0,world=this.world||{},reading=0,readStart=0,readWall=0;
    const rawGet=async ref=>{metrics.read();if(reading++===0)readStart=performance.now();try{return await tx.get(ref);}finally{if(--reading===0)readWall+=performance.now()-readStart;}};
    const raw={get:rawGet,set:(...args)=>{writes++;return tx.set(...args);},update:(...args)=>{writes++;return tx.update(...args);},delete:(...args)=>{writes++;return tx.delete(...args);}};
+   const catalogPatch=(ref,value)=>{
+    if(ref.path!=="world/current"||!Object.hasOwn(value,"catalog")||!world.catalogRef911)return value;
+    const version=world.catalogRef911+1;
+    raw.set(this.doc("worldCatalog911","current"),{version,catalog:value.catalog});
+    const {catalog,...patch}=value;world={...world,catalog,catalogRef911:version};
+    afterCommit.push(()=>{if(!this.catalogCache911.entry||this.catalogCache911.entry.version<=version)this.catalogCache911.entry={version,catalog};});
+    return {...patch,catalogRef911:version};
+   };
    const measured={
-    get:async ref=>{const snap=await rawGet(ref);if(ref.path==="world/current")world=snap.data()||{};const target=path803(ref);if(!target)return snap;const hyd=await this.playerStorage803.hydrate(snap,rawGet);loaded.set(target,hyd);return hyd.snapshot;},
-    set:(ref,value,...args)=>{const target=path803(ref);if(target&&value?.state&&this.playerStorage803.write(raw,ref,value.state,loaded.get(target),world,value.updated||gameNow(),afterCommit))return;return raw.set(ref,value,...args);},
-    update:(ref,value,...args)=>{const target=path803(ref);if(target&&loaded.has(target)){const l=loaded.get(target);if(modular803(l.raw)||world.system70?.storage803Enabled||world.system70?.storage803Pilots?.includes(target)){const next=applyPlayerPatch803(l,value);if(this.playerStorage803.write(raw,ref,next.state,l,world,next.updated||gameNow(),afterCommit))return;}}return raw.update(ref,value,...args);},
+    get:async ref=>{let snap=await rawGet(ref);if(ref.path==="world/current"){snap=await this.catalogCache911.hydrate(snap,rawGet,this.doc("worldCatalog911","current"));world=snap.data()||{};}const target=path803(ref);if(!target)return snap;const hyd=await this.playerStorage803.hydrate(snap,rawGet);loaded.set(target,hyd);return hyd.snapshot;},
+    set:(ref,value,...args)=>{const target=path803(ref);if(target&&value?.state&&this.playerStorage803.write(raw,ref,value.state,loaded.get(target),world,value.updated||gameNow(),afterCommit))return;return raw.set(ref,catalogPatch(ref,value),...args);},
+    update:(ref,value,...args)=>{const target=path803(ref);if(target&&loaded.has(target)){const l=loaded.get(target);if(modular803(l.raw)||world.system70?.storage803Enabled||world.system70?.storage803Pilots?.includes(target)){const next=applyPlayerPatch803(l,value);if(this.playerStorage803.write(raw,ref,next.state,l,world,next.updated||gameNow(),afterCommit))return;}}return raw.update(ref,catalogPatch(ref,value),...args);},
     persist803:(ref,state,now)=>this.playerStorage803.write(raw,ref,state,loaded.get(path803(ref)),world,now,afterCommit),
-    delete:raw.delete
+    afterCommit:fn=>afterCommit.push(fn),delete:raw.delete
    };
    try{const result=await fn(measured);guard();committedWrites=writes;committedCallbacks=afterCommit;return result;}
    finally{const elapsed=performance.now()-start;callbackMs+=elapsed;metrics.phase803("read",readWall);metrics.phase803("process",Math.max(0,elapsed-readWall));}
@@ -234,8 +243,8 @@ class FirebaseStore {
    await this.refreshServerClock806();const now=gameNow();if(this.user?.uid!==uid||this.session!==session)throw Error("Sua sessão mudou.");assertPlayable(this.world,this.role,this.maintenanceFallback);
    // Only passive reconciliation and entry perform global queries. User actions
    // still validate fresh role, world, player, custody and receipts atomically.
-   const passive=command==="sync",maintenance=passive||command==="init",epoch=this.foregroundEpoch;
-   const guard=()=>{if(this.user?.uid!==uid||this.session!==session)throw Error("Sua sessão mudou.");if(passive&&(this.foreground||this.foregroundEpoch!==epoch))throw new BackgroundDeferred();};
+   const passive=command==="sync",recon=command==="reconcile911",maintenance=passive||command==="init",epoch=this.foregroundEpoch;
+   const guard=()=>{if(this.user?.uid!==uid||this.session!==session)throw Error("Sua sessão mudou.");if((passive||recon)&&(this.foreground||this.foregroundEpoch!==epoch))throw new BackgroundDeferred();};
    try{
    guard();let prizes=[],prizesChecked=false,peers=[],peersChecked=false,preview=this.state?.ownerUid===uid&&((this.state.branchId750||"")===branch)?this.state:null;
    if(passive){
@@ -288,9 +297,18 @@ class FirebaseStore {
     const map=new Map(lots.map((snap,i)=>[ids[i],snap.data()]));
     const closed=[];
     for(const [id,l] of map){const f=finalListing(l,now);if(l&&f.status!==l.status){closed.push([id,f.status]);map.set(id,f);}}
-    const modernStock=!!s.supplier910Enabled,stockEnabled=modernStock||world.system70?.stock804Enabled===true,stockBuy=stockEnabled&&["buy","buyBatch762","reserve910"].includes(command),stockRows=stockBuy?(modernStock?rows910(command,args,s):stockRows804(command,args)):null,stockDocs=new Map();
-    if(stockRows){const models=new Map(stockRows.map(row=>{const c=getItem(row.id);if(!c)throw Error("Veículo indisponível.");return [(modernStock?plan910(c,s):stockPlan804(c)).id,c];}));await Promise.all([...models].map(async ([id,c])=>{const snap=await tx.get(this.doc(modernStock?"supplierStock910":"supplierStock804",id));if(modernStock){let legacy=null;if(!snap.exists()&&world.system70?.stock804Enabled){const v=(await tx.get(this.doc("supplierStock804",id))).data();if(v?.slot===stockSlot804(now))legacy=v;}stockDocs.set(id,stock910(c,snap.data(),s,now,legacy));}else stockDocs.set(id,stockState804(c,snap.data(),now));}));}
-    const stockCompanies=stockBuy?await Promise.all((modernStock?["log","bank","detran"]:["log"]).map(async id=>[id,await tx.get(this.doc("companies762",companyKey762(id,marketRound)))])):[];
+    if(command==="earlyRestock911"&&!s.supplier910Enabled)throw Error("Antecipação indisponível.");
+    const modernStock=!!s.supplier910Enabled,stockEnabled=modernStock||world.system70?.stock804Enabled===true,stockBuy=stockEnabled&&["buy","buyBatch762","reserve910","earlyRestock911"].includes(command),stockRows=stockBuy?(modernStock?rows910(command==="earlyRestock911"?"reserve910":command,args,s):stockRows804(command,args)):null,stockDocs=new Map();
+    if(stockRows){const models=new Map(stockRows.map(row=>{const c=getItem(row.id);if(!c)throw Error("Veículo indisponível.");return [(modernStock?plan910(c,s):stockPlan804(c)).id,c];}));await Promise.all([...models].map(async ([id,c])=>{const snap=await tx.get(this.doc(modernStock?"supplierStock910":"supplierStock804",id));if(modernStock){let legacy=null;if(!snap.exists()&&world.system70?.stock804Enabled){const v=(await tx.get(this.doc("supplierStock804",id))).data();if(v?.slot===stockSlot804(now))legacy=v;}const q=stock910(c,snap.data(),s,now,legacy);q.known911=snap.exists()&&snap.data()?.slot===q.slot;stockDocs.set(id,q);}else stockDocs.set(id,stockState804(c,snap.data(),now));}));}
+    const reconciled=[];
+    if(recon&&modernStock){
+     migrateRestocks911(root,now);
+     const due=dueRestocks911(root,now);
+     const snaps=await Promise.all(due.map(id=>tx.get(this.doc("supplierStock910",id))));
+     for(let i=0;i<due.length;i++){const q=reconcileStock911(root,s,due[i],snaps[i].data(),now);if(q)reconciled.push(q);}
+     if(reconciled.length)s.lastRestock910={slot:slot910(now),units:reconciled.reduce((n,q)=>n+q.restockUnits,0),revenue:reconciled.reduce((n,q)=>n+q.delta,0),at:now};
+    }
+    const stockCompanies=(stockBuy||reconciled.length)?await Promise.all((modernStock&&!recon?["log","bank","detran"]:["log"]).map(async id=>[id,await tx.get(this.doc("companies762",companyKey762(id,marketRound)))])):[];
     const beforeHouse=s.houseSpent||0;for(const reserve of [...reservations(s)]){const l=map.get(reserve.listingId);if(settleReservation(s,reserve,l,now)&&reserve.kind==="bid"&&l?.house73&&l.status==="sold"&&l.bidId===reserve.id)s.houseSpent=(s.houseSpent||0)+reserve.price;}
     let claimed=[];
     for(const prize of rewards){const v=prize.data();if(v&&v.uid===uid&&!v.claimed&&Number.isSafeInteger(v.prize)&&v.prize>0){root.cash+=v.prize;countOperation763(root,"lotteryWins765");countOperation763(root,"lotteryCash765",v.prize);claimed.push(prize.ref);}}
@@ -325,14 +343,15 @@ class FirebaseStore {
     }else if(command==="bulk808")result=executeBulk808(s,args,world,role,now);
     else if(command==="localBatch806")result=executeLocalBatch806(s,args,world,role,now);
     else if(command==="localBatch802")result=executeLocalBatch802(s,args,world,role);
-    else if(stockBuy){
-      const {stockWrites,...bought}=modernStock?(command==="reserve910"?reserve910(root,s,getItem(args.id),stockDocs.get(plan910(getItem(args.id),s).id),now):purchase910(root,s,stockRows,stockDocs,now,E.buyCar,args)):purchaseStock804(root,s,stockRows,stockDocs,now,E.buyCar,{partial:command==="buyBatch762"&&(args.partial===true||args.partial==="true")});
-      for(const q of stockWrites){tx.set(this.doc(modernStock?"supplierStock910":"supplierStock804",q.id),modernStock?stockDoc910(q,uid,now):{id:q.id,slot:q.slot,capacity:q.capacity,remaining:q.remaining,actor:uid,updatedAt:now});if(modernStock)remember910(uid,q);}
+    else if(stockBuy||recon){
+      if(command==="earlyRestock911"&&!modernStock)throw Error("Antecipação indisponível.");
+      const {stockWrites,...bought}=recon?{stockWrites:reconciled,count:reconciled.length}:modernStock?(command==="earlyRestock911"?earlyRestock911(root,s,getItem(args.id),stockDocs.get(plan910(getItem(args.id),s).id),args,now):command==="reserve910"?reserve910(root,s,getItem(args.id),stockDocs.get(plan910(getItem(args.id),s).id),now):purchase910(root,s,stockRows,stockDocs,now,E.buyCar,args)):purchaseStock804(root,s,stockRows,stockDocs,now,E.buyCar,{partial:command==="buyBatch762"&&(args.partial===true||args.partial==="true")});
+      for(const q of stockWrites){tx.set(this.doc(modernStock?"supplierStock910":"supplierStock804",q.id),modernStock?stockDoc910(q,uid,now):{id:q.id,slot:q.slot,capacity:q.capacity,remaining:q.remaining,actor:uid,updatedAt:now});if(modernStock)tx.afterCommit(()=>remember910(uid,q));}
       if(root.servicePostedRound762!==marketRound){root.servicePostedRound762=marketRound;root.servicePosted762={};}
       for(const [id,snap] of stockCompanies){if(!snap.exists())continue;const company=snap.data(),total=[root,...Object.values(root.branchProfiles750||{})].reduce((n,p)=>n+(p.serviceRound762===marketRound?(p.serviceTotals762?.[id]||0):0),0),delta=Math.min(1e12,total-(root.servicePosted762?.[id]||0));
        if(delta>0){tx.set(this.doc("companies762",companyKey762(id,marketRound)),{...company,revenue:company.revenue+delta,operations:company.operations+1});(root.servicePosted762??={})[id]=(root.servicePosted762[id]||0)+delta;}
       }
-      result=command==="reserve910"?bought:command==="buy"?(bought.requested===1?null:bought.count):args.partial===true||args.partial==="true"?bought:bought.count;
+      result=["reserve910","earlyRestock911","reconcile911"].includes(command)?bought:command==="buy"?(bought.requested===1?null:bought.count):args.partial===true||args.partial==="true"?bought:bought.count;
     }else if(command==="supplierContract910"){result=supplierContractCommand910(s,args,now);
     }else if(command==="eventClaim910"){const entry=s.eventEntitlements910?.[args.id],car=getItem(args.id);if(!entry||entry.status!=="available"||!car)throw Error("Recompensa indisponível.");E.deliverGrant(s,car,"Lançamento",now);entry.status="claimed";entry.claimedAt=now;result=true;
     }else if(command!=="init"&&command!=="sync")result=execute(s,command,args,role);
@@ -353,10 +372,16 @@ class FirebaseStore {
     return {state:safe,result:safeResult,role,world,now};
    });
    if(this.user?.uid===uid&&this.session===session){this.world=r.world;const accepted=this.adoptState(r.state,uid);if(accepted){this.role=r.role;this.now=r.now;setEconomy754(r.world.leagueCuts?._economy754);applyCatalog(r.now,r.world.catalog||{},true);}this.online=true;if(maintenance){this.lastPassiveSync=now;if(prizesChecked)this.lastPrizeCheck=now;}}
+   if(!recon&&this.user?.uid===uid&&this.state?.supplier910Enabled&&dueRestocks911(this.rootState750||r.state,now).length&&!this.restockTask911){
+    this.restockTask911=true;
+    setTimeout(()=>{if(this.user?.uid!==uid||this.session!==session||this.foreground||this.syncTask){this.restockTask911=false;return;}
+     this.command("reconcile911").catch(e=>console.warn("Reposição pendente:",e.message)).finally(()=>{this.restockTask911=false;});
+    },100);
+   }
    return {...r,state:this.user?.uid===uid?this.state:r.state,world:this.user?.uid===uid?this.world:r.world};
    }catch(e){if(e instanceof BackgroundDeferred)return {deferred:true,state:this.state,world:this.world,role:this.role,result:null};throw e;}
   };
-  return command==="sync"?this.background(run):this.enqueue(run);
+  return ["sync","reconcile911"].includes(command)?this.background(run):this.enqueue(run);
  }
  // Separate transaction: exactly the share debit/credit plus ownership change.
  async marketOperation762(args,branch=""){
@@ -417,7 +442,7 @@ class FirebaseStore {
   return {...r,state:this.state};
  }
  async load(){return (await this.command("init")).state;}
- admin(args){this.check();const uid=this.user.uid,session=this.session;return this.enqueue(async()=>{await this.refreshServerClock806();const r=await this.adminOperation(args);if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");if(r.state&&r.stateUid===uid&&args.operation!=="inspect")this.adoptState(r.state,uid);if(r.system70){this.world={...this.world,system70:r.system70};if(this.state)hydrateWorld802(this.state,this.world);}if(r.catalog){let w={...this.world,catalog:r.catalog};try{w=(await deadline(this.d.getDocFromServer(this.doc("world","current")),2000)).data()||w;}catch{};// O commit já foi confirmado; mudanças de terceiros não invalidam uma gravação concluída.
+ admin(args){this.check();const uid=this.user.uid,session=this.session;return this.enqueue(async()=>{await this.refreshServerClock806();const r=await this.adminOperation(args);if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");if(r.state&&r.stateUid===uid&&args.operation!=="inspect")this.adoptState(r.state,uid);if(r.system70){this.world={...this.world,system70:r.system70};if(this.state)hydrateWorld802(this.state,this.world);}if(r.catalog){let w={...this.world,catalog:r.catalog};try{w=(await this.get("world","current")).data()||w;}catch{};// O commit já foi confirmado; mudanças de terceiros não invalidam uma gravação concluída.
     if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");this.world=w;setEconomy754(w.leagueCuts?._economy754);applyCatalog(gameNow(),w.catalog||{},true);return {...r,catalog:w.catalog||{}};}return r;});}
  async adminOperation(a){
   const uid=this.user.uid,op=a.operation,now=gameNow(),caller=(await this.get("roles",uid)).data()||{},role=caller.role;
@@ -469,6 +494,20 @@ class FirebaseStore {
     if(a.resetLimits==="true"){delete root.supplierPersonal910;delete root.pistonPurchases910;}
     if(a.model&&a.affinity!==""){const car=getItem(ID(a.model)),n=Number(a.affinity);if(!car||!Number.isFinite(n)||n<0||n>100)throw Error("Afinidade inválida.");(profile.manufacturerAffinity910??={})[car.brand]=n;}
     persistPlayer802(tx,ref,root,now);tx.set(this.auto("audit"),{actor:uid,target,branch,op,at:now,before,after:{pistonPurchases910:root.pistonPurchases910||null,supplierPersonal910:root.supplierPersonal910||null,manufacturerAffinity910:profile.manufacturerAffinity910||null}});return {ok:true,state:root,stateUid:target};
+   });
+  }
+  if(op==="catalogSplit911"){
+   if(role!=="admin")throw Error("Somente administrador.");
+   await this.get("catalogSchemas911","available");
+   return this.tx(async tx=>{
+    const [w,r]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid))]);
+    notBanned(r.data());if(r.data()?.role!=="admin")throw Error("Permissão alterada.");
+    const world=w.data()||{};if(world.catalogRef911)return {ok:true,catalog:world.catalog||{}};
+    const catalog=world.catalog||{},version=1;
+    tx.set(this.doc("worldCatalog911","current"),{version,catalog});
+    tx.update(worldRef,{catalog:this.d.deleteField(),catalogRef911:version});
+    tx.set(this.auto("audit"),{actor:uid,op,at:now,version});
+    return {ok:true,catalog};
    });
   }
   if(["supplierConfig910","supplierStock910","supplierInspect910"].includes(op)){
@@ -888,7 +927,13 @@ class FirebaseStore {
    catch(e){if(active())console.warn("Módulos em atualização:",e.message);}
   },e=>{if(active())handler("error",e.message);}));
   subscribe(this.doc("roles",uid),"role",s=>s.data()||{});
-  subscribe(this.doc("world","current"),"world",s=>s.data()||{});
+  let worldSeq911=0;
+  this.unsubs.push(d.onSnapshot(this.doc("world","current"),async snap=>{
+   if(!active())return;const seq=++worldSeq911;this.performance801.snapshot(snap);
+   try{const h=await this.catalogCache911.hydrate(snap,ref=>{this.performance801.read();return deadline(d.getDoc(ref),8000);},this.doc("worldCatalog911","current"));if(active()&&seq===worldSeq911)handler("world",h.data()||{});}
+   catch(e){if(active()&&seq===worldSeq911)console.warn("Catálogo:",e.message);}
+  },e=>{if(active())handler("error",e.message);}));
+
   this.countWatch801();
  }
  countWatch801(){this.performance801.watchers=this.unsubs.length+this.tradeWatch801.size+(this.detranUnsub?1:0);}

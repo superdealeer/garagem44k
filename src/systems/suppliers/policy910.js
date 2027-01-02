@@ -13,7 +13,7 @@ import {fragmentQuote903} from "../../garage-evolution.js";
 import {eventOnly} from "../../admin-events.js";
 const H=3600000,round=Math.round,clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 export const CATALOG_VERSION910=1;
-export const DEFAULT910={enabled:true,revision:0,catalogVersion:1,capacity:{Comum:39,Especial:21,Raro:11,Lendário:6},personal:{Comum:9,Especial:7,Raro:5,Lendário:4},pistonLimits:[3,5,7,9,15],vipLot:[10,15,20,25,35],marketRange:.10,passRange:.03,vipRange:.05,scarcity:.20,priceMin:-.15,priceMax:.25,priceMinutes:30,restockFee:.05,marketSingleMin:.05,marketSingleMax:.08,marketLot:.015,ownMin:.025,ownMax:.04,passFreight:.08,vipFreight:.15,passTime:.5,vipTime:.1,pistonRate:.05,pistonTime:.25,pistonFreight:.5,vipPistonMin:.20,vipPistonMax:.30,insurance:.01,damageChance:.05,damageMin:5,damageMax:12,bankFee:.002,reserveRate:.05,legalization:.01,cautelar:.005,cautelarDays:30,cautelarPp:5.5,affinityUnlock:25,affinityBuy:2,affinityArrival:1,affinityDiscount:.05,expressRate:.02,contractPenalty:.10,ghostChance:.03,features:{reservations:true,insurance:true,affinity:true,supplyContracts:true,ghost:true,assisted:true,express:true,rotation:true},models:{}};
+export const DEFAULT910={enabled:true,revision:0,catalogVersion:1,capacity:{Comum:39,Especial:21,Raro:11,Lendário:6},personal:{Comum:9,Especial:7,Raro:5,Lendário:4},pistonLimits:[3,5,7,9,15],vipLot:[10,15,20,25,35],marketRange:.10,passRange:.03,vipRange:.05,scarcity:.20,priceMin:-.15,priceMax:.25,priceMinutes:30,restockFee:.05,marketSingleMin:.05,marketSingleMax:.08,marketLot:.015,ownMin:.025,ownMax:.04,passFreight:.08,vipFreight:.15,passTime:.5,vipTime:.1,pistonRate:.05,pistonTime:.25,pistonFreight:.5,vipPistonMin:.20,vipPistonMax:.30,insurance:.01,damageChance:.05,damageMin:5,damageMax:12,bankFee:.002,reserveRate:.05,legalization:.01,cautelar:.005,cautelarDays:30,cautelarPp:5.5,affinityUnlock:25,affinityBuy:2,affinityArrival:1,affinityDiscount:.05,expressRate:.02,earlyRate911:.07,contractPenalty:.10,ghostChance:.03,features:{reservations:true,insurance:true,affinity:true,supplyContracts:true,ghost:true,assisted:true,express:true,rotation:true,earlyRestock911:true},models:{}};
 export const config910=s=>{const c=s?.supplierConfig910||{};return {...DEFAULT910,...c,capacity:{...DEFAULT910.capacity,...c.capacity},personal:{...DEFAULT910.personal,...c.personal},features:{...DEFAULT910.features,...c.features},models:c.models||{}};};
 export const slot910=now=>Math.floor((now-3*H)/(3*H));
 export const day910=now=>Math.floor((now-3*H)/(24*H));
@@ -34,7 +34,7 @@ export function stock910(c,stored,s,now=gameNow(),legacy=null){
  return {...p,priceRef:stored?.revision===p.revision?stored.priceRef:p.priceRef,slot,remaining,reservations,restockUnits:deficit,restockRevenue:rev,delta:rev};
 }
 export const available910=(q,uid="")=>Math.max(0,q.remaining-Object.entries(q.reservations||{}).filter(([id,r])=>id!==uid&&r.slot===q.slot).length);
-export const stockDoc910=(q,uid,now)=>({id:q.id,slot:q.slot,capacity:q.capacity,remaining:q.remaining,actor:uid,updatedAt:now,priceRef:q.priceRef,restockUnits:q.restockUnits||0,restockRevenue:q.restockRevenue||0,reservations:q.reservations||{},revision:q.revision,channel:q.channel,rarity:q.rarity});
+export const stockDoc910=(q,uid,now)=>({id:q.id,slot:q.slot,capacity:q.capacity,remaining:q.remaining,actor:uid,updatedAt:now,priceRef:q.priceRef,restockUnits:q.restockUnits||0,restockRevenue:q.restockRevenue||0,reservations:q.reservations||{},revision:q.revision,channel:q.channel,rarity:q.rarity,...(q.early911?{early911:q.early911}:{})});
 export function hash910(x){let h=2166136261;for(const c of String(x))h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967295;}
 let rotationMemo910=null;
 export function rotation910(now=gameNow()){
@@ -92,6 +92,6 @@ export function validate910(a,old={}){
  for(const k of Object.keys(d.features))if(a["feature-"+k]!=null)out.features[k]=a["feature-"+k]==="true"||a["feature-"+k]===true;
  if(a.enabled!=null)out.enabled=a.enabled==="true"||a.enabled===true;
  if(a.catalogVersion!=null){const n=Number(a.catalogVersion);if(!Number.isSafeInteger(n)||n<d.catalogVersion)throw Error("Versão não pode retroceder.");out.catalogVersion=n;}
- if(out.priceMinutes<1||out.priceMinutes>180||out.pistonRate>1||out.restockFee>1||out.priceMin<=-1||out.vipPistonMax<out.vipPistonMin||out.vipPistonMax>1||out.damageChance>1||out.damageMax>100||out.damageMax<out.damageMin||out.passTime<=0||out.vipTime<=0||out.pistonTime<=0||out.marketSingleMax<out.marketSingleMin||out.ownMax<out.ownMin||out.priceMax<out.priceMin)throw Error("Configuração incoerente.");
+ if(out.priceMinutes<1||out.priceMinutes>180||out.pistonRate>1||out.restockFee>1||out.earlyRate911<=0||out.earlyRate911>1||out.priceMin<=-1||out.vipPistonMax<out.vipPistonMin||out.vipPistonMax>1||out.damageChance>1||out.damageMax>100||out.damageMax<out.damageMin||out.passTime<=0||out.vipTime<=0||out.pistonTime<=0||out.marketSingleMax<out.marketSingleMin||out.ownMax<out.ownMin||out.priceMax<out.priceMin)throw Error("Configuração incoerente.");
  return out;
 }
