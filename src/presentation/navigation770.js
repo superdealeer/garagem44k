@@ -2,10 +2,10 @@
 import {esc} from "../ui.js";
 import {icon758} from "./icons758.js";
 export const MENU770={
- sales:[["deal","Negociar","sales","sales"],["vip","Pedido VIP","trophy","sales"],["clients","Clientes, Metas e Limites","profile","sales"],["","Marketplace","chat","chat"]],
+ sales:[["deal","Negociar","sales","sales"],["vip","Encomendas","trophy","sales"],["clients","Clientes, Metas e Limites","profile","sales"],["","Marketplace","chat","chat"]],
  market:[["regular","Mercado","market"],["fragments","Fragmentos","salvage"],["eventOnly","Eventos","events"],["pass","CarPass","ticket"],["vip","VIP","club"],["favorites","Favoritos","heart"]],
  store:[["vehicles","Meus Veículos","stock","stock"],["transport","Transporte de Veículos","log","stock"],["staff","Funcionários","profile"],["strategy","Especializações e Filiais","store"]],
- bank:[["overview","Visão Geral","bank"],["bills","Contas a Pagar","cash"],["exchange","Bolsa de Valores","progression"],["credit","Linhas de Créditos","ticket"],["lottery","Loteria","trophy"],["insurance","Seguradora","admin"]],
+ bank:[["overview","Visão Geral","bank"],["account","Conta Bancária","cash"],["bills","Contas a Pagar","cash"],["exchange","Bolsa de Valores","progression"],["credit","Linhas de Créditos","ticket"],["lottery","Loteria","trophy"],["insurance","Seguradora","admin"]],
  auctions:[["active","Ativos e Encerrados","auctions"],["mine","Meus lotes e Lances","stock"]],
  profile:[["overview","Perfil","profile"],["rank","Ranking","trophy"],["collection","Colecionáveis","club"],["mail","Correio","bell"],["showroom","Garagem 3D","stock"]],
  events:[["events","Sistema","events"],["launches","Novos Lançamentos","stock"],["season","Campanhas & Marcos","trophy"],["contracts","Marcas","market"]],

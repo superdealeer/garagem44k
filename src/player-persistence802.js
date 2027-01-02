@@ -1,8 +1,8 @@
 // Single atomic account aggregate for balance/custody; global definitions
 // belong exclusively to world/current. Do not copy catalogs/events into saves.
-export const WORLD_FIELDS802=["salesGoalSettings744","adminEvents","eventRewardOverrides","launchCampaigns","missionRewards","salvageSettings","auctionSchedule769","marketClock769","pausedSystems764","lottery767Active"];
+export const WORLD_FIELDS802=["salesConfig900","salesGoalSettings744","adminEvents","eventRewardOverrides","launchCampaigns","missionRewards","salvageSettings","auctionSchedule769","marketClock769","pausedSystems764","lottery767Active"];
 export function hydrateWorld802(s,w={}){
- return Object.assign(s,{salesGoalSettings744:w.salesGoal744||{},adminEvents:w.events||[],eventRewardOverrides:w.eventRewardOverrides||{},launchCampaigns:w.launchCampaigns||[],missionRewards:w.missionRewards||{},salvageSettings:w.theme?.content?.salvage||{},auctionSchedule769:w.system70?.auctionSchedule769||null,marketClock769:w.system70?.marketClock769||null,pausedSystems764:Object.entries(w.system70?.pausedSystems764||{}).filter(([,v])=>v?.paused===true).map(([id])=>id),lottery767Active:!!w.lottery767Active});
+ return Object.assign(s,{salesConfig900:w.system70?.salesConfig900||{},salesGoalSettings744:w.salesGoal744||{},adminEvents:w.events||[],eventRewardOverrides:w.eventRewardOverrides||{},launchCampaigns:w.launchCampaigns||[],missionRewards:w.missionRewards||{},salvageSettings:w.theme?.content?.salvage||{},auctionSchedule769:w.system70?.auctionSchedule769||null,marketClock769:w.system70?.marketClock769||null,pausedSystems764:Object.entries(w.system70?.pausedSystems764||{}).filter(([,v])=>v?.paused===true).map(([id])=>id),lottery767Active:!!w.lottery767Active});
 }
 export function stripWorld802(root){
  const safe=JSON.parse(JSON.stringify(root));

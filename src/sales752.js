@@ -37,10 +37,11 @@ export function bulkRows752(s,b=s.empire?.bulk){
  });
 }
 export const missingBulk752=s=>bulkRows752(s).filter(r=>r.status==="missing").map(r=>r.id);
-export const activeBulk752=s=>s.empire?.bulk&&!s.empire.bulk.dismissed?s.empire.bulk:null;
+export const activeBulk752=s=>s.tutorialComplete?null:s.empire?.bulk&&!s.empire.bulk.dismissed?s.empire.bulk:null;
 export function bulkChance752(total,reference){return reference>0?Math.round(Math.max(0,Math.min(1,1.05-(total/reference-1)*2.8))*100):0;}
 const eligible=(s,c,now)=>c&&!c.variantOf&&!eventOnly(c)&&!variantHidden(c)&&!variantLocked(c)&&availableAt(c,s,now)&&!purchaseBlock(c,s,now)&&c.category!=="Fragmentos";
 export function refreshBulk752(s,now=gameNow(),uid=()=>globalThis.crypto?.randomUUID?.()||String(now)){
+ if(s.tutorialComplete)return null;
  const e=s.empire;if(!e)return null;
  if(e.bulk&&!e.bulk.dismissed&&e.bulk.models?.length===5){delete e.bulk.expiry;return e.bulk;}
  if(e.bulk?.dismissed){e.bulk=null;e.bulkNextSale752=Math.max(e.bulkNextSale752||0,(s.sales||0)+3);e.bulkNextAt752=now+15*60000;}

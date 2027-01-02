@@ -1,3 +1,6 @@
+import {PROFILES900,config900} from "./systems/sales/config900.js";
+import {price900,patience900,sortedStock900,eligiblePool900} from "./systems/sales/motor900.js";
+import {salesFees900} from "./systems/bank/account900.js";
 import {detranBlocked762} from "./detran762.js";
 import {commercialBonus761} from "./career72.js";
 import {tuningOfferChance761,paintChance762} from "./workshop761.js";
@@ -23,7 +26,7 @@ export const profiles = Object.freeze({
   "premium": { base:92, slope:2.05, title:"Premium", detail:"Valoriza exclusividade e conveniência." },
 });
 export function tuningPreference74(p,u){if(p.type!=="sell"||!p.tuningPreference74)return 0;const n=new Set(u?.tuning||[]).size;return p.tuningPreference74==="original"?(n?-Math.min(22,6+n*3):8):p.tuningPreference74==="tuned"?(n?Math.min(22,5+n*4):-9):(["colecionador","prudente","agressivo","econômico"].includes(p.style)||/colecionador|revendedor|restaurador/i.test(p.persona72||""))&&n?-Math.min(16,n*2):0;}
-export const profileFor = c=>profiles[c.style] || profiles["flexível"];
+export const profileFor = c=>c.sales900?{base:({economico:82,agressivo:80,urgente:95,premium:92,entusiasta:91,colecionador:90}[c.profile900]||90),slope:({economico:3.1,agressivo:3.4,urgente:1.7,premium:2,colecionador:2}[c.profile900]||2.5),title:PROFILES900[c.profile900]?.title||"Cliente",detail:PROFILES900[c.profile900]?.detail||""}:profiles[c.style] || profiles["flexível"];
 
 // A condição de pagamento faz parte da oferta, inclusive em partidas antigas.
 export const tradeCredit=c=>c.type==="sell"&&c.tradeId?Math.max(0,Math.round(Number(c.tradeValue)||0)):0;
@@ -126,6 +129,7 @@ export function quoteBasis(p) {
 // Calcula a proposta individual de cada exemplar a partir da mesma intenção
 // do NPC; trocar o veículo não acumula multiplicadores nem cria dinheiro.
 export function quoteFor(p,u) {
+ if(p.sales900)return price900(p,u);
   const b=quoteBasis(p);
   if(u.id===b.unitId) return {target:b.target,floor:b.floor,ceiling:b.ceiling};
   const ref=getItem(b.modelId), candidate=getItem(u.modelId);
@@ -148,6 +152,7 @@ export const modelBonus=(p,modelId,amount)=>round(Math.max(0,Number(amount)||0)*
 // Compatibilidade partilhada entre estoque real e sugestões de compra.
 // A preferência pelo modelo é separada dos requisitos obrigatórios.
 export function matchesRequest(p,u){
+ if(p.sales900)return !!u&&eligiblePool900(null,PROFILES900[p.profile900]||PROFILES900.pragmatico,u);
   const req=requestFor(p),c=getItem(u.modelId);
   if(!c||p.type!=="sell")return false;
   if(req.scope==="unit")return u.id===p.unitId&&u.modelId===p.modelId;
@@ -158,10 +163,12 @@ export function matchesRequest(p,u){
   return q.target>=req.minAmount&&q.target<=req.maxAmount;
 }
 export function compatibleUnits(s,p) {
+ if(p.sales900)return sortedStock900(s,p);
   if(p.type!=="sell")return [];
   return s.inventory.filter(u=>!detranBlocked762(u)&&!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
 }
 export function selectedStock(s,p){
+ if(p.sales900)return sortedStock900(s,p).find(u=>u.id===p.unitId)||null;
   if(p.type!=="sell")return null;
   const u=s.inventory.find(u=>u.id===p.unitId&&u.modelId===p.modelId);
   return u&&!detranBlocked762(u)&&!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id)?u:null;
@@ -177,13 +184,14 @@ export function selectUnit(s,c,id) {
   c.desiredModelId=preferredModelId(c);
   const q=quoteFor(c,u);
   c.unitId=u.id; c.modelId=u.modelId;c.tuningChance74=tuningPreference74(c,u); c.condition=u.condition;
-  c.target=q.target; c.floor=q.floor; c.ceiling=q.ceiling; c.offer=q.target;c.offerTrade=offerTrade(c);
+  if(c.sales900)c.rounds900=patience900(c,u);c.target=q.target; c.floor=q.floor; c.ceiling=q.ceiling; c.offer=q.target;c.offerTrade=offerTrade(c);
   c.messages.push({by:"npc",text:"Este "+getItem(c.modelId).model+" também atende ao que procuro. Podemos negociar pelo valor indicado."});
   return c;
 }
 // Dinheiro e patrimônio são registrados separadamente; o bônus de Super Venda
 // é pago pelo jogo, não pelo cliente, e nunca duplica o carro de entrada.
-export function saleSettlement(s,c,u,amount,trade=offerTrade(c),superSale=false,shortfall=0){
+export function saleSettlement(s,c,u,amount,trade=offerTrade(c),superSale=false,shortfall=0,options={}){
+ if(c.sales900){const exchange=trade?tradeCredit(c):0,customerDue=Math.max(0,amount-exchange),paid=Math.max(0,customerDue-shortfall),fees900=salesFees900(s,u,amount,{marketplace:c.connect}),positive=Math.max(0,paid-u.cost-fees900.total-(options.extra||0)),cfg=config900(s),pct=Math.min(cfg.bonusCap,(superSale?.45:0)+(s.club?.10:0)+(c.vip900?.10:0)+Math.min(.05,(s.sales900?.reputation||0)/2000)),gameBonus=round(positive*pct),cash=paid+gameBonus-fees900.total,gross=cash+exchange;return {exchange,bonus:0,customerDue,paid,gameBonus,cash,gross,margin:cash-u.cost,assetMargin:gross-u.cost,fees900};}
   const exchange=trade?tradeCredit(c):0,bonus=modelBonus(c,u.modelId,amount)+Math.round(amount*(c.manufacturer760&&c.manufacturer760===getItem(u.modelId)?.brand&&s.exclusiveBrand760?.brand===c.manufacturer760?0.04:0));
   const customerDue=Math.max(0,amount+bonus-exchange);
   const paid=Math.max(0,customerDue-shortfall);

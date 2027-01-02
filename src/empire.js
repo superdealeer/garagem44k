@@ -1,3 +1,7 @@
+import {contracts900,orderAction900,creditDefault900,recover900} from "./systems/sales/contracts900.js";
+import {prospect900} from "./systems/sales/motor900.js";
+import {bankTransfer900,bankVolume900,salesFees900,postFees900} from "./systems/bank/account900.js";
+import {config900} from "./systems/sales/config900.js";
 import {gameNow} from "./server-clock806.js";
 import {countOperation763} from "./event-counters763.js";
 import {localSystemPaused} from "./systems/registry.js";
@@ -75,7 +79,7 @@ export function createReceivable(s,c,u,amount,down,now=gameNow(),installments=6)
  if(careerLevel(s)<15&&s.tutorialComplete)throw Error("Financiamento liberado no nível 15.");
  const e=empireState(s,now),q=financeQuote(c,amount,Math.max(100-financeConfig(s).maxPercent,Number(down)||30),Math.min(financeConfig(s).installments||6,installments));
  if(e.receivables.length>=80)throw Error("Limite de contratos ativos.");
- e.receivables.push({id:id(),name:c.name,unit:{...u},remaining:q.total,installment:q.installment,risk:q.risk,missed:0,paid:0,next:now+CYCLE,at:now});
+ e.receivables.push({id:id(),name:c.name,unit:{...u},remaining:q.total,installment:q.installment,risk:q.risk,missed:0,paid:0,next:now+CYCLE,at:now,...(c.sales900?{sale900:{entry:q.entry,threshold:Math.round(amount*(.20+Math.random()*.25)),default:c.forceDefault900||Math.random()*100<c.defaultRisk}}:{})});
  countOperation763(s,"customerFinanceVolume764",Math.max(0,Math.round(amount-q.entry)),{unit:u,price:amount,channel:c.connect?"marketplace":"physical",counterparty:c.name});return q.entry;
 }
 export function loanLimit(s){return careerLevel(s)<5?0:Math.max(0,round(stockValue(s)*(.12+reputation(s)/200))-debtValue(s));}
@@ -127,7 +131,7 @@ export function advanceEmpire(s,now=gameNow(),{deferExhibitions=false}={}){
   else if(w.status==="repair"){const loan=s.inventory.find(u=>u.id===w.loanId);if(loan){delete loan.warrantyLoan;loan.condition=Math.max(0,loan.condition-5);loan.cleanliness=Math.max(0,(loan.cleanliness??100)-10);}w.done=true;}
  }e.warranties=(e.warranties||[]).filter(w=>!w.done);
  e.loans=e.loans.filter(l=>l.remaining>0);
- for(const l of e.receivables){for(let i=0;i<12&&l.remaining>0&&l.next<=now;i++){const due=Math.min(l.remaining,l.installment);const missed=(hash(l.id+":"+l.next)%10000)/10000<l.risk;l.next+=CYCLE;
+ for(const l of e.receivables){for(let i=0;i<12&&l.remaining>0&&l.next<=now;i++){const due=Math.min(l.remaining,l.installment);if(l.sale900){l.next+=CYCLE;if(l.sale900.default&&l.sale900.entry+l.paid>=l.sale900.threshold){creditDefault900(s,l,now);break;}l.remaining-=due;l.paid+=due;bankTransfer900(s,due,"Parcela recebida",l.name);bankVolume900(s,due);s.revenue+=due;s.profit+=due;continue;}const missed=(hash(l.id+":"+l.next)%10000)/10000<l.risk;l.next+=CYCLE;
   if(missed){l.missed++;if(l.missed>=3){const unit={...l.unit,condition:Math.max(45,l.unit.condition-25),displayed:false,exhibition:null,service:null,wearAt:now};s.inventory.push(unit);s.capacity=Math.max(s.capacity,garageCount(s));s.defaults=(s.defaults||0)+1;s.defaultLoss=(s.defaultLoss||0)+l.remaining;localMail(s,"Busca e apreensão","O cliente "+l.name+" atrasou três parcelas. O veículo retornou ao pátio.",{},now);l.remaining=0;break;}}
   else {l.remaining-=due;l.paid+=due;s.cash+=due;s.revenue+=due;s.profit+=due;}}
  }
@@ -142,12 +146,17 @@ export function advanceEmpire(s,now=gameNow(),{deferExhibitions=false}={}){
  for(const event of s.adminEvents||[])if(event.start<=now&&now<event.end)localMail(s,"Evento iniciado • "+event.title,event.description||"Acesse Eventos para conferir as metas e recompensas.",{},now,"event-start-"+event.id);
  const expo=nextExhibition(now);if(expo.start-now<=30*60000){localMail(s,"Convite • "+expo.title,expo.venue+" · "+expo.location+" · inscrições até "+new Date(expo.cut).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+". Aceite o convite e economize 50% no frete.",{},now,"invite-"+expo.id);const m=e.mail.find(x=>x.id==="invite-"+expo.id);if(m){m.exhibition=expo;m.end=expo.cut;}}
  launchMail(s,now,localMail);
- refreshBulk752(s,now,id);
+ if(s.tutorialComplete)contracts900(s,now);else refreshBulk752(s,now,id);
 }
 export const salvageOffers=playerSalvageOffers;
 export function empireCommand(s,args,api,now=gameNow()){
  if(!s.tutorialComplete)throw Error("Conclua o tutorial.");const e=empireState(s,now),op=args.op,unit=s.inventory.find(u=>u.id===args.id);
  switch(op){
+ case "lot900":return api.negotiate(s,args.id,Number(args.amount));
+ case "salesProspect900":return prospect900(s,now);
+ case "contract900":return orderAction900(s,args,api,now);
+ case "creditSeize900":case "creditRedeem900":return recover900(s,args,now);
+ case "campaign900":{const c=s.ads.find(x=>x.id===args.id);if(!c)throw Error("Campanha inexistente.");c.closed=true;return;}
  case "staffHire762":case "staffFire762":case "staffConfig762":{if(args.role==="taxClerk762"&&ownership762(s,"detran")<50)throw Error("Requer 50% do Detran.");const fee=staffCatalog.find(x=>x.id===args.role)?.fee;return staffContract762(s,{...args,fee},careerLevel(s),now);}
  case "detranStep762":case "detranPay762":case "detranRedeem762":return detranCommand762(s,args,now);
  case "detranPayAll762":return detranPayAll762(s,now);

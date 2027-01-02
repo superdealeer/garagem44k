@@ -1,3 +1,4 @@
+import {bankTransfer900,bankVolume900,salesFees900,postFees900} from "./systems/bank/account900.js";
 import {gameNow} from "./server-clock806.js";
 import {noteService762,ownership762} from "./exchange762.js";
 import {detranBlocked762} from "./detran762.js";
@@ -31,7 +32,7 @@ export function reserve(s,r){
     if(r.kind==="bid"){const quote=auctionQuote(getItem(r.modelId),r.price);r.total=quote.total+(r.detranDebt762||0);r.freight=quote.fee;if(r.lot73){r.count=r.vehicles.length;const shadow=clone(s);shadow.channelQuota??={};for(let i=0;i<r.count;i++){ensureQuota(shadow,"purchase","auction");shadow.channelQuota["auction:purchase"]=(shadow.channelQuota["auction:purchase"]||0)+1;}r.allocations=lotAllocations(r.vehicles,r.price);r.total=r.allocations.reduce((n,x)=>n+x.total,0);r.freight=r.allocations.reduce((n,x)=>n+x.fee,0);delete r.vehicles;}}
     if(r.kind==="offerCash"&&requiresDelivery(getItem(r.modelId))){r.freight=deliveryQuote(getItem(r.modelId),r.price).fee;r.total=r.price+r.freight;}
     if(!Number.isSafeInteger(r.price)||r.price<1||s.cash<(r.total||r.price))throw Error("Saldo insuficiente.");
-    s.cash-=(r.total||r.price);
+    if(s.tutorialComplete&&r.kind==="offerCash"){bankTransfer900(s,-(r.total||r.price),"Marketplace · reserva",getItem(r.modelId)?.model||"Veículo");bankVolume900(s,r.price);}else s.cash-=(r.total||r.price);
   }
   reservations(s).push(r);E.fillProposals(s);return r;
 }
@@ -44,15 +45,15 @@ function addVehicle(s,u,price,delivery=null,transfer=false){
   s.capacity=Math.max(s.capacity,garageCount(s));
 }
 function sale(s,u,price,channel="marketplace",meta={}){
-  s.cash+=price;s.sales++;s.dailySales++;s.weekSales++;s.revenue+=price;s.profit+=price-(u.cost||0);s.score+=75;s.xp+=Math.round(75*xpMultiplier(s));
+  if(s.tutorialComplete&&channel==="marketplace"){const fees=salesFees900(s,u,price,{marketplace:true});bankTransfer900(s,price-fees.total,"Marketplace · transferência",getItem(u.modelId)?.model||"Veículo");postFees900(s,fees);bankVolume900(s,price);price-=fees.total;}else s.cash+=price;s.sales++;s.dailySales++;s.weekSales++;s.revenue+=price;s.profit+=price-(u.cost||0);s.score+=75;s.xp+=Math.round(75*xpMultiplier(s));
   if((getItem(u.modelId)?.marketClass||getItem(u.modelId)?.category)==="Populares")s.popularSales++;
-  noteSale(s,price,u.cost||0,0,channel,getItem(u.modelId),{unit:u,price,...meta});
+  noteSale(s,price,u.cost||0,0,channel,getItem(u.modelId),{unit:u,price,...meta,sales900:s.tutorialComplete&&channel==="marketplace"});
 }
 function purchase(s,vehicle,price,delivery=null,meta={}){addVehicle(s,vehicle,price,delivery|| (requiresDelivery(getItem(vehicle.modelId))?{source:"Marketplace",price}:null),true);s.purchases++;const channel=delivery?.source?.includes("Leilão")?"auction":"marketplace";noteBuy(s,channel,getItem(vehicle.modelId),channel,{unit:vehicle,price:delivery?.price??price,origin:channel,...meta});s.score+=20;s.xp+=Math.round(20*xpMultiplier(s));}
 export function acceptWant(s,vehicle,price){
   const c=getItem(vehicle.modelId),fee=requiresDelivery(c)?deliveryQuote(c,price).fee:0;ensureQuota(s,"purchase","marketplace");if(s.cash<price+fee)throw Error("Saldo insuficiente.");
   if(garageCount(s)+E.reservedSlots(s)>=s.capacity)throw Error("Estoque lotado.");
-  s.cash-=price+fee;purchase(s,vehicle,price+fee,fee?{source:"Marketplace",price,fee}:null,{price});E.fillProposals(s);
+  if(s.tutorialComplete){bankTransfer900(s,-price-fee,"Marketplace · transferência",c.model);bankVolume900(s,price);}else s.cash-=price+fee;purchase(s,vehicle,price+fee,fee?{source:"Marketplace",price,fee}:null,{price});E.fillProposals(s);
 }
 export function finalListing(l,now=gameNow()){
   if(!l||l.status!=="open"||l.end>now)return l;

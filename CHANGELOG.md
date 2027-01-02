@@ -1,3 +1,11 @@
+## 9.0.0 — Motor comercial (02/01/2027)
+
+- Motor comercial modular com 7 perfis base, 6 especializados, VIP como variante e 5 Tiers.
+- Fila persistente, paciência, reputação, prospecção e contratos com caução.
+- Liquidação bancária, taxas, teto de bônus, Marketplace e retomadas de crédito no Detran.
+- Painel administrativo de ofertas e parâmetros; card responsivo e extrato.
+- Publicação direta solicitada pelo proprietário, sem homologação em jogo.
+
 # Garagem 44K — histórico único de mudanças
 
 Registros preservados em ordem de versão, do protótipo ao patch 7.7.0. Os textos antigos são registros históricos, não instruções atuais. A versão de cada afirmação continua identificada. A configuração atual fica em README.md; arquivos originais continuam recuperáveis no Git.
