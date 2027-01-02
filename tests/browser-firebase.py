@@ -68,8 +68,8 @@ try:
         buy.click()
         a.wait_for_function("typeof window.__releaseBuy==='function'")
         assert buy.is_disabled() and buy.get_attribute('aria-busy')=='true'
-        a.wait_for_function("document.querySelector('#modal-root [data-action=execute-buy]')?.dataset.loading751!==undefined")
-        assert buy.get_attribute('data-loading-label751')==buy.inner_text().strip()
+        assert buy.get_attribute("data-loading751") is None
+        assert buy.evaluate("el=>getComputedStyle(el).animationName")== "none"
         a.evaluate('window.__releaseBuy()')
         a.wait_for_function('''async()=>{const {storage}=await import('./src/storage.js');return storage.state?.purchases>=1&&storage.state?.inventory.some(u=>u.modelId==='color73-v1'&&u.color==='Branco')}''',timeout=60000)
         assert 'Aguarde a operação anterior' not in a.locator('#toast').inner_text()
@@ -182,13 +182,13 @@ try:
         b.locator('.hud-navigation770 [data-tab=stage]').tap()
         workshop=b.locator('.workshop-page761')
         workshop.wait_for()
-        b.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);window.__workshop=document.querySelector('.workshop-page761');storage.command=(cmd,args)=>cmd==='workshop761'?new Promise(resolve=>{window.__releaseTune=()=>resolve(original(cmd,args));}):original(cmd,args);}""")
+        b.evaluate("""async()=>{const {storage}=await import('./src/storage.js');const original=storage.command.bind(storage);window.__workshop=document.querySelector('.workshop-page761');storage.command=(cmd,args)=>cmd==='localBatch802'?new Promise(resolve=>{window.__releaseTune=()=>resolve(original(cmd,args));}):original(cmd,args);}""")
         part=workshop.locator('[data-action=workshop-start761][data-stage="1"]:not([data-parts])')
         part.tap()
         b.wait_for_function("typeof window.__releaseTune==='function'")
         assert part.is_disabled() and part.get_attribute('aria-busy')=='true'
-        b.wait_for_function("document.querySelector('[data-action=workshop-start761][data-stage=\"1\"]:not([data-parts])')?.dataset.loading751!==undefined")
-        assert part.get_attribute('data-loading-label751')==part.inner_text().strip()
+        assert part.get_attribute("data-loading751") is None
+        assert part.evaluate("el=>getComputedStyle(el).animationName")== "none"
         b.evaluate('window.__releaseTune()')
         b.wait_for_function("""async id=>{const {storage}=await import('./src/storage.js');return storage.state?.inventory.find(u=>u.id===id)?.service?.type==='tuning761'}""",arg=tune_id,timeout=60000)
         workshop.get_by_text('Veículos em serviço',exact=True).wait_for(timeout=20000)
@@ -281,9 +281,9 @@ try:
                 assert cash_before>=250000
                 ticket=cockpit.locator('.lottery-card767').first.get_by_role('button',name='Comprar bilhete')
                 ticket.evaluate("el=>{for(let i=0;i<4;i++)el.click();}")
-                status=cockpit.locator('#purchase-status801')
+                status=cockpit.locator('#operation-status808')
                 status.wait_for(state='visible')
-                assert '4 item(ns)' in status.inner_text()
+                assert 'Operações na fila' in status.inner_text() or 'Confirmando operações' in status.inner_text()
                 status.wait_for(state='hidden',timeout=30000)
                 purchase=cockpit.evaluate("""async()=>{const {storage}=await import('./src/storage.js');await storage.queue;const s=(await storage.d.getDocFromServer(storage.doc('players',storage.user.uid))).data().state;const d=s.lottery767View[s.lottery767Heads.cash];return {cash:s.cash,paid:d.paid,count:d.entries[storage.user.uid].tickets.length,receipt:s.operationReceipts.filter(r=>r.kind==='lottery767'&&r.result?.price).at(-1)?.result}}""")
                 assert purchase['receipt']['price']==200000 and purchase['receipt']['count']==4 and purchase['paid']==200000 and purchase['count']==4,purchase

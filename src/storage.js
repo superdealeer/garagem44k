@@ -1,3 +1,4 @@
+import {executeBulk808} from "./bulk-executor808.js";
 import {executeLocalBatch806} from "./local-commands806.js";
 import {gameNow,serverClock806,CLOCK_REFRESH806} from "./server-clock806.js";
 import {stockRows804,stockPlan804,stockState804,scarcity804,purchaseStock804} from "./supplier-stock804.js";
@@ -251,7 +252,7 @@ class FirebaseStore {
     notBanned(roleSnap.data());const role=roleSnap.data()?.role||null,world=w.data()||{};assertPlayable(world,role,this.maintenanceFallback);
     const beforePlayer=p.data()?.state;let root=beforePlayer?plain(beforePlayer):null;
     const requestId=typeof args.requestId==="string"&&args.requestId.length<=100?args.requestId:null,receipt=receiptFor(root?(branch?root.branchProfiles750?.[branch]||{}:root):{},requestId,command);
-    if(receipt)return {state:plain(root),result:receipt.result,role,world,now};
+    if(receipt)return {state:plain(root),result:command==="bulk808"?{...receipt.result,spent:0,gained:0,replayed:true}:receipt.result,role,world,now};
     assertSystems(world,command,args,role);
     if(!root){if(command!=="init"||branch)throw Error("Crie sua concessionária primeiro.");root=E.newGame(sanitizeName(args.name||this.user?.displayName||"Minha concessionária"));root.tutorialComplete=true;root.tutorial=14;}
     const currentRound767=round762(now,world.system70?.marketClock769);
@@ -313,7 +314,8 @@ class FirebaseStore {
     else if(command==="claimNotice"){
      const notice=(world.announcements||[]).find(a=>a.id===ID(args.id));if(retiredTestAnnouncement771(notice)||!hasCampaignReward(notice?.reward))throw Error("Nenhuma recompensa disponível.");
      E.claimNotice(s,notice,now);result=true;
-    }else if(command==="localBatch806")result=executeLocalBatch806(s,args,world,role,now);
+    }else if(command==="bulk808")result=executeBulk808(s,args,world,role,now);
+    else if(command==="localBatch806")result=executeLocalBatch806(s,args,world,role,now);
     else if(command==="localBatch802")result=executeLocalBatch802(s,args,world,role);
     else if(stockBuy){
       const {stockWrites,...bought}=purchaseStock804(root,s,stockRows,stockDocs,now,E.buyCar,{partial:command==="buyBatch762"&&(args.partial===true||args.partial==="true")});
@@ -394,6 +396,7 @@ class FirebaseStore {
     const key=companyKey762(id,targetRound),ref=this.doc("companies762",key),company=(await tx.get(ref)).data();
     if(!company)throw Error("Atualize as cotações para abrir a nova rodada.");
     result=tradeCompany762(company,uid,root,{op:closing?"close":args.op==="marketBuy762"?"buy":args.op==="marketTake767"?"take":args.op==="marketGovernance767"?"governance":"claim",quantity:Number(args.quantity),target:args.target},now);
+    if(args.op==="marketBuy762"&&args.maxCost808!=null&&(!Number.isSafeInteger(Number(args.maxCost808))||Number(args.maxCost808)<0||(result.cost||0)+(result.governance||0)>Number(args.maxCost808)))throw Error("Cotação alterada; atualize antes da compra máxima.");
     if(closing){delete tickets[key];root.market762Closed=(root.market762Closed||[]).filter(q=>q.id!==id||q.round!==targetRound);}
     else{if(root.market762Round!==round)root.market762View={};(root.market762View??={})[id]=exchangeQuote762(company,uid,root,now);if(["marketBuy762","marketTake767"].includes(args.op))tickets[key]=true;}
     tx.set(ref,company);

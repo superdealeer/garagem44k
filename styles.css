@@ -4816,11 +4816,12 @@ html[data-edition756="telemetry"]{font-variant-numeric:tabular-nums}
 .rank-hero small{color:#d1e8ff}
 #operation-status802:not([hidden]){pointer-events:none}
 
-/* 8.0.6: pending actions preserve original label and button geometry. */
-button.queued806{position:relative;opacity:.76;cursor:progress;overflow:hidden}
-button.queued806::after{content:"";position:absolute;left:0;right:0;bottom:0;top:auto;height:3px;background:linear-gradient(90deg,transparent,#71dfff,transparent);animation:queue806 1.25s linear infinite;pointer-events:none}
-@keyframes queue806{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-@media(prefers-reduced-motion:reduce){button.queued806::after{animation:none}}
+/* 8.0.8: static pending state. No animation or overlay per button. */
+button[aria-busy="true"]{cursor:progress;animation:none!important;transition:none!important}
+button[aria-busy="true"]::after,button.queued806::after,button[data-loading751]::after{content:none!important;animation:none!important}
+.bulk-actions808{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px;min-width:0}
+.bulk-actions808 .btn{min-width:0;max-width:100%;height:auto;min-height:40px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:600px){.bulk-actions808{display:grid;grid-template-columns:minmax(0,1fr)}.bulk-actions808 .btn{width:100%}}
 
 /* Compatibility guard for clients transitioning from the previous cached shell. */
 .server-clock806{display:none!important}

@@ -2234,3 +2234,11 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - Relógio BRT removido da interface: permanece como fonte interna para prazos e contadores, sem atualizações de texto a cada segundo.
 - Restaurada a estrutura de dois elementos da grade (conteúdo principal e painel lateral) nas edições desktop e móvel. Nenhum dado do jogador, regra ou configuração do Firebase foi alterado.
 - Cache estático revisado para a versão 807; teste de regressão da shell e da disposição real da grade.
+
+## 8.0.8 — Operações coletivas (02/01/2027)
+
+- Indicador estático único de processamento; removidos animações individuais, sobreposições e uma segunda espera desnecessária nas filas de compras e restauro.
+- DETRAN: procedimentos coletivos por etapa, resgate e retirada dos elegíveis. Ferro-velho: todas as peças por projeto ou em todos os projetos; montagem, acabamento, documentação e transporte por etapa; carcaças disponíveis.
+- Oficina: reparos, limpeza e tuning por estágio. Banco: todas as contas, compra máxima por empresa e sorteio; Coleções: resgate das completas. Carrinhos e comandos coletivos existentes preservados.
+- Cada lote local usa a mesma transação e recibo, com identificação explícita dos itens, validação de etapa, teto de custo, saldo e capacidade, resultado parcial e valores consolidados. Não mistura etapas. Bolsa e loteria conservam suas transações específicas para proteger recursos compartilhados.
+- Cache 808, sem mudança das regras do Firestore, relógio interno ou desenho da shell.

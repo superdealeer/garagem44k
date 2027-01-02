@@ -1,3 +1,4 @@
+import {bulkButton808,bulkBar808} from "../../presentation/bulk808-ui.js";
 import {gameNow} from "../../server-clock806.js";
 import {repairCost757,repairDuration770,cleanCost770} from "../../engine.js";
 import {warrantyServices770} from "../../deal-ui.js";
@@ -14,7 +15,7 @@ export function workshopPage761(s,selected,tab="repair",now=gameNow()){
  const stock=s.inventory.filter(u=>availableUnit(u)&&!u.branchTransfer750&&!s.chat?.some(c=>c.status==="open"&&c.unitId===u.id));
  const jobs=s.inventory.filter(u=>["tuning761","paint761","mechanic","detail"].includes(u.service?.type)),orders=s.workshopOrders761||[],pending=orders.filter(x=>!x.completedAt);
  const u=stock.find(x=>x.id===selected)||stock[0],car=u&&getItem(u.modelId);
- const bar="";
+ const bar=tab==="repair"?bulkBar808([bulkButton808(s,"repair",null,now),bulkButton808(s,"clean",null,now)]):tab==="tuning"||tab==="stage"?bulkBar808([1,2,3].map(phase=>bulkButton808(s,"stage",phase,now))):"";
  const jobRow=(j,customer=false)=>{const model=getItem(j.modelId),end=customer?j.end:j.service.end;return '<article class="workshop-job761"><div class="workshop-thumb761">'+img(model)+'</div><div><b>'+esc(model.model)+'</b><small>'+esc(customer?j.client+(j.stage?" · Stage "+j.stage:"")+(j.paint?" · Pintura "+j.paint:"")+(j.delivery?" · Entrega por cegonha":""):j.service.type==="paint761"?"Pintura · "+j.service.color:j.service.type==="mechanic"?"Conserto":j.service.type==="detail"?"Limpeza":"Stage "+j.service.stage)+'</small><small>'+(j.completedAt?(j.delivery?"Entregue ao cliente":"Retirado pelo cliente"):'<span data-countdown="'+end+'">'+clock(end-now)+'</span> · '+(customer?(j.delivery?"Preparação e entrega":"Retirada pelo cliente"):"Retorno ao pátio"))+'</small></div></article>';};
  const list='<div class="workshop-jobs761"><h2>Veículos em serviço</h2>'+(jobs.length+pending.length?[...jobs.map(j=>jobRow(j)),...pending.map(j=>jobRow(j,true))].join(""):'<p class="muted">Nenhum serviço em andamento.</p>')+(orders.some(x=>x.completedAt)?'<details><summary>Últimas retiradas de clientes</summary>'+orders.filter(x=>x.completedAt).slice(-10).reverse().map(j=>jobRow(j,true)).join("")+'</details>':'')+'</div>';
  let body="";

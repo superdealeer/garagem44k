@@ -352,6 +352,30 @@ try{
  const replay806=await pilot.command("localBatch806",{items:items806});assert.equal(replay806.result.spent,0);assert.equal(pilot.state.cash,cash806-r806.result.spent);
  console.log("8.0.6: relógio real protegido, 4 procedimentos do Detran em uma transação, cobrança agregada e recibos idempotentes.");
 
+ // 8.0.8: collective operations reuse one transaction and one receipt.
+ const {bulkPlan808}=await import("../src/bulk-plan808.js");
+ await env.withSecurityRulesDisabled(async ctx=>{
+  const fs=ctx.firestore(),ref=db.doc(fs,"players",pilot.user.uid,"modules803","veiculos"),d=(await db.getDoc(ref)).data();
+  for(const u of d.state.inventory)if(unitIds806.includes(u.id)){u.detran762.step=1;u.detran762.finish=0;}
+  await db.updateDoc(ref,{"state.inventory":d.state.inventory});
+  const of=db.doc(fs,"players",pilot.user.uid,"modules803","oficina");
+  const projects=Array.from({length:4},(_,i)=>({id:"p808-"+i,modelId:"v1",base:100000,cost:5000,paidCost767:5000,phase:0,missing:10,phaseAt:Date.now()-60000,duration:86400000,restorationVersion:2}));
+  await db.setDoc(of,{"state":{"empire":{"salvage":projects}}},{merge:true});
+ });
+ pilot.playerStorage803.clear();await pilot.command("init");
+ const detran808=bulkPlan808(pilot.state,"detranStep",1).filter(x=>unitIds806.includes(x.id)).map(({id,quantity,cost})=>({id,quantity,cost}));
+ assert.equal(detran808.length,4);
+ const before808=pilot.state.cash,tx808=pilot.performance801.transactions,detArgs808={kind:"detranStep",phase:1,items:detran808,requestId:"bulk808-detran"};
+ const result808=await pilot.command("bulk808",detArgs808);
+ assert.equal(result808.result.count,4);assert.equal(pilot.performance801.transactions-tx808,1);assert.equal(pilot.state.cash,before808-result808.result.spent);
+ const replay808=await pilot.command("bulk808",detArgs808);assert.equal(replay808.result.spent,0);assert.equal(pilot.state.cash,before808-result808.result.spent);
+ const parts808=bulkPlan808(pilot.state,"salvageStep",0).filter(x=>x.id.startsWith("p808-")).map(({id,quantity,cost})=>({id,quantity,cost}));
+ assert.equal(parts808.length,4);const partCash808=pilot.state.cash,partTx808=pilot.performance801.transactions;
+ const partResult808=await pilot.command("bulk808",{kind:"salvageStep",phase:0,items:parts808,requestId:"bulk808-parts"});
+ assert.equal(partResult808.result.count,40);assert.equal(pilot.performance801.transactions-partTx808,1);assert.equal(pilot.state.cash,partCash808-partResult808.result.spent);
+ assert(pilot.state.empire.salvage.filter(p=>p.id.startsWith("p808-")).every(p=>p.phase===1&&p.missing===0));
+ console.log("8.0.8: DETRAN e 40 peças de 4 projetos em uma transação cada, cobrança e recibo idempotentes.");
+
  console.log('OK: Firebase Auth real no emulador, 2 UIDs/3 sessões, regras, admin, entrega, venda, ban/desban e sincronização.');
 }finally{
  await env.cleanup();

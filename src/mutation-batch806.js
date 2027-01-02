@@ -5,16 +5,16 @@ const empire=new Set("staffHire762 staffFire762 staffConfig762 detranStep762 det
 export function batchable806(cmd,args={}){
  if(cmd==="empire")return empire.has(args.op);
  if(cmd==="career72"&&["branch","branchAssign","branchReturn","branchSell","branchHire"].includes(args.op))return false;
- return local.has(cmd)||cmd==="localBatch802";
+ return local.has(cmd);
 }
 export class CommandBatch806{
  constructor({send,change=()=>{},delay=280,maxDelay=750,maxItems=20}={}){Object.assign(this,{send,change,delay,maxDelay,maxItems});this.queue=[];this.running=false;this.first=null;this.timer=null;}
  get pending(){return this.running||this.queue.length>0;}
- add(item){return new Promise((resolve,reject)=>{this.queue.push({...item,resolve,reject});this.arm();this.change();});}
+ add(item,immediate=false){return new Promise((resolve,reject)=>{this.queue.push({...item,resolve,reject});if(immediate){clearTimeout(this.timer);this.timer=setTimeout(()=>this.flush(),0);}else this.arm();this.change();});}
  arm(){if(!this.queue.length)return;const now=performance.now();this.first??=now;clearTimeout(this.timer);this.timer=setTimeout(()=>this.flush(),Math.max(0,Math.min(this.delay,this.first+this.maxDelay-now)));}
  async flush(){
   if(this.running||!this.queue.length)return;
-  clearTimeout(this.timer);this.running=true;this.first=null;
+  clearTimeout(this.timer);this.running=true;this.first=null;this.change();
   try{while(this.queue.length){
    const head=this.queue.shift(),items=[head],compatible=batchable806(head.cmd,head.args);
    while(compatible&&items.length<this.maxItems&&this.queue.length&&this.queue[0].scope===head.scope&&batchable806(this.queue[0].cmd,this.queue[0].args))items.push(this.queue.shift());

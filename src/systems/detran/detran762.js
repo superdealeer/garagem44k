@@ -40,7 +40,11 @@ export function poundCost762(s,u,now=gameNow()){
 }
 export const detranAuctionEligible762=(s,u,now=gameNow())=>!!u.detran762?.poundAt&&now-u.detran762.poundAt>=36*H&&ownership762(s,"detran")<75&&!restrictedAuction(getItem(u.modelId),now);
 export function detranCommand762(s,args,now=gameNow()){
- advanceDetran762(s,now);const u=s.inventory.find(u=>u.id===args.id),d=u?.detran762;if(!d)throw Error("Exemplar não encontrado no Detran.");
+ advanceDetran762(s,now);return applyDetranCommand808(s,s.inventory.find(u=>u.id===args.id),args,now);
+}
+// The caller has already advanced deadlines; avoid rescanning the whole fleet for each vehicle.
+export function applyDetranCommand808(s,u,args,now=gameNow()){
+ const d=u?.detran762;if(!d)throw Error("Exemplar não encontrado no Detran.");
  let cost=0;
  if(args.op==="detranStep762"){if(d.poundAt||d.finish||d.step>=d.steps)throw Error("Procedimento indisponível.");cost=docCost762(s,u);}
  else if(args.op==="detranPay762"){if(d.poundAt)throw Error("Retire o veículo pelo Detran.");cost=d.tax+d.import;}

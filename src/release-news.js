@@ -1,5 +1,5 @@
 export const RELEASE_NEWS={
- id:"patch-807",
- title:"Garagem 44K • 8.0.7 — Correção do layout",
- body:"Restaura a grade principal e o painel lateral em todas as telas. O relógio do servidor continua interno; temporizadores locais, transações agrupadas e coleções temáticas da versão 8.0.6 são preservados."
+ id:"patch-808",
+ title:"Garagem 44K • 8.0.8 — Operações coletivas",
+ body:"Execute procedimentos do DETRAN, etapas do ferro-velho, compras de peças, serviços da oficina, contas, coleções e compras máximas de ações e bilhetes com menos esperas. Botões sem animações individuais, processamento agregado por etapa e valores consolidados."
 };

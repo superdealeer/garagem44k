@@ -1,3 +1,5 @@
+import {salvageProjectStep808} from "./empire.js";
+import {gameNow} from "./server-clock806.js";
 // Local-only operations share one transaction. Shared custody, bids and lottery
 // must use their own transactional protocols and are deliberately excluded.
 import {execute} from "./domain-commands.js";
@@ -14,14 +16,14 @@ export function executeLocalBatch802(state,args,world,role){
   if(!salvage&&!workshop)throw Error("Operação fora do lote local.");
   const key=command+":"+a.id;if(seen.has(key))throw Error("Veículo repetido no lote.");seen.add(key);
   if(salvage&&(!Number.isInteger(a.expectedPhase802)||a.expectedPhase802<0||a.expectedPhase802>4||!Number.isInteger(a.quantity)||a.quantity<1||a.quantity>10||a.expectedPhase802!==0&&a.quantity!==1))throw Error("Etapa inválida.");
-  const copy=clone(state);
+  const copy=salvage?state:clone(state);
   try{
    assertSystems(world,command,a,role);
    if(salvage){const v=copy.empire?.salvage?.find(x=>x.id===a.id);if(!v||v.phase!==a.expectedPhase802)throw Error("Etapa atualizada; consulte o projeto novamente.");}
-   const result=execute(copy,command,{...a,...(salvage&&a.expectedPhase802===0?{partsBatch801:true}:{partsBatch801:false})},role);
+   const result=salvage?salvageProjectStep808(state,state.empire,{...a,partsBatch801:a.expectedPhase802===0},gameNow()):execute(copy,command,a,role);
    // Replace only after the domain operation succeeds; failed items cannot
    // leak cash, counters or partially modified vehicles into subsequent items.
-   for(const k of Object.keys(state))if(!(k in copy))delete state[k];Object.assign(state,copy);
+   if(!salvage){for(const k of Object.keys(state))if(!(k in copy))delete state[k];Object.assign(state,copy);}
    rows.push({id:a.id,ok:true,count:result?.count??1});
   }catch(e){if(e.constructor!==Error)throw e;rows.push({id:a.id,ok:false,error:String(e.message).slice(0,180),count:0});}
  }
