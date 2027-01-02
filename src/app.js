@@ -3,7 +3,7 @@ import {EVENT_LABELS913} from "./systems/events/studio913.js";
 import {purchase910UI,purchaseArgs910,updatePurchase910,compareSupplier910,earlyRestockUI911} from "./systems/suppliers/ui910.js";
 import {viewStock910} from "./systems/suppliers/stock910.js";
 import {lotLimit910,plan910,quote910} from "./systems/suppliers/policy910.js";
-import {adForm903,adPreview903} from "./systems/sales/marketing-ui903.js";
+import {adForm903,adPreview903,adDetails914,canReactivate914} from "./systems/sales/marketing-ui903.js";
 import {localSale902,sourceDeal902,previewDeal902,draftArgs902} from "./systems/sales/draft902.js";
 import {stockOptions902} from "./deal-ui.js";
 import {readDeal901,syncDeal901} from "./systems/sales/deal-ui901.js";
@@ -224,11 +224,20 @@ function maintenancePage(){
  const msg=storage.world?.maintenance?.message||storage.publicMaintenance?.message||MAINTENANCE_MESSAGE;
  app.innerHTML='<main class="maintenance-screen"><section><img src="assets/logo.svg" alt="Garagem 44K" width="72" height="72"><h1>Em manutenção</h1><p>'+esc(msg)+'</p><p>Seu progresso está preservado. A Garagem voltará assim que os testes forem concluídos.</p><div class="maintenance-actions">'+(storage.user?btn("Sair","logout","","outline"):btn("Entrar como administrador","login","","primary"))+btn("Verificar disponibilidade","maintenance-refresh","","outline")+'</div></section></main>';
 }
+let accessFailure914="";
+function accessRecovery914(error){
+ accessFailure914=authError(error,true);
+ storage.stopWatch();s=null;stage="access-recovery";closeModal();closePanel();render();
+}
+function recoveryPage914(){
+ closePanel();applyTheme(app,{});
+ app.innerHTML='<main class="maintenance-screen"><section><img src="assets/logo.svg" alt="Garagem 44K" width="72" height="72"><h1>Não conseguimos carregar sua garagem</h1><p>Sua conta foi autenticada. O acesso aos dados do jogo ainda não foi confirmado.</p><p role="status">'+esc(accessFailure914)+'</p><p>Seu progresso foi preservado. Tente carregar novamente ou troque de conta.</p><div class="maintenance-actions">'+btn("Tentar novamente","maintenance-refresh","","primary")+btn("Sair / trocar de conta","logout","","outline")+'</div></section></main>';
+}
 let unlocking=false;
 async function resumeAccess(){
  if(unlocking)return;unlocking=true;
- try{if(await storage.refreshAccess()){stage="maintenance";render();return;}if(storage.user){const r=await storage.enter();acceptServer(r);stage=r.maintenance?"maintenance":"game";startWatch();}else{stage="landing";}render();}
- catch(e){notify(e.message,true);}finally{unlocking=false;}
+ try{if(storage.user){const r=await storage.enter();acceptServer(r);stage=r.maintenance?"maintenance":"game";startWatch();}else if(await storage.refreshAccess()){stage="maintenance";}else{stage="landing";}render();}
+ catch(e){if(storage.user)accessRecovery914(e);else notify(authError(e),true);}finally{unlocking=false;}
 }
 function authGate(){
  app.innerHTML='<main class="auth-gate"><div class="panel"><span class="logo">44K</span><h1>Sua concessionária começa agora</h1><p>Sua jornada rumo ao pódio começa aqui. Desbloqueie novos carros, dispute leilões e siga sua evolução em qualquer dispositivo. Crie sua identidade 44K ou entre. Os recursos utilizados na academia eram somente de treinamento.</p>'+btn("Criar conta","register","","primary")+btn("Entrar","login","","outline")+'</div></main>';
@@ -773,6 +782,7 @@ function render(background=false) {
   const previousSheet=app.querySelector(".sales-sheet752"),sheetScroll=previousSheet?.scrollTop||0;
   const oldActiveTabs771=activeTabsSnapshot771(app);const scrollPositions=preserveScroll(app),oldSidebar=app.querySelector(".sidebar"),oldScreen=app.querySelector(".workspace")?.dataset.screen,menuOpen=app.querySelector(".app-shell")?.classList.contains("menu-open");
   if(swipeActive){pendingCardRefresh=true;return;}
+  if(stage==="access-recovery"){recoveryPage914();return;}
   if (stage==="maintenance"||storage.blocked()){maintenancePage();return;}
   if (stage === "landing") {
     if(!storage.user){if(campaignEntry750)try{sessionStorage.removeItem("44k-campaign-entry:"+campaignEntry750);}catch{}campaignEntry750="";}closePanel();applyTheme(app,{});
@@ -1087,7 +1097,7 @@ function authModal(type) {
       (register ? "new-password" : "current-password") +
       '" placeholder="Mínimo de 6 caracteres"></label><button type="submit" class="btn primary large">' +
       (register ? "Registrar e salvar progresso" : "Entrar") +
-      '</button><p class="muted" id="auth-status"></p></form>'+btn("Continuar com Google","google-auth","","outline large")+'<div class="split"><span>' +
+      '</button><p class="muted" id="auth-status" role="status"></p></form>'+(register?"":btn("Esqueci minha senha","auth-reset914","","ghost"))+btn("Continuar com Google","google-auth","","outline large")+'<div class="split"><span>' +
       (register ? "Já tem uma conta?" : "Não tem conta?") +
       "</span>" +
       btn(
@@ -1228,7 +1238,11 @@ function action(name,d={}){
  if(name==="find-order901"){marketFilters={requestMode:true,orderId901:d.id,lotModel901:d.lotModel||""};marketTab="all";marketFavorites=false;marketFilter="Todas";marketQuery="";closeModal();go("market");requestAnimationFrame(()=>listStart("market"));return;}
  if(name==="find-request"){const p=s.proposals.find(x=>x.id===d.id)||s.chat.find(x=>x.id===d.id);if(!p)return;marketFilters=p.sales900?{requestMode:true,requestId752:p.id,lotModel901:d.lotModel||""}:{...filtersForRequest(E.requestFor(p)),requestId752:p.id};marketTab="all";marketFavorites=false;marketFilter="Todas";marketQuery="";closeModal();go("market");requestAnimationFrame(()=>listStart("market"));return;}
 
- if(name==="google-auth"||name==="link-google"){if(!storage.configured){notify("Firebase indisponível.",true);return;}if(googleBusy)return;googleBusy=true;storage.google(name==="link-google").then(r=>{if(!r.maintenance){acceptServer(r);removeGuest();}startWatch();stage=r.maintenance?"maintenance":"game";page="sales";closeModal();render();notify(name==="link-google"?"Google vinculado. Bônus de 250 pistões, uma vez por conta.":"Conta conectada.");}).catch(e=>notify(authError(e),true)).finally(()=>googleBusy=false);return;}
+ if(name==="auth-reset914"){
+  if(busy||googleBusy)return;const email=modalRoot.querySelector('#auth-form input[name="email"]')?.value||"";
+  showModal("Recuperar senha",'<form id="auth-reset914"><label>E-mail cadastrado<input name="email" type="email" required autocomplete="email" value="'+esc(email)+'"></label><p>Enviaremos um link de recuperação se a conta puder receber o e-mail. O progresso e a identificação da conta não mudam.</p><button type="submit" class="btn primary">Enviar link de recuperação</button><p id="auth-status" role="status"></p></form>'+btn("Voltar ao login","login","","outline"),"auth");return;
+ }
+ if(name==="google-auth"||name==="link-google"){if(!storage.configured){notify("Firebase indisponível.",true);return;}if(googleBusy)return;googleBusy=true;storage.google(name==="link-google").then(r=>{if(!r.maintenance){acceptServer(r);removeGuest();}startWatch();stage=r.maintenance?"maintenance":"game";page="sales";closeModal();render();notify(name==="link-google"?"Google vinculado. Bônus de 250 pistões, uma vez por conta.":"Conta conectada.");}).catch(e=>{if(storage.user&&e.gameAccess914)accessRecovery914(e);else notify(authError(e),true);}).finally(()=>googleBusy=false);return;}
 
  if(name==="install-app"){installApp(notify);return;}
  if(name==="admin-add-stage"||name==="admin-remove-stage")return;
@@ -1332,11 +1346,14 @@ if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove(
   const op=isMission?"editMissionReward":id.startsWith("admin-")?"editEventReward":"editBuiltInReward";
   showModal("Editar recompensa",'<form class="admin-form" data-admin-operation="'+op+'"><input type="hidden" name="id" value="'+esc(id)+'">'+rewardFields(r,"Recompensas",{event:op==="editEventReward"}).replace('<details class="campaign-reward-fields"','<details open class="campaign-reward-fields"')+'<button type="submit" class="btn primary">Salvar recompensa</button></form>');return;
  }
+ if(name==="ad-details914"){const a=s.ads?.find(x=>x.id===d.id);if(a)showModal("Detalhes da campanha",adDetails914(s,a),"ad-details914",a.id);return;}
+ if(name==="ad-reactivate914"){const a=s.ads?.find(x=>x.id===d.id);if(!a||!canReactivate914(s,a)){notify("O exemplar precisa estar disponível e sem outro anúncio ativo.",true);return;}const u=s.inventory.find(x=>x.id===a.unitId),c=getItem(u.modelId);showModal("Reativar anúncio",adForm903(s,u,c,a));return;}
+ if(name==="ad-chat914"){if(!s.chat?.some(x=>x.id===d.id))return;selectedChat=d.id;connectTab="messages";closeModal();go("chat");return;}
  if(name==="ad-control903"){
   const a=s.ads.find(x=>x.id===d.id);if(!a)return;
   if(d.op==="budget"){showModal("Ajustar orçamento",'<form id="ad-budget903" data-id="'+esc(a.id)+'"><label>Novo teto (R$)<input name="budget" type="number" min="'+(a.spent||0)+'" value="'+a.budget+'" required></label><button class="btn primary">Salvar teto</button></form>');return;}
   if(d.op==="end"&&!window.confirm("Encerrar a campanha? Os compradores já em negociação serão preservados."))return;
-  serverCommand("adControl903",{id:d.id,op:d.op}).then(()=>render(true)).catch(e=>notify(e.message,true));return;
+  serverCommand("adControl903",{id:d.id,op:d.op}).then(()=>{render(true);if(modalKind==="ad-details914"){const updated=s.ads.find(x=>x.id===d.id);if(updated)showModal("Detalhes da campanha",adDetails914(s,updated),"ad-details914",d.id);}}).catch(e=>notify(e.message,true));return;
  }
  if(name==="fragment-convert"){
   const c=getItem(d.id);if(!c)return;const q=fragmentQuote903(s,c),need=q.missing;if(!q.free||!need){notify(need?"Sem fragmentos livres.":"Já possui todas as peças específicas.");return;}
@@ -2119,6 +2136,12 @@ document.addEventListener("submit", async (e) => {
     const scope=form.closest("[data-filter-scope]").dataset.filterScope;updateFilters(scope,Object.fromEntries(data));
     closeListFilters(scope);render();listStart(scope);return;
   }
+  if(form.id==="auth-reset914"){
+   if(busy)return;busy=true;const submit=form.querySelector("[type=submit]");submit.disabled=true;
+   try{await storage.resetPassword(String(data.get("email")));form.querySelector("#auth-status").textContent="Se o e-mail estiver habilitado para recuperação, o link será enviado. Confira a caixa de entrada e o spam.";}
+   catch(e){form.querySelector("#auth-status").textContent=authError(e);}
+   finally{busy=false;submit.disabled=false;}return;
+  }
   if (form.id === "auth-form") {
     if (busy) return;
     busy = true;
@@ -2133,9 +2156,8 @@ document.addEventListener("submit", async (e) => {
       render();
       notify("Conta conectada.");
     } catch (err) {
-      const status = $("#auth-status");
-      if (status) status.textContent = authError(err);
-      notify(err.message, true);
+      if(storage.user&&err.gameAccess914){accessRecovery914(err);}
+      else {const status=$("#auth-status");if(status)status.textContent=authError(err);notify(authError(err),true);}
     } finally {
       busy = false;
       submit.disabled = false;
@@ -2186,8 +2208,8 @@ async function boot(){
  applyCatalog(gameNow());
  try{await storage.init();if(storage.user){const r=await storage.enter();acceptServer(r);stage=r.maintenance?"maintenance":"game";startWatch();}else if(storage.blocked()){stage="maintenance";}else if(localGuest()){s=localGuest();stage="game";if(!s.tutorialComplete)applyGuidePage();}render();}
  catch(e){
-   if(storage.user&&/suspensa|permission-denied|insufficient permissions/i.test(e.message)){await storage.logout().catch(()=>{});}
-   s=storage.user?null:localGuest();stage=s?"game":"landing";if(s&&!s.tutorialComplete)applyGuidePage();render();notify("Falha na conexão: "+e.message,true);
+   if(storage.user){accessRecovery914(e);return;}
+   s=localGuest();stage=s?"game":"landing";if(s&&!s.tutorialComplete)applyGuidePage();render();notify(authError(e),true);
  }
 }
 document.addEventListener("change",e=>{if(e.target.matches("[data-view770]")){const key=e.target.dataset.view770,tab=e.target.value;if(key==="event")go("events",tab);else if(key==="auction"){go("auctions",tab);}return;}if(e.target.matches("[data-workshop-unit761]")){workshopSelected761=e.target.value;render();}});
@@ -2253,7 +2275,19 @@ panelRoot.addEventListener("click",e=>{if(e.target.classList.contains("floating-
 
 initPWA();
 
-function authError(e){const c=String(e?.code||"");return c.includes("operation-not-allowed")?"Ative o provedor Google no Firebase Authentication para usar esta opção.":c.includes("email-already-in-use")?"Já existe uma conta com este e-mail. Entre com a senha ou vincule o Google no perfil.":c.includes("invalid-credential")?"E-mail ou senha incorretos.":c.includes("popup-closed")?"A janela Google foi fechada. Tente novamente.":String(e?.message||"Não foi possível conectar. Tente novamente.");}
+function authError(e,loading=false){
+ const c=String(e?.code||"");
+ if(["auth/invalid-credential","auth/wrong-password","auth/user-not-found","auth/invalid-login-credentials"].includes(c))return "O Firebase não aceitou as credenciais. Confira o e-mail e a senha, use o provedor original da conta ou recupere a senha.";
+ if(c.includes("permission-denied"))return "O servidor recusou o acesso aos dados da garagem. Confira as regras do Firestore e a disponibilidade do jogo.";
+ if(c.includes("network-request-failed")||c.includes("unavailable")||c.includes("deadline-exceeded"))return "Não foi possível conectar ao servidor. Verifique a internet e tente novamente.";
+ if(c.includes("too-many-requests")||c.includes("resource-exhausted"))return "O servidor limitou temporariamente as solicitações. Aguarde um pouco antes de tentar novamente.";
+ if(c.includes("user-disabled"))return "Esta conta está desativada. Contate a administração.";
+ if(c.includes("operation-not-allowed"))return "Este método de login não está habilitado no Firebase Authentication.";
+ if(c.includes("email-already-in-use"))return "Já existe uma conta com este e-mail. Entre pelo método original.";
+ if(c.includes("popup-closed")||c.includes("cancelled-popup"))return "A janela Google foi fechada. Tente novamente.";
+ if(c.includes("popup-blocked"))return "O navegador bloqueou a janela Google. Permita janelas pop-up ou use o e-mail cadastrado.";
+ return String(e?.message||(loading?"Não foi possível carregar os dados.":"Não foi possível conectar. Tente novamente."));
+}
 let saleAudio;
 function moneyNotice(value,cmd,spend=false){const names={localBatch806:"Operações agrupadas",buy:"Compra de veículo",bid:"Lance reservado",empire:"Operação da concessionária",repair:"Oficina",claimReward:"Recompensa",purchasePack:"Pacote"};const el=document.createElement("div");el.className="sale-celebration "+(spend?"spend":"gain");el.innerHTML='<b>'+(spend?"− ":"+ ")+BRL(value)+'</b><span>'+esc(names[cmd]||"Movimentação do caixa")+'</span>';document.body.append(el);setTimeout(()=>el.remove(),3000);effectSound(false);}
 function effectSound(engine=false){try{saleAudio??=new (window.AudioContext||window.webkitAudioContext)();saleAudio.resume();const a=saleAudio,o=a.createOscillator(),g=a.createGain(),now=a.currentTime;o.type=engine?"sawtooth":"triangle";o.frequency.setValueAtTime(engine?65:700,now);o.frequency.exponentialRampToValueAtTime(engine?160:1450,now+.18);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.035,now+.04);g.gain.exponentialRampToValueAtTime(.0001,now+.35);o.connect(g).connect(a.destination);o.start(now);o.stop(now+.36);}catch{}}

@@ -9,7 +9,8 @@ import * as app from 'firebase/app';
 import * as auth from 'firebase/auth';
 import * as db from 'firebase/firestore';
 import {FirebaseStore} from '../src/storage.js';
-import {contractOffers} from '../src/contracts71.js';
+import {contractOffers,eligibleBrands} from '../src/contracts71.js';
+import {config910} from '../src/systems/suppliers/policy910.js';
 const projectId='demo-garagem44k';
 const firestoreHost=process.env.FIRESTORE_EMULATOR_HOST;
 const authHost=process.env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -143,7 +144,11 @@ try{
  await a.exchange({operation:'clubLeave70'});
  // 7.1: contratos e expedições persistem em duas sessões, sem cobranças duplicadas.
  await env.withSecurityRulesDisabled(async ctx=>{const ref=db.doc(ctx.firestore(),'players',b.user.uid),doc=await db.getDoc(ref);await db.updateDoc(ref,{state:{...doc.data().state,cash:Math.max(1000000,doc.data().state.cash),level:50,xp:10000000}});});
- await b.command('sync');const contract=contractOffers(b.state)[0];assert(contract);
+ await b.command('sync');
+ const eligible=eligibleBrands(b.state),brand=[...eligible.keys()][0];assert(brand,"Fixture deve possuir fabricante elegível pelo nível");
+ const affinity=config910(b.state).affinityUnlock;
+ await env.withSecurityRulesDisabled(async ctx=>{const ref=db.doc(ctx.firestore(),'players',b.user.uid),doc=await db.getDoc(ref);await db.updateDoc(ref,{state:{...doc.data().state,manufacturerAffinity910:{...doc.data().state.manufacturerAffinity910,[brand]:affinity}}});});
+ await b.command('sync');const contract=contractOffers(b.state).find(x=>x.brand===brand);assert(contract,"Contrato deve ser liberado ao atingir a afinidade exigida");
  await b.command('brandContract',{op:'brandAccept',id:contract.brand});
  await c.command('sync');assert.equal(c.state.brandContracts71[contract.brand].active.stage,1);
  const searchRequest='barn-search-'+Date.now();
@@ -325,6 +330,7 @@ try{
  await pilot.command("init");assert.equal((await db.getDoc(pref)).data().schema803,1);
  console.log("8.0.3: migração atômica, histórico separado, permissões, duas sessões, edição administrativa e Bolsa modular.");
  // 8.0.5: real purchase of a shared-stock model in a migrated account.
+ await a.admin({operation:"supplierConfig910",enabled:false}); // exercise the explicitly enabled legacy fallback
  await a.admin({operation:"stock804",enabled:true});
  await pilot.command("init");assert.equal(pilot.state.stock804Enabled,true);
  const stockQuote=await pilot.stockQuote804("v1");
@@ -333,6 +339,13 @@ try{
  assert.equal(remaining.remaining,stockQuote.remaining-1);
  await assertFails(db.updateDoc(stockRef,{remaining:remaining.remaining+1}));
  await a.admin({operation:"stock804",enabled:false});
+ await a.admin({operation:"supplierConfig910",enabled:true});
+ await pilot.command("init");assert.equal(pilot.state.supplier910Enabled,true);
+ const modernQuote=await pilot.stockQuote910("v1");
+ await pilot.command("buy",{id:"v1",quantity:1,payment:"cash",transport:"log",requestId:"stock-910-emulator"});
+ const modernRef=db.doc(pilot.db,"supplierStock910",modernQuote.id),modernRemaining=(await db.getDoc(modernRef)).data();
+ assert.equal(modernRemaining.remaining,modernQuote.remaining-1);
+ await assertFails(db.updateDoc(modernRef,{remaining:modernRemaining.remaining+1}));
  console.log("8.0.5: estoque compartilhado em save modular, reposição e proteção contra reposição indevida.");
 
  // 8.0.6: authoritative server sample, rules and a single real transaction
@@ -379,6 +392,32 @@ try{
  assert(pilot.state.empire.salvage.filter(p=>p.id.startsWith("p808-")).every(p=>p.phase===1&&p.missing===0));
  console.log("8.0.8: DETRAN e 40 peças de 4 projetos em uma transação cada, cobrança e recibo idempotentes.");
 
+ // 9.1.3 private drafts: guard status/definitions, publish, preserve a claimed day.
+ const studio=(action,extra={})=>a.admin({operation:"eventStudio913",kind:"daily",action,...extra});
+ const first=await studio("load"),payload={schema:"garagem44k.events",version:1,kind:"daily",entries:[{kind:"daily",index:0,tier:"normal",reward:{cash:100}}]};
+ await assertFails(db.getDoc(db.doc(b.db,"eventStudio913","daily")));
+ await assert.rejects(b.admin({operation:"eventStudio913",kind:"daily",action:"load"}),/restrito/);
+ const imported=await studio("import",{expectedRevision:first.eventStudio913.draft.revision,payload});
+ assert.equal(imported.eventStudio913.draft.status,"Construção");
+ const completed=await studio("status",{expectedRevision:imported.eventStudio913.draft.revision,status:"Completo"});
+ const published=await studio("publish",{expectedRevision:completed.eventStudio913.draft.revision});
+ await pilot.command("init");await pilot.command("eventTrack",{id:"daily:0:normal"});
+ assert(pilot.state.trackClaims.includes("daily:0:normal"));
+ const updated=await studio("import",{expectedRevision:published.eventStudio913.draft.revision,payload:{...payload,entries:[{...payload.entries[0],reward:{cash:200}}]}});
+ const complete2=await studio("status",{expectedRevision:updated.eventStudio913.draft.revision,status:"Completo"});
+ const published2=await studio("publish",{expectedRevision:complete2.eventStudio913.draft.revision});
+ await pilot.command("init");await assert.rejects(pilot.command("eventTrack",{id:"daily:0:normal"}),/indisponível/);
+ const reset=await studio("hygiene",{expectedRevision:published2.eventStudio913.draft.revision,confirm:"HIGIENIZAR"});
+ assert(reset.eventStudio913.epoch.revision>=1);
+ await pilot.command("init");assert(!pilot.state.trackClaims.includes("daily:0:normal"));
+ console.log("9.1.3: rascunho privado, publicação, resgate único e higienização reconciliada.");
+ // 9.1.4 login with successful Authentication but denied data is recoverable.
+ const reconnect=client("recovery-914"),recoveryMail914="player-"+suffix+"@example.test";
+ const originalEnter=reconnect.enter.bind(reconnect);reconnect.enter=async()=>{throw Object.assign(Error("Indisponível para teste"),{code:"permission-denied"});};
+ await assert.rejects(reconnect.login(recoveryMail914,"testPassword123"),e=>e.gameAccess914===true);
+ assert.equal(reconnect.auth.currentUser.uid,b.user.uid);
+ reconnect.enter=originalEnter;await reconnect.enter();assert.equal(reconnect.state.ownerUid,b.user.uid);
+ console.log("9.1.4: sessão Auth mantida após falha no carregamento e acesso recuperado.");
  console.log('OK: Firebase Auth real no emulador, 2 UIDs/3 sessões, regras, admin, entrega, venda, ban/desban e sincronização.');
 }finally{
  await env.cleanup();

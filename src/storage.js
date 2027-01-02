@@ -180,22 +180,30 @@ class FirebaseStore {
   if(!this.configured)throw Error("Configure o Firebase antes de criar contas.");
   if(this.blocked())throw Error("Cadastros fechados durante a manutenção.");const label=sanitizeName(typeof name==="string"?name:name?.name);
   try{this.user=(await this.a.createUserWithEmailAndPassword(this.auth,email.trim(),password)).user;}catch(e){if(e.code!=="auth/email-already-in-use")throw e;this.user=(await this.a.signInWithEmailAndPassword(this.auth,email.trim(),password)).user;}
-  try{if(this.a.updateProfile)await this.a.updateProfile(this.user,{displayName:label});try{return await this.enter(label);}catch(e){if(!this.user)throw e;return await this.enter(label);}}
-  catch(e){await this.a.signOut(this.auth);this.user=null;throw e;}
+  try{if(this.a.updateProfile)await this.a.updateProfile(this.user,{displayName:label});return await this.enter(label);}
+  catch(e){this.stopWatch();e.gameAccess914=true;throw e;}
  }
  async google(link=false){
   if(!this.configured)throw Error("Firebase não configurado.");
   const provider=new this.a.GoogleAuthProvider();
   const result=link&&this.user?await this.a.linkWithPopup(this.user,provider):await this.a.signInWithPopup(this.auth,provider);
   this.user=result.user;
-  const r=await this.enter(this.user.displayName||"Minha Garagem");if(r.maintenance)return r;
+  let r;try{r=await this.enter(this.user.displayName||"Minha Garagem");}catch(e){this.stopWatch();e.gameAccess914=true;throw e;}if(r.maintenance)return r;
   if(this.user.providerData?.some(p=>p.providerId==="google.com")&&!r.state.googleLinkedReward)return this.command("googleLink",{});
   return r;
  }
  async login(email,password){
   if(!this.configured)throw Error("Configure o Firebase antes de entrar.");
-  this.user=(await this.a.signInWithEmailAndPassword(this.auth,email.trim(),password)).user;
-  try{return await this.enter();}catch(e){await this.a.signOut(this.auth);this.user=null;throw e;}
+  const signed=(await this.a.signInWithEmailAndPassword(this.auth,email.trim(),password)).user;
+  if(this.user?.uid!==signed.uid){this.session++;this.stopWatch();this.state=null;this.rootState750=null;this.activeBranch750="";this.role=null;this.world={};this.playerStorage803.clear();this.queue=Promise.resolve();this.foreground=0;this.rankCache=null;this.rankTask=null;this.clockOwner806=null;}
+  this.user=signed;
+  try{return await this.enter();}catch(e){this.stopWatch();e.gameAccess914=true;throw e;}
+ }
+ async resetPassword(email){
+  if(!this.configured)throw Error("Firebase indisponível.");
+  const address=String(email||"").trim();if(!address)throw Error("Informe seu e-mail.");
+  try{await this.a.sendPasswordResetEmail(this.auth,address);}catch(e){if(!["auth/user-not-found","auth/invalid-credential"].includes(e?.code))throw e;}
+  return true;
  }
  enqueue(fn){const uid=this.user?.uid,session=this.session,queuedAt=performance.now();this.foreground++;this.foregroundEpoch++;const p=this.queue.catch(()=>{}).then(()=>{if(uid!==this.user?.uid||session!==this.session)throw Error("Sua sessão mudou. Entre novamente.");if(typeof navigator!=="undefined"&&navigator.onLine===false)throw Error("Sem conexão. Reconecte para continuar.");this.performance801.phase803("queue",performance.now()-queuedAt);return fn();}).finally(()=>{if(session===this.session)this.foreground=Math.max(0,this.foreground-1);});this.queue=p;return p;}
  background(fn){if(this.syncTask)return this.syncTask;const p=Promise.resolve().then(fn).finally(()=>{if(this.syncTask===p)this.syncTask=null;});this.syncTask=p;return p;}

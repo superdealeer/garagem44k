@@ -38,3 +38,50 @@
 .lead-mood913.good{color:#72e1bc;border-color:#386d60}.lead-mood913.low{color:#f1bf62;border-color:#8d713f}.lead-mood913.lost{color:#ff9c9c;border-color:#80434a}
 .chat-header .lead-mood913{margin-inline-start:.25rem}.chat-item .lead-mood913{display:flex;width:max-content}
 .event-studio913{display:grid;gap:14px;min-width:0}.event-studio-stats913{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.event-studio913 textarea{width:100%;max-width:100%;font-family:monospace;resize:vertical;min-height:160px}.event-studio913 label{display:grid;gap:6px;min-width:0}.event-studio913 .button-row{flex-wrap:wrap}.event-studio913 input[type=file]{max-width:100%}.event-reset913{border-color:#a7634590}.event-studio913 .panel{min-width:0;display:grid;gap:10px}
+
+/* 9.1.4 — mídia: identidade de gestão financeira sem alterar outros menus. */
+.ad914-board{min-width:0;padding:clamp(10px,1.4vw,22px);border:1px solid #244152;border-radius:16px;background:radial-gradient(ellipse at 86% 0%,#20304b80,transparent 40%),#101924}
+.ad914-header{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:0 0 20px}
+.ad914-header h2{font-size:clamp(1.2rem,2vw,1.65rem);margin:0 0 4px;display:flex;align-items:center;gap:9px}
+.ad914-header h2 span,.ad914-status>span{width:8px;height:8px;background:currentColor;border-radius:50%;display:inline-block;flex:none}
+.ad914-header h2 span{color:#63d8ec;box-shadow:0 0 10px #45b8db}
+.ad914-header p{font-size:.84rem;color:#9cafc4;margin:0}
+.ad914-summary{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:8px;max-width:100%;min-width:0}
+.ad914-summary-stat{display:grid;gap:5px;padding:10px 12px;border:1px solid #405263;border-radius:9px;background:#26374485;min-width:0}
+.ad914-summary-stat small{color:#a9bdcf;font-size:.72rem}.ad914-summary-stat strong{color:#eaf6ff;font-size:clamp(.95rem,1.4vw,1.22rem);font-variant-numeric:tabular-nums;overflow-wrap:normal}
+.ad914-summary-stat.active{border-color:#4aa9bf;box-shadow:inset 0 0 14px #22728a35}.ad914-summary-stat.refund strong,.ad914-refund{color:#6edcb0!important}
+.ad914-paused{color:#edc476;margin:-8px 0 12px;font-size:.82rem}
+.ad914-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,218px),1fr));gap:12px;min-width:0;align-items:stretch}
+.ad914-card{display:flex;flex-direction:column;gap:9px;min-width:0;padding:12px;border:1px solid #344554;border-radius:12px;background:linear-gradient(155deg,#1c2a38,#14202f 70%);box-shadow:0 5px 14px #0002;color:#e8f1f9}
+.ad914-card.active{border-color:#3b6878}.ad914-detail{max-width:680px;margin:auto}
+.ad914-art{width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:radial-gradient(ellipse at 60% 60%,#3b4f64,#0a111a);display:grid;place-items:center;position:relative;min-width:0}
+.ad914-art>.ad914-photo,.ad914-art>.studio-scene,.ad914-art>.vehicle-photo-frame,.ad914-art>.car-render{display:block;width:100%!important;height:100%!important;max-height:100%;min-height:0;aspect-ratio:auto!important;margin:0!important}
+.ad914-art img.ad914-photo{object-fit:contain;object-position:center}
+.ad914-art .car-render>span{width:100%;height:auto;aspect-ratio:1}
+.ad914-art .no-image{width:100%;height:100%;min-height:0;font-size:.8rem}
+.ad914-name{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-height:24px}
+.ad914-name h3{font-size:1rem;line-height:1.22;margin:0;min-width:0;overflow-wrap:break-word}
+.ad914-status{flex:none;display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border:1px solid currentColor;border-radius:20px;text-transform:uppercase;font-size:.6rem;font-weight:700;white-space:nowrap}
+.ad914-status>span{width:5px;height:5px}.ad914-status.active{color:#75dfed;background:#124654}.ad914-status.paused{color:#ffcf74;background:#4d3e24}.ad914-status.closed{color:#f2a3a3;background:#4a292e}
+.ad914-channel{display:block;color:#aebed0;font-size:.75rem;line-height:1.3;min-height:2.1em}
+.ad914-price{display:block;font-weight:800;font-size:clamp(1.04rem,1.45vw,1.38rem);letter-spacing:-.025em;color:#f2f8ff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ad914-metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ad914-metrics>div{min-width:0;border:1px solid #3b4b5a;background:#26364680;border-radius:7px;padding:7px 8px}
+.ad914-metrics small{display:block;font-size:.68rem;color:#acc0d2}.ad914-metrics strong{display:block;font-size:.95rem;margin-top:3px;font-variant-numeric:tabular-nums}
+.ad914-budget{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;color:#acc0d2;font-size:.7rem;min-height:16px;margin-top:2px}
+.ad914-budget b,.ad914-budget strong{color:#edf7ff;font-size:inherit;white-space:nowrap}
+.ad914-progress{height:6px;background:#3d4c5b;border-radius:8px;overflow:hidden;margin-top:-4px}
+.ad914-progress>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#30b9dc,#9875e9)}
+.ad914-money{margin-top:2px;flex:1}
+.ad914-money .media903-row{font-size:.77rem;min-width:0;align-items:flex-start;color:#b2c4d7;gap:6px}
+.ad914-money .media903-row strong{color:#f3f8ff;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ad914-money .media903-row small{text-align:right}
+.ad914-timer{color:#9bd7e7;font-size:.73rem}
+.ad914-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:5px}
+.ad914-actions .btn{flex:1 1 auto;min-width:0;font-size:.73rem;min-height:36px;padding:7px 8px;white-space:nowrap}
+.ad914-actions .btn.primary{background:linear-gradient(115deg,#1678a1,#6e4ab8);border-color:#568eb7;box-shadow:none}
+.ad914-actions .btn:disabled{opacity:.5;cursor:not-allowed}.ad914-chat-list{display:grid;gap:6px}
+@media(max-width:720px){.ad914-summary{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}.ad914-header{gap:12px}.ad914-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}.ad914-summary-stat strong{font-size:1rem}}
+@media(max-width:460px){.ad914-grid{grid-template-columns:1fr}.ad914-card{padding:12px}.ad914-summary-stat{padding:9px}.ad914-price{font-size:1.35rem}.ad914-channel{min-height:0}.ad914-actions .btn{min-height:44px}}
+
+.media903-form .media903-vehicle>.compact-car{width:110px;height:78px;flex:none}.media903-form .media903-vehicle>.compact-car img{width:100%;height:100%}

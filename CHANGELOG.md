@@ -1,3 +1,9 @@
+## 9.1.4 — Acesso e 44K Media (02/01/2027)
+
+- Se Auth aceitar a conta e o Firestore não carregar a garagem, mantém a sessão e oferece reconexão explícita; erros de credenciais, conexão, permissão e limite são diferenciados. Recuperação de senha pelo Firebase no login. Não altera credenciais, UIDs, papéis ou dados de conta.
+- Meus anúncios: cards responsivos com arte existente, nome, preço integral, status, visualizações, leads, orçamento real, devolução, listagem e resumo de campanhas. Detalhes, ações de controle existentes e republicação de um exemplar ainda disponível mediante nova cotação/confirmação.
+- Corrige cenários de homologação antigos que não atendiam às regras atuais de afinidade e seleção dos motores de estoque. Testes de integração cobrem estoque legado e atual, editor de eventos 9.1.3 e reconexão após falha de carregamento. Nenhuma regra de segurança foi relaxada.
+
 ## 9.1.3 — Leads e estúdio de eventos (02/01/2027)
 
 - Leads de anúncios não expiram obrigatoriamente: coortes de desistência (20%), impaciência (40%) e estabilidade (40%), intervalo de 15 minutos configurável em Administração de Vendas. Apenas a ação de negociação/mensagem reinicia o intervalo.

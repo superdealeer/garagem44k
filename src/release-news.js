@@ -1,1 +1,1 @@
-export const RELEASE_NEWS={id:"patch-913",title:"Garagem 44K • 9.1.3 — Leads e estúdio de eventos",body:"Conversas do Marketplace seguem o comportamento dos clientes, não o prazo da campanha. Administração de eventos com rascunhos JSON, lançamento seguro e higienização explícita."};
+export const RELEASE_NEWS={id:"patch-914",title:"Garagem 44K • 9.1.4 — Acesso e campanhas",body:"Recuperação de acesso sem encerrar a sessão autenticada e novo painel de anúncios responsivo, com desempenho, valores, detalhes e reativação."};
