@@ -1,3 +1,4 @@
+import {closeAd903} from "./systems/sales/marketing903.js";
 import {modifiersConfig901} from "./systems/sales/modifier-policy901.js";
 import {contracts900,orderAction900,creditDefault900,recover900} from "./systems/sales/contracts900.js";
 import {prospect900} from "./systems/sales/motor900.js";
@@ -157,7 +158,7 @@ export function empireCommand(s,args,api,now=gameNow()){
  case "salesProspect900":return prospect900(s,now);
  case "contract900":return orderAction900(s,args,api,now);
  case "creditSeize900":case "creditRedeem900":return recover900(s,args,now);
- case "campaign900":{const c=s.ads.find(x=>x.id===args.id);if(!c)throw Error("Campanha inexistente.");c.closed=true;return;}
+ case "campaign900":{const c=s.ads.find(x=>x.id===args.id);if(!c)throw Error("Campanha inexistente.");closeAd903(s,c);return;}
  case "staffHire762":case "staffFire762":case "staffConfig762":{if(args.role==="taxClerk762"&&ownership762(s,"detran")<50)throw Error("Requer 50% do Detran.");const fee=staffCatalog.find(x=>x.id===args.role)?.fee;return staffContract762(s,{...args,fee},careerLevel(s),now);}
  case "detranStep762":case "detranPay762":case "detranRedeem762":return detranCommand762(s,args,now);
  case "detranPayAll762":return detranPayAll762(s,now);

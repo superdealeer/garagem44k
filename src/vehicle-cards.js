@@ -1,3 +1,4 @@
+import {fragmentQuote903} from "./garage-evolution.js";
 import {gameNow} from "./server-clock806.js";
 import {stockPlan804,preorderAt804} from "./supplier-stock804.js";
 import {collectionsFor,MOTO_SEGMENTS} from "./vehicle-taxonomy804.js";
@@ -142,18 +143,18 @@ export function marketVehicleCard(c,s,{requestMode=false,estimate=null}={}) {
   else if(c.category==="CarPass" && !s.pass) { label="Desbloquear CarPass"; action="pack"; id="pass"; }
   else if(c.category==="VIP" && !s.vip) { label="Conhecer Passe VIP"; action="vip-info"; id=c.id; }
   else if(purchaseBlock(c,s)&&s.tutorialComplete) {label=purchaseBlock(c,s);action="";}
-  else if(c.category==="Fragmentos") { label="Resgatar · "+c.fragments+" peças"; status=(s.modelFragments?.[modelRoot73(c.id)]||0)+"/"+c.fragments+" peças do modelo"; }
+  else if(c.category==="Fragmentos") { label="Resgatar · "+fragmentQuote903(s,c).needed+" peças"; }
   else if(c.category==="CarPass" && s.passGrants.includes(c.id)) { label="Comprar outra unidade"; status="Presente entregue"; }
   if(s.stock804Enabled&&["Mercado","CarPass","VIP","Fragmentos"].includes(c.futureCategory||c.category)){const plan=stockPlan804(c);status+=(status?" · ":"")+"Até "+plan.capacity+" unidades por reposição · limite diário "+plan.personal;}
   if(c.category==="VIP")status="VIP "+vipRequired(c)+" · "+(status||"acesso exclusivo");
-  if(c.category==="Fragmentos")status="Nível "+fragmentLevel(c)+" · "+(s.modelFragments?.[modelRoot73(c.id)]||0)+"/"+c.fragments+" peças";
+  if(c.category==="Fragmentos"){const q=fragmentQuote903(s,c);status="Nível "+fragmentLevel(c)+" · "+q.own+"/"+q.needed+" específicas · "+q.free+" livres"+(q.available?" · "+q.missing+" livres no resgate":" · faltam "+(q.missing-q.free));}
   if(c.passExitAt753&&!c.formerPass753&&c.category==="CarPass")status+=(status?" · ":"")+"Mercado em "+new Date(c.passExitAt753).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"});
   const cart=s.ownerUid&&action==="buy"?btn("Adicionar ao lote","cart762-add",'data-id="'+esc(c.id)+'"',"outline"):"";
   const discount=action==="buy"&&c.category!=="Fragmentos"?brandDiscount(s,c):0;
   return vehicleCard(c,s,{key:"market:"+c.id,requestMode,price:discount?supplierPrice(s,c):c.price,priceLabel:discount?"Preço com contrato −"+discount+"%":"Valor de mercado",status:(discount?"Contrato "+discount+"% de desconto · tabela "+compact(c.price)+(status?" · ":""):"")+status,
     action: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
     extraActions:cart+(estimate?'<div class="guided-chance752"><strong>'+estimate.prob+'%</strong><span>Oferta estimada · '+compact(estimate.offer)+'</span></div>':"")+(c.category==="Fragmentos"?btn("Converter fragmentos livres","fragment-convert",'data-id="'+c.id+'"',"outline"):""),
-    frontAction: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary")+cart : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
+    frontAction: action ? btn(label,action,'data-id="'+esc(id)+'"',"primary")+cart+(c.category==="Fragmentos"?btn("Converter fragmentos","fragment-convert",'data-id="'+esc(c.id)+'"',"outline"):"") : '<button type="button" class="btn outline" disabled>'+esc(label)+'</button>',
     frontMeta:'<span class="vehicle-front-meta">'+(verifiedPower755(c)?esc(verifiedPower755(c))+" · ":"")+esc(audited755(c)?c.verifiedSpecs755.fields?.fuel||"Combustível não confirmado":c.fuel)+'</span>'+(estimate?'<span class="guided-chance752 '+(estimate.prob>=70?"good752":estimate.prob>=40?"mid752":"low752")+'"><strong>'+estimate.prob+'%</strong><span>'+ (estimate.bulk?'Chance estimada do lote':'Chance estimada de venda')+'<small>Oferta '+compact(estimate.offer)+(estimate.bulk?" · lote":"")+'</small>'+(!estimate.bulk&&estimate.fit?.length?'<small>'+esc(estimate.fit.filter(x=>x.points>0).sort((a,b)=>b.points-a.points).slice(0,2).map(x=>x.label).join(' · '))+'</small>':'')+'</span></span>':"")});
 }
 

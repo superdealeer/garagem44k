@@ -1,3 +1,4 @@
+import {adControl903} from "./systems/sales/marketing903.js";
 import {commitDraft902} from "./systems/sales/draft902.js";
 import {gameNow} from "./server-clock806.js";
 import {workshopCommand761} from "./workshop761.js";
@@ -42,7 +43,8 @@ export function execute(s,command,args={},role=null){
    case "closeChat":return E.closeChat(s,id(args.id));
    case "chat":return E.chatMessage(s,id(args.id),String(args.text||"").slice(0,300));
    case "contact":return E.contactListing(s,id(args.rival),id(args.id)).id;
-   case "ad":return E.publishAd(s,id(args.id),id(args.plan),amount(args.asking),gameNow(),args.reach)?.id||null;
+   case "ad":return E.publishAd(s,id(args.id),id(args.plan),amount(args.asking),gameNow(),args.reach,args.target)?.id||null;
+   case "adControl903":return adControl903(s,id(args.id),id(args.op),args.budget);
    case "buyerConfig74":return buyerConfig74(s,args);
    case "salvageSale761":return E.sellRestored761(s,id(args.id));
    case "workshop761":return workshopCommand761(s,{...args,id:id(args.id)});

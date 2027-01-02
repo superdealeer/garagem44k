@@ -1,3 +1,4 @@
+import {customerPanel72} from "./career72-ui.js";
 import {dealDesk901} from "./systems/sales/deal-ui901.js";
 import {modernSale901} from "./systems/sales/modifier-policy901.js";
 import {salesPage900,ordersPage900,lotDesk900} from "./systems/sales/sales-ui900.js";
@@ -31,6 +32,7 @@ export function warrantyServices770(s){
   return (s.empire?.warranties||[]).filter(w=>w.status==="return"||w.status==="repair").map(w=>'<article class="panel warranty-client"><h3>Garantia estendida · Cliente com problemas</h3><p>'+esc(w.client||"Cliente")+" · "+esc(getItem(w.modelId)?.model||"Veículo")+'</p>'+(w.status==="return"?'<form class="empire-form" data-empire-op="warrantyRepair"><input type="hidden" name="id" value="'+esc(w.id)+'"><label>Veículo de empréstimo<select name="loan" required>'+s.inventory.filter(u=>!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.staffProtected&&!u.branch72).map(u=>'<option value="'+esc(u.id)+'">'+esc(getItem(u.modelId)?.model)+' · '+u.condition+'%</option>').join("")+'</select></label><button class="btn primary" type="submit">Pagar conserto e mão de obra · '+BRL(w.value)+'</button></form>':'<p>Em reparo · <span data-countdown="'+w.due+'"></span></p>')+'</article>').join("");
 }
 export function salesDesk(s,above="",{immersive=false,quick="",showBulk=true,black757=false,pane="deal",orders=""}={}) {
+  if(s.tutorialComplete&&pane==="clients")return salesGoalPanel744(s)+customerPanel72(s).replace("<details ","<details open ");
   if(s.tutorialComplete&&pane==="deal")return salesPage900(s);if(s.tutorialComplete&&pane==="vip")return ordersPage900(s);
   const pendingBulk=s.tutorialComplete?activeBulk752(s):null,bulk=showBulk?pendingBulk:null;
   const p=s.proposals[0],car=p&&getItem(p.modelId),units=p?compatibleUnits(s,p):[];

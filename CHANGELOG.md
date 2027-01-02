@@ -1,3 +1,11 @@
+## 9.0.3 — Contratos, fragmentos e Marketplace (02/01/2027)
+
+- Fragmentos específicos são usados primeiro e o saldo livre cobre somente a diferença; conversão acessível e custo explícito.
+- Encomendas com cotação por modelo, custos previstos, encargos e caução separada; pagamento conforme valor fixado e verificação de limite do lote.
+- Metas e Clientes sem informações legadas duplicadas; cotas sempre visíveis no HUD móvel e estatísticas na conta bancária.
+- Marketplace: rascunho local dos anúncios NPC, preservação de leads, seis canais de mídia por faixa de valor e campanhas personalizadas com pausa, teto e devolução do saldo reservado. Margem calculada antes da publicação; penalidade de conversão para preço acima de 130%. Layout escuro responsivo, restrito ao Marketplace.
+- Sem alterações de regras Firestore, catálogo ou infraestrutura.
+
 ## 9.0.2 — Vendas instantâneas e taxas proporcionais (02/01/2027)
 
 - Taxa comercial do Detran e importação seguem faixa de valor da operação, não o nível do jogador; descontos acionários preservados. Extrato mostra alíquota, piso aplicável e desconto.

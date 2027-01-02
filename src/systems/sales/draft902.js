@@ -1,9 +1,9 @@
 // A desk is a transient view, not a custody reservation or financial action.
 // No player state is changed until the atomic commercial command is executed.
-import {proposalDeal902,acceptProposal,selectNegotiationUnit} from "../../engine.js";
+import {proposalDeal902,acceptProposal,selectNegotiationUnit,previewListing903,contactListing} from "../../engine.js";
 import {selectUnit,selectedStock} from "../../negotiation.js";
 import {lotUnits900} from "./motor900.js";
-export const localSale902=c=>!!(c?.sales900&&c.type==="sell"&&!c.connect&&!c.rivalId);
+export const localSale902=c=>!!(c?.sales900&&c.type==="sell"&&!c.rivalId);
 export const sourceDeal902=(s,id)=>s.chat?.find(c=>c.id===id&&c.status==="open")||s.proposals?.find(p=>p.id===id)||null;
 export function previewDeal902(s,id,unitId){
  const source=sourceDeal902(s,id);
@@ -22,11 +22,16 @@ export function previewDeal902(s,id,unitId){
 }
 export function draftArgs902(draft){
  const c=draft.deal;
- return {prepare902:true,source902:draft.kind,unit902:c.unitId,offer902:c.offer,attempts902:c.attempts||0,...(c.lot900?.length?{lotUnits902:[...c.lotUnitIds900]}:{})};
+ return {prepare902:true,source902:draft.kind,...(draft.kind==="listing"?{rival902:c.rivalId,model902:c.modelId}:{}),unit902:c.unitId,offer902:c.offer,attempts902:c.attempts||0,...(c.lot900?.length?{lotUnits902:[...c.lotUnitIds900]}:{})};
 }
 // Revalidate the draft against fresh Firestore state BEFORE applying any changes.
 // This runs in the same transaction as the chosen sale/counteroffer.
 export function commitDraft902(s,id,args){
+ if(args.source902==="listing"){
+  const p=previewListing903(s,args.rival902,args.model902);
+  if(p.id!==id||Number(args.offer902)!==p.offer||Number(args.attempts902)!==(p.attempts||0))throw Error("O anúncio mudou. Revise a proposta.");
+  return contactListing(s,args.rival902,args.model902);
+ }
  const preview=previewDeal902(s,id,args.unit902);
  const expected=draftArgs902(preview);
  if(args.source902!==expected.source902||args.unit902!==expected.unit902||Number(args.offer902)!==expected.offer902||Number(args.attempts902)!==expected.attempts902||JSON.stringify(args.lotUnits902||[])!==JSON.stringify(expected.lotUnits902||[]))

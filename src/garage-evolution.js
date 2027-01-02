@@ -45,10 +45,13 @@ export function advanceGarage(s,now=gameNow()){
 export function requireAvailableUnit(u){if(!u)throw Error("Veículo indisponível.");if(detranBlocked762(u))throw Error("Exemplar pendente no Detran.");if(u.branchTransfer750)throw Error("Exemplar reservado à cegonha da filial.");if(u.branch72)throw Error("Traga o exemplar da filial primeiro.");if(u.displayed||u.exhibition)throw Error("Veículo reservado para exposição.");if(u.warrantyLoan)throw Error("Veículo emprestado em garantia.");if(u.service)throw Error("Veículo em atendimento. Aguarde o serviço finalizar.");return u;}
 export function grantFragments(s,modelId,n){s.modelFragments??={};s.modelFragments[modelRoot73(modelId)]=(s.modelFragments[modelRoot73(modelId)]||0)+n;}
 export function exchangeFragments(s,modelId,n){if(!Number.isSafeInteger(n)||n<=0||n>s.fragments)throw Error("Fragmentos livres insuficientes.");s.fragments-=n;grantFragments(s,modelId,n);}
+export function fragmentQuote903(s,c){
+ const root=modelRoot73(c.id),needed=Math.ceil((c.fragments||0)*(1-garageDiscount762(s,c))),own=s.modelFragments?.[root]||0,free=s.fragments||0,specific=Math.min(own,needed),missing=needed-specific;
+ return {root,needed,own,free,specific,missing,available:free>=missing};
+}
 export function consumeFragments(s,c){
- s.modelFragments??={};const needed=Math.ceil((c.fragments||0)*(1-garageDiscount762(s,c))),own=s.modelFragments[modelRoot73(c.id)]||0;
- if(own<needed)throw Error("Fragmentos deste veículo insuficientes. Converta fragmentos livres.");
- s.modelFragments[modelRoot73(c.id)]=own-needed;
+ const q=fragmentQuote903(s,c);if(!q.available)throw Error("Fragmentos insuficientes: faltam "+(q.missing-q.free)+".");
+ s.modelFragments??={};s.modelFragments[q.root]=q.own-q.specific;s.fragments=q.free-q.missing;
 }
 export const tuningCost=(kit,price=0)=>Math.round(kit.cost*(1+Math.log10(1+price/100000)));
 export function installTuning(s,u,kit,pay,price=0){

@@ -1,4 +1,4 @@
-const salesCommands901=new Set(["reject","accept","selectUnit","closeChat","chat","contact","contactBroadcast","negotiate","refresh","undo","ad"]);
+const salesCommands901=new Set(["reject","accept","selectUnit","closeChat","chat","contact","contactBroadcast","negotiate","refresh","undo","ad","adControl903"]);
 const salesEmpire901=new Set(["lot900","contract900","salesProspect900","bulkDismiss","bulk"]);
 export const immediateSales901=(cmd,args={})=>salesCommands901.has(cmd)||cmd==="empire"&&salesEmpire901.has(args.op);
 // Independent player mutations share a bounded transaction. Shared custody,

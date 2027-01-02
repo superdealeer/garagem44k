@@ -293,7 +293,7 @@ test('3.8: envelhecimento, oficina com prazo, limpeza, tuning e fragmentos indep
  const a1=f.data.get('players/a');a1.state.inventory[0].service.end=Date.now()-1;f.data.set('players/a',a1);await a.command('sync');assert.equal(a.state.inventory[0].condition,100);
  await a.command('workshop761',{id:u.id,op:'stage',stage:1,parts:true});assert.equal(a.state.tuningParts,0);assert.equal(a.state.inventory[0].service.type,'tuning761');const serviced=f.data.get('players/a');serviced.state.inventory[0].service.end=Date.now()-1;f.data.set('players/a',serviced);await a.command('sync');assert(a.state.inventory[0].tuning.includes('engine'));
  await a.command('clean',{id:u.id});assert.equal(a.state.inventory[0].service.type,'detail');
- await a.command('convertFragments',{id:'v34',amount:3});assert.equal(a.state.fragments,5);await assert.rejects(a.command('buy',{id:'v35'}),/Fragmentos/);
+ await a.command('convertFragments',{id:'v34',amount:3});assert.equal(a.state.fragments,5);assert.equal(a.state.modelFragments.v34,3);
  await a.command('buy',{id:'v34',color:'copper'});assert.equal(a.state.modelFragments.v34,0);assert.equal(inTransit(a.state).at(-1).unit.color,getItem('v34').color||'original');
 });
 

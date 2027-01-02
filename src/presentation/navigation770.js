@@ -2,7 +2,7 @@
 import {esc} from "../ui.js";
 import {icon758} from "./icons758.js";
 export const MENU770={
- sales:[["deal","Negociar","sales","sales"],["vip","Encomendas","trophy","sales"],["clients","Clientes, Metas e Limites","profile","sales"],["","Marketplace","chat","chat"]],
+ sales:[["deal","Negociar","sales","sales"],["vip","Encomendas","trophy","sales"],["clients","Metas e Clientes","profile","sales"],["","Marketplace","chat","chat"]],
  market:[["regular","Mercado","market"],["fragments","Fragmentos","salvage"],["eventOnly","Eventos","events"],["pass","CarPass","ticket"],["vip","VIP","club"],["favorites","Favoritos","heart"]],
  store:[["vehicles","Meus Veículos","stock","stock"],["transport","Transporte de Veículos","log","stock"],["staff","Funcionários","profile"],["strategy","Especializações e Filiais","store"]],
  bank:[["overview","Visão Geral","bank"],["account","Conta Bancária","cash"],["bills","Contas a Pagar","cash"],["exchange","Bolsa de Valores","progression"],["credit","Linhas de Créditos","ticket"],["lottery","Loteria","trophy"],["insurance","Seguradora","admin"]],

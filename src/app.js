@@ -1,3 +1,4 @@
+import {adForm903,adPreview903} from "./systems/sales/marketing-ui903.js";
 import {localSale902,sourceDeal902,previewDeal902,draftArgs902} from "./systems/sales/draft902.js";
 import {stockOptions902} from "./deal-ui.js";
 import {readDeal901,syncDeal901} from "./systems/sales/deal-ui901.js";
@@ -78,7 +79,7 @@ import {RequestGate,operationKey,deadline,revision} from "./operation-control.js
 import {eventOnly} from "./admin-events.js";
 import {stageRow} from "./beta-ui.js";
 import {installApp,initPWA} from "./pwa.js";
-import {tuningCost} from "./garage-evolution.js";
+import {fragmentQuote903,tuningCost} from "./garage-evolution.js";
 import {exchangeEvent762,empirePage,empirePages,marketTicker,bulkPanel,shortQuota744,refreshQuotaPanel744} from "./empire-ui.js";
 import {financeQuote} from "./empire.js";
 import {mobileListSize,readFilters,disclosure} from "./list-ui.js";
@@ -667,7 +668,7 @@ function cockpitSettings758(){return {players:others,uid:storage.user?.uid,sales
 const drafts902=new Map(),commits902=new Set();
 const draftKey902=id=>JSON.stringify([storage.user?.uid||"",storage.session,s?.branchId750||"",id]);
 const currentDraft902=id=>drafts902.get(draftKey902(id));
-function getDeal902(id){const d=currentDraft902(id);return d&&sourceDeal902(s,id)?d.deal:s?.chat?.find(c=>c.id===id&&c.status==="open");}
+function getDeal902(id){const d=currentDraft902(id);return d&&(d.kind==="listing"||sourceDeal902(s,id))?d.deal:s?.chat?.find(c=>c.id===id&&c.status==="open");}
 function createDraft902(id,unit){
  const key=draftKey902(id),old=drafts902.get(key),next=previewDeal902(s,id,unit);
  next.stockPage=old?.stockPage??null;drafts902.set(key,next);
@@ -699,7 +700,7 @@ function cockpitSales758(){
  if(active&&salesPane758==="deal")return cockpitDealMarkup902(active);
 
  if(salesPane758==="vip")return V.sales(s,"",{black757:true,showBulk:true,pane:"vip",orders:ordersPanel72(s).replace("<details ","<details open ")});
- if(["clients","goals","operations"].includes(salesPane758))return '<section class="cockpit-task758">'+customerPanel72(s).replace("<details ","<details open ")+expansion70Page(s,[],storage.user?.uid,"clients")+V.sales(s,"",{black757:true,showBulk:false,pane:"clients"})+'</section>';
+ if(["clients","goals","operations"].includes(salesPane758))return V.sales(s,"",{black757:true,showBulk:false,pane:"clients"});
  return V.sales(s,"",{black757:true,showBulk:false,pane:"deal"});
 
 }
@@ -745,7 +746,7 @@ function render(background=false) {
     page==="workshop"?workshopPage761(s,workshopSelected761,workshopTab761):edition&&page==="hub758"?cockpitHub758(s,hubGroup758,storage.role):(edition||storage.user&&salesPane758!=="deal")&&page==="sales"?cockpitSales758():(edition||storage.user)&&page==="salvage"?salvageHub():page==="expansion70"?expansion70Page(s,clubs70,storage.user?.uid):page==="updates"?V.updatesPage(storage.world,s.branchId750?null:storage.role):(storage.user||demo755)&&page==="profile"?profileHub():(storage.user||demo755)&&page==="stock"?garageHub(listSize,stockSize):empirePages[page]?empirePage(s,page,others,storage.user,bankTab767,storage.world)+(page==="bank"&&bankTab767==="overview"&&storage.user?'<section class="panel"><h3>Extrato</h3>'+btn("Consultar histórico","history803","", "outline")+'</section>':""):page === "sales"
       ? V.sales(s,"",{immersive,black757:edition,showBulk:!storage.user&&showBulk752,quick:""})
       : page === "chat"
-        ? (""+V.chats(s,selectedChat,connectTab,mobileLists.matches)+(["real","browse"].includes(connectTab)&&storage.user?B.socialReal(s,shared,storage.user,others,connectTab):""))
+        ? ('<div class="marketplace903-shell">'+V.chats(s,selectedChat,connectTab,mobileLists.matches)+(["real","browse"].includes(connectTab)&&storage.user?B.socialReal(s,shared,storage.user,others,connectTab):"")+'</div>')
         : (page === "market"||page==="stock")
           ? V.market(s, page==="stock"?(marketTab.startsWith("stock")?marketTab:"stock:all"):marketTab, marketFilter, marketQuery, marketPage, marketFavorites,{...(stockScope()?stockFilters:marketFilters),black757:edition,unified770:!!storage.user,featured757,pane758:marketPane758},stockSize,stockSize)
           : page === "auctions"
@@ -1084,6 +1085,10 @@ function action(name,d={}){
 
  if(name==="cart762-open"){if(!storage.user)return authModal("register");openCart762();return;}
  if(name==="cart762-add"){if(!storage.user)return authModal("register");const cart=batchCart762(),n=[...cart.values()].reduce((a,b)=>a+b,0);if(n>=15)return notify("Limite de 15 unidades por lote.",true);cart.set(d.id,(cart.get(d.id)||0)+1);notify("Adicionado ao lote · "+(n+1)+" unidade(s).");return;}
+ if(storage.user&&s?.tutorialComplete&&name==="contact-listing"){
+  try{const p=E.previewListing903(s,d.rival,d.id);if(!s.chat.some(c=>c.id===p.id&&c.status==="open")){drafts902.set(draftKey902(p.id),{kind:"listing",deal:{...p,messages:[],trade:false,offerTrade:false}});while(drafts902.size>12)drafts902.delete(drafts902.keys().next().value);}openDeal(p.id);}catch(e){notify(e.message,true);}return;
+ }
+ if(name==="close-chat"&&currentDraft902(d.id)?.kind==="listing"){drafts902.delete(draftKey902(d.id));closeModal();return;}
  if(storage.user&&s?.tutorialComplete&&["accept","deal-unit","deal-open","close-chat","deal-stock-page902"].includes(name)){
   const source=sourceDeal902(s,d.id),key=draftKey902(d.id);
   if(localSale902(source)){
@@ -1153,7 +1158,7 @@ function action(name,d={}){
  if(name==="mission-notice"){document.querySelector(".mission-notice")?.remove();go("rewards");return;}
  if(name==="dismiss-mission"){document.querySelector(".mission-notice")?.remove();return;}
  if(name==="market-privacy"){serverCommand("empire",{op:"marketPrivacy",mode:d.mode}).then(()=>render()).catch(e=>notify(e.message,true));return;}
- if(name==="marketplace-benefits"){showModal("Marketplace • Super Concessionária",'<div class="modal-car">'+img(getItem("v30"))+'</div><h2>Classificados para todos.</h2><p>Consulte e compre veículos gratuitamente. Super Concessionária libera anúncios, negociação de margens, bônus do servidor de até 2,4× sobre lucro positivo nas vendas NPC e equipe automática.</p><h3>Super Concessionária · R$ 24,90</h3>'+btn("Solicitar pelo WhatsApp","pack",'data-id="club"',"primary"));return;}
+ if(name==="marketplace-benefits"){showModal("Marketplace • Super Concessionária",'<div class="modal-car">'+img(getItem("v30"))+'</div><h2>Classificados para todos.</h2><p>Consulte e compre veículos gratuitamente. Super Concessionária libera anúncios, negociação de margens, bônus comerciais dentro do teto global de lucro positivo nas vendas NPC e equipe automática.</p><h3>Super Concessionária · R$ 24,90</h3>'+btn("Solicitar pelo WhatsApp","pack",'data-id="club"',"primary"));return;}
  if(name==="edit-pilot"){showModal("Escolha seu piloto",empirePage(s,"pilot"));return;}
  if(name==="investigate-model"){if(!storage.user)return;showModal("Investigação",B.investigationCard(s,d.rival,d.id));return;}
  if(name==="invite-expo"){serverCommand("empire",{op:"expoInvite",id:d.id}).then(()=>{closeModal();eventTab="expo";floating="events";renderPanel();}).catch(e=>notify(e.message,true));return;}
@@ -1265,9 +1270,15 @@ if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove(
   const op=isMission?"editMissionReward":id.startsWith("admin-")?"editEventReward":"editBuiltInReward";
   showModal("Editar recompensa",'<form class="admin-form" data-admin-operation="'+op+'"><input type="hidden" name="id" value="'+esc(id)+'">'+rewardFields(r,"Recompensas",{event:op==="editEventReward"}).replace('<details class="campaign-reward-fields"','<details open class="campaign-reward-fields"')+'<button type="submit" class="btn primary">Salvar recompensa</button></form>');return;
  }
+ if(name==="ad-control903"){
+  const a=s.ads.find(x=>x.id===d.id);if(!a)return;
+  if(d.op==="budget"){showModal("Ajustar orçamento",'<form id="ad-budget903" data-id="'+esc(a.id)+'"><label>Novo teto (R$)<input name="budget" type="number" min="'+(a.spent||0)+'" value="'+a.budget+'" required></label><button class="btn primary">Salvar teto</button></form>');return;}
+  if(d.op==="end"&&!window.confirm("Encerrar a campanha? Os compradores já em negociação serão preservados."))return;
+  serverCommand("adControl903",{id:d.id,op:d.op}).then(()=>render(true)).catch(e=>notify(e.message,true));return;
+ }
  if(name==="fragment-convert"){
-  const c=getItem(d.id);if(!c)return;const need=Math.max(1,c.fragments-(s.modelFragments?.[c.id]||0));
-  confirm("Fragmentos · "+c.model,'<div class="fragment-exchange"><img src="assets/reward-fragment.webp" alt="Peça de quebra-cabeça laranja"><div><h3>'+esc(c.model)+'</h3><p>'+num(s.modelFragments?.[c.id]||0)+' / '+num(c.fragments)+' peças específicas. Saldo livre: '+num(s.fragments)+'</p><label>Quantidade a converter<input type="number" min="1" max="'+Math.max(1,s.fragments)+'" value="'+Math.min(need,Math.max(1,s.fragments))+'" data-fragment-amount></label></div></div>',"fragment-convert",'data-id="'+esc(c.id)+'"');return;
+  const c=getItem(d.id);if(!c)return;const q=fragmentQuote903(s,c),need=q.missing;if(!q.free||!need){notify(need?"Sem fragmentos livres.":"Já possui todas as peças específicas.");return;}
+  confirm("Fragmentos · "+c.model,'<div class="fragment-exchange"><img src="assets/reward-fragment.webp" alt="Peça de quebra-cabeça laranja"><div><h3>'+esc(c.model)+'</h3><p>'+num(q.own)+' / '+num(q.needed)+' peças específicas. Saldo livre: '+num(s.fragments)+'</p><label>Quantidade a converter<input type="number" min="1" max="'+Math.max(1,s.fragments)+'" value="'+Math.min(need,Math.max(1,s.fragments))+'" data-fragment-amount></label></div></div>',"fragment-convert",'data-id="'+esc(c.id)+'"');return;
  }
  if(name==="clean"){confirm("Estética automotiva","<p>O veículo ficará indisponível até terminar a limpeza.</p>","clean",'data-id="'+esc(d.id)+'"');return;}
  if(name==="salvage-sale761"){const u=s.inventory.find(x=>x.id===d.id);if(!u)return;confirm("Revender restaurado", "<p>Venda direta do "+esc(getItem(u.modelId).model)+" por 92% da avaliação. Usa uma cota do ferro-velho.</p>","salvage-sale-confirm761",'data-id="'+esc(d.id)+'"');return;}
@@ -1288,7 +1299,7 @@ if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove(
   (async()=>{let actionKey=null,commitKey902=null;const initialUid=storage.user?.uid;try{
    const args={...d};if(name==="execute-buy"){args.quantity=Number(modalRoot.querySelector("[data-buy-quantity762]")?.value||1);args.financeParts=Number(modalRoot.querySelector("[data-buy-finance762]")?.value||0);if(args.quantity>1&&args.maxScarcity!=null){if(!window.confirm("O preço de cada unidade pode variar com a escassez (até +20%). Confirmar?"))return;args.maxScarcity=.2;}}if(name==="execute-fragment-convert")args.amount=Number(document.querySelector("[data-fragment-amount]")?.value);if(name==="execute-tune")args.pay=d.pay==="true";if(name==="auto-sales")args.enabled=d.enabled==="true";if(name==="bid"){args.autoMinimum=d.autoMinimum==="true";args.amount=args.autoMinimum?0:Number($("#bid-input")?.value);}if(name==="redeem")args.amount=1000;if(name==="claim-reward"){args.level=Number(d.level);args.premium=d.premium==="true";}
    const wasModal=modalKind==="negotiation",wasInline=!!cockpitDeal760&&lastEdition756&&page==="sales";
-   if(name==="negotiate"||name==="accept-price"){const c=getDeal902(d.id),desk=activeDeal(d.id);if(!c)throw Error("Conversa indisponível.");args.acceptCurrent=name==="accept-price";args.dealerFinanceParts=Number(desk?.querySelector("[data-dealer-finance762]")?.value)||0;args.detranCoverage=Number(desk?.querySelector("[data-deal-detran]")?.value)||0;args.amount=args.acceptCurrent?c.offer:parseMoney(desk?.querySelector("[data-deal-input]")?.value);args.trade=!!desk?.querySelector("[data-deal-trade]")?.checked;args.boost=!args.acceptCurrent&&!!desk?.querySelector("[data-deal-boost]")?.checked;args.superSale=!!desk?.querySelector("[data-deal-super]")?.checked;args.finance=!!desk?.querySelector("[data-deal-finance]")?.checked;args.down=Number(desk?.querySelector("[data-deal-down]")?.value||30);args.warranty=!!desk?.querySelector("[data-deal-warranty]")?.checked;args.tuningStage=Number(desk?.querySelector("[data-deal-tuning]")?.value)||0;args.paintModel=desk?.querySelector("[data-deal-paint]")?.value||"";args.delivery=!!desk?.querySelector("[data-deal-delivery]")?.checked;args.installments=Number(desk?.querySelector("[data-deal-installments]")?.value||6);if(desk?.hasAttribute("data-modern-deal901")){const o=readDeal901(desk);Object.assign(args,o,{boost:!args.acceptCurrent&&o.boost});}const draft=currentDraft902(d.id);if(draft)Object.assign(args,draftArgs902(draft));if(localSale902(c)){const key=draftKey902(d.id);if(commits902.has(key))return;commitKey902=key;commits902.add(key);}}
+   if(name==="negotiate"||name==="accept-price"){const c=getDeal902(d.id),desk=activeDeal(d.id);if(!c)throw Error("Conversa indisponível.");args.acceptCurrent=name==="accept-price";args.dealerFinanceParts=Number(desk?.querySelector("[data-dealer-finance762]")?.value)||0;args.detranCoverage=Number(desk?.querySelector("[data-deal-detran]")?.value)||0;args.amount=args.acceptCurrent?c.offer:parseMoney(desk?.querySelector("[data-deal-input]")?.value);args.trade=!!desk?.querySelector("[data-deal-trade]")?.checked;args.boost=!args.acceptCurrent&&!!desk?.querySelector("[data-deal-boost]")?.checked;args.superSale=!!desk?.querySelector("[data-deal-super]")?.checked;args.finance=!!desk?.querySelector("[data-deal-finance]")?.checked;args.down=Number(desk?.querySelector("[data-deal-down]")?.value||30);args.warranty=!!desk?.querySelector("[data-deal-warranty]")?.checked;args.tuningStage=Number(desk?.querySelector("[data-deal-tuning]")?.value)||0;args.paintModel=desk?.querySelector("[data-deal-paint]")?.value||"";args.delivery=!!desk?.querySelector("[data-deal-delivery]")?.checked;args.installments=Number(desk?.querySelector("[data-deal-installments]")?.value||6);if(desk?.hasAttribute("data-modern-deal901")){const o=readDeal901(desk);Object.assign(args,o,{boost:!args.acceptCurrent&&o.boost});}const draft=currentDraft902(d.id);if(draft)Object.assign(args,draftArgs902(draft));if(localSale902(c)||draft?.kind==="listing"){const key=draftKey902(d.id);if(commits902.has(key))return;commitKey902=key;commits902.add(key);}}
 
    actionKey=accountKey(remoteCommands[name][0],args);
    if(remoteInFlight.has(actionKey)){actionKey=null;return;}
@@ -1447,7 +1458,7 @@ function actionLocal(name,d) {
     case "advertise": {
       const u=s.inventory.find(u=>u.id===d.id), c=getItem(u?.modelId);
       if(!c)throw Error("Veículo indisponível.");
-      showModal("Publicar no Marketplace", '<div class="modal-car">'+img(c)+'<h2>'+esc(c.model)+'</h2></div><form id="ad-form" data-id="'+u.id+'"><label>Preço pretendido (R$)<input name="asking" type="number" required min="'+Math.round(c.price*.8)+'" max="'+c.price*15+'" value="'+c.price+'"></label><label>Campanha<select name="plan">'+E.adPlans.map(p=>'<option value="'+p.id+'">'+p.name+' · '+BRL(p.cost)+' · '+p.reach+' de alcance</option>').join("")+'<option value="custom">Personalizada · R$ 2 por pessoa (mín. R$ 500)</option></select></label><label>Alcance personalizado<input type="number" name="reach" min="100" max="35000" value="500"></label><p class="muted">Os custos saem do caixa virtual e compradores chegam pelo chat.</p><button class="btn primary" type="submit">Publicar anúncio</button></form>');
+      showModal("Publicar no Marketplace",s.tutorialComplete?adForm903(s,u,c):'<form id="ad-form" data-id="'+esc(u.id)+'"><label>Preço<input name="asking" type="number" value="'+c.price+'"></label><label>Campanha<select name="plan">'+E.adPlans.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join("")+'</select></label><button class="btn primary">Publicar anúncio</button></form>');
       break;
     }
     case "redeem-large":
@@ -2073,8 +2084,9 @@ document.addEventListener("submit", async (e) => {
  delete a.variantFile;delete a.variantCompactFile;
  }if(a.operation==="vehicleMedia"){a.layered=form.elements.layered.checked;if(a.clearCompact)a.layered=false;}delete a.uid;}if(a.operation==="maintenance"&&a.enabled==="false"&&!window.confirm("Liberar o Garagem 44K para todos os jogadores?"))return;if(["removeCar","adminSalvageRemove","revokeVip"].includes(a.operation)&&!window.confirm("Confirmar alteração destrutiva na conta?"))return;if(a.operation==="deleteSegment"&&!window.confirm("Excluir a categoria e reclassificar seus veículos?"))return;if(form.matches(".event-editor742")||["event","editEvent"].includes(a.operation))a=B.serializeEvent742(form,a);if(e.submitter?.dataset.saveTemplate751==="true"){a.operation="saveEventTemplate751";a.templateId751=form.dataset.templateId751||"";}if(a.operation==="setRole")a.role=a.role||null;if(a.operation==="adminTimerBatch769"){a.uids=data.getAll("uids");if(!a.uids.length)throw Error("Selecione as contas.");if(!window.confirm("Antecipar os serviços pagos selecionados em "+a.uids.length+" contas?"))return;}if(a.operation==="adminMarketAdvance769"&&!window.confirm("Avançar a rodada global? Só será possível sem acionistas."))return;if(a.operation==="adminAuctionSchedule769"&&!window.confirm("Alterar horários da Casa de Leilões para todos os jogadores?"))return;await runAdmin(a);closeModal();}catch(err){notify(err.message,true);}finally{if(submit)submit.disabled=false;}return;}
   if(form.matches(".exchange-form")){try{const a=Object.fromEntries(data);a.operation=form.dataset.operation;a.price=a.price?Number(a.price):0;await runExchange(a,e.submitter);}catch(err){notify(err.message,true);}return;}
+  if(form.id==="ad-budget903"){try{await serverCommand("adControl903",{id:form.dataset.id,op:"budget",budget:Number(data.get("budget"))},e.submitter);closeModal();render(true);}catch(err){notify(err.message,true);}return;}
   if((storage.user||training755())&&["ad-form","redeem-form","chat-form","rename-form"].includes(form.id)){
-   try{if(form.id==="ad-form"){selectedChat=await serverCommand("ad",{id:form.dataset.id,plan:data.get("plan"),asking:Number(data.get("asking")),reach:Number(data.get("reach"))},e.submitter);connectTab=selectedChat?"messages":"ads";closeModal();go("chat");}
+   try{if(form.id==="ad-form"){selectedChat=await serverCommand("ad",{id:form.dataset.id,plan:data.get("plan"),asking:Number(data.get("asking")),reach:Number(data.get("reach")),target:data.get("target")||"all"},e.submitter);connectTab=selectedChat?"messages":"ads";closeModal();go("chat");}
    else if(form.id==="redeem-form"){await serverCommand("redeem",{amount:Number(data.get("amount"))},e.submitter);closeModal();render();}
    else if(form.id==="chat-form"){await serverCommand("chat",{id:selectedChat||s.chat[0]?.id,text:data.get("message")},e.submitter);render(true);}
    else {await serverCommand("rename",{name:data.get("name")},e.submitter);closeModal();render();}
@@ -2272,3 +2284,6 @@ function openNotices756(){
 }
 
 document.addEventListener("input",e=>{if(e.target.matches("[data-share-quantity766],[data-share-range766]"))syncShareOrder766(e.target);});
+
+function refreshMedia903(e){const form=e.target.closest?.("#ad-form.media903-form");if(!form)return;const d=new FormData(form),u=s.inventory.find(x=>x.id===form.dataset.id);if(!u)return;form.querySelector("[data-custom903]").hidden=d.get("plan")!=="custom";form.querySelector("[data-ad-preview903]").innerHTML=adPreview903(s,u,d.get("plan"),Number(d.get("asking")),Number(d.get("reach")),d.get("target"));}
+document.addEventListener("input",refreshMedia903);document.addEventListener("change",refreshMedia903);

@@ -24,7 +24,7 @@ export const PROFILES900={
  exclusivos:p("Colecionador de Exclusivos","auction",20,[4,5],[1.2,1.8],95,"original",["cupe","roadster","conversivel"],"Busca procedência e edições exclusivas.")
 };
 export const SEGMENTS900={hatch:"Hatch",seda:"Sedã",suv:"SUV",picape:"Picape",perua:"Perua",cupe:"Cupê",fastback:"Fastback",conversivel:"Conversível",roadster:"Roadster",minivan:"Minivan",van:"Van",jipe:"Jipe / Off-road",street:"Street / Naked",esportiva:"Esportiva",touring:"Touring",trail:"Trail / Big Trail",custom:"Custom / Cruiser",scooter:"Scooter / Motoneta",offroad:"Off-road",retro:"Retrô",triciclo:"Triciclos"};
-export const DEFAULT900={bonusCap:.45,listFee:.015,marketFees:[.06,.065,.07,.075,.08],poolWeights:{base:65,salvage:20,auction:15},cooldownMin:2,cooldownMax:5,coldDiscount:.08,depositBonus:.15,depositLot:.05,contractBonus:.04,bankFee:.002,defaultPolicy:{eligibleMinTier:2,baseDefaultChanceByProfile:{economico:.18,agressivo:.06},downPaymentOrPaidPctRange:[.20,.45],seizureFeePct:.08,recoveryConditionPenaltyPct:.12}};
+export const DEFAULT900={bonusCap:.45,listFee:.015,marketFees:[.05,.065,.07,.075,.08],poolWeights:{base:65,salvage:20,auction:15},cooldownMin:2,cooldownMax:5,coldDiscount:.08,depositBonus:.15,depositLot:.05,contractBonus:.04,bankFee:.002,defaultPolicy:{eligibleMinTier:2,baseDefaultChanceByProfile:{economico:.18,agressivo:.06},downPaymentOrPaidPctRange:[.20,.45],seizureFeePct:.08,recoveryConditionPenaltyPct:.12}};
 export const config900=s=>({...DEFAULT900,...s?.salesConfig900,defaultPolicy:{...DEFAULT900.defaultPolicy,...s?.salesConfig900?.defaultPolicy}});
 export const tier900=n=>TIERS900.find(t=>n<=t.max)||TIERS900[4];
 // The commercial tax bracket follows the transaction, not the player level.

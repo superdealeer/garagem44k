@@ -38,7 +38,7 @@ test("9.0: encomenda entrega estoque real, caução, recompensa única e reputa�
  assert.equal(s.cash,before-o.deposit);assert.equal(o.status,"active");
  const full=s.inventory;s.inventory=[];assert.throws(()=>orderAction900(s,{mode:"complete",id:o.id},{sellCareer72:E.sellCareer72},now),/Reúna/);s.inventory=full;
  const units=o.items.map(id=>s.inventory.find(u=>u.modelId===id));assert(units.every(Boolean));
- const net=units.reduce((n,u)=>n+getItem(u.modelId).price-salesFees900(s,u,getItem(u.modelId).price).total,0);
+ const net=units.reduce((n,u,i)=>n+o.quotes903[i].price-salesFees900(s,u,o.quotes903[i].price).total,0);
  orderAction900(s,{mode:"complete",id:o.id},{sellCareer72:E.sellCareer72},now);
  assert.equal(o.status,"done");assert.equal(s.cash,before+net+o.bonus);assert.equal(s.sales900.reputation,Math.min(100,rep+2));assert(units.every(u=>!s.inventory.some(x=>x.id===u.id)));
  assert.throws(()=>orderAction900(s,{mode:"complete",id:o.id},{sellCareer72:E.sellCareer72},now));

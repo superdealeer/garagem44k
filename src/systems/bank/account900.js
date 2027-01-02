@@ -27,7 +27,7 @@ export function salesFees900(s,u,amount,options={}){
  const origin=String(u?.origin765||"")+" "+String(u?.dossier72?.origin||"");
  const brokerage=/auction|leilão|leilao/i.test(origin)||c?.category==="Exclusivo de eventos"?round(amount*.02*(discount762(s,"auction")>=.5?.5:1)):0;
  const freight=options.delivery?round(t.freight*(1-discount762(s,"log"))):0;
- const platform=options.marketplace?round(amount*cfg.marketFees[i]):0;
+ const platform=options.marketplace?round(amount*cfg.marketFees[TIERS_IDX(taxTier)]):0;
  const bank=round(amount*cfg.bankFee*(1-discount762(s,"bank")));
  return {detran,detranRate:taxTier.tax,detranFloor:taxTier.floor,detranDiscount,detranFloorApplied:amount*taxTier.tax<taxTier.floor,importFee,brokerage,freight,platform,bank,total:detran+importFee+brokerage+freight+platform+bank};
 }

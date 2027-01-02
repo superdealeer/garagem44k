@@ -1,0 +1,36 @@
+.marketplace903,.media903-form {color:#eaf0fb;font-family:inherit;min-width:0}
+.marketplace903 {padding:clamp(12px,2vw,24px);background:#0a0e17;border-radius:14px}
+.media903-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.media903-head h2,.media903-card h3,.media903-vehicle h2{margin:0 0 6px}
+.media903-head p,.media903-card p{margin:8px 0;color:#b4c6dc}
+.media903-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-bottom:24px}
+.media903-card,.media903-quote{background:rgba(17,25,40,.75);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;min-width:0}
+.media903-card strong{display:block;color:#f2f7ff;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.media903-card small,.media903-form small{color:#a9bbd1;display:block}
+.media903-premium{border-color:#a78138}.media903-premium h3{color:#f4d38c}
+.media903-card:hover{border-color:#3d65b0}
+.media903-vehicle{display:flex;align-items:center;gap:12px;min-width:0;margin-bottom:12px}
+.media903-vehicle img{width:94px;height:70px;object-fit:cover;border-radius:8px;flex:none}
+.media903-vehicle>div{min-width:0;overflow-wrap:anywhere}
+.media903-status{font-weight:bold;font-size:.9rem;margin-bottom:4px}
+.media903-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #ffffff12}
+.media903-row strong{font-size:inherit;white-space:nowrap}
+.media903-total{font-size:1.4rem;font-weight:700;margin:12px 0}
+.media903-warning{color:#ffd38a!important;background:#78350f33;border-radius:6px;padding:8px}
+.media903-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.media903-form{display:grid;gap:10px}.media903-form [hidden]{display:none!important}
+.media903-form [data-custom903]:not([hidden]){display:grid;gap:10px}
+.marketplace903 .btn.primary,.media903-form .btn.primary{background:#2563eb;border-color:#5386ff;box-shadow:0 0 14px #2563eb55}
+.marketplace903 progress{accent-color:#2563eb;width:100%}
+@supports(backdrop-filter:blur(12px)){.media903-quote{backdrop-filter:blur(12px)}}
+@media(max-width:600px){.marketplace903{padding:10px}.media903-grid{grid-template-columns:1fr}.media903-head .btn{width:100%}.media903-controls .btn{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){.marketplace903 *{transition:none!important}}
+
+.marketplace903-shell{background:#0a0e17;padding:clamp(8px,1vw,16px);min-width:0;border-radius:12px}
+.marketplace903-shell .panel,.marketplace903-shell .car-card,.marketplace903-shell .connect-address{background:rgba(17,25,40,.75);border-color:rgba(255,255,255,.08)}
+.marketplace903-shell .tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:thin}
+.marketplace903-shell .tabs .btn{flex:0 0 auto;white-space:nowrap}
+.marketplace903-shell .tabs .active,.marketplace903-shell .btn.primary{background:#2563eb;border-color:#578aff;color:white;box-shadow:0 0 12px #2563eb40}
+.marketplace903-shell .car-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.marketplace903-shell .good,.marketplace903-shell .positive{color:#5ee1ad}
+@media(max-width:600px){.marketplace903-shell .car-grid{grid-template-columns:1fr}.marketplace903-shell{padding:6px}.marketplace903-shell .chat-layout{min-width:0}}
