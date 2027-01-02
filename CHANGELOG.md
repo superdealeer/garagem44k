@@ -1,3 +1,8 @@
+## 9.1.1 — Correção de acesso (02/01/2027)
+
+- Corrige referência fora do escopo a command em writePlayer, sem alterar os dados das contas.
+- Atualiza cache de aplicação.
+
 ## 9.1.0 — Fornecedores (02/01/2027)
 
 - Novo estoque compartilhado por família de modelo, ciclos de 3h BRT e reconciliação por demanda. Regras de Firestore atualizadas; não depende de Blaze.

@@ -1,1 +1,1 @@
-export const RELEASE_NEWS={id:"patch-910",title:"Garagem 44K • 9.1.0 — Fornecedores",body:"Estoque por raridade, reposição de déficit em ciclos BRT, compras com pistões e logística por categoria. Novas taxas, cautelar, legalização e afinidade com fabricantes. Admin: Fornecedores."};
+export const RELEASE_NEWS={id:"patch-911",title:"Garagem 44K • 9.1.1 — Correção de acesso",body:"Correção da falha de gravação no login e nas operações. Nenhum progresso é apagado."};
