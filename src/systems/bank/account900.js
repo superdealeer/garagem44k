@@ -1,6 +1,6 @@
 import {gameNow} from "../../server-clock806.js";
 import {noteService762,discount762} from "../../exchange762.js";
-import {config900,tier900} from "../sales/config900.js";
+import {config900,tier900,saleValueTier902} from "../sales/config900.js";
 import {careerLevel} from "../../progression.js";
 import {getItem} from "../../catalog.js";
 import {collectionsFor} from "../../vehicle-taxonomy804.js";
@@ -20,15 +20,16 @@ export function bankVolume900(s,amount,fee=0,now=gameNow()){
 }
 export function salesFees900(s,u,amount,options={}){
  const t=tier900(careerLevel(s)),c=getItem(u?.modelId),cfg=config900(s),i=TIERS_IDX(t),themes=collectionsFor(c||{},u);
- const detran=round(Math.max(t.floor,amount*t.tax)*(1-discount762(s,"detran")));
+ const taxTier=saleValueTier902(amount),detranDiscount=discount762(s,"detran"),detranBase=Math.max(taxTier.floor,amount*taxTier.tax);
+ const detran=round(detranBase*(1-detranDiscount));
  const imported=themes.includes("Importados")||themes.includes("Origem Leilão")&&c?.category==="Exclusivo de eventos";
- const importFee=imported?round(amount*t.import*(1-discount762(s,"detran"))):0;
+ const importFee=imported?round(amount*taxTier.import*(1-detranDiscount)):0;
  const origin=String(u?.origin765||"")+" "+String(u?.dossier72?.origin||"");
  const brokerage=/auction|leilão|leilao/i.test(origin)||c?.category==="Exclusivo de eventos"?round(amount*.02*(discount762(s,"auction")>=.5?.5:1)):0;
  const freight=options.delivery?round(t.freight*(1-discount762(s,"log"))):0;
  const platform=options.marketplace?round(amount*cfg.marketFees[i]):0;
  const bank=round(amount*cfg.bankFee*(1-discount762(s,"bank")));
- return {detran,importFee,brokerage,freight,platform,bank,total:detran+importFee+brokerage+freight+platform+bank};
+ return {detran,detranRate:taxTier.tax,detranFloor:taxTier.floor,detranDiscount,detranFloorApplied:amount*taxTier.tax<taxTier.floor,importFee,brokerage,freight,platform,bank,total:detran+importFee+brokerage+freight+platform+bank};
 }
 const TIERS_IDX=t=>Math.floor((t.min-1)/20);
 export function postFees900(s,fees,now=gameNow()){

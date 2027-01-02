@@ -27,6 +27,8 @@ export const SEGMENTS900={hatch:"Hatch",seda:"Sedã",suv:"SUV",picape:"Picape",p
 export const DEFAULT900={bonusCap:.45,listFee:.015,marketFees:[.06,.065,.07,.075,.08],poolWeights:{base:65,salvage:20,auction:15},cooldownMin:2,cooldownMax:5,coldDiscount:.08,depositBonus:.15,depositLot:.05,contractBonus:.04,bankFee:.002,defaultPolicy:{eligibleMinTier:2,baseDefaultChanceByProfile:{economico:.18,agressivo:.06},downPaymentOrPaidPctRange:[.20,.45],seizureFeePct:.08,recoveryConditionPenaltyPct:.12}};
 export const config900=s=>({...DEFAULT900,...s?.salesConfig900,defaultPolicy:{...DEFAULT900.defaultPolicy,...s?.salesConfig900?.defaultPolicy}});
 export const tier900=n=>TIERS900.find(t=>n<=t.max)||TIERS900[4];
+// The commercial tax bracket follows the transaction, not the player level.
+export const saleValueTier902=amount=>TIERS900.find(t=>Number(amount)<t.high)||TIERS900[4];
 export const segmentID900=label=>Object.keys(SEGMENTS900).find(k=>SEGMENTS900[k]===label)||"";
 export function validateConfig900(a,old={}){
  const val=(k,min,max,def)=>{const n=a[k]===""||a[k]==null?def:Number(a[k]);if(!Number.isFinite(n)||n<min||n>max)throw Error("Parâmetro inválido: "+k);return n;};

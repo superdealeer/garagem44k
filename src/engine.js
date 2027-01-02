@@ -375,24 +375,23 @@ export function undoDiscard(s){
  if(!s.lastDiscarded||!s.club&&s.undoDay===today())throw Error("Nenhuma proposta para voltar ou limite diário atingido.");
  const p=s.lastDiscarded.proposal;if(!s.proposals.some(x=>x.id===p.id))s.proposals.unshift(p);s.proposals=s.proposals.slice(0,5);s.lastDiscarded=null;s.undoDay=today();
 }
-export function acceptProposal(s, id) {
-  const p = s.proposals.find(x => x.id === id);
+// Construct exactly the same negotiation for the local desk and the final transaction.
+export function proposalDeal902(s,p) {
   if (!p||p.expiresAt&&p.expiresAt<=gameNow()) throw Error("Proposta expirada.");
+  if(p.lot900?.length){const units=lotUnits900(s,p);if(units.some(u=>!u))throw Error("Reúna todos os exemplares solicitados.");return {...p,lotUnitIds900:units.map(u=>u.id),unitId:units[0].id,offer:units.reduce((n,u)=>n+price900(p,u).target,0),status:"open",messages:[],attempts:0};}
   const options = p.type==="sell" ? compatibleUnits(s,p) : [];
- if(p.lot900?.length){const units=lotUnits900(s,p);if(units.some(u=>!u))throw Error("Reúna todos os exemplares solicitados.");const c={...p,lotUnitIds900:units.map(u=>u.id),unitId:units[0].id,offer:units.reduce((n,u)=>n+price900(p,u).target,0),status:"open",messages:[],attempts:0};s.chat.unshift(c);s.proposals=[];return c;}
-  if (p.type==="sell" && !options.length) throw Error("Compre um veículo compatível antes de atender — consulte as sugestões.");
-  s.proposals=s.proposals.filter(x=>x.id!==id);
-  const c={...p, offer:p.target, trade:!!p.tradeId, offerTrade:!!p.tradeId, status:"open", messages:[], attempts:0};
-  if(c.type==="sell") {
-    c.request=requestFor(p);
-    c.quoteBasis=quoteBasis(p);
-    c.desiredModelId=preferredModelId(p);c.salesBoost=Math.max(Number(c.salesBoost)||0,salesBonus(s));
-    if(!options.some(u=>u.id===c.unitId)) selectUnit(s,c,[...options].sort((a,b)=>modelBonusPercent(c,b.modelId)-modelBonusPercent(c,a.modelId))[0].id);
+  if(p.type==="sell"&&!options.length)throw Error("Compre um veículo compatível antes de atender — consulte as sugestões.");
+  const c={...p,offer:p.target,trade:!!p.tradeId,offerTrade:!!p.tradeId,status:"open",messages:[],attempts:0};
+  if(c.type==="sell"){
+    c.request=requestFor(p);c.quoteBasis=quoteBasis(p);c.desiredModelId=preferredModelId(p);c.salesBoost=Math.max(Number(c.salesBoost)||0,salesBonus(s));
+    if(!options.some(u=>u.id===c.unitId))selectUnit(s,c,[...options].sort((a,b)=>modelBonusPercent(c,b.modelId)-modelBonusPercent(c,a.modelId))[0].id);
   }
-  c.tuningChance74=tuningPreference74(c,s.inventory.find(u=>u.id===c.unitId));c.messages=[{by:"npc",text:greeting(c)}];
-  s.chat.unshift(c);
-  s.chat=s.chat.slice(0,50);
-  fillProposals(s);
+  c.tuningChance74=tuningPreference74(c,s.inventory.find(u=>u.id===c.unitId));c.messages=[{by:"npc",text:greeting(c)}];return c;
+}
+export function acceptProposal(s,id){
+  const p=s.proposals.find(x=>x.id===id),c=proposalDeal902(s,p);
+  s.proposals=p.lot900?.length?[]:s.proposals.filter(x=>x.id!==id);s.chat.unshift(c);s.chat=s.chat.slice(0,50);
+  if(!p.lot900?.length)fillProposals(s);
   return c;
 }
 export function selectNegotiationUnit(s,id,unitId) {

@@ -1,1 +1,1 @@
-export const RELEASE_NEWS={id:"patch-901",title:"Garagem 44K • 9.0.1 — Negociação e margem líquida",body:"Busca de modelos e lotes, gestos de recusa, respostas imediatas, mesa responsiva, oito modificadores comerciais e extrato de pré-fechamento com custos e bônus."};
+export const RELEASE_NEWS={id:"patch-902",title:"Garagem 44K • 9.0.2 — Vendas instantâneas e taxas proporcionais",body:"Preparação local da negociação, troca de exemplares sem gravações, estoque paginado e taxa Detran proporcional à faixa de valor da venda. Confirmações comerciais continuam transacionais."};

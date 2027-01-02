@@ -1,3 +1,10 @@
+## 9.0.2 — Vendas instantâneas e taxas proporcionais (02/01/2027)
+
+- Taxa comercial do Detran e importação seguem faixa de valor da operação, não o nível do jogador; descontos acionários preservados. Extrato mostra alíquota, piso aplicável e desconto.
+- Abertura e troca de exemplar nas propostas do motor comercial passam a ser rascunhos locais, sem Firestore. A primeira contraproposta ou confirmação abre, valida e negocia na mesma transação; recusa continua registrada.
+- Estoque da mesa paginado em 12 exemplares; troca de seleção atualiza somente a mesa. Mantidos os caminhos de tutorial e Marketplace.
+- Validação de proposta, exemplares, valor e rodadas antes de liquidar; proteção contra envio duplicado.
+
 ## 9.0.1 — Negociação e margem líquida (02/01/2027)
 
 - Busca direta por modelos e faltantes de pedidos VIP e contratos; estado de estoque, pátio e transporte.

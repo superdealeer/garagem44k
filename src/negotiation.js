@@ -2,7 +2,7 @@ import {ownership762} from "./exchange762.js";
 import {modernSale901,modifiersConfig901,servicePoints901,detranMask901,detranCount901} from "./systems/sales/modifier-policy901.js";
 import {quoteCommercial901} from "./systems/sales/settlement901.js";
 import {PROFILES900,config900} from "./systems/sales/config900.js";
-import {price900,patience900,sortedStock900,eligiblePool900} from "./systems/sales/motor900.js";
+import {price900,patience900,sortedStock900,eligiblePool900,offered900} from "./systems/sales/motor900.js";
 import {salesFees900} from "./systems/bank/account900.js";
 import {detranBlocked762} from "./detran762.js";
 import {commercialBonus761} from "./career72.js";
@@ -178,7 +178,7 @@ export function compatibleUnits(s,p) {
   return s.inventory.filter(u=>!detranBlocked762(u)&&!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id));
 }
 export function selectedStock(s,p){
- if(p.sales900)return sortedStock900(s,p).find(u=>u.id===p.unitId)||null;
+ if(p.sales900){const u=(s.inventory||[]).find(x=>x.id===p.unitId),profile=PROFILES900[p.profile900]||PROFILES900.pragmatico;return u&&offered900(s,u,p.id)&&eligiblePool900(s,profile,u)?u:null;}
   if(p.type!=="sell")return null;
   const u=s.inventory.find(u=>u.id===p.unitId&&u.modelId===p.modelId);
   return u&&!detranBlocked762(u)&&!eventOnly(getItem(u.modelId))&&!u.service&&!u.displayed&&!u.exhibition&&!u.warrantyLoan&&!u.branch72&&(!u.history?.quarantine||p.connect)&&matchesRequest(p,u)&&!(s.chat||[]).some(x=>x.id!==p.id&&x.status==="open"&&x.unitId===u.id)?u:null;
@@ -193,6 +193,7 @@ export function selectUnit(s,c,id) {
   c.quoteBasis=quoteBasis(c);
   c.desiredModelId=preferredModelId(c);
   const q=quoteFor(c,u);
+  if(c.sales900)delete c.counterTerms760;
   c.unitId=u.id; c.modelId=u.modelId;c.tuningChance74=tuningPreference74(c,u); c.condition=u.condition;
   if(c.sales900){c.initialRounds901??=c.rounds900;const limit=patience900({...c,rounds900:c.initialRounds901},u);c.rounds900=Math.max(c.attempts+1,limit);c.patience900=Math.max(1,c.rounds900-c.attempts);}c.target=q.target; c.floor=q.floor; c.ceiling=q.ceiling; c.offer=q.target;c.offerTrade=offerTrade(c);
   c.messages.push({by:"npc",text:"Este "+getItem(c.modelId).model+" também atende ao que procuro. Podemos negociar pelo valor indicado."});

@@ -96,26 +96,28 @@ export function salesDesk(s,above="",{immersive=false,quick="",showBulk=true,bla
   }
   return open+(s.tutorialComplete?title:"")+above+queue+body+compactBulk+hints+(overlay?quick:"")+'</section>'+(overlay?'</div>':"")+'<div class="sales-after752">'+warranties+goal+'</div>';
 }
-function stockOptions(s,c) {
+export function stockOptions902(s,c,page=null) {
   const car=getItem(c.modelId);
   if(c.type==="buy") return '<div class="deal-stock-item selected"><div class="deal-stock-art">'+compactImg(car)+'</div><div><strong>'+esc(car.brand+" "+car.model)+'</strong><small>'+car.year+' · '+c.condition+'% de condição</small><small>Oferta do vendedor: '+compact(c.offer)+'</small></div></div>';
   const units=compatibleUnits(s,c);
   if(!units.length) return '<p class="deal-empty">Nenhum veículo compatível no estoque.</p>';
-  return [...units].sort((a,b)=>Number(b.id===c.unitId)-Number(a.id===c.unitId)).map(u=>{
+  const modern=c.sales900&&s.tutorialComplete,limit=12,ordered=modern?units:[...units].sort((a,b)=>Number(b.id===c.unitId)-Number(a.id===c.unitId)),pages=modern?Math.ceil(ordered.length/limit):1,selectedPage=Math.max(1,Math.floor(ordered.findIndex(u=>u.id===c.unitId)/limit)+1),current=Math.max(1,Math.min(pages,page==null?selectedPage:Number(page)||1)),visible=modern?ordered.slice((current-1)*limit,current*limit):ordered;
+  const cards=visible.map(u=>{
     const v=getItem(u.modelId), q=quoteFor(c,u), selected=c.unitId===u.id;
     const value=selected?c.offer:q.target, bonus=modelBonusPercent(c,u.modelId), margin=saleSettlement(s,c,u,value,offerTrade(c)).margin;
     return '<button type="button" class="deal-stock-item '+(selected?"selected":"")+'" data-action="deal-unit" data-id="'+esc(c.id)+'" data-unit="'+esc(u.id)+'" aria-pressed="'+selected+'"><div class="deal-stock-art">'+compactImg(v)+'</div><span class="deal-stock-text"><strong>'+esc(v.brand+" "+v.model)+' <small>'+v.year+'</small> '+(bonus?'<span class="stock-bonus">+'+bonus+'% favorito</span>':'')+'</strong><small>Custo: '+compact(u.cost)+' · '+u.condition+'% de condição</small><small>Oferta: <b '+(selected?'data-unit-price':'')+'>'+compact(value)+'</b> · <b class="'+(margin>=0?"positive":"negative")+'" '+(selected?'data-unit-margin':'')+'>'+compact(margin)+'</b> de margem</small></span><span class="deal-stock-check" aria-hidden="true">'+(selected?"✓":"")+'</span></button>';
   }).join("");
+  return cards+(modern&&pages>1?'<nav class="deal-stock-pages902" aria-label="Páginas do estoque">'+btn("Anterior","deal-stock-page902",'data-id="'+esc(c.id)+'" data-page="'+(current-1)+'"'+(current<=1?" disabled":""),"outline small")+'<span>'+current+' / '+pages+' · '+ordered.length+' veículos</span>'+btn("Próxima","deal-stock-page902",'data-id="'+esc(c.id)+'" data-page="'+(current+1)+'"'+(current>=pages?" disabled":""),"outline small")+'</nav>':"");
 }
-export function negotiationDesk(s,c,{inline=false}={}) {
+export function negotiationDesk(s,c,{inline=false,stockPage=null}={}) {
   if(c.sales900&&c.lot900?.length)return lotDesk900(s,c);
-  if(modernSale901(s,c))return dealDesk901(s,c,{inline,stockHtml:stockOptions(s,c)});
+  if(modernSale901(s,c))return dealDesk901(s,c,{inline,stockHtml:stockOptions902(s,c,stockPage)});
   const terms=financeTerms760(c.counterTerms760||{}),car=getItem(c.modelId), sell=c.type==="sell", amount=c.offer,
     trade=offerTrade(c), m=negotiationMetrics(s,c,amount,false,trade),
     {min,max}=negotiationBounds(c,trade,car.price),
     attrs='data-id="'+esc(c.id)+'"', desired=getItem(preferredModelId(c)), actionAttrs=attrs+(m.stockAvailable?"":" disabled");
   return '<div class="deal-desk '+(inline?"deal-inline":"")+'" data-deal-id="'+esc(c.id)+'">'+
-    '<div class="deal-form"><div class="deal-section-head"><h3>'+(sell?"Escolha no estoque":"Veículo do vendedor")+'</h3>'+(sell?btn("Encontrar modelo","find-request",attrs,"outline small"):btn("Mercado","market-tab-go",'data-tab="all" data-id="'+esc(car.id)+'"',"ghost small"))+'</div><div class="deal-stock-list">'+stockOptions(s,c)+'</div>'+
+    '<div class="deal-form"><div class="deal-section-head"><h3>'+(sell?"Escolha no estoque":"Veículo do vendedor")+'</h3>'+(sell?btn("Encontrar modelo","find-request",attrs,"outline small"):btn("Mercado","market-tab-go",'data-tab="all" data-id="'+esc(car.id)+'"',"ghost small"))+'</div><div class="deal-stock-list">'+stockOptions902(s,c)+'</div>'+
     (sell&&c.desiredBrand?'<div class="deal-preference-note brand-preference"><div><b>Marca favorita: '+esc(c.desiredBrand)+'</b><small>+'+c.brandBonus+'% ao vender um modelo compatível da marca</small></div></div>':sell&&desired?'<div class="deal-preference-note"><div class="deal-preference-thumb">'+compactImg(desired)+'</div><div><b>'+esc(desired.brand+' '+desired.model)+'</b><small>'+(m.bonusPercent?'Bônus aplicado à proposta: +'+m.bonusPercent+'%':'Modelo favorito: +'+modelBonusPercent(c,desired.id)+'% ao selecionar um exemplar compatível')+'</small></div></div>':'')+
     (!m.stockAvailable?'<div class="deal-stock-warning" role="status">Selecione um exemplar disponível em estoque para vender. '+(!compatibleUnits(s,c).length?'Compre um veículo compatível no mercado.':'')+'</div>':'')+
     '<div class="deal-amount"><label for="offer-input">Valor total da proposta <b data-deal-formatted>'+compact(amount)+'</b></label><div class="deal-amount-row"><button type="button" class="btn outline" data-action="deal-step" data-id="'+esc(c.id)+'" data-value="-1">−</button><input id="offer-input" data-deal-input type="text" inputmode="decimal" min="1" max="'+(s.tutorialComplete?car.price*15:1e12)+'" step="1" value="'+amount+'" aria-label="Valor da proposta em reais"><button type="button" class="btn outline" data-action="deal-step" data-id="'+esc(c.id)+'" data-value="1">+</button><span data-deal-delta class="deal-delta">'+signed(m.delta)+'</span></div><div class="deal-amount-caption"><span>Oferta inicial</span><b>'+compact(c.target)+'</b></div>'+
