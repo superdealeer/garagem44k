@@ -30,8 +30,8 @@ export function editMilestone(previous,a,lookup,now){
 export const milestoneProgressKey769=t=>t.progressRevision769?t.id+"@"+t.progressRevision769:t.id;
 export function prepareMilestones(s,entries,now,read){
  for(const t of Object.values(entries||{})){
-  if(now<t.from||now>=t.until||t.metric.startsWith("lifetime"))continue;
-  const p=s.milestoneProgress763??={},id=milestoneProgressKey769(t);if(!p[id])p[id]={key:t.metric==="registered"?"sales":goalKey(t),base:snapshotGoal(goalKey(t))?0:Number(read(s,t.metric==="registered"?"sales":goalKey(t),now))||0,until:t.until,value:0};else p[id].until=t.until;
+  if(now<t.from||now>=t.until||t.metric.startsWith("lifetime")&&!t.resetAt913)continue;
+  const p=s.milestoneProgress763??={},id=milestoneProgressKey769(t),key=t.metric==="registered"?"sales":t.metric.startsWith("lifetime")?t.metric.slice(8).toLowerCase():goalKey(t);if(!p[id])p[id]={key,base:!t.resetAt913&&snapshotGoal(key)?0:Number(read(s,key,now))||0,until:t.until,value:0};else p[id].until=t.until;
  }
 }
 export function updateMilestones(s,now,read){
@@ -39,9 +39,9 @@ export function updateMilestones(s,now,read){
 }
 export function milestonePublic(s){return Object.fromEntries(Object.entries(s.milestoneProgress763||{}).map(([id,p])=>[id,p.value||0]));}
 export function milestoneContribution(row,t){
- if(!row||row.virtual||row.branch||!row.uid||t.verified&&!row.verified763)return 0;
+ if(t.resetAt913>=t.until||!row||row.virtual||row.branch||!row.uid||t.verified&&!row.verified763)return 0;
  if(t.metric==="registered")return Number(row.registeredAt763>=t.from&&row.registeredAt763<t.until);
- if(t.metric.startsWith("lifetime")){const key=t.metric.slice(8).toLowerCase();return Math.max(0,[row,...(row.branches750||[])].reduce((n,p)=>n+(Number(p[key])||0),0));}
+ if(t.metric.startsWith("lifetime")&&!t.resetAt913){const key=t.metric.slice(8).toLowerCase();return Math.max(0,[row,...(row.branches750||[])].reduce((n,p)=>n+(Number(p[key])||0),0));}
  return Math.max(0,[row,...(row.branches750||[])].reduce((n,p)=>n+(Number(p.milestones763?.[milestoneProgressKey769(t)])||0),0));
 }
 export function milestoneStatus(t,rows,uid,now){

@@ -195,7 +195,7 @@ export function selectUnit(s,c,id) {
   const q=quoteFor(c,u);
   if(c.sales900)delete c.counterTerms760;
   c.unitId=u.id; c.modelId=u.modelId;c.tuningChance74=tuningPreference74(c,u); c.condition=u.condition;
-  if(c.sales900){c.initialRounds901??=c.rounds900;const limit=patience900({...c,rounds900:c.initialRounds901},u);c.rounds900=Math.max(c.attempts+1,limit);c.patience900=Math.max(1,c.rounds900-c.attempts);}c.target=q.target; c.floor=q.floor; c.ceiling=q.ceiling; c.offer=q.target;c.offerTrade=offerTrade(c);
+  if(c.sales900){c.initialRounds901??=c.rounds900;const limit=patience900({...c,rounds900:c.initialRounds901},u)-(c.leadLost913||0);c.rounds900=Math.max(c.attempts+1,limit);c.patience900=Math.max(1,c.rounds900-c.attempts);}c.target=q.target; c.floor=q.floor; c.ceiling=q.ceiling; c.offer=q.target;c.offerTrade=offerTrade(c);
   c.messages.push({by:"npc",text:"Este "+getItem(c.modelId).model+" também atende ao que procuro. Podemos negociar pelo valor indicado."});
   return c;
 }

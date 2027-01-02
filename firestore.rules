@@ -253,6 +253,15 @@ service cloud.firestore {
    return (!resource.data.get('lottery767Active',false)||request.resource.data.get('lottery767Active',false)==true)
     && (after==before || (after>before && after-before<=1000000000000 && getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data.state.get('lotteryAuctionPosted767',0)-get(/databases/$(database)/documents/players/$(request.auth.uid)).data.state.get('lotteryAuctionPosted767',0)==after-before));
   }
+  match /eventStudio913/{kind} {
+   allow get: if admin() && kind in ['daily','season','milestones'];
+   allow create,update: if admin() && kind in ['daily','season','milestones']
+    && request.resource.data.kind==kind
+    && request.resource.data.status in ['Construção','Balanceamento','Completo']
+    && request.resource.data.revision is int && request.resource.data.entries is map
+    && request.resource.data.keys().hasOnly(['kind','status','revision','base','entries','updatedAt','publishedAt']);
+   allow list,delete: if false;
+  }
   match /world/{id} {
    allow read: if active();
    // Somente catálogo/eventos dependem de staff. Campos do relógio são

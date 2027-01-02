@@ -1,3 +1,4 @@
+import {leadMood913} from "./systems/sales/leads913.js";
 import {supplierOverview910} from "./systems/suppliers/ui910.js";
 import {adPanel903} from "./systems/sales/marketing-ui903.js";
 import {lotRows901,sameLotModel901,affinity900} from "./systems/sales/motor900.js";
@@ -161,6 +162,7 @@ export function shell(s, page, body, mode, user, guide, role=null,mailUnread=0,e
 }
 export function sales(s,extra="",options={}) { return salesDesk(s,s.tutorialComplete?(options.black757?"":marketTicker(s))+quotaPanel(s)+extra:"",options); }
 export function autoTeam752(s){return (s.club?'<div class="panel auto-team"><b>Equipe de vendedores automática</b>'+btn(s.autoSales?"Pausar equipe":"Ativar equipe","auto-sales",'data-enabled="'+(!s.autoSales)+'"',"outline")+'</div>':""); }
+const mood913=c=>{const m=leadMood913(c);return m?'<span class="lead-mood913 '+m.tone+'" title="Rodadas disponíveis: '+m.left+'">'+esc(m.label)+' · '+m.left+'/'+m.initial+'</span>':"";};
 export function chats(s, selected, tab = "messages",compactMode=false) {
   if (tab !== "messages") return socialBrowser(s, tab);
   let list = s.chat,
@@ -185,8 +187,8 @@ export function chats(s, selected, tab = "messages",compactMode=false) {
               avatar(x.name) +
               "<div><strong>" +
               esc(x.name) +
-              "</strong><small>" +
-              esc(getItem(x.modelId).model) +
+              "</strong>"+mood913(x)+"<small>" +
+              esc(getItem(x.modelId)?.model||"Veículo indisponível") +
               "</small></div>" +
               tag(
                 x.status === "open"
@@ -203,7 +205,7 @@ export function chats(s, selected, tab = "messages",compactMode=false) {
         avatar(c.name) +
         "<div><h2>" +
         esc(c.name) +
-        "</h2><small>" +
+        "</h2>"+mood913(c)+"<small>" +
         esc(c.style) +
         " · " +
         (c.type === "sell" ? "Comprador" : "Vendedor") +

@@ -1,3 +1,11 @@
+## 9.1.3 — Leads e estúdio de eventos (02/01/2027)
+
+- Leads de anúncios não expiram obrigatoriamente: coortes de desistência (20%), impaciência (40%) e estabilidade (40%), intervalo de 15 minutos configurável em Administração de Vendas. Apenas a ação de negociação/mensagem reinicia o intervalo.
+- Indicador de humor e rodadas junto ao nome; campanhas continuam com duração própria, conversas abertas não são removidas pelo limite de histórico.
+- Login diário, temporada e marcos: editor administrativo privado, importação/exportação JSON, status Construção/Balanceamento/Completo e publicação explícita que substitui as definições mantendo IDs de resgate.
+- Higienização separada e auditada por tipo de evento, reconciliada na próxima operação autenticada sem varrer jogadores ou alterar recompensas já entregues. Requer publicação das regras do Firestore 9.1.3 para o editor.
+- Arquivos editáveis em src/event-data/, carregados sob demanda pelo admin após o deploy.
+
 ## 9.1.2 — Finalização dos Fornecedores (02/01/2027)
 
 - Mantém Firebase Spark e a correção de acesso 9.1.1. Reposição de modelos movimentados é conciliada na próxima operação, em lotes limitados, sem escanear o catálogo ou impedir o login.

@@ -1,3 +1,4 @@
+import {isLead913,advanceLeads913,advanceLead913,touchLead913,negotiationLimit913,trimChats913} from "./systems/sales/leads913.js";
 import {advanceSupplierContracts910,noteSupplierContract910} from "./systems/suppliers/contracts910.js";
 import {addAffinity910,config910,quote910,supplierChannel910} from "./systems/suppliers/policy910.js";
 import {channels903,adQuote903,advanceAd903,closeAd903,adProfile903,factor903} from "./systems/sales/marketing903.js";
@@ -367,13 +368,14 @@ export function proposal(s) {
   if(p.type==="sell"){if(s.tutorialComplete&&n%5===2){const colors=paintOptions74(car,s);if(colors.length)p.desiredColor762=colors[n%colors.length].color;}const previous=getItem(p.previousModel72);if(previous&&p.tradeId){p.tradeId=tradeCompatible762(car,previous)?previous.id:null;p.tradeValue=p.tradeId?money(Math.min(previous.price*.85,p.target*.55)):0;}p.quoteBasis=quoteBasis(p);}return p;
 }
 export function fillProposals(s) {
+ advanceLeads913(s);
  if(localSystemPaused(s,"sales"))return;
  if(enabled900(s))return fill900(s);
   for (const c of s.chat || [])
     if (
       c.status === "open" &&
       c.type === "sell" &&
-      !s.inventory.some((u) => u.id === c.unitId&&availableUnit(u))
+      !s.inventory.some((u) => u.id === c.unitId&&(isLead913(c)||availableUnit(u)))
     ) {
       c.status = "closed";
       c.messages.push({
@@ -382,7 +384,7 @@ export function fillProposals(s) {
       });
     }
   // Pedidos sem estoque permanecem na fila até comprar, recusar ou atender com alternativa.
-  const now=gameNow();for(const p of s.proposals)p.expiresAt??=now+12*60000;for(const c of s.chat||[])if(c.status==="open"&&c.expiresAt&&c.expiresAt<=now)c.status="closed";s.proposals = s.proposals.filter(p => !!getItem(p.modelId)&&p.expiresAt>now);
+  const now=gameNow();for(const p of s.proposals)p.expiresAt??=now+12*60000;for(const c of s.chat||[])if(c.status==="open"&&!isLead913(c)&&c.expiresAt&&c.expiresAt<=now)c.status="closed";s.proposals = s.proposals.filter(p => !!getItem(p.modelId)&&p.expiresAt>now);
   while (s.proposals.length < 5) s.proposals.push(proposal(s));
 }
 export function discard(s, id) {
@@ -411,7 +413,7 @@ export function proposalDeal902(s,p) {
 }
 export function acceptProposal(s,id){
   const p=s.proposals.find(x=>x.id===id),c=proposalDeal902(s,p);
-  s.proposals=p.lot900?.length?[]:s.proposals.filter(x=>x.id!==id);s.chat.unshift(c);s.chat=s.chat.slice(0,50);
+  s.proposals=p.lot900?.length?[]:s.proposals.filter(x=>x.id!==id);s.chat.unshift(c);s.chat=trimChats913(s.chat);
   if(!p.lot900?.length)fillProposals(s);
   return c;
 }
@@ -443,8 +445,9 @@ function greeting(p) {
 // A probabilidade é calculada pelo módulo de negociação e compartilhada com a UI.
 export function negotiate(s, id, amount, trade = false, forceTutorial = false, options = {}) {
   const c = s.chat.find((x) => x.id === id);
+  advanceLead913(s,c);
   if(c?.sales900&&c.lot900?.length)return negotiateLot900(s,c,amount);
-  if (!c || c.status !== "open"||c.expiresAt&&c.expiresAt<=gameNow()) throw Error("Negociação encerrada.");
+  if (!c || c.status !== "open"||!isLead913(c)&&c.expiresAt&&c.expiresAt<=gameNow()) throw Error("Negociação encerrada.");
   if(eventOnly(getItem(c.modelId))||eventOnly(getItem(c.tradeId)))throw Error("Exclusivo de eventos: não negociável.");
   amount = money(Number(amount));
   if (
@@ -497,7 +500,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
       amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) +
       (trade ? " (com entrada de R$ "+value.toLocaleString("pt-BR")+", diferença de R$ "+Math.max(0,amount-value).toLocaleString("pt-BR")+", antes do bônus de preferência)." : tradeCredit(c)?" (sem veículo de entrada).":".") + (boosted?" Impulso de negociação aplicado.":""),
   });
-  c.attempts++;
+  touchLead913(c);c.attempts++;
   if (
     forceTutorial ||
     acceptCurrent ||
@@ -562,7 +565,7 @@ export function negotiate(s, id, amount, trade = false, forceTutorial = false, o
   }
   if(modernQuote?.impulse.cash){bankTransfer900(s,-modernQuote.impulse.cash,"Impulso de negociação","Tentativa sem acordo");bankVolume900(s,0,modernQuote.impulse.cash);s.profit-=modernQuote.impulse.cash;}
   if(c.sales900)c.patience900=Math.max(0,c.rounds900-c.attempts);
-  if(c.attempts>=(c.sales900?c.rounds900:4)){c.status="closed";c.messages.push({by:"npc",text:"Não chegamos a um acordo. Obrigado pela atenção."});if(c.sales900&&!c.connect)reject900(s,gameNow(),true);else fillProposals(s);return false;}
+  if(c.attempts>=negotiationLimit913(c)){c.status="closed";c.messages.push({by:"npc",text:"Não chegamos a um acordo. Obrigado pela atenção."});if(c.sales900&&!c.connect)reject900(s,gameNow(),true);else fillProposals(s);return false;}
   const bounds=negotiationBounds(c,trade), affordable=modern?priceForProbability901(value=>dealProbability760(applyCommercial761(s,c),value,false,trade,{...terms,modifiers901:policy}),90,bounds.min,bounds.max):priceForChance(c,90,false,bounds.min,bounds.max,trade,p=>p>0?Math.min(100,p+(terms.warranty?6:0)+(finance?financeBonus(p,terms.down,terms.installments)+(c.wantsFinance?4:0):0)):p);
   const middle=money((amount+c.target)/2);
   c.offer=money(clamp(c.type==="sell"?Math.min(middle,affordable):Math.max(middle,affordable),bounds.min,bounds.max));
@@ -593,10 +596,11 @@ export function closeChat(s, id) {
 }
 export function chatMessage(s, id, text) {
   const c = s.chat.find((x) => x.id === id);
+  advanceLead913(s,c);
   if (!c || c.status !== "open") throw Error("Conversa indisponível.");
   const t = String(text).trim().slice(0, 300);
   if (!t) return;
-  c.messages.push({ by: "you", text: t });
+  touchLead913(c);c.messages.push({ by: "you", text: t });
   let lower = t.toLowerCase();
   let answer = lower.match(/troca|entrada/)
     ? c.tradeId
@@ -956,6 +960,7 @@ export function settleAuction(s, a, now = gameNow()) {
 // Uma pulsação avança o mundo. O tempo é limitado ao período ativo; não existe
 // servidor rodando quando o navegador está fechado.
 export function tick(s, now = gameNow(), force = false, {deferExhibitions=false}={}) {
+  advanceLeads913(s,now);
   settleBarn(s,now,{reservedSlots,uid});advance72(s,now);advance70(s,now);vipDaily(s,now);advanceTransport(s,now);advanceGarage(s,now);advanceEmpire(s,now,{deferExhibitions});
   const researchFinished=finishResearch(s,now);grantLaunchRewards(s,now);grantClubCollector(s,now);
   if (now - s.lastTick < 12000 && !force) return researchFinished;
@@ -1120,7 +1125,8 @@ function openSocialChat(s, p) {
   const existing = s.chat.find(c=>c.status==="open" && c.unitId && p.unitId===c.unitId);
   if(existing) return existing;
   const c={...p, id:p.rivalId&&p.id?p.id:uid(), offer:p.target, trade:!!p.tradeId, offerTrade:!!p.tradeId, status:"open", expiresAt:p.created+15*60000, attempts:0, messages:[{by:"npc",text:greeting(p)}]};
-  s.chat.unshift(c); s.chat=s.chat.slice(0,50); return c;
+  if(isLead913(c))advanceLead913(s,c,c.created||gameNow());
+  s.chat.unshift(c);s.chat=trimChats913(s.chat);return c;
 }
 export function previewListing903(s,rivalId,modelId) {
   const r=s.rivals.find(x=>x.id===rivalId), car=getItem(modelId);
@@ -1158,6 +1164,7 @@ export function publishAd(s,id,planId,asking,now=gameNow(),reach=500,target="all
   return chat;
 }
 function adLead(s,a,u) {
+  if(s.chat.filter(c=>c.status==="open").length>=50)return null;
   const car=getItem(u.modelId);
   const fit=money(Math.min(a.asking,vehicleValue(car,u.condition,u.tuning)*rand(0.9, a.planId==="campaign"?1.5:1.18)));
   if(a.sales900){const p=makeProposal900(s,{modelId:u.modelId,vip:"false",profile:a.marketing903?adProfile903(a):"pragmatico"});if(!p)return null;a.leads++;a.views=Math.max(a.views,1);return openSocialChat(s,{...p,lockedUnit:true,connect:true,marketingCost:a.spent??a.cost,adId903:a.id,unitId:u.id,target:fit,floor:Math.round(fit*.8),ceiling:Math.round(fit*1.12),quoteBasis:{unitId:u.id,modelId:u.modelId,condition:u.condition,target:fit,floor:Math.round(fit*.8),ceiling:Math.round(fit*1.12)}});}a.leads=Math.max(1,a.leads); a.views=Math.max(a.views,1);

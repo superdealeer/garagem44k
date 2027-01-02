@@ -1,3 +1,4 @@
+import {draft913,liveEntries913,normalizeEvent913,exportEvent913,editDraft913,publishEvent913,resetEvent913,reconcileEventEpoch913,EVENT_STATUS913,validateKind913,eventSize913,signature913} from "./systems/events/studio913.js";
 import {CatalogCache911} from "./systems/suppliers/catalog-cache911.js";
 import {supplierContractCommand910} from "./systems/suppliers/contracts910.js";
 import {config910,plan910,stock910,stockDoc910,validate910,slot910} from "./systems/suppliers/policy910.js";
@@ -84,7 +85,7 @@ const canonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==="object"&&!Array.isArr
 class BackgroundDeferred extends Error {}
 const notBanned=r=>{if(r?.banned)throw Error("Conta suspensa.");};
 function prepare(s,w,now){
-  s.supplierConfig910=w.system70?.supplierConfig910||{};s.supplier910Enabled=config910(s).enabled&&s.tutorialComplete; s.salesConfig900=w.system70?.salesConfig900||{};s.stock804Enabled=w.system70?.stock804Enabled===true;s.lottery767Active=!!w.lottery767Active;s.auctionSchedule769=w.system70?.auctionSchedule769||null;s.marketClock769=w.system70?.marketClock769||null;s.pausedSystems764=Object.entries(disabledSystems(w)).filter(([,v])=>v.paused===true).map(([id])=>id);initRank64(s);advanceLogin(s,now);setEconomy754(w.leagueCuts?._economy754);applyCatalog(now,w.catalog||{},true);s.salesGoalSettings744=w.salesGoal744||{};s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.launchCampaigns=w.launchCampaigns||{};s.missionRewards=w.missionRewards||{};s.salvageSettings=w.theme?.content?.salvage||{};E.migrate(s,now);updateDebtStreak765(s,now);updateEventBaselines(s,now);prepareMilestones(s,milestoneEntries(w),now,metricValue);reservations(s);return s;
+  s.supplierConfig910=w.system70?.supplierConfig910||{};s.supplier910Enabled=config910(s).enabled&&s.tutorialComplete; s.salesConfig900=w.system70?.salesConfig900||{};s.stock804Enabled=w.system70?.stock804Enabled===true;s.lottery767Active=!!w.lottery767Active;s.auctionSchedule769=w.system70?.auctionSchedule769||null;s.marketClock769=w.system70?.marketClock769||null;s.pausedSystems764=Object.entries(disabledSystems(w)).filter(([,v])=>v.paused===true).map(([id])=>id);initRank64(s);reconcileEventEpoch913(s,w,now,metricValue);advanceLogin(s,now);setEconomy754(w.leagueCuts?._economy754);applyCatalog(now,w.catalog||{},true);s.salesGoalSettings744=w.salesGoal744||{};s.adminEvents=w.events||[];s.eventRewardOverrides=w.eventRewardOverrides||{};s.launchCampaigns=w.launchCampaigns||{};s.missionRewards=w.missionRewards||{};s.salvageSettings=w.theme?.content?.salvage||{};E.migrate(s,now);updateDebtStreak765(s,now);updateEventBaselines(s,now);prepareMilestones(s,milestoneEntries(w),now,metricValue);reservations(s);return s;
 }
 class FirebaseStore {
  maintenanceFallback=false; publicMaintenance=null; mode="firebase-spark";user=null;role=null;world={};state=null;online=false;configured=false;
@@ -279,7 +280,7 @@ class FirebaseStore {
       root.market762View??={};for(let i=0;i<heldIds767.length;i++){const c=quotes[i].data();if(c)root.market762View[heldIds767[i]]=exchangeQuote762(c,uid,root,now);}
       root.market767CheckedAt=now;
     }
-    ensureBranches(root,E.newGame,now);const offlineBefore=offlineSnapshot757(root,now);advanceBranchTrips(root,now);let s=prepare(activeProfile(root,branch),world,now);s.ownerUid=uid;if(command==="init")root.catalogVersion910=config910(s).catalogVersion;advanceDetran762(s,now);if(branch&&command==="init"&&!s.proposals?.length)E.fillProposals(s);if(peers.length)s.exhibitionPeers=peers.flatMap(p=>(p.exhibitions||[]).map(x=>({...x,uid:p.uid}))).slice(0,800);
+    ensureBranches(root,E.newGame,now);reconcileEventEpoch913(root,world,now,metricValue);const offlineBefore=offlineSnapshot757(root,now);advanceBranchTrips(root,now);let s=prepare(activeProfile(root,branch),world,now);s.ownerUid=uid;if(command==="init")root.catalogVersion910=config910(s).catalogVersion;advanceDetran762(s,now);if(branch&&command==="init"&&!s.proposals?.length)E.fillProposals(s);if(peers.length)s.exhibitionPeers=peers.flatMap(p=>(p.exhibitions||[]).map(x=>({...x,uid:p.uid}))).slice(0,800);
     // Todas as leituras precedem as gravações, inclusive custódias.
     const ids=[...new Set(reservations(s).map(r=>r.listingId))];
     const lots=await Promise.all(ids.map(id=>prefetched.get(id)||tx.get(this.doc("listings",id))));guard();
@@ -415,7 +416,7 @@ class FirebaseStore {
    const clock=world.system70?.marketClock769,actualRound=round762(now,clock);if(refresh&&round!==actualRound)throw Error("Rodada alterada. Atualize as cotações.");round=actualRound;root.marketClock769=clock||null;
    const existing=receiptFor(root,args.requestId,"market762");if(existing)return {state:root,result:existing.result,role,world,now};
    assertSystem(world,systemForCommand("empire",args),role);
-   root.adminEvents=world.events||[];root.eventRewardOverrides=world.eventRewardOverrides||{};root.launchCampaigns=world.launchCampaigns||{};updateEventBaselines(root,now);prepareMilestones(root,milestoneEntries(world),now,metricValue);const tickets=root.market762Tickets??={};let result=true;
+   root.adminEvents=world.events||[];root.eventRewardOverrides=world.eventRewardOverrides||{};root.launchCampaigns=world.launchCampaigns||{};reconcileEventEpoch913(root,world,now,metricValue);for(const b of Object.values(root.branchProfiles750||{}))reconcileEventEpoch913(b,world,now,metricValue);updateEventBaselines(root,now);prepareMilestones(root,milestoneEntries(world),now,metricValue);const tickets=root.market762Tickets??={};let result=true;
    if(refresh){
     root.market762View=Object.fromEntries(companyIds762.filter(id=>docs[id]).map(id=>[id,exchangeQuote762(docs[id],uid,root,now)]));
     root.market762Previous=Object.values(archive).filter(c=>c?.round===round-1).map(c=>exchangeQuote762(c,uid,root,now));
@@ -469,6 +470,47 @@ class FirebaseStore {
    return {ok:true,batch,state,stateUid:state?uid:null,expeditedCount:batch.reduce((n,x)=>n+(x.count||0),0)};
   }
   const worldRef=this.doc("world","current");
+  if(op==="eventStudio913"){
+   if(role!=="admin")throw Error("Somente administrador.");
+   const kind=validateKind913(a.kind),action=String(a.action||"load"),ref=this.doc("eventStudio913",kind);
+   return this.tx(async tx=>{
+    const [w,r,ds]=await Promise.all([tx.get(worldRef),tx.get(this.doc("roles",uid)),tx.get(ref)]);
+    notBanned(r.data());if(r.data()?.role!=="admin")throw Error("Permissão alterada.");
+    const world=w.data()||{},live=liveEntries913(world,kind),d=draft913(world,kind,ds.data(),now);
+    const response=(next,current=live,epoch=world.system70?.eventEpochs913?.[kind]||null)=>({draft:next,live:exportEvent913(kind,current),draftExport:exportEvent913(kind,next.entries),epoch});
+    if(action==="load")return {ok:true,eventStudio913:response(d)};
+    if(action!=="edit"&&Number(a.expectedRevision)!==d.revision)throw Error("O rascunho mudou. Abra novamente o editor.");
+    let patch={},current=live,epoch=world.system70?.eventEpochs913?.[kind]||null;
+    if(action==="import"){
+     d.entries=normalizeEvent913(kind,a.payload,eventRewardLookup,now);d.status="Construção";d.base=signature913(live);
+    }else if(action==="edit"){
+     if(d.base!==signature913(live))throw Error("O evento publicado mudou. Reimporte o modelo atualizado.");
+     d.entries=editDraft913(kind,d,a,eventRewardLookup,now);d.status="Construção";
+    }else if(action==="status"){
+     if(!EVENT_STATUS913.includes(a.status))throw Error("Status inválido.");
+     if(a.status==="Completo")normalizeEvent913(kind,exportEvent913(kind,d.entries),eventRewardLookup,now);
+     d.status=a.status;
+    }else if(action==="publish"){
+     const {entries,...changes}=publishEvent913(world,kind,d,eventRewardLookup,now,{allowEmpty:a.allowEmpty===true});
+     patch=changes;current=entries;d.entries=entries;d.base=signature913(entries);d.publishedAt=now;
+    }else if(action==="hygiene"){
+     if(a.confirm!=="HIGIENIZAR")throw Error("Confirmação necessária.");
+     const reset=resetEvent913(world,kind,now);patch={system70:reset.system70};epoch=reset.epoch;current=liveEntries913({...world,...patch},kind);
+     if(d.base===signature913(live))d.base=signature913(current);
+     if(kind==="milestones")d.entries=Object.fromEntries(Object.entries(d.entries).map(([id,t])=>{const {certified,...row}=t;return [id,row];}));
+    }else throw Error("Operação inválida.");
+    d.revision+=1;d.updatedAt=now;
+    if(eventSize913(d)>700000)throw Error("Rascunho excede o limite do Firestore.");
+    if(Object.keys(patch).length){
+     const merged={...world,...patch};
+     if(world.catalogRef911){const {catalog,...rest}=merged;if(eventSize913(rest)>760000||eventSize913(catalog||{})>760000)throw Error("Limite dos documentos compartilhados.");}
+     else if(eventSize913(merged)>760000)throw Error("Limite do documento compartilhado.");
+     if(w.exists())tx.update(worldRef,patch);else tx.set(worldRef,patch);
+    }
+    tx.set(ref,d);tx.set(this.auto("audit"),{actor:uid,op,action,kind,at:now,revision:d.revision,status:d.status,count:Object.keys(d.entries).length});
+    return {ok:true,...patch,eventStudio913:response(d,current,epoch)};
+   });
+  }
   if(op==="adminMarketAdvance769"){
    if(role!=="admin")throw Error("Somente administrador.");
    try{return await this.tx(async tx=>{

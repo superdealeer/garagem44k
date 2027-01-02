@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {advanceLead913,touchLead913,leadMood913,trimChats913} from "../src/systems/sales/leads913.js";
+import {draft913,normalizeEvent913,publishEvent913,exportEvent913,resetEvent913,reconcileEventEpoch913} from "../src/systems/events/studio913.js";
+import {trackReady} from "../src/systems/events/event-tracks.js";
+import {milestoneContribution,prepareMilestones,updateMilestones} from "../src/systems/events/milestones763.js";
+const now=Date.UTC(2027,0,2,12),later=now+16*60000,lookup=()=>true;
+const chat=(cohort)=>({id:cohort,connect:true,type:"sell",lockedUnit:true,sales900:true,rounds900:5,attempts:0,status:"open",created:now,expiresAt:now+60000,leadCohort913:cohort});
+test("leads retain conversations independently of expired campaign: deterministic delay cohorts",()=>{
+ const s={ownerUid:"x"},a=chat("abandon"),i=chat("impatient"),b=chat("stable");
+ for(const c of [a,i,b])advanceLead913(s,c,later);
+ assert.equal(a.status,"closed");assert.equal(i.status,"open");assert.equal(b.status,"open");
+ assert.equal(i.rounds900,4);assert.equal(b.rounds900,5);assert.equal(b.expiresAt,undefined);
+ advanceLead913(s,i,later);assert.equal(i.rounds900,4);
+ touchLead913(i,later);advanceLead913(s,i,later+60*60000);assert.equal(i.rounds900,1);assert.equal(leadMood913(i).left,1);
+ assert.equal(trimChats913(Array.from({length:70},(_,i)=>({id:i,status:"open"}))).length,70);
+});
+const row=(index,cash)=>({kind:"daily",index,tier:"normal",goal:index,reward:{cash}});
+const payload=(kind,entries)=>({schema:"garagem44k.events",version:1,kind,entries});
+test("publication replaces only the selected definition; claims and progress preserved until explicit reset",()=>{
+ const entries=normalizeEvent913("daily",payload("daily",[row(1,100),row(2,200)]),lookup,now);
+ const season=normalizeEvent913("season",payload("season",[{kind:"season",index:0,tier:"normal",metric:"sales",goal:2,reward:{cash:100}}]),lookup,now);
+ const world={catalog:{__eventTracks:{...entries,...season}}},draft=draft913(world,"daily",null,now);
+ draft.entries=normalizeEvent913("daily",payload("daily",[row(1,999),row(3,300)]),lookup,now);
+ assert.throws(()=>publishEvent913(world,"daily",draft,lookup,now),/Completo/);
+ draft.status="Completo";
+ const p=publishEvent913(world,"daily",draft,lookup,now);
+ assert.deepEqual(Object.keys(p.catalog.__eventTracks).sort(),["daily:1:normal","daily:3:normal","season:0:normal"]);
+ const s={loginTrack:{count:3,day:"2027-01-02"},trackClaims:["daily:1:normal","season:0:normal"],sales:20};
+ assert.equal(trackReady(s,p.entries["daily:1:normal"],()=>20,now),false);
+ reconcileEventEpoch913(s,{catalog:p.catalog},now,()=>20);assert.equal(s.loginTrack.count,3);
+ const r=resetEvent913(world,"daily",now);reconcileEventEpoch913(s,{...world,system70:r.system70},now,()=>20);
+ assert.equal(s.loginTrack.count,0);assert.deepEqual(s.trackClaims,["season:0:normal"]);
+ s.loginTrack.count=1;reconcileEventEpoch913(s,{...world,system70:r.system70},now,()=>20);assert.equal(s.loginTrack.count,1);
+ assert.throws(()=>normalizeEvent913("daily",payload("daily",[row(1,10),row(1,20)]),lookup,now),/duplicada/);
+});
+test("season reset creates new progress baseline and milestone reset excludes old contribution",()=>{
+ const s={sales:50,trackClaims:["season:0:normal","daily:1:normal"]};
+ const r=resetEvent913({},"season",now);reconcileEventEpoch913(s,r,now,(s,k)=>s[k]||0);
+ const t={kind:"season",index:0,tier:"normal",metric:"sales",goal:5};
+ assert.equal(trackReady(s,t,(s,k)=>s[k],now),false);s.sales=55;assert.equal(trackReady(s,t,(s,k)=>s[k],now),true);
+ const m={id:"2027-1",metric:"lifetimeSales",from:now-1000,until:now+3600000,resetAt913:now,progressRevision769:1};
+ prepareMilestones(s,{m},now,(s,k)=>s[k]);s.sales=60;updateMilestones(s,now+1,(s,k)=>s[k]);
+ assert.equal(milestoneContribution({uid:"u",sales:60,milestones763:{"2027-1@1":5}},m),5);
+});

@@ -1,3 +1,4 @@
+import {isLead913,advanceLeads913} from "./leads913.js";
 import {inTransit} from "../../transport.js";
 import {modifiersConfig901} from "./modifier-policy901.js";
 import {cars,getItem,npcNames} from "../../catalog.js";
@@ -65,8 +66,8 @@ export function makeProposal900(s,a={},now=gameNow()){
  return {id:uid(),sales900:true,profile900:profileID,style:profileID,name,customerId900:customerId,persona72:p.title,pool900:pool,vip900:vip,type:"sell",modelId:car.id,unitId:u?.id||null,target,ceiling,floor:round(target*.75),reference900:reference,desiredColor762,primary900:primary,secondary900:secondary||"",minCondition900:p.condition,requiredStage900:stage,rounds900:rounds,patience900:rounds,condition,defaultRisk:risk,forceDefault900:a.default==="true"&&careerLevel(s)>=(modifiersConfig901(s).financing.defaultRiskTierMin-1)*20+1,wantsFinance:profileID==="economico"||a.default==="true",tuningPreference74:p.preference,tuningChance74:0,exactBonus:0,salesBoost:salesBonus(s),tradeId:trade?.modelId||null,tradeValue,tradeUnit900:trade?{...trade}:null,loyalty72:returning?.loyalty??null,lot900:lot.length>1?lot:[],created:now,request:{scope:"any",modelId:car.id,minYear:1900,minAmount:0,maxAmount:1e12,segment:null,catalogBudget:false},quoteBasis:{unitId:u?.id||null,modelId:car.id,condition,target,floor:round(target*.75),ceiling,historyFactor:1}};
 }
 export function fill900(s,now=gameNow()){
- migrate900(s,now);const e=commercial900(s);
- for(const c of s.chat||[])if(c.sales900&&c.status==="open"&&!s.inventory.some(u=>u.id===c.unitId&&available900(u)))c.status="closed";
+ migrate900(s,now);advanceLeads913(s,now);const e=commercial900(s);
+ for(const c of s.chat||[])if(c.sales900&&c.status==="open"&&!s.inventory.some(u=>u.id===c.unitId&&(isLead913(c)||available900(u)))){c.status="closed";if(isLead913(c)){c.leadClosed913="stock";(c.messages??=[]).push({by:"npc",text:"O veículo anunciado não está mais no estoque."});}}
  if((s.chat||[]).some(c=>c.sales900&&!c.connect&&c.status==="open")){s.proposals=[];return;}
  if(s.proposals?.length&&s.proposals[0].sales900){s.proposals=s.proposals.slice(0,1);return;}
  s.proposals=[];if(e.cooldownUntil>now)return;const p=makeProposal900(s,{},now);if(p)s.proposals=[p];

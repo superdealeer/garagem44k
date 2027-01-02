@@ -1,1 +1,1 @@
-export const RELEASE_NEWS={id:"patch-912",title:"Garagem 44K • 9.1.2 — Fornecedores e reposição",body:"Reposição reconciliada ao voltar, antecipação de estoque, coleções e procura nos cards. Cache de catálogo separado após ativar no painel administrativo."};
+export const RELEASE_NEWS={id:"patch-913",title:"Garagem 44K • 9.1.3 — Leads e estúdio de eventos",body:"Conversas do Marketplace seguem o comportamento dos clientes, não o prazo da campanha. Administração de eventos com rascunhos JSON, lançamento seguro e higienização explícita."};

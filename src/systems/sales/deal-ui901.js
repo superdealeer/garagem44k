@@ -1,3 +1,4 @@
+import {negotiationLimit913} from "./leads913.js";
 import {gameNow} from "../../server-clock806.js";
 import {ownership762} from "../../exchange762.js";
 import {esc,BRL,compact,btn,avatar,num} from "../../ui.js";
@@ -13,7 +14,7 @@ import {negotiationBounds,profileFor,offerTrade,tradeCredit,financeTerms760,same
 const attr=id=>'data-id="'+esc(id)+'"', checked=v=>v?" checked":"", disabled=v=>v?" disabled":"";
 const pp=n=>(n>0?"+":"")+Number(n).toLocaleString("pt-BR")+" p.p.";
 export function dealIdentity901(c,{swipe=true}={}){
- const p=profileFor(c),risk=(c.defaultRisk||0),patience=c.patience900??Math.max(0,4-(c.attempts||0));
+ const p=profileFor(c),risk=(c.defaultRisk||0),patience=c.patience900??Math.max(0,negotiationLimit913(c)-(c.attempts||0));
  return '<div class="deal-identity-wrap901'+(swipe?' swipe-stage':'')+'"><div '+(swipe?'id="swipe-card" data-swipe-mode="open" data-id="'+esc(c.id)+'" tabindex="0" aria-label="Deslize para a esquerda para recusar ou para a direita para retomar"':'')+' class="deal-identity901">'+(swipe?'<div id="swipe-stamp" class="swipe-stamp"></div>':'')+avatar(c.name)+'<div class="identity-main901"><small>'+(c.vip900?'CLIENTE VIP':'CLIENTE COMPRADOR')+'</small><h2>'+esc(c.name)+'</h2><p>'+esc(p.title)+' · '+esc(p.detail)+'</p><div class="identity-tags901"><span>'+esc(c.tuningPreference74==="original"?"Originalidade":c.tuningPreference74==="tuned"?"Preparação":"Flexível")+'</span>'+(c.desiredColor762?'<span>Cor: '+esc(c.desiredColor762)+'</span>':'')+'<span>'+patience+' rodada(s) restante(s)</span></div></div><div class="identity-side901"><span class="deal-rating901">'+(risk===0?"Crédito confiável":risk<10?"Risco de crédito baixo":"Risco de crédito moderado")+'</span>'+(swipe?btn("Recusar oferta","close-chat",attr(c.id),"outline small"):"")+'<small>Deslize ← para recusar</small></div></div></div>';
 }
 const toggle=(name,title,detail,on=false,locked=false)=>'<label class="modifier901"><input type="checkbox" data-deal-'+name+checked(on)+disabled(locked)+'><span><b>'+title+'</b><small>'+detail+'</small></span></label>';

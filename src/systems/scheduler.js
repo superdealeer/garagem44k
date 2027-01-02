@@ -1,3 +1,4 @@
+import {isLead913} from "./sales/leads913.js";
 /** Cycles of persistent maintenance are batched; precise gameplay deadlines
  * remain independent. All times are UTC milliseconds, BRT slots start 03:00 UTC. */
 export const HOUR_MS=3600000;
@@ -14,7 +15,7 @@ export function preciseDeadlineDue(s,last,now){
  if(!s)return false;
  const reached=t=>Number.isFinite(t)&&t>last&&t<=now;
  return (s.proposals||[]).some(p=>reached(p.expiresAt))||
-  (s.chat||[]).some(c=>c.status==="open"&&reached(c.expiresAt))||
+  (s.chat||[]).some(c=>c.status==="open"&&!isLead913(c)&&reached(c.expiresAt))||
   (s.ads||[]).some(a=>!a.closed&&!a.paused&&(reached(a.ends)||reached(a.nextLead)))||
   (s.auctions||[]).some(a=>!a.settled&&reached(a.ends))||
   (s.inventory||[]).some(u=>reached(u.detran762?.finish)||!u.detran762?.poundAt&&reached((u.detran762?.noticeAt||0)+13*HOUR_MS))||
@@ -32,7 +33,7 @@ export function nextDeadline806(s,world,cars,last,passive,now){
  const add=t=>{if(Number.isFinite(t)&&t>last)dates.push(t);};
  const retry=t=>{if(Number.isFinite(t)&&t>0)dates.push(t>last?t:last+60000);};
  for(const p of s.proposals||[])add(p.expiresAt);
- for(const c of s.chat||[])if(c.status==="open")add(c.expiresAt);
+ for(const c of s.chat||[])if(c.status==="open"&&!isLead913(c))add(c.expiresAt);
  for(const a of s.ads||[])if(!a.closed&&!a.paused){add(a.ends);add(a.nextLead);}
  for(const a of s.auctions||[])if(!a.settled)add(a.ends);
  for(const u of s.inventory||[]){add(u.detran762?.finish);if(u.detran762?.noticeAt&&!u.detran762?.poundAt)add(u.detran762.noticeAt+13*HOUR_MS);add(u.service?.end);}
