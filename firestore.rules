@@ -107,12 +107,13 @@ service cloud.firestore {
     let v=int(bases[a.id]*(100000000+min767(1000000000000,a.revenue+min767(1000000000000,a.operations*250000))) / 100000000);
     return a.revenue==0&&sec767()>=start767(a)+28800?int(v*95 / 100):v;
    }
-   function tier767(a,sold) { return sold>=80?int(unit767(a)*5 / 2):sold>=50?int(unit767(a)*3 / 2):unit767(a); }
-   function order767(a,n) {
+   function tierFromUnit805(unit,sold) { return sold>=80?int(unit*5 / 2):sold>=50?int(unit*3 / 2):unit; }
+   function tier767(a,sold) { return tierFromUnit805(unit767(a),sold); }
+   function order767(a,n,unit) {
     let sold=100-a.available;
     let low=min767(n,max767(0,50-sold));
     let mid=min767(n-low,max767(0,80-max767(50,sold)));
-    return low*unit767(a)+mid*int(unit767(a)*3 / 2)+(n-low-mid)*int(unit767(a)*5 / 2);
+    return low*unit+mid*tierFromUnit805(unit,50)+(n-low-mid)*tierFromUnit805(unit,80);
    }
    function position767(a,u) { return a.owners.get(u,{'qty':0,'held':0,'since':start767(a),'credit':0,'name':'','settled':false,'gov':-1}); }
    function held767(p,t) { return p.held+p.qty*max767(0,t-p.since); }
@@ -124,8 +125,11 @@ service cloud.firestore {
     let t=b.lastTrade.at;
     let n=q.qty-p.qty;
     let target=b.lastTrade.target;
-    let cost=target==''?order767(a,n):int((tier767(a,100-a.available)*12+9) / 10);
-    let fee=q.qty==100?tier767(a,100-b.available)*2:0;
+    // Compute the quote once. Re-evaluating unit767 for each price tier
+    // and again for the control fee exceeded the Firestore expression budget.
+    let unit=unit767(a);
+    let cost=target==''?order767(a,n,unit):int((tierFromUnit805(unit,100-a.available)*12+9) / 10);
+    let fee=q.qty==100?tierFromUnit805(unit,100-b.available)*2:0;
     return t is int && t>=start767(a) && t<end767(a) && t>=p.since && t>=sec767()-120 && t<=sec767()+5
       && a.round==currentRound() && n is int && n>0 && n<=100 && changedPosition767(p,q,t,n)
       && q.keys().hasOnly(['qty','held','since','credit','name','settled','gov']) && q.credit==p.credit && q.name==st.name
@@ -429,9 +433,9 @@ service cloud.firestore {
   match /supplierStock804/{id} {
    function validStock() {
     let d=request.resource.data;
-    let slot=(request.time.toMillis()-10800000)/43200000;
+    let slot=int((request.time.toMillis() - 10800000) / 43200000);
     return d.keys().hasOnly(['id','slot','capacity','remaining','actor','updatedAt']) && d.id==id && d.actor==request.auth.uid
-     && d.slot is int && d.slot<=slot && d.slot>slot-1
+     && d.slot is int && d.slot==slot
      && d.capacity is int && d.capacity>=2 && d.capacity<=36
      && d.remaining is int && d.remaining>=0 && d.remaining<d.capacity
      && d.updatedAt is int && d.updatedAt>=request.time.toMillis()-120000 && d.updatedAt<=request.time.toMillis()+120000;

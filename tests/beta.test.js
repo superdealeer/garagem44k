@@ -47,7 +47,10 @@ test('transferência real exige estoque, saldo e conserva recursos',()=>{
  const a=E.newGame('Vendedor'),b=E.newGame('Comprador'),u=a.inventory[0],sum=a.cash+b.cash;
  transferVehicle(a,b,u.id,60000);assert.equal(a.cash+b.cash,sum);assert(!a.inventory.some(x=>x.id===u.id));assert(b.inventory.some(x=>x.id===u.id));assert.throws(()=>transferVehicle(a,b,u.id,1));
 });
-test('fila de 10 clientes: 9 compram, três entradas; eventos e loteria',()=>{
+test('fila de 10 clientes: 9 compram, três entradas; eventos e loteria',t=>{
+ // A escolha real depende de compatibilidade e aleatoriedade; fixe uma
+ // amostra reproduzível que permita as três ofertas de veículo de entrada.
+ t.mock.method(Math,'random',()=>.5);
  const s=E.newGame();s.proposalCounter=0;const rows=Array.from({length:10},()=>E.proposal(s));
  assert.equal(rows.filter(x=>x.type==='sell').length,9);assert.equal(rows.filter(x=>x.tradeId).length,3);
  assert.equal(eventTemplates.length,10);const w=chooseLottery([{uid:'a',name:'A'}],100000);assert.equal(w.uid,'a');assert(w.prize>0&&w.prize<=100000);

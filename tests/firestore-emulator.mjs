@@ -178,6 +178,17 @@ try{
  const globalRace762=await Promise.allSettled([a.command('empire',{op:'marketBuy762',id:'log',quantity:1,requestId:'emulator-a'}),b.command('empire',{op:'marketBuy762',id:'log',quantity:1,requestId:'emulator-b'})]);
  assert.equal(globalRace762.filter(x=>x.status==='fulfilled').length,1);
  const issued=(await db.getDoc(companyRef)).data();assert.equal(issued.available,0);assert.equal(Object.values(issued.owners).reduce((n,x)=>n+x.qty,0),100);
+ // 8.0.5: a final 1% must work for both roles, not merely for the
+ // other contestant in a race. Preserve the mandatory governance fee.
+ for(const [client,id] of [[a,"salvage"],[b,"workshop"]]){
+   await client.command("empire",{op:"marketBuy762",id,quantity:99,requestId:"regression-99-"+id});
+   const cashBefore=client.state.cash;
+   const final=await client.command("empire",{op:"marketBuy762",id,quantity:1,requestId:"regression-100-"+id});
+   const data=(await db.getDoc(db.doc(client.db,"companies762",companyKey762(id)))).data();
+   assert.equal(data.available,0);assert.equal(data.owners[client.user.uid].qty,100);
+   assert(final.result.governance>0);assert.equal(client.state.cash,cashBefore-final.result.cost-final.result.governance);
+ }
+ console.log("8.0.5: controle de 100% validado para administrador e jogador.");
  // Closed round: no principal refund, final accrued dividends once only.
  const previousRound=round762()-1,previousKey=companyKey762("bank",previousRound);
  await env.withSecurityRulesDisabled(async ctx=>{
@@ -310,6 +321,17 @@ try{
  await a.admin({operation:"storage803",mode:"pause"});
  await pilot.command("init");assert.equal((await db.getDoc(pref)).data().schema803,1);
  console.log("8.0.3: migração atômica, histórico separado, permissões, duas sessões, edição administrativa e Bolsa modular.");
+ // 8.0.5: real purchase of a shared-stock model in a migrated account.
+ await a.admin({operation:"stock804",enabled:true});
+ await pilot.command("init");assert.equal(pilot.state.stock804Enabled,true);
+ const stockQuote=await pilot.stockQuote804("v1");
+ await pilot.command("buy",{id:"v1",quantity:1,maxScarcity:stockQuote.scarcity,requestId:"stock-805"});
+ const stockRef=db.doc(pilot.db,"supplierStock804",stockQuote.id),remaining=(await db.getDoc(stockRef)).data();
+ assert.equal(remaining.remaining,stockQuote.remaining-1);
+ await assertFails(db.updateDoc(stockRef,{remaining:remaining.remaining+1}));
+ await a.admin({operation:"stock804",enabled:false});
+ console.log("8.0.5: estoque compartilhado em save modular, reposição e proteção contra reposição indevida.");
+
  console.log('OK: Firebase Auth real no emulador, 2 UIDs/3 sessões, regras, admin, entrega, venda, ban/desban e sincronização.');
 }finally{
  await env.cleanup();

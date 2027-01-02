@@ -3,7 +3,11 @@
 export const SCALE767=100000000, ROUND_SECONDS767=172800,CYCLE_SECONDS767=28800,OFFSET_SECONDS767=10800;
 const BASE={log:250000,bank:400000,salvage:150000,auction:350000,workshop:180000,detran:230000};
 export const npcVolume767=c=>Math.min(1e12,c.operations*250000);
-export const base767=(c,now=Date.now())=>Math.floor(Math.floor(BASE[c.id]*(SCALE767+Math.min(1e12,c.revenue+npcVolume767(c)))/SCALE767)*(!c.revenue&&now>=((start(c)+CYCLE_SECONDS767)*1000)?.95:1));
+export const base767=(c,now=Date.now())=>{
+ // Integer ratios match Firestore at every rounding boundary (no 0.95 float).
+ const v=Number(BigInt(BASE[c.id])*BigInt(SCALE767+Math.min(1e12,c.revenue+npcVolume767(c)))/BigInt(SCALE767));
+ return !c.revenue&&now>=((start(c)+CYCLE_SECONDS767)*1000)?Math.floor(v*95/100):v;
+};
 export const tierPrice767=(c,sold=100-c.available,now=Date.now())=>Math.floor(base767(c,now)*(sold>=80?2.5:sold>=50?1.5:1));
 export function orderCost767(c,n,now=Date.now()){let total=0;for(let i=0;i<n;i++)total+=tierPrice767(c,100-c.available+i,now);return total;}
 export const pool767=c=>Math.min(c.revenue,tierPrice767(c)*30);

@@ -2214,3 +2214,9 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - Estoque compartilhado por raiz de modelo, transacional e opt-in: reposição preguiçosa até o máximo às 00h/12h BRT, limites individuais diários por raridade e por modelo (matriz + filiais), escassez até 20%, compra parcial e encomendas pagas até 48h antes. Compra automática de fornecedores pausada quando este recurso está ativo, até sua integração transacional; leilão e ferro-velho mantêm o fluxo próprio.
 - Administração: saneamento auditado dos ajustes de catálogo do Firestore e ativação/pausa do estoque após publicação das regras. Nenhuma migração destrutiva dos saves.
 - As receitas efetivamente pagas de frete continuam na movimentação da 44K Log; a contabilização de transporte de reposição financiado pelo sistema ainda não está ligada ao caixa de dividendos.
+
+## 8.0.5 — Correção emergencial Firestore e Bolsa
+- Corrige a sintaxe e a conversão inteira do slot de reposição de estoque BRT.
+- Calcula a cotação-base somente uma vez na regra de compra/tomada de ações, evitando exceder o limite de 1.000 expressões quando se adquire o controle de 100%.
+- Preserva cobrança integral, governança, posse e proteção contra edição indevida/concorrência; sem permissões especiais para administradores.
+- Testes reproduzem 99→100% em ambos os papéis e compra de 100% em operação única, inclusive rejeição de débito adulterado, disputa e mutações inválidas do estoque.
