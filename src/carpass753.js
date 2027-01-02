@@ -1,3 +1,4 @@
+import {normalizeTaxonomy,MOTO_SEGMENTS,canonicalSegment} from "./vehicle-taxonomy804.js";
 // A single global queue. Dates are absolute, shared by all devices; no online player
 // is needed to move the queue forward. Legacy entries have no stored launch date.
 import {segmentOf} from "./vehicle-traits.js";
@@ -22,10 +23,10 @@ export function passRotation753(cars){
  });
 }
 function normalCategory(c){
- const body=segmentOf(c);
- if(["SUV","Picape"].includes(body))return "SUVs e picapes";
- if(/motocicleta/i.test(body))return "Motos";
- if(["Coupé","Conversível","Esportivo","Protótipo de corrida"].includes(body)||c.power>=500)return "Esportivos";
+ const body=canonicalSegment(c.segment)||canonicalSegment(c.specs?.body)||"";
+ if(["SUV","Picape","Fastback","Jipe / Off-road"].includes(body))return "SUVs e picapes";
+ if(MOTO_SEGMENTS.includes(body))return "Motos";
+ if(["Cupê","Conversível","Roadster"].includes(body)||c.power>=500)return "Esportivos";
  return (c.basePrice??c.price)>=450000?"Luxo":"Sedãs e hatches";
 }
 export function applyPassRotation753(cars,now){
@@ -34,10 +35,8 @@ export function applyPassRotation753(cars,now){
  const schedule=passRotation753(cars);
  for(const f of schedule)for(const id of f.members){
   const c=byId.get(id);c.passExitAt753=f.exitAt;if(now<f.exitAt)continue;
-  c.formerPass753=true;c.category=normalCategory(c);
-  if(["CarPass","Em breve"].includes(c.segment))c.segment=c.category;
-  if(["CarPass","Em breve"].includes(c.collection))c.collection=c.category;
-  c.categories=(c.categories||[]).filter(v=>v!=="CarPass");
+  c.formerPass753=true;c.marketClass=normalCategory(c);c.category="Mercado";
+  Object.assign(c,normalizeTaxonomy(c));delete c.categories;
  }
  return schedule;
 }

@@ -1,3 +1,4 @@
+import {normalizeTaxonomy,canonicalSegment,canonicalTheme} from "./vehicle-taxonomy804.js";
 import {EVENT_CHANNEL,eventOnly} from "./admin-events.js";
 import {variantConfig,variantLocked,colorConfig} from "./variants.js";
 import {BUILTIN_SEGMENTS,segmentNames,chooseBackground} from "./studio.js";
@@ -24,7 +25,7 @@ export function createDefinition(a,now,allowed=segmentNames()){
  const launchPrice=integer(a.launchPrice,1,1e12,"Preço de lançamento"),normalPrice=integer(a.normalPrice,1,1e12,"Preço normal");
  const useLayer=a.layered==="on"||a.layered===true||(!a.image&&!!a.compactImage);
  const media={...visualPatch({...a,layered:useLayer,background:a.background||(useLayer?chooseBackground({segment,category:channel}).id:"")}),image:imageReference(a.image||a.compactImage),custom:true,illustrative:true};
- return {brand,model,color:colorConfig(a.color),year:integer(a.year,1886,2100,"Ano"),power:integer(a.power||0,0,10000,"Potência"),fuel:str(a.fuel)||"Não informado",transmission:str(a.gearbox)||"Não informado",seats:integer(a.seats||2,1,100,"Lugares"),category:channel==="Mercado"?segment:channel,segment,categories:str(a.categories,300).split(",").map(x=>x.trim()).filter(Boolean).slice(0,8),collection:str(a.collection)||channel,fragments:channel==="Fragmentos"?integer(a.fragments||0,0,100000,"Fragmentos"):0,levelRequired:integer(a.levelRequired||1,1,100,"Nível"),dynamic:true,releaseAt,announceAt:Math.max(now,releaseAt-15*DAY_MS),createdAt:now,launchPrice,normalPrice,price:normalPrice,basePrice:normalPrice,media,baseSpecs:Object.fromEntries(SPEC_FIELDS.filter(([k])=>str(a[k])).map(([k])=>[k,str(a[k],180)]))};
+ return normalizeTaxonomy({brand,model,color:colorConfig(a.color),year:integer(a.year,1886,2100,"Ano"),power:integer(a.power||0,0,10000,"Potência"),fuel:str(a.fuel)||"Não informado",transmission:str(a.gearbox)||"Não informado",seats:integer(a.seats||2,1,100,"Lugares"),category:channel,segment,collections:[...str(a.collection).split(","),...str(a.collections||a.categories,500).split(",")].map(x=>x.trim()).filter(Boolean).slice(0,20),collection:str(a.collection).split(",")[0]||"",...(canonicalSegment(segment)?{}:{legacySegment:segment,marketClass:segment}),fragments:channel==="Fragmentos"?integer(a.fragments||0,0,100000,"Fragmentos"):0,levelRequired:integer(a.levelRequired||1,1,100,"Nível"),dynamic:true,releaseAt,announceAt:Math.max(now,releaseAt-15*DAY_MS),createdAt:now,launchPrice,normalPrice,price:normalPrice,basePrice:normalPrice,media,baseSpecs:Object.fromEntries(SPEC_FIELDS.filter(([k])=>str(a[k])).map(([k])=>[k,str(a[k],180)]))});
 }
 export function createVehiclePair(a,now,primaryId,variantId,cars=[],allowed=segmentNames()){
  const first={...createDefinition(a,now,allowed),...variantConfig(a,cars,primaryId)};

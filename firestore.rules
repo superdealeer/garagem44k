@@ -423,6 +423,25 @@ service cloud.firestore {
      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimed','claimedAt']);
    allow delete: if false;
   }
+  // Per-model stock: a purchase may only decrement the current slot;
+  // next slot lazily replenishes to capacity. No global collection scans.
+  match /stockSchemas804/{id} { allow get: if active() && id == 'available'; allow list,write: if false; }
+  match /supplierStock804/{id} {
+   function validStock() {
+    let d=request.resource.data;
+    let slot=(request.time.toMillis()-10800000)/43200000;
+    return d.keys().hasOnly(['id','slot','capacity','remaining','actor','updatedAt']) && d.id==id && d.actor==request.auth.uid
+     && d.slot is int && d.slot<=slot && d.slot>slot-1
+     && d.capacity is int && d.capacity>=2 && d.capacity<=36
+     && d.remaining is int && d.remaining>=0 && d.remaining<d.capacity
+     && d.updatedAt is int && d.updatedAt>=request.time.toMillis()-120000 && d.updatedAt<=request.time.toMillis()+120000;
+   }
+   allow get: if playing();
+   allow list: if admin();
+   allow create: if playing() && validStock() && request.resource.data.capacity-request.resource.data.remaining<=15;
+   allow update: if playing() && validStock() && ((request.resource.data.slot==resource.data.slot && request.resource.data.capacity==resource.data.capacity && request.resource.data.remaining<resource.data.remaining && resource.data.remaining-request.resource.data.remaining<=15) || (request.resource.data.slot>resource.data.slot && request.resource.data.capacity-request.resource.data.remaining<=15));
+   allow delete: if admin();
+  }
   match /audit/{id} {
    allow create: if moderator() && request.resource.data.actor == request.auth.uid;
    allow read: if admin();

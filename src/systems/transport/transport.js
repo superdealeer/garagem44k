@@ -7,6 +7,13 @@ import {licensing} from "../../vehicle-groups.js";
 import {requiredLevel} from "../../season.js";
 import {getItem} from "../../catalog.js";
 import {discount762,noteService762,logSeats767,logDuration767} from "../../exchange762.js";
+// A frota própria é independente das cinco rotas de fornecedores.
+export const LOG_CHANNELS804=Object.freeze({Mercado:{seats:5,time:1,fee:1},Fragmentos:{seats:3,time:1.2,fee:1.1},CarPass:{seats:4,time:1.15,fee:1.05},VIP:{seats:3,time:1.3,fee:1.15},Eventos:{seats:2,time:1.5,fee:1.2}});
+export const logChannel804=(c,source="")=>source==="CarPass"||source==="VIP"?source:source==="Temporada Março"||c.category==="Exclusivo de eventos"||source==="Lançamento"?"Eventos":LOG_CHANNELS804[c.category]?c.category:"Mercado";
+const route804=x=>x.channel804||(x.manufacturer?"manufacturer:"+x.manufacturer:x.market?"Mercado":"own");
+export const routeSeats804=(s,channel,now=Date.now())=>LOG_CHANNELS804[channel]?LOG_CHANNELS804[channel].seats+logSeats767(s,now):channel.startsWith("manufacturer:")?5:currentTruckSeats767(s,now);
+export const routeCount804=(s,channel)=>activeCargo(s).filter(x=>route804(x)===channel).length;
+export const routeLimit804=(s,channel,now=Date.now())=>routeSeats804(s,channel,now)*3;
 export const SPECIAL_DELIVERY=["VIP","CarPass","Fragmentos","Leilão","Supercoleção","Em breve","Exclusivo de eventos"];
 export const requiresDelivery=c=>!!c&&SPECIAL_DELIVERY.includes(c.category);
 export const AUCTION_RATE=.05;
@@ -17,7 +24,7 @@ export function deliveryQuote(c,price=c.price){
  return {fee:Math.max(450,Math.round(value*(value>=1500000?.022:value>=450000?.014:.009))),duration:minutes*60000};
 }
 export function supplierDelivery760(s,c,price=c.price){
- if(s.tutorialComplete&&s.ownerUid){const q=deliveryQuote(c,price||c.price);return {...q,fee:manufacturerDelivery760(s,c)?0:q.fee,market:true,toDetran:true,capacity:5};}
+ if(s.tutorialComplete&&s.ownerUid){const q=deliveryQuote(c,price||c.price),channel804=logChannel804(c),config=LOG_CHANNELS804[channel804];return {...q,fee:manufacturerDelivery760(s,c)?0:Math.round(q.fee*config.fee),duration:Math.round(q.duration*config.time),market:true,toDetran:true,capacity:routeSeats804(s,channel804),channel804};}
  if(manufacturerDelivery760(s,c))return {...deliveryQuote(c),fee:0,duration:Math.round(deliveryQuote(c).duration*.75),manufacturer:c.brand,capacity:5};
  return requiresDelivery(c)?{...deliveryQuote(c),capacity:currentTruckSeats767(s)}:s.tutorialComplete&&s.ownerUid?{fee:0,duration:90000,market:true,capacity:5}:null;
 }
@@ -43,30 +50,32 @@ export function advanceTransport(s,now=Date.now()){
  s.transportTrips=s.transportTrips.filter(t=>t.returnAt>now);
  s.transportHistory=s.transportHistory.slice(0,40);
  // Benefícios de muitos carros não perdem unidades; apenas 15 ficam na fila de transporte.
- if(s.deliveryEntitlements?.length){while(queueCount(s)<queueLimit762(s)&&s.deliveryEntitlements.length){const x=s.deliveryEntitlements.shift();schedule(s,x,getCarDuration(x),now);}}
+ if(s.deliveryEntitlements?.length){const pending=[];for(const x of s.deliveryEntitlements){const route=route804(x);if((x.earliestStart||0)<=now&&routeCount804(s,route)<routeLimit804(s,route,now))schedule(s,x,getCarDuration(x),now);else pending.push(x);}s.deliveryEntitlements=pending;}
 
  return count;
 }
 const getCarDuration=x=>x.duration;
-export function enqueueDelivery(s,unit,c,{source="Compra especial",price=c.price,fee=0,now=Date.now(),grant=false,manufacturer="",market=false,toDetran=false,pickup=false}={}){
- advanceTransport(s,now);const duration=market&&!toDetran?90000:Math.round(deliveryQuote(c,price).duration*(pickup?.5:manufacturer?.75:1)*(s.freightFactor751||1)*logDuration767(s,now));
+export function enqueueDelivery(s,unit,c,{source="Compra especial",price=c.price,fee=0,now=Date.now(),grant=false,manufacturer="",market=false,toDetran=false,pickup=false,channel804="",earliestStart=0}={}){
+ advanceTransport(s,now);const duration=market&&!toDetran?90000:Math.round(deliveryQuote(c,price).duration*(pickup?.5:manufacturer?.75:1)*(LOG_CHANNELS804[channel804]?.time||1)*(s.freightFactor751||1)*logDuration767(s,now));
  if(s.inventory.some(u=>u.id===unit.id)||inTransit(s).some(x=>x.unit.id===unit.id))throw Error("Unidade já registrada.");
- const cargo={unit,source,fee,duration,toDetran,pickup,price,...(manufacturer?{manufacturer}: {}),...(market?{market:true}:{})};
- if((manufacturer||market?activeCargo(s).filter(x=>(x.manufacturer||"")===manufacturer&&!!x.market===market).length:activeCargo(s).filter(x=>!x.manufacturer&&!x.market).length)>=(manufacturer||market?15:queueLimit762(s))){if(!grant)throw Error("Fila da cegonha cheia. Aguarde a próxima entrega.");(s.deliveryEntitlements??=[]).push(cargo);return {deferred:true};}
+ const cargo={unit,source,fee,duration,toDetran,pickup,price,...(channel804?{channel804}:{}),...(earliestStart?{earliestStart}:{}),...(manufacturer?{manufacturer}: {}),...(market?{market:true}:{})};
+ const route=route804(cargo);
+ if(earliestStart>now){(s.deliveryEntitlements??=[]).push(cargo);return {deferred:true,preorder:true};}
+ if(routeCount804(s,route)>=routeLimit804(s,route,now)){if(!grant)throw Error("Fila da cegonha cheia. Aguarde a próxima entrega.");(s.deliveryEntitlements??=[]).push(cargo);return {deferred:true};}
  return schedule(s,cargo,duration,now);
 }
 function schedule(s,cargo,duration,now){
  const unit=cargo.unit;
- const manufacturer=cargo.manufacturer||"",market=!!cargo.market,capacity=manufacturer||market?5:currentTruckSeats767(s,now);
- const last=s.transportTrips.filter(t=>(t.manufacturer||"")===manufacturer&&!!t.market===market).at(-1);
+ const manufacturer=cargo.manufacturer||"",market=!!cargo.market,route=route804(cargo),capacity=routeSeats804(s,route,now);
+ const last=s.transportTrips.filter(t=>route804(t)===route).at(-1);
  // Janela de carregamento de 15 segundos. Após a partida não altera a rota.
- if(last&&!last.delivered&&now<last.start&&!!last.cargo[0]?.toDetran===!!cargo.toDetran&&!!last.cargo[0]?.pickup===!!cargo.pickup&&last.cargo.length<(last.capacity||2)&&(manufacturer||market||!(s.branchTruckBusyUntil750>last.returnAt))){
+ if(last&&!last.delivered&&now<last.start&&last.start>=(cargo.earliestStart||0)&&!!last.cargo[0]?.toDetran===!!cargo.toDetran&&!!last.cargo[0]?.pickup===!!cargo.pickup&&last.cargo.length<(last.capacity||2)&&(manufacturer||market||!(s.branchTruckBusyUntil750>last.returnAt))){
   last.cargo.push(cargo);
   const d=Math.max(...last.cargo.map(x=>x.duration));last.arrival=last.start+d;last.returnAt=last.arrival+d;
   return last;
  }
- const start=Math.max(now+15000,last?.returnAt||0,...(manufacturer||market?[]:[s.branchTruckBusyUntil750||0,...(s.empire?.exhibitions||[]).map(x=>x.returnAt)]));
- const trip={id:unit.id,start,arrival:start+duration,returnAt:start+duration*2,cargo:[cargo],delivered:false,capacity,...(manufacturer?{manufacturer}:{}),...(market?{market:true}:{})};
+ const start=Math.max(now+15000,cargo.earliestStart||0,last?.returnAt||0,...(manufacturer||market?[]:[s.branchTruckBusyUntil750||0,...(s.empire?.exhibitions||[]).map(x=>x.returnAt)]));
+ const trip={id:unit.id,start,arrival:start+duration,returnAt:start+duration*2,cargo:[cargo],delivered:false,capacity,...(cargo.channel804?{channel804:cargo.channel804}:{}),...(manufacturer?{manufacturer}:{}),...(market?{market:true}:{})};
  s.transportTrips.push(trip);return trip;
 }
 

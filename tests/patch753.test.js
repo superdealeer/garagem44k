@@ -16,8 +16,8 @@ test('753 rotation: equal launch dates one model at a time; color follows root; 
  assert.deepEqual(schedule.map(x=>x.id),['a','b','late']);
  assert.deepEqual(schedule.map(x=>x.exitAt),[now+45*day,now+90*day,now+345*day]);
  assert.deepEqual(new Set(schedule[0].members),new Set(['a','color']));
- applyPassRotation753(rows,now+45*day);assert.equal(a.category,'Luxo');assert.equal(color.category,'Luxo');assert.equal(b.category,'CarPass');assert.equal(event.category,'Exclusivo de eventos');
- assert.equal(a.collection,'Luxo');assert.equal(passBenefit753({passStartedAt753:now},a),true);assert.equal(passBenefit753({passStartedAt753:now+46*day},a),false);
+ applyPassRotation753(rows,now+45*day);assert.equal(a.category,'Mercado');assert.equal(color.category,'Mercado');assert.equal(a.marketClass,'Luxo');assert.equal(b.category,'CarPass');assert.equal(event.category,'Exclusivo de eventos');
+ assert(a.collections.includes('De Luxo'));assert.equal(passBenefit753({passStartedAt753:now},a),true);assert.equal(passBenefit753({passStartedAt753:now+46*day},a),false);
 });
 test('753 real catalog: first exit changes actual purchase eligibility and normal market, next remains exclusive',()=>{
  try{applyCatalog(now,{});const base=cars.filter(c=>c.passExitAt753&&!c.variantOf).sort((a,b)=>a.passExitAt753-b.passExitAt753);

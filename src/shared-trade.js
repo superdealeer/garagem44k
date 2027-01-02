@@ -44,7 +44,7 @@ function addVehicle(s,u,price,delivery=null,transfer=false){
 }
 function sale(s,u,price,channel="marketplace",meta={}){
   s.cash+=price;s.sales++;s.dailySales++;s.weekSales++;s.revenue+=price;s.profit+=price-(u.cost||0);s.score+=75;s.xp+=Math.round(75*xpMultiplier(s));
-  if(getItem(u.modelId)?.category==="Populares")s.popularSales++;
+  if((getItem(u.modelId)?.marketClass||getItem(u.modelId)?.category)==="Populares")s.popularSales++;
   noteSale(s,price,u.cost||0,0,channel,getItem(u.modelId),{unit:u,price,...meta});
 }
 function purchase(s,vehicle,price,delivery=null,meta={}){addVehicle(s,vehicle,price,delivery|| (requiresDelivery(getItem(vehicle.modelId))?{source:"Marketplace",price}:null),true);s.purchases++;const channel=delivery?.source?.includes("Leilão")?"auction":"marketplace";noteBuy(s,channel,getItem(vehicle.modelId),channel,{unit:vehicle,price:delivery?.price??price,origin:channel,...meta});s.score+=20;s.xp+=Math.round(20*xpMultiplier(s));}

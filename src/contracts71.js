@@ -1,3 +1,4 @@
+import {collectionsFor} from "./vehicle-taxonomy804.js";
 import {garageDiscount762} from "./exchange762.js";
 import {regionEconomy754} from "./economy754.js";
 import {modelRoot73} from "./color73.js";
@@ -18,10 +19,10 @@ export const brandContract=(s,brand)=>Object.prototype.hasOwnProperty.call(s.bra
 // O nicho comercial é separado do canal (VIP, CarPass, Mercado).
 export function contractSegment760(c){
  if(!c)return "";
- if(c.category==="Populares"||c.category==="Clássicos")return c.category;
- if(c.category==="Esportivos"||segmentsFor(c).includes("Esportivo"))return "Esportivos";
+ if(["Populares","Clássicos"].includes(c.marketClass||c.category))return c.marketClass||c.category;
+ if((c.marketClass||c.category)==="Esportivos"||collectionsFor(c).includes("Esportivos"))return "Esportivos";
  const body=segmentOf(c);
- return ["SUV","Picape"].includes(body)?"SUVs e picapes":["Sedan","Hatchback","Perua","Minivan"].includes(body)?"Sedãs e hatches":body||c.category||"Outros";
+ return ["SUV","Picape","Fastback","Jipe / Off-road"].includes(body)?"SUVs e picapes":["Sedã","Hatch","Perua","Minivan"].includes(body)?"Sedãs e hatches":body||c.category||"Outros";
 }
 export const exclusiveBrand760=s=>s.exclusiveBrand760?.brand||"";
 export const manufacturerDelivery760=(s,c)=>!!c&&!!exclusiveBrand760(s)&&c.brand===exclusiveBrand760(s)&&c.category!=="Fragmentos"&&!eventOnly(c);

@@ -1,9 +1,10 @@
+import {collectionsFor} from "../../vehicle-taxonomy804.js";
 import {releaseAt,auctionNPCAllowed} from "../../season.js";
 import {eventOnly} from "../../admin-events.js";
 import {variantLocked} from "../../variants.js";
 const DAY=86400000,OFFSET=10800000,MIN=60000;
 const PREMIUM_BRANDS762=new Set(["ferrari","lamborghini","porsche","bugatti","pagani","koenigsegg","mclaren","aston martin","bentley","rolls-royce","lotus","maserati"]);
-export const restrictedAuction=(c,now=Date.now())=>!c||eventOnly(c)||["CarPass","VIP","Fragmentos","Supercoleção","Em breve"].includes(c.category)||PREMIUM_BRANDS762.has(String(c.brand||"").toLowerCase())||/supercar|superesport|hipercar|hypercar|protótipo de corrida|fórmula 1/i.test([c.segment,c.collection,c.category,...(c.categories||[])].join(" "))||(/garagem\s*44k/i.test(c.collection||"")&&(!releaseAt(c)||now<releaseAt(c)+60*DAY));
+export const restrictedAuction=(c,now=Date.now())=>!c||eventOnly(c)||["CarPass","VIP","Fragmentos","Supercoleção","Em breve"].includes(c.category)||PREMIUM_BRANDS762.has(String(c.brand||"").toLowerCase())||/supercar|superesport|hipercar|hypercar|protótipo de corrida|fórmula 1/i.test([c.segment,c.bodyDetail,c.category,...collectionsFor(c)].join(" "))||(collectionsFor(c).some(v=>/garagem\s*44k/i.test(v))&&(!releaseAt(c)||now<releaseAt(c)+60*DAY));
 export const AUCTION_WINDOWS762=[[480,690],[810,1080]];
 export const auctionTime769=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
 export function auctionScheduleConfig769(config,now=Date.now()){

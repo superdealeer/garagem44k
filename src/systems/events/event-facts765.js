@@ -1,3 +1,4 @@
+import {matchCollection,matchSegment} from "../../vehicle-taxonomy804.js";
 // Exact combined targets use bounded, target-specific counters instead of a
 // transaction history. No extra Firestore documents or per-operation queries.
 import {requiredLevel} from "../../season.js";
@@ -33,9 +34,9 @@ export function unitStates765(u){
 export function matchFact765(f,x){
  const c=x.car||getItem(x.unit?.modelId||x.modelId),price=reference765(c);
  if(f.model&&c?.id!==f.model||f.brand&&c?.brand!==f.brand||
- f.collection&&(c?.collection||c?.category)!==f.collection||
+ f.collection&&!matchCollection(c,f.collection,x.unit)||
  f.category&&(!c||!vehicleGroups(c).includes(f.category))||
- f.segment&&(!c||!segmentsFor(c).includes(f.segment))||
+ f.segment&&(!c||!matchSegment(c,f.segment))||
  f.color&&(x.unit?.color||c?.color)!==f.color||
  f.minYear!=null&&!(c?.year>=f.minYear)||f.maxYear!=null&&!(c?.year<=f.maxYear)||
  f.minPrice!=null&&!(price>=f.minPrice&&c)||f.maxPrice!=null&&!(price<=f.maxPrice&&c)||

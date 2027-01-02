@@ -1,3 +1,4 @@
+import {preorderAt804,stockChannel804} from "./supplier-stock804.js";
 import {LocalBatch802} from "./action-batch802.js";
 import {ActionBatch801} from "./action-batch801.js";
 import {stockTabs770,viewSelect770,eventGroup770} from "./presentation/navigation770.js";
@@ -1214,7 +1215,7 @@ if(name==="broadcast-contact"){document.querySelector(".broadcast-pop")?.remove(
  if((storage.user||training755())&&remoteCommands[name]){
   // Capture valores na hora do toque, antes de qualquer espera ou redesenho.
   (async()=>{let actionKey=null;const initialUid=storage.user?.uid;try{
-   const args={...d};if(name==="execute-buy"){args.quantity=Number(modalRoot.querySelector("[data-buy-quantity762]")?.value||1);args.financeParts=Number(modalRoot.querySelector("[data-buy-finance762]")?.value||0);}if(name==="execute-fragment-convert")args.amount=Number(document.querySelector("[data-fragment-amount]")?.value);if(name==="execute-tune")args.pay=d.pay==="true";if(name==="auto-sales")args.enabled=d.enabled==="true";if(name==="bid"){args.autoMinimum=d.autoMinimum==="true";args.amount=args.autoMinimum?0:Number($("#bid-input")?.value);}if(name==="redeem")args.amount=1000;if(name==="claim-reward"){args.level=Number(d.level);args.premium=d.premium==="true";}
+   const args={...d};if(name==="execute-buy"){args.quantity=Number(modalRoot.querySelector("[data-buy-quantity762]")?.value||1);args.financeParts=Number(modalRoot.querySelector("[data-buy-finance762]")?.value||0);if(args.quantity>1&&args.maxScarcity!=null){if(!window.confirm("O preço de cada unidade pode variar com a escassez (até +20%). Confirmar?"))return;args.maxScarcity=.2;}}if(name==="execute-fragment-convert")args.amount=Number(document.querySelector("[data-fragment-amount]")?.value);if(name==="execute-tune")args.pay=d.pay==="true";if(name==="auto-sales")args.enabled=d.enabled==="true";if(name==="bid"){args.autoMinimum=d.autoMinimum==="true";args.amount=args.autoMinimum?0:Number($("#bid-input")?.value);}if(name==="redeem")args.amount=1000;if(name==="claim-reward"){args.level=Number(d.level);args.premium=d.premium==="true";}
    const wasModal=modalKind==="negotiation",wasInline=!!cockpitDeal760&&lastEdition756&&page==="sales";
    if(name==="negotiate"||name==="accept-price"){const c=s.chat.find(x=>x.id===d.id),desk=activeDeal(d.id);if(!c)throw Error("Conversa indisponível.");args.acceptCurrent=name==="accept-price";args.dealerFinanceParts=Number(desk?.querySelector("[data-dealer-finance762]")?.value)||0;args.detranCoverage=Number(desk?.querySelector("[data-deal-detran]")?.value)||0;args.amount=args.acceptCurrent?c.offer:parseMoney(desk?.querySelector("[data-deal-input]")?.value);args.trade=!!desk?.querySelector("[data-deal-trade]")?.checked;args.boost=!args.acceptCurrent&&!!desk?.querySelector("[data-deal-boost]")?.checked;args.superSale=!!desk?.querySelector("[data-deal-super]")?.checked;args.finance=!!desk?.querySelector("[data-deal-finance]")?.checked;args.down=Number(desk?.querySelector("[data-deal-down]")?.value||30);args.warranty=!!desk?.querySelector("[data-deal-warranty]")?.checked;args.tuningStage=Number(desk?.querySelector("[data-deal-tuning]")?.value)||0;args.paintModel=desk?.querySelector("[data-deal-paint]")?.value||"";args.delivery=!!desk?.querySelector("[data-deal-delivery]")?.checked;args.installments=Number(desk?.querySelector("[data-deal-installments]")?.value||6);}
    actionKey=accountKey(remoteCommands[name][0],args);
@@ -1465,11 +1466,16 @@ function actionLocal(name,d) {
       showModal(c.brand + " " + c.model, V.detail(c,s));
       break;
     }
-    case "buy": case "choose-version": case "choose-color": {
+    case "preorder804": case "buy": case "choose-version": case "choose-color": {
       const c=getItem(d.id);if(!c||variantLocked(c))throw Error("Modelo bloqueado.");
       if(name==="buy"&&family74(c,s.uiRole==="admin").length>1){showModal("Escolha sua versão · "+c.model,variantInfo(c,s),"versions74");break;}
       if(name==="choose-color"&&variantReason74(c,s))throw Error(variantReason74(c,s));
-      confirm("Comprar "+c.model+"?",purchaseSummary(c,s),"buy",'data-id="'+esc(c.id)+'"');
+      const preorder=name==="preorder804",at=preorder?preorderAt804(c,s):0;
+      if(preorder&&!at)throw Error("Encomenda indisponível.");
+      const display=preorder?{...c,category:stockChannel804(c)}:c;
+      const show=stock=>{if(stock&&stock.remaining<=0)throw Error("Estoque compartilhado esgotado.");confirm((preorder?"Encomendar ":"Comprar ")+c.model+"?",(preorder?'<p>Pagamento agora. Cegonha liberada após '+new Date(at).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+'.</p>':"")+purchaseSummary(display,s,stock),"buy",'data-id="'+esc(c.id)+'"'+(preorder?' data-preorder="true"':"")+(stock?' data-max-scarcity="'+stock.scarcity+'"':""));};
+      if(s.stock804Enabled){const uid=storage.user?.uid,initialPage=page;storage.stockQuote804(c.id).then(q=>{if(storage.user?.uid===uid&&page===initialPage)show(q);}).catch(e=>notify(e.message,true));}else show(null);
+
       break;
     }
     case "execute-buy":

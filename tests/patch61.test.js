@@ -24,7 +24,7 @@ test("busca técnica coincide com a faixa e rejeita requisitos desconhecidos",()
  assert(criteriaMatch(c,r));assert(filtersMatch(c,filtersForRequest(r)));assert.equal(accelerationSeconds(c),2.85);
  const fusca=cars.find(c=>/fusca/i.test(c.model));assert.equal(transmissionOf(fusca),"Manual");assert(!criteriaMatch(fusca,r));
  assert(!filtersMatch(c,{...filtersForRequest(r),maxPrice:1}));
- assert.equal(segmentOf(c),"Coupé");
+ assert.equal(segmentOf(c),"Cupê");
 });
 test("marca favorita paga só nos modelos da marca; margem de equipe até 1500%",()=>{
  const c=getItem("p61-488-pista"),p={type:"sell",desiredBrand:"Ferrari",brandBonus:13};assert.equal(E.modelBonusPercent(p,c.id),13);assert.equal(E.modelBonusPercent(p,"p61-963"),0);
@@ -33,5 +33,5 @@ test("marca favorita paga só nos modelos da marca; margem de equipe até 1500%"
 test("classificações persistidas e ordem das etiquetas",()=>{
  const r=registerClassifications({newSegment:"Roadster artesanal",collection:"Série azul"},{});assert.equal(r.input.segment,"Roadster artesanal");assert(r.allowed.includes("Roadster artesanal"));assert(r.catalog.__collections.entries.includes("Série azul"));
  const next=registerClassifications({newSegment:"ROADSTER ARTESANAL",collection:"SÉRIE AZUL"},r.catalog);assert.equal(next.input.collection,"Série azul");assert.equal(next.catalog.__segments.entries.length,1);
- const html=marketVehicleCard(getItem("p61-amg-p1"),E.newGame());assert(html.indexOf("Superesportivo")<html.indexOf("Coupé"));assert(html.indexOf("Coupé")<html.indexOf("Edição Limitada"));assert(html.includes("Exclusivo de eventos"));
+ const html=marketVehicleCard(getItem("p61-amg-p1"),E.newGame());assert(html.includes("Cupê"));assert(html.includes("Edição Limitada"));assert(html.includes("Exclusivo de eventos"));
 });

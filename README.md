@@ -259,3 +259,6 @@ Veja [organização do Firestore e edição pelo console](docs/FIRESTORE-8.0.2.m
 ### 8.0.3 — Armazenamento modular
 
 [Guia de ativação e edição do Firestore](docs/FIRESTORE-8.0.3.md).
+
+### 8.0.4 — Catálogo e logística
+[Regras de taxonomia, estoque compartilhado e administração](docs/CATALOGO-8.0.4.md).

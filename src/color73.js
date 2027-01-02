@@ -1,3 +1,4 @@
+import {MOTO_SEGMENTS,bodySegment} from "./vehicle-taxonomy804.js";
 // Novos renders próprios, não filtros CSS. IDs estáveis preservam exemplares.
 const palette={
 "heritage-popular":["Prata|Branco|Azul|Vermelho|Laranja|Prata|Azul|Cinza|Branco|Preto|Azul|Branco|Prata|Vermelho|Cinza|Branco","Branco|Preto|Prata|Prata|Branco|Preto|Prata|Branco|Preto|Branco|Prata|Preto|Preto|Branco|Branco|Prata"],
@@ -16,7 +17,7 @@ export function addColors73(cars){
  const additions=[];
  for(const c of cars){
   const r=c.media?.render, sheet=r?.file?.match(/assets\/(.+)-showroom\.webp$/)?.[1],p=palette[sheet];
-  if(!p||c.releaseAt||c.variantOf||c.color||c.eventOnly||c.category==="Exclusivo de eventos"||/motocicleta/i.test(c.segment||"")||cars.some(x=>x.variantOf===c.id))continue;
+  if(!p||c.releaseAt||c.variantOf||c.color||c.eventOnly||c.category==="Exclusivo de eventos"||MOTO_SEGMENTS.includes(bodySegment(c))||cars.some(x=>x.variantOf===c.id))continue;
   const alt=p[1].split("|")[r.index];if(!alt)continue;
   c.color=p[0].split("|")[r.index];
   additions.push({...c,id:"color73-"+c.id,color73:true,color:alt,variantOf:c.id,variantListed:false,variantVisibility:"visible",media:{...c.media,render:{...r,rows:sheet==="heritage-exotics"?3:r.rows,file:"assets/color73-"+sheet+".webp"}},compactImage:null});

@@ -1,3 +1,4 @@
+import {collectionsFor} from "./vehicle-taxonomy804.js";
 // Shared filtered pickers for all vehicle reward/delivery forms and buyer strategy.
 import {eligibleSalesRewards744} from "./sales-goal744.js";
 import {cars,collectibles,getItem} from "./catalog.js";
@@ -12,7 +13,7 @@ export function vehicleSelect743(name,kind,selected="",blank="Nenhum",extra=""){
  return '<select '+(name?'name="'+esc(name)+'" ':"")+'data-catalog-kind="'+esc(kind)+'" '+extra+'><option value="">'+esc(blank)+'</option>'+(c?'<option selected value="'+esc(c.id)+'">'+esc(label(c))+'</option>':"")+'</select>';
 }
 const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const groups=c=>[...new Set([c.category,c.collection,c.segment,...(c.categories||[]),...vehicleGroups(c)].filter(Boolean))];
+const groups=c=>[...new Set([c.category,c.segment,...collectionsFor(c)].filter(Boolean))];
 const marked=new WeakMap();
 function setup(select){
  if(marked.has(select)||select.multiple||select.matches("[data-filter-key],[data-admin-vehicle-config-select]"))return;

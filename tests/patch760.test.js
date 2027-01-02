@@ -33,7 +33,7 @@ test("7.6: 1% pode realmente fechar e a contraproposta aceita mantém as condiç
 });
 test("7.6: parceria por nicho, legado e exclusividade com frota separada e advertências",()=>{
  const s=E.newGame("760");s.tutorialComplete=true;s.inventory=[];
- const a=cars.find(c=>c.brand==="BMW"&&contractSegment760(c)==="Esportivos"&&c.category==="Esportivos");
+ const a=cars.find(c=>c.brand==="BMW"&&contractSegment760(c)==="Esportivos"&&c.marketClass==="Esportivos");
  const b=cars.find(c=>c.brand==="BMW"&&contractSegment760(c)!==contractSegment760(a)&&c.category!=="Fragmentos");
  const other=getItem("v1"),segment=contractSegment760(a);assert(a&&b&&other.brand!==a.brand);
  s.brandContracts71={[a.brand]:{level:3,segmentLevels760:{[segment]:3},legacyLevel760:0,active:null},[other.brand]:{level:2,active:{stage:3,goal:{buy:1}}}};

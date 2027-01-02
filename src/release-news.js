@@ -1,5 +1,5 @@
 export const RELEASE_NEWS={
- id:"patch-803",
- title:"Garagem 44K • 8.0.3 — Armazenamento modular",
- body:"Migração por conta para perfil, veículos, oficina, logística, agendamentos, estatísticas, histórico e outros sistemas com núcleo econômico atômico. Documentos versionados e cache sob demanda, histórico paginado, módulos visuais carregados quando utilizados e telemetria por etapa. Novo armazenamento após ativação das regras pelo administrador, sem reiniciar contas."
+ id:"patch-804",
+ title:"Garagem 44K • 8.0.4 — Catálogo, progressão e logística",
+ body:"Carrocerias padronizadas, coleções múltiplas, origens independentes e filtros de fornecedores/garagem. Filas da 44K Log por canal e entregas CarPass conforme o nível. Estoque compartilhado e encomendas de 48h disponíveis após ativação administrativa das novas regras Firestore; veículos anteriores preservados."
 };

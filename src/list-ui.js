@@ -17,7 +17,7 @@ export const filterCount=f=>FILTER_KEYS.filter(k=>!["requestMode","requestCatego
 export function readFilters(values){
  const out={};
  for(const key of FILTER_KEYS){const v=String(values[key]??"").trim();if(!v)continue;
- if(key==="sort"&&!["year-price","year-desc","price-asc","price-desc"].includes(v))continue;
+ if(key==="sort"&&!["year-price","year-desc","price-asc","price-desc","level"].includes(v))continue;
  if(["minYear","maxYear","minPrice","maxPrice","minPower","maxPower","maxAcceleration"].includes(key)&&(!Number.isFinite(Number(v))||Number(v)<0))continue;
  out[key]=v.slice(0,120);}
  return out;

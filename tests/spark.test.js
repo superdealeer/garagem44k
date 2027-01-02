@@ -238,7 +238,7 @@ test('estúdio 3.7: categoria, dupla de versões, recorte de colecionável e cen
  await assert.rejects(a.admin({...base,variant_compactImage:''}),/imagem próprios/);
  const r=await a.admin(base);await b.command('sync');const primary=getItem(r.id),v=getItem(primary.variantId);
  assert(v&&v.variantOf===primary.id);assert.equal(v.releaseAt,primary.releaseAt);assert.equal(v.price,primary.price);assert.equal(v.specs.engine,'V6');assert.equal(v.power,380);
- assert.equal(v.category,'JDM');assert.equal(v.media.background,'track');assert.notEqual(v.media.compactImage,primary.media.compactImage);
+ assert.equal(v.category,'Mercado');assert(v.collections.includes('JDM'));assert.equal(v.media.background,'track');assert.notEqual(v.media.compactImage,primary.media.compactImage);
  assert.match(variantInfo(primary,b.state),/Versão alternativa Sprint/);assert.match(variantInfo(primary,b.state),/Lançamento em/);
  t.mock.timers.setTime(now+30*DAY);await b.command('sync');
  const html=market(b.state,'all','Todas','',1,false,{query:'Sprint'});assert.match(html,new RegExp('data-model-id="'+primary.id+'"'));assert(!html.includes('data-model-id="'+v.id+'"'));

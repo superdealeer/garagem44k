@@ -1,8 +1,10 @@
+import {collectionsFor,MOTO_SEGMENTS,bodySegment} from "./vehicle-taxonomy804.js";
 import {marketControl} from "./market-control.js";
 import {segmentsFor} from "./vehicle-traits.js";
 export function vehicleGroups(c={}){
- const groups=new Set([c.category,c.segment,c.collection,...segmentsFor(c),...(c.categories||[])].filter(Boolean));
- groups.add(/motocicleta|superbike/i.test([c.segment,c.collection,...segmentsFor(c)].join(" "))?"Motos":"Carros");
+ const groups=new Set([c.category,c.marketClass,c.legacyCollection,c.legacySegment,c.segment,c.collection,...segmentsFor(c),...collectionsFor(c),...(c.categories||[])].filter(Boolean));
+ groups.add(MOTO_SEGMENTS.includes(bodySegment(c))?"Motos":"Carros");
+ if(groups.has("De Luxo"))groups.add("Luxo");if(groups.has("Modificados"))groups.add("Personalizados");if(["SUV","Picape","Jipe / Off-road","Fastback"].includes(bodySegment(c))&&c.marketClass==="SUVs e picapes")groups.add("SUVs e picapes");
  if(c.fuel==="Elétrico")groups.add("Elétricos");
  if((c.editableBasePrice??c.basePrice??c.price)>=450000)groups.add("Luxo");
  if((c.editableBasePrice??c.basePrice??c.price)>=1500000)groups.add("Exóticos");

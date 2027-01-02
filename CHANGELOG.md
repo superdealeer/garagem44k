@@ -2205,3 +2205,12 @@ Marcos: 24 etapas anuais, escopo individual, jogadores únicos ou soma. Para met
 - Arquivo financeiro em páginas, leitura sob demanda e acesso via Banco Central.
 - Cache de documentos por revisão e UID, novas telas sob demanda, fases de latência observadas no painel administrativo.
 - Regras e índices novos; piloto e expansão gradual auditáveis em Administração → Desempenho.
+
+## 8.0.4 — Catálogo, progressão e logística
+
+- 498 registros base saneados mantendo IDs, imagens, valores-base, níveis cadastrados e vínculos de variantes; carroceria, canal de compra e coleções múltiplas independentes. Procedência e restauração por exemplar, sem mudar o modelo.
+- Filtros de categoria, carroceria e coleção; ordem por nível e prioridade visual aos lançamentos das próximas 48 horas. CarPass respeita nível nas novas entregas e compras online; exemplares anteriores permanecem utilizáveis.
+- 44K Log: cinco filas independentes até o Detran, com vagas, tempo e frete de cada canal; Detran → garagem continua na frota própria.
+- Estoque compartilhado por raiz de modelo, transacional e opt-in: reposição preguiçosa até o máximo às 00h/12h BRT, limites individuais diários por raridade e por modelo (matriz + filiais), escassez até 20%, compra parcial e encomendas pagas até 48h antes. Compra automática de fornecedores pausada quando este recurso está ativo, até sua integração transacional; leilão e ferro-velho mantêm o fluxo próprio.
+- Administração: saneamento auditado dos ajustes de catálogo do Firestore e ativação/pausa do estoque após publicação das regras. Nenhuma migração destrutiva dos saves.
+- As receitas efetivamente pagas de frete continuam na movimentação da 44K Log; a contabilização de transporte de reposição financiado pelo sistema ainda não está ligada ao caixa de dividendos.

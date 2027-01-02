@@ -1,3 +1,4 @@
+import {matchCollection,matchSegment,categoryMatches} from "./vehicle-taxonomy804.js";
 import {marketEconomy754} from "./economy754.js";
 import {modelRoot73} from "./color73.js";
 import {categoryEffect} from "./market-control.js";
@@ -56,11 +57,11 @@ export function purchaseBlock(c,s,now=Date.now()){
   if(variantLocked(c)) return "Modelo bloqueado";
   if(!marketListed(c,now)) return "Fora do mercado neste período";
   if(!availableAt(c,s,now)) return "Em breve";
-  if(c.season===3&&now<releaseAt(c)&&(s.pass||activeVIP(s,now)))return "";
+  if(c.season===3&&now<releaseAt(c)&&(s.pass||activeVIP(s,now))&&(!s.ownerUid||careerLevel(s)>=fragmentLevel(c)))return "";
   if(c.category==="CarPass"&&!s.pass) return "CarPass necessário";
   if(c.category==="VIP"&&vipTier(s,now)<vipRequired(c)) return "VIP nível "+vipRequired(c)+" necessário";
   if(["Leilão","Supercoleção","Coleção","Em breve"].includes(c.category)) return "Disponível por outra categoria";
-  if(!(s.pass&&c.category==="CarPass")&&careerLevel(s)<fragmentLevel(c)) return "Nível "+fragmentLevel(c)+" necessário";
+  if(careerLevel(s)<fragmentLevel(c)) return "Nível "+fragmentLevel(c)+" necessário";
   return "";
 }
 export const marketBucket = now => Math.floor(now/SLOT);
@@ -76,10 +77,11 @@ export function marketPrice(c,now=Date.now(),base=c.basePrice??c.price){
 }
 export function sortVehicles(rows,sort="year-price",get=x=>x){
  // O estoque pode ter centenas de unidades; resolva cada modelo uma vez.
- const cmp=(a,b)=>sort==="price-asc"?a.price-b.price||a.year-b.year:sort==="price-desc"?b.price-a.price||b.year-a.year:sort==="year-desc"?b.year-a.year||b.price-a.price:a.year-b.year||a.price-b.price||a.model.localeCompare(b.model);
+ const cmp=(a,b)=>sort==="level"?requiredLevel(a)-requiredLevel(b)||a.price-b.price||a.model.localeCompare(b.model):sort==="price-asc"?a.price-b.price||a.year-b.year:sort==="price-desc"?b.price-a.price||b.year-a.year:sort==="year-desc"?b.year-a.year||b.price-a.price:a.year-b.year||a.price-b.price||a.model.localeCompare(b.model);
  return rows.map(row=>({row,car:get(row)})).sort((a,b)=>cmp(a.car,b.car)).map(x=>x.row);
 }
-export function filtersMatch(c,f={}) {
+export function filtersMatch(c,f={},unit=null) {
+ if(!c)return false;
  const q=String(f.query||"").toLowerCase();
- return (!q||(c.brand+" "+c.model+" "+c.year).toLowerCase().includes(q))&&(!f.model||c.model.toLowerCase().includes(String(f.model).toLowerCase()))&&(!f.modelId||c.id===f.modelId)&&(!f.segment||segmentsFor(c).includes(f.segment))&&(!f.transmission||transmissionOf(c)===f.transmission)&&(!f.maxAcceleration||accelerationSeconds(c)!==null&&accelerationSeconds(c)<=Number(f.maxAcceleration))&&(!f.minPower||c.power>=Number(f.minPower))&&(!f.maxPower||c.power<=Number(f.maxPower))&&(!f.brand||c.brand===f.brand)&&(!f.category||vehicleGroups(c).includes(f.category))&&(!f.requestCategory||c.category===f.requestCategory)&&(!f.category2||vehicleGroups(c).includes(f.category2))&&(!f.collection||c.collection===f.collection)&&(!f.fuel||c.fuel===f.fuel)&&(!f.minYear||c.year>=Number(f.minYear))&&(!f.maxYear||c.year<=Number(f.maxYear))&&(!f.minPrice||c.price>=Number(f.minPrice))&&(!f.maxPrice||c.price<=Number(f.maxPrice));
+ return (!q||(c.brand+" "+c.model+" "+c.year).toLowerCase().includes(q))&&(!f.model||c.model.toLowerCase().includes(String(f.model).toLowerCase()))&&(!f.modelId||c.id===f.modelId)&&(!f.segment||matchSegment(c,f.segment))&&(!f.transmission||transmissionOf(c)===f.transmission)&&(!f.maxAcceleration||accelerationSeconds(c)!==null&&accelerationSeconds(c)<=Number(f.maxAcceleration))&&(!f.minPower||c.power>=Number(f.minPower))&&(!f.maxPower||c.power<=Number(f.maxPower))&&(!f.brand||c.brand===f.brand)&&(!f.category||categoryMatches(c,f.category)||vehicleGroups(c).includes(f.category)&&!["Mercado","Fragmentos","CarPass","VIP","Exclusivo de eventos","Leilão","Supercoleção","Coleção","Em breve"].includes(f.category))&&(!f.requestCategory||categoryMatches(c,f.requestCategory))&&(!f.category2||vehicleGroups(c).includes(f.category2))&&(!f.collection||matchCollection(c,f.collection,unit))&&(!f.fuel||c.fuel===f.fuel)&&(!f.minYear||c.year>=Number(f.minYear))&&(!f.maxYear||c.year<=Number(f.maxYear))&&(!f.minPrice||c.price>=Number(f.minPrice))&&(!f.maxPrice||c.price<=Number(f.maxPrice));
 }
